@@ -588,6 +588,3969 @@
       ]
     }
   ],
+  "glyphs": {
+    "success": "M4.75 8.25L7 10.5L11.25 5.75",
+    "alert": "M8 4.5V8.25M8 11.25H8.01",
+    "danger": "M10.75 5.25L5.25 10.75M5.25 5.25L10.75 10.75",
+    "informative": "M8 11.5V7.75M8 4.75H8.01",
+    "neutral": "M5 8H11"
+  },
+  "plots": [
+    {
+      "chart": "bar",
+      "data": [
+        {
+          "id": "Mon",
+          "label": "Mon",
+          "values": {
+            "visits": 820
+          }
+        },
+        {
+          "id": "Tue",
+          "label": "Tue",
+          "values": {
+            "visits": 940
+          }
+        },
+        {
+          "id": "Wed",
+          "label": "Wed",
+          "values": {
+            "visits": 1010
+          }
+        },
+        {
+          "id": "Thu",
+          "label": "Thu",
+          "values": {
+            "visits": 980
+          }
+        },
+        {
+          "id": "Fri",
+          "label": "Fri",
+          "values": {
+            "visits": 1260
+          }
+        },
+        {
+          "id": "Sat",
+          "label": "Sat",
+          "values": {
+            "visits": 640
+          }
+        },
+        {
+          "id": "Sun",
+          "label": "Sun",
+          "values": {
+            "visits": 410
+          }
+        }
+      ],
+      "series": [
+        {
+          "id": "visits",
+          "label": "Visits"
+        }
+      ],
+      "width": 520,
+      "height": 160,
+      "words": {
+        "summary": "Mon to Sun. Highest 1,260, Fri; lowest 410, Sun.",
+        "steps": [
+          "Mon: 820",
+          "Tue: 940",
+          "Wed: 1,010",
+          "Thu: 980",
+          "Fri: 1,260",
+          "Sat: 640",
+          "Sun: 410"
+        ]
+      },
+      "plot": {
+        "axis": {
+          "min": 0,
+          "max": 1500,
+          "ticks": [0, 500, 1000, 1500]
+        },
+        "ticks": [
+          {
+            "value": 0,
+            "at": 160
+          },
+          {
+            "value": 500,
+            "at": 106.66666666666667
+          },
+          {
+            "value": 1000,
+            "at": 53.33333333333334
+          },
+          {
+            "value": 1500,
+            "at": 0
+          }
+        ],
+        "baseline": 160,
+        "centres": [
+          37.142857142857146, 111.42857142857144, 185.71428571428572, 260,
+          334.28571428571433, 408.5714285714286, 482.8571428571429
+        ],
+        "slot": 74.28571428571429,
+        "band": 40,
+        "marks": [
+          {
+            "id": "visits",
+            "ink": {
+              "kind": "tone",
+              "tone": "themed"
+            },
+            "kind": "bar",
+            "path": "M25.14,160V76.53A4,4 0 0 1 29.14,72.53H45.14A4,4 0 0 1 49.14,76.53V160Z"
+          },
+          {
+            "id": "visits",
+            "ink": {
+              "kind": "tone",
+              "tone": "themed"
+            },
+            "kind": "bar",
+            "path": "M99.43,160V63.73A4,4 0 0 1 103.43,59.73H119.43A4,4 0 0 1 123.43,63.73V160Z"
+          },
+          {
+            "id": "visits",
+            "ink": {
+              "kind": "tone",
+              "tone": "themed"
+            },
+            "kind": "bar",
+            "path": "M173.71,160V56.27A4,4 0 0 1 177.71,52.27H193.71A4,4 0 0 1 197.71,56.27V160Z"
+          },
+          {
+            "id": "visits",
+            "ink": {
+              "kind": "tone",
+              "tone": "themed"
+            },
+            "kind": "bar",
+            "path": "M248,160V59.47A4,4 0 0 1 252,55.47H268A4,4 0 0 1 272,59.47V160Z"
+          },
+          {
+            "id": "visits",
+            "ink": {
+              "kind": "tone",
+              "tone": "themed"
+            },
+            "kind": "bar",
+            "path": "M322.29,160V29.6A4,4 0 0 1 326.29,25.6H342.29A4,4 0 0 1 346.29,29.6V160Z"
+          },
+          {
+            "id": "visits",
+            "ink": {
+              "kind": "tone",
+              "tone": "themed"
+            },
+            "kind": "bar",
+            "path": "M396.57,160V95.73A4,4 0 0 1 400.57,91.73H416.57A4,4 0 0 1 420.57,95.73V160Z"
+          },
+          {
+            "id": "visits",
+            "ink": {
+              "kind": "tone",
+              "tone": "themed"
+            },
+            "kind": "bar",
+            "path": "M470.86,160V120.27A4,4 0 0 1 474.86,116.27H490.86A4,4 0 0 1 494.86,120.27V160Z"
+          }
+        ],
+        "totals": [
+          {
+            "key": "Fri-0",
+            "value": 1260,
+            "centre": 334.28571428571433,
+            "end": 25.599999999999994,
+            "under": false
+          }
+        ]
+      }
+    },
+    {
+      "chart": "bar",
+      "data": [
+        {
+          "id": "Level 3",
+          "label": "Level 3",
+          "values": {
+            "visitors": 120,
+            "staff": 60,
+            "contractors": 40
+          }
+        },
+        {
+          "id": "Level 2",
+          "label": "Level 2",
+          "values": {
+            "visitors": 210,
+            "staff": 90,
+            "contractors": 55
+          }
+        },
+        {
+          "id": "Level 1",
+          "label": "Level 1",
+          "values": {
+            "visitors": 260,
+            "staff": 140,
+            "contractors": 70
+          }
+        },
+        {
+          "id": "Ground",
+          "label": "Ground",
+          "values": {
+            "visitors": 340,
+            "staff": 180,
+            "contractors": 95
+          }
+        }
+      ],
+      "series": [
+        {
+          "id": "visitors",
+          "label": "Visitors"
+        },
+        {
+          "id": "staff",
+          "label": "Staff"
+        },
+        {
+          "id": "contractors",
+          "label": "Contractors"
+        }
+      ],
+      "width": 300,
+      "height": 160,
+      "words": {
+        "summary": "Level 3 to Ground. Visitors: highest 340, Ground; lowest 120, Level 3. Staff: highest 180, Ground; lowest 60, Level 3. Contractors: highest 95, Ground; lowest 40, Level 3.",
+        "steps": [
+          "Level 3: Visitors 120, Staff 60, Contractors 40, Total 220",
+          "Level 2: Visitors 210, Staff 90, Contractors 55, Total 355",
+          "Level 1: Visitors 260, Staff 140, Contractors 70, Total 470",
+          "Ground: Visitors 340, Staff 180, Contractors 95, Total 615"
+        ]
+      },
+      "plot": {
+        "axis": {
+          "min": 0,
+          "max": 800,
+          "ticks": [0, 200, 400, 600, 800]
+        },
+        "ticks": [
+          {
+            "value": 0,
+            "at": 160
+          },
+          {
+            "value": 200,
+            "at": 120
+          },
+          {
+            "value": 400,
+            "at": 80
+          },
+          {
+            "value": 600,
+            "at": 40
+          },
+          {
+            "value": 800,
+            "at": 0
+          }
+        ],
+        "baseline": 160,
+        "centres": [37.5, 112.5, 187.5, 262.5],
+        "slot": 75,
+        "band": 40,
+        "marks": [
+          {
+            "id": "visitors",
+            "ink": {
+              "kind": "order",
+              "colour": "blue"
+            },
+            "kind": "bar",
+            "path": "M25.5,138H49.5V160H25.5Z"
+          },
+          {
+            "id": "staff",
+            "ink": {
+              "kind": "order",
+              "colour": "orange"
+            },
+            "kind": "bar",
+            "path": "M25.5,126H49.5V136H25.5Z"
+          },
+          {
+            "id": "contractors",
+            "ink": {
+              "kind": "order",
+              "colour": "teal"
+            },
+            "kind": "bar",
+            "path": "M25.5,124V120A4,4 0 0 1 29.5,116H45.5A4,4 0 0 1 49.5,120V124Z"
+          },
+          {
+            "id": "visitors",
+            "ink": {
+              "kind": "order",
+              "colour": "blue"
+            },
+            "kind": "bar",
+            "path": "M100.5,120H124.5V160H100.5Z"
+          },
+          {
+            "id": "staff",
+            "ink": {
+              "kind": "order",
+              "colour": "orange"
+            },
+            "kind": "bar",
+            "path": "M100.5,102H124.5V118H100.5Z"
+          },
+          {
+            "id": "contractors",
+            "ink": {
+              "kind": "order",
+              "colour": "teal"
+            },
+            "kind": "bar",
+            "path": "M100.5,100V93A4,4 0 0 1 104.5,89H120.5A4,4 0 0 1 124.5,93V100Z"
+          },
+          {
+            "id": "visitors",
+            "ink": {
+              "kind": "order",
+              "colour": "blue"
+            },
+            "kind": "bar",
+            "path": "M175.5,110H199.5V160H175.5Z"
+          },
+          {
+            "id": "staff",
+            "ink": {
+              "kind": "order",
+              "colour": "orange"
+            },
+            "kind": "bar",
+            "path": "M175.5,82H199.5V108H175.5Z"
+          },
+          {
+            "id": "contractors",
+            "ink": {
+              "kind": "order",
+              "colour": "teal"
+            },
+            "kind": "bar",
+            "path": "M175.5,80V70A4,4 0 0 1 179.5,66H195.5A4,4 0 0 1 199.5,70V80Z"
+          },
+          {
+            "id": "visitors",
+            "ink": {
+              "kind": "order",
+              "colour": "blue"
+            },
+            "kind": "bar",
+            "path": "M250.5,94H274.5V160H250.5Z"
+          },
+          {
+            "id": "staff",
+            "ink": {
+              "kind": "order",
+              "colour": "orange"
+            },
+            "kind": "bar",
+            "path": "M250.5,58H274.5V92H250.5Z"
+          },
+          {
+            "id": "contractors",
+            "ink": {
+              "kind": "order",
+              "colour": "teal"
+            },
+            "kind": "bar",
+            "path": "M250.5,56V41A4,4 0 0 1 254.5,37H270.5A4,4 0 0 1 274.5,41V56Z"
+          }
+        ],
+        "totals": [
+          {
+            "key": "Ground-0",
+            "value": 615,
+            "centre": 262.5,
+            "end": 37,
+            "under": false
+          }
+        ]
+      }
+    },
+    {
+      "chart": "bar",
+      "data": [
+        {
+          "id": "Level 3",
+          "label": "Level 3",
+          "values": {
+            "visitors": 120,
+            "staff": 60,
+            "contractors": 40
+          }
+        },
+        {
+          "id": "Level 2",
+          "label": "Level 2",
+          "values": {
+            "visitors": 210,
+            "staff": 90,
+            "contractors": 55
+          }
+        },
+        {
+          "id": "Level 1",
+          "label": "Level 1",
+          "values": {
+            "visitors": 260,
+            "staff": 140,
+            "contractors": 70
+          }
+        },
+        {
+          "id": "Ground",
+          "label": "Ground",
+          "values": {
+            "visitors": 340,
+            "staff": 180,
+            "contractors": 95
+          }
+        }
+      ],
+      "series": [
+        {
+          "id": "visitors",
+          "label": "Visitors"
+        },
+        {
+          "id": "staff",
+          "label": "Staff"
+        },
+        {
+          "id": "contractors",
+          "label": "Contractors"
+        }
+      ],
+      "width": 260,
+      "height": 136,
+      "direction": "along",
+      "words": {
+        "summary": "Level 3 to Ground. Visitors: highest 340, Ground; lowest 120, Level 3. Staff: highest 180, Ground; lowest 60, Level 3. Contractors: highest 95, Ground; lowest 40, Level 3.",
+        "steps": [
+          "Level 3: Visitors 120, Staff 60, Contractors 40, Total 220",
+          "Level 2: Visitors 210, Staff 90, Contractors 55, Total 355",
+          "Level 1: Visitors 260, Staff 140, Contractors 70, Total 470",
+          "Ground: Visitors 340, Staff 180, Contractors 95, Total 615"
+        ]
+      },
+      "plot": {
+        "axis": {
+          "min": 0,
+          "max": 615,
+          "ticks": []
+        },
+        "ticks": [],
+        "baseline": 0,
+        "centres": [17, 51, 85, 119],
+        "slot": 34,
+        "band": 34,
+        "marks": [
+          {
+            "id": "visitors",
+            "ink": {
+              "kind": "order",
+              "colour": "blue"
+            },
+            "kind": "bar",
+            "path": "M0,7H48.73V27H0Z"
+          },
+          {
+            "id": "staff",
+            "ink": {
+              "kind": "order",
+              "colour": "orange"
+            },
+            "kind": "bar",
+            "path": "M50.73,7H74.1V27H50.73Z"
+          },
+          {
+            "id": "contractors",
+            "ink": {
+              "kind": "order",
+              "colour": "teal"
+            },
+            "kind": "bar",
+            "path": "M76.1,7H89.01A4,4 0 0 1 93.01,11V23A4,4 0 0 1 89.01,27H76.1Z"
+          },
+          {
+            "id": "visitors",
+            "ink": {
+              "kind": "order",
+              "colour": "blue"
+            },
+            "kind": "bar",
+            "path": "M0,41H86.78V61H0Z"
+          },
+          {
+            "id": "staff",
+            "ink": {
+              "kind": "order",
+              "colour": "orange"
+            },
+            "kind": "bar",
+            "path": "M88.78,41H124.83V61H88.78Z"
+          },
+          {
+            "id": "contractors",
+            "ink": {
+              "kind": "order",
+              "colour": "teal"
+            },
+            "kind": "bar",
+            "path": "M126.83,41H146.08A4,4 0 0 1 150.08,45V57A4,4 0 0 1 146.08,61H126.83Z"
+          },
+          {
+            "id": "visitors",
+            "ink": {
+              "kind": "order",
+              "colour": "blue"
+            },
+            "kind": "bar",
+            "path": "M0,75H107.92V95H0Z"
+          },
+          {
+            "id": "staff",
+            "ink": {
+              "kind": "order",
+              "colour": "orange"
+            },
+            "kind": "bar",
+            "path": "M109.92,75H167.11V95H109.92Z"
+          },
+          {
+            "id": "contractors",
+            "ink": {
+              "kind": "order",
+              "colour": "teal"
+            },
+            "kind": "bar",
+            "path": "M169.11,75H194.7A4,4 0 0 1 198.7,79V91A4,4 0 0 1 194.7,95H169.11Z"
+          },
+          {
+            "id": "visitors",
+            "ink": {
+              "kind": "order",
+              "colour": "blue"
+            },
+            "kind": "bar",
+            "path": "M0,109H141.74V129H0Z"
+          },
+          {
+            "id": "staff",
+            "ink": {
+              "kind": "order",
+              "colour": "orange"
+            },
+            "kind": "bar",
+            "path": "M143.74,109H217.84V129H143.74Z"
+          },
+          {
+            "id": "contractors",
+            "ink": {
+              "kind": "order",
+              "colour": "teal"
+            },
+            "kind": "bar",
+            "path": "M219.84,109H256A4,4 0 0 1 260,113V125A4,4 0 0 1 256,129H219.84Z"
+          }
+        ],
+        "totals": [
+          {
+            "key": "Level 3-0",
+            "value": 220,
+            "centre": 17,
+            "end": 93.00813008130082,
+            "under": false
+          },
+          {
+            "key": "Level 2-0",
+            "value": 355,
+            "centre": 51,
+            "end": 150.08130081300814,
+            "under": false
+          },
+          {
+            "key": "Level 1-0",
+            "value": 470,
+            "centre": 85,
+            "end": 198.69918699186994,
+            "under": false
+          },
+          {
+            "key": "Ground-0",
+            "value": 615,
+            "centre": 119,
+            "end": 260,
+            "under": false
+          }
+        ]
+      }
+    },
+    {
+      "chart": "bar",
+      "data": [
+        {
+          "id": "July",
+          "label": "July",
+          "values": {
+            "this": 52,
+            "last": 41
+          }
+        },
+        {
+          "id": "August",
+          "label": "August",
+          "values": {
+            "this": 61,
+            "last": 39
+          }
+        },
+        {
+          "id": "September",
+          "label": "September",
+          "values": {
+            "this": 66,
+            "last": 44
+          }
+        },
+        {
+          "id": "October",
+          "label": "October",
+          "values": {
+            "this": 63,
+            "last": 43
+          }
+        },
+        {
+          "id": "November",
+          "label": "November",
+          "values": {
+            "this": 72,
+            "last": 46
+          }
+        },
+        {
+          "id": "December",
+          "label": "December",
+          "values": {
+            "this": 78,
+            "last": 45
+          }
+        }
+      ],
+      "series": [
+        {
+          "id": "this",
+          "label": "This year"
+        },
+        {
+          "id": "last",
+          "label": "Last year"
+        }
+      ],
+      "width": 300,
+      "height": 160,
+      "layout": "beside",
+      "words": {
+        "summary": "July to December. This year: highest 78, December; lowest 52, July. Last year: highest 46, November; lowest 39, August.",
+        "steps": [
+          "July: This year 52, Last year 41",
+          "August: This year 61, Last year 39",
+          "September: This year 66, Last year 44",
+          "October: This year 63, Last year 43",
+          "November: This year 72, Last year 46",
+          "December: This year 78, Last year 45"
+        ]
+      },
+      "plot": {
+        "axis": {
+          "min": 0,
+          "max": 80,
+          "ticks": [0, 20, 40, 60, 80]
+        },
+        "ticks": [
+          {
+            "value": 0,
+            "at": 160
+          },
+          {
+            "value": 20,
+            "at": 120
+          },
+          {
+            "value": 40,
+            "at": 80
+          },
+          {
+            "value": 60,
+            "at": 40
+          },
+          {
+            "value": 80,
+            "at": 0
+          }
+        ],
+        "baseline": 160,
+        "centres": [25, 75, 125, 175, 225, 275],
+        "slot": 50,
+        "band": 50,
+        "marks": [
+          {
+            "id": "this",
+            "ink": {
+              "kind": "order",
+              "colour": "blue"
+            },
+            "kind": "bar",
+            "path": "M5,160V60A4,4 0 0 1 9,56H20A4,4 0 0 1 24,60V160Z"
+          },
+          {
+            "id": "last",
+            "ink": {
+              "kind": "order",
+              "colour": "orange"
+            },
+            "kind": "bar",
+            "path": "M26,160V82A4,4 0 0 1 30,78H41A4,4 0 0 1 45,82V160Z"
+          },
+          {
+            "id": "this",
+            "ink": {
+              "kind": "order",
+              "colour": "blue"
+            },
+            "kind": "bar",
+            "path": "M55,160V42A4,4 0 0 1 59,38H70A4,4 0 0 1 74,42V160Z"
+          },
+          {
+            "id": "last",
+            "ink": {
+              "kind": "order",
+              "colour": "orange"
+            },
+            "kind": "bar",
+            "path": "M76,160V86A4,4 0 0 1 80,82H91A4,4 0 0 1 95,86V160Z"
+          },
+          {
+            "id": "this",
+            "ink": {
+              "kind": "order",
+              "colour": "blue"
+            },
+            "kind": "bar",
+            "path": "M105,160V32A4,4 0 0 1 109,28H120A4,4 0 0 1 124,32V160Z"
+          },
+          {
+            "id": "last",
+            "ink": {
+              "kind": "order",
+              "colour": "orange"
+            },
+            "kind": "bar",
+            "path": "M126,160V76A4,4 0 0 1 130,72H141A4,4 0 0 1 145,76V160Z"
+          },
+          {
+            "id": "this",
+            "ink": {
+              "kind": "order",
+              "colour": "blue"
+            },
+            "kind": "bar",
+            "path": "M155,160V38A4,4 0 0 1 159,34H170A4,4 0 0 1 174,38V160Z"
+          },
+          {
+            "id": "last",
+            "ink": {
+              "kind": "order",
+              "colour": "orange"
+            },
+            "kind": "bar",
+            "path": "M176,160V78A4,4 0 0 1 180,74H191A4,4 0 0 1 195,78V160Z"
+          },
+          {
+            "id": "this",
+            "ink": {
+              "kind": "order",
+              "colour": "blue"
+            },
+            "kind": "bar",
+            "path": "M205,160V20A4,4 0 0 1 209,16H220A4,4 0 0 1 224,20V160Z"
+          },
+          {
+            "id": "last",
+            "ink": {
+              "kind": "order",
+              "colour": "orange"
+            },
+            "kind": "bar",
+            "path": "M226,160V72A4,4 0 0 1 230,68H241A4,4 0 0 1 245,72V160Z"
+          },
+          {
+            "id": "this",
+            "ink": {
+              "kind": "order",
+              "colour": "blue"
+            },
+            "kind": "bar",
+            "path": "M255,160V8A4,4 0 0 1 259,4H270A4,4 0 0 1 274,8V160Z"
+          },
+          {
+            "id": "last",
+            "ink": {
+              "kind": "order",
+              "colour": "orange"
+            },
+            "kind": "bar",
+            "path": "M276,160V74A4,4 0 0 1 280,70H291A4,4 0 0 1 295,74V160Z"
+          }
+        ],
+        "totals": [
+          {
+            "key": "December-0",
+            "value": 78,
+            "centre": 264.5,
+            "end": 4,
+            "under": false
+          }
+        ]
+      }
+    },
+    {
+      "chart": "bar",
+      "data": [
+        {
+          "id": "July",
+          "label": "July",
+          "values": {
+            "this": 52,
+            "last": 41
+          }
+        },
+        {
+          "id": "August",
+          "label": "August",
+          "values": {
+            "this": 61,
+            "last": 39
+          }
+        },
+        {
+          "id": "September",
+          "label": "September",
+          "values": {
+            "this": 66,
+            "last": 44
+          }
+        },
+        {
+          "id": "October",
+          "label": "October",
+          "values": {
+            "this": 63,
+            "last": 43
+          }
+        },
+        {
+          "id": "November",
+          "label": "November",
+          "values": {
+            "this": 72,
+            "last": 46
+          }
+        },
+        {
+          "id": "December",
+          "label": "December",
+          "values": {
+            "this": 78,
+            "last": 45
+          }
+        }
+      ],
+      "series": [
+        {
+          "id": "this",
+          "label": "This year"
+        },
+        {
+          "id": "last",
+          "label": "Last year"
+        }
+      ],
+      "width": 300,
+      "height": 120,
+      "direction": "along",
+      "layout": "beside",
+      "words": {
+        "summary": "July to December. This year: highest 78, December; lowest 52, July. Last year: highest 46, November; lowest 39, August.",
+        "steps": [
+          "July: This year 52, Last year 41",
+          "August: This year 61, Last year 39",
+          "September: This year 66, Last year 44",
+          "October: This year 63, Last year 43",
+          "November: This year 72, Last year 46",
+          "December: This year 78, Last year 45"
+        ]
+      },
+      "plot": {
+        "axis": {
+          "min": 0,
+          "max": 78,
+          "ticks": []
+        },
+        "ticks": [],
+        "baseline": 0,
+        "centres": [10, 30, 50, 70, 90, 110],
+        "slot": 20,
+        "band": 20,
+        "marks": [
+          {
+            "id": "this",
+            "ink": {
+              "kind": "order",
+              "colour": "blue"
+            },
+            "kind": "bar",
+            "path": "M0,2H196.5A3.5,3.5 0 0 1 200,5.5V5.5A3.5,3.5 0 0 1 196.5,9H0Z"
+          },
+          {
+            "id": "last",
+            "ink": {
+              "kind": "order",
+              "colour": "orange"
+            },
+            "kind": "bar",
+            "path": "M0,11H154.19A3.5,3.5 0 0 1 157.69,14.5V14.5A3.5,3.5 0 0 1 154.19,18H0Z"
+          },
+          {
+            "id": "this",
+            "ink": {
+              "kind": "order",
+              "colour": "blue"
+            },
+            "kind": "bar",
+            "path": "M0,22H231.12A3.5,3.5 0 0 1 234.62,25.5V25.5A3.5,3.5 0 0 1 231.12,29H0Z"
+          },
+          {
+            "id": "last",
+            "ink": {
+              "kind": "order",
+              "colour": "orange"
+            },
+            "kind": "bar",
+            "path": "M0,31H146.5A3.5,3.5 0 0 1 150,34.5V34.5A3.5,3.5 0 0 1 146.5,38H0Z"
+          },
+          {
+            "id": "this",
+            "ink": {
+              "kind": "order",
+              "colour": "blue"
+            },
+            "kind": "bar",
+            "path": "M0,42H250.35A3.5,3.5 0 0 1 253.85,45.5V45.5A3.5,3.5 0 0 1 250.35,49H0Z"
+          },
+          {
+            "id": "last",
+            "ink": {
+              "kind": "order",
+              "colour": "orange"
+            },
+            "kind": "bar",
+            "path": "M0,51H165.73A3.5,3.5 0 0 1 169.23,54.5V54.5A3.5,3.5 0 0 1 165.73,58H0Z"
+          },
+          {
+            "id": "this",
+            "ink": {
+              "kind": "order",
+              "colour": "blue"
+            },
+            "kind": "bar",
+            "path": "M0,62H238.81A3.5,3.5 0 0 1 242.31,65.5V65.5A3.5,3.5 0 0 1 238.81,69H0Z"
+          },
+          {
+            "id": "last",
+            "ink": {
+              "kind": "order",
+              "colour": "orange"
+            },
+            "kind": "bar",
+            "path": "M0,71H161.88A3.5,3.5 0 0 1 165.38,74.5V74.5A3.5,3.5 0 0 1 161.88,78H0Z"
+          },
+          {
+            "id": "this",
+            "ink": {
+              "kind": "order",
+              "colour": "blue"
+            },
+            "kind": "bar",
+            "path": "M0,82H273.42A3.5,3.5 0 0 1 276.92,85.5V85.5A3.5,3.5 0 0 1 273.42,89H0Z"
+          },
+          {
+            "id": "last",
+            "ink": {
+              "kind": "order",
+              "colour": "orange"
+            },
+            "kind": "bar",
+            "path": "M0,91H173.42A3.5,3.5 0 0 1 176.92,94.5V94.5A3.5,3.5 0 0 1 173.42,98H0Z"
+          },
+          {
+            "id": "this",
+            "ink": {
+              "kind": "order",
+              "colour": "blue"
+            },
+            "kind": "bar",
+            "path": "M0,102H296.5A3.5,3.5 0 0 1 300,105.5V105.5A3.5,3.5 0 0 1 296.5,109H0Z"
+          },
+          {
+            "id": "last",
+            "ink": {
+              "kind": "order",
+              "colour": "orange"
+            },
+            "kind": "bar",
+            "path": "M0,111H169.58A3.5,3.5 0 0 1 173.08,114.5V114.5A3.5,3.5 0 0 1 169.58,118H0Z"
+          }
+        ],
+        "totals": []
+      }
+    },
+    {
+      "chart": "bar",
+      "data": [
+        {
+          "id": "Mon",
+          "label": "Mon",
+          "values": {
+            "visits": 12
+          }
+        },
+        {
+          "id": "Tue",
+          "label": "Tue",
+          "values": {
+            "visits": -8
+          }
+        },
+        {
+          "id": "Wed",
+          "label": "Wed",
+          "values": {
+            "visits": 4
+          }
+        },
+        {
+          "id": "Thu",
+          "label": "Thu",
+          "values": {
+            "visits": -19
+          }
+        },
+        {
+          "id": "Fri",
+          "label": "Fri",
+          "values": {
+            "visits": 7
+          }
+        }
+      ],
+      "series": [
+        {
+          "id": "visits",
+          "label": "Visits"
+        }
+      ],
+      "width": 300,
+      "height": 160,
+      "words": {
+        "summary": "Mon to Fri. Highest 12, Mon; lowest -19, Thu.",
+        "steps": ["Mon: 12", "Tue: -8", "Wed: 4", "Thu: -19", "Fri: 7"]
+      },
+      "plot": {
+        "axis": {
+          "min": -20,
+          "max": 20,
+          "ticks": [-20, -10, 0, 10, 20]
+        },
+        "ticks": [
+          {
+            "value": -20,
+            "at": 160
+          },
+          {
+            "value": -10,
+            "at": 120
+          },
+          {
+            "value": 0,
+            "at": 80
+          },
+          {
+            "value": 10,
+            "at": 40
+          },
+          {
+            "value": 20,
+            "at": 0
+          }
+        ],
+        "baseline": 80,
+        "centres": [30, 90, 150, 210, 270],
+        "slot": 60,
+        "band": 40,
+        "marks": [
+          {
+            "id": "visits",
+            "ink": {
+              "kind": "tone",
+              "tone": "themed"
+            },
+            "kind": "bar",
+            "path": "M18,80V36A4,4 0 0 1 22,32H38A4,4 0 0 1 42,36V80Z"
+          },
+          {
+            "id": "visits",
+            "ink": {
+              "kind": "tone",
+              "tone": "themed"
+            },
+            "kind": "bar",
+            "path": "M102,80V108A4,4 0 0 1 98,112H82A4,4 0 0 1 78,108V80Z"
+          },
+          {
+            "id": "visits",
+            "ink": {
+              "kind": "tone",
+              "tone": "themed"
+            },
+            "kind": "bar",
+            "path": "M138,80V68A4,4 0 0 1 142,64H158A4,4 0 0 1 162,68V80Z"
+          },
+          {
+            "id": "visits",
+            "ink": {
+              "kind": "tone",
+              "tone": "themed"
+            },
+            "kind": "bar",
+            "path": "M222,80V152A4,4 0 0 1 218,156H202A4,4 0 0 1 198,152V80Z"
+          },
+          {
+            "id": "visits",
+            "ink": {
+              "kind": "tone",
+              "tone": "themed"
+            },
+            "kind": "bar",
+            "path": "M258,80V56A4,4 0 0 1 262,52H278A4,4 0 0 1 282,56V80Z"
+          }
+        ],
+        "totals": [
+          {
+            "key": "Mon-0",
+            "value": 12,
+            "centre": 30,
+            "end": 32,
+            "under": false
+          }
+        ]
+      }
+    },
+    {
+      "chart": "bar",
+      "data": [
+        {
+          "id": "Mon",
+          "label": "Mon",
+          "values": {
+            "visits": 12
+          }
+        },
+        {
+          "id": "Tue",
+          "label": "Tue",
+          "values": {
+            "visits": -8
+          }
+        },
+        {
+          "id": "Wed",
+          "label": "Wed",
+          "values": {
+            "visits": 4
+          }
+        },
+        {
+          "id": "Thu",
+          "label": "Thu",
+          "values": {
+            "visits": -19
+          }
+        },
+        {
+          "id": "Fri",
+          "label": "Fri",
+          "values": {
+            "visits": 7
+          }
+        }
+      ],
+      "series": [
+        {
+          "id": "visits",
+          "label": "Visits"
+        }
+      ],
+      "width": 240,
+      "height": 170,
+      "direction": "along",
+      "words": {
+        "summary": "Mon to Fri. Highest 12, Mon; lowest -19, Thu.",
+        "steps": ["Mon: 12", "Tue: -8", "Wed: 4", "Thu: -19", "Fri: 7"]
+      },
+      "plot": {
+        "axis": {
+          "min": -19,
+          "max": 12,
+          "ticks": []
+        },
+        "ticks": [],
+        "baseline": 147.09677419354838,
+        "centres": [17, 51, 85, 119, 153],
+        "slot": 34,
+        "band": 34,
+        "marks": [
+          {
+            "id": "visits",
+            "ink": {
+              "kind": "tone",
+              "tone": "themed"
+            },
+            "kind": "bar",
+            "path": "M147.1,7H236A4,4 0 0 1 240,11V23A4,4 0 0 1 236,27H147.1Z"
+          },
+          {
+            "id": "visits",
+            "ink": {
+              "kind": "tone",
+              "tone": "themed"
+            },
+            "kind": "bar",
+            "path": "M147.1,61H89.16A4,4 0 0 1 85.16,57V45A4,4 0 0 1 89.16,41H147.1Z"
+          },
+          {
+            "id": "visits",
+            "ink": {
+              "kind": "tone",
+              "tone": "themed"
+            },
+            "kind": "bar",
+            "path": "M147.1,75H174.06A4,4 0 0 1 178.06,79V91A4,4 0 0 1 174.06,95H147.1Z"
+          },
+          {
+            "id": "visits",
+            "ink": {
+              "kind": "tone",
+              "tone": "themed"
+            },
+            "kind": "bar",
+            "path": "M147.1,129H4A4,4 0 0 1 0,125V113A4,4 0 0 1 4,109H147.1Z"
+          },
+          {
+            "id": "visits",
+            "ink": {
+              "kind": "tone",
+              "tone": "themed"
+            },
+            "kind": "bar",
+            "path": "M147.1,143H197.29A4,4 0 0 1 201.29,147V159A4,4 0 0 1 197.29,163H147.1Z"
+          }
+        ],
+        "totals": [
+          {
+            "key": "Mon-0",
+            "value": 12,
+            "centre": 17,
+            "end": 240,
+            "under": false
+          },
+          {
+            "key": "Tue-0",
+            "value": -8,
+            "centre": 51,
+            "end": 85.16129032258065,
+            "under": true
+          },
+          {
+            "key": "Wed-0",
+            "value": 4,
+            "centre": 85,
+            "end": 178.06451612903226,
+            "under": false
+          },
+          {
+            "key": "Thu-0",
+            "value": -19,
+            "centre": 119,
+            "end": 0,
+            "under": true
+          },
+          {
+            "key": "Fri-0",
+            "value": 7,
+            "centre": 153,
+            "end": 201.29032258064518,
+            "under": false
+          }
+        ]
+      }
+    },
+    {
+      "chart": "bar",
+      "data": [
+        {
+          "id": "Mon",
+          "label": "Mon",
+          "values": {
+            "visits": null
+          }
+        },
+        {
+          "id": "Tue",
+          "label": "Tue",
+          "values": {
+            "visits": null
+          }
+        },
+        {
+          "id": "Wed",
+          "label": "Wed",
+          "values": {
+            "visits": null
+          }
+        }
+      ],
+      "series": [
+        {
+          "id": "visits",
+          "label": "Visits"
+        }
+      ],
+      "width": 300,
+      "height": 160,
+      "words": {
+        "summary": "Mon to Wed.",
+        "steps": ["Mon: –", "Tue: –", "Wed: –"]
+      },
+      "plot": {
+        "axis": {
+          "min": 0,
+          "max": 1,
+          "ticks": [0, 1]
+        },
+        "ticks": [
+          {
+            "value": 0,
+            "at": 160
+          },
+          {
+            "value": 1,
+            "at": 0
+          }
+        ],
+        "baseline": 160,
+        "centres": [50, 150, 250],
+        "slot": 100,
+        "band": 40,
+        "marks": [],
+        "totals": []
+      }
+    },
+    {
+      "chart": "line",
+      "data": [
+        {
+          "id": "January",
+          "label": "January",
+          "values": {
+            "this": 32,
+            "last": 28
+          }
+        },
+        {
+          "id": "February",
+          "label": "February",
+          "values": {
+            "this": 38,
+            "last": 27
+          }
+        },
+        {
+          "id": "March",
+          "label": "March",
+          "values": {
+            "this": 41,
+            "last": 31
+          }
+        },
+        {
+          "id": "April",
+          "label": "April",
+          "values": {
+            "this": 37,
+            "last": 34
+          }
+        },
+        {
+          "id": "May",
+          "label": "May",
+          "values": {
+            "this": 48,
+            "last": 33
+          }
+        },
+        {
+          "id": "June",
+          "label": "June",
+          "values": {
+            "this": 55,
+            "last": 36
+          }
+        },
+        {
+          "id": "July",
+          "label": "July",
+          "values": {
+            "this": 52,
+            "last": 41
+          }
+        },
+        {
+          "id": "August",
+          "label": "August",
+          "values": {
+            "this": 61,
+            "last": 39
+          }
+        },
+        {
+          "id": "September",
+          "label": "September",
+          "values": {
+            "this": 66,
+            "last": 44
+          }
+        },
+        {
+          "id": "October",
+          "label": "October",
+          "values": {
+            "this": 63,
+            "last": 43
+          }
+        },
+        {
+          "id": "November",
+          "label": "November",
+          "values": {
+            "this": 72,
+            "last": 46
+          }
+        },
+        {
+          "id": "December",
+          "label": "December",
+          "values": {
+            "this": 78,
+            "last": 45
+          }
+        }
+      ],
+      "series": [
+        {
+          "id": "this",
+          "label": "This year"
+        },
+        {
+          "id": "last",
+          "label": "Last year"
+        }
+      ],
+      "width": 520,
+      "height": 160,
+      "words": {
+        "summary": "January to December. This year: highest 78, December; lowest 32, January. Last year: highest 46, November; lowest 27, February.",
+        "steps": [
+          "January: This year 32, Last year 28",
+          "February: This year 38, Last year 27",
+          "March: This year 41, Last year 31",
+          "April: This year 37, Last year 34",
+          "May: This year 48, Last year 33",
+          "June: This year 55, Last year 36",
+          "July: This year 52, Last year 41",
+          "August: This year 61, Last year 39",
+          "September: This year 66, Last year 44",
+          "October: This year 63, Last year 43",
+          "November: This year 72, Last year 46",
+          "December: This year 78, Last year 45"
+        ]
+      },
+      "plot": {
+        "axis": {
+          "min": 0,
+          "max": 80,
+          "ticks": [0, 20, 40, 60, 80]
+        },
+        "ticks": [
+          {
+            "value": 0,
+            "at": 160
+          },
+          {
+            "value": 20,
+            "at": 120
+          },
+          {
+            "value": 40,
+            "at": 80
+          },
+          {
+            "value": 60,
+            "at": 40
+          },
+          {
+            "value": 80,
+            "at": 0
+          }
+        ],
+        "baseline": 160,
+        "centres": [
+          6, 52.18181818181818, 98.36363636363636, 144.54545454545453,
+          190.72727272727272, 236.9090909090909, 283.09090909090907,
+          329.27272727272725, 375.45454545454544, 421.6363636363636,
+          467.8181818181818, 514
+        ],
+        "slot": 46.18181818181818,
+        "band": 0,
+        "marks": [
+          {
+            "id": "this",
+            "ink": {
+              "kind": "order",
+              "colour": "blue"
+            },
+            "kind": "line",
+            "path": "M6,96L52.18,84L98.36,78L144.55,86L190.73,64L236.91,50L283.09,56L329.27,38L375.45,28L421.64,34L467.82,16L514,4"
+          },
+          {
+            "id": "last",
+            "ink": {
+              "kind": "order",
+              "colour": "orange"
+            },
+            "kind": "line",
+            "path": "M6,104L52.18,106L98.36,98L144.55,92L190.73,94L236.91,88L283.09,78L329.27,82L375.45,72L421.64,74L467.82,68L514,70"
+          }
+        ],
+        "points": [
+          [
+            [6, 96],
+            [52.18181818181818, 84],
+            [98.36363636363636, 78],
+            [144.54545454545453, 86],
+            [190.72727272727272, 64],
+            [236.9090909090909, 50],
+            [283.09090909090907, 56],
+            [329.27272727272725, 38],
+            [375.45454545454544, 28],
+            [421.6363636363636, 34],
+            [467.8181818181818, 16],
+            [514, 4]
+          ],
+          [
+            [6, 104],
+            [52.18181818181818, 106],
+            [98.36363636363636, 98],
+            [144.54545454545453, 92],
+            [190.72727272727272, 94],
+            [236.9090909090909, 88],
+            [283.09090909090907, 78],
+            [329.27272727272725, 82],
+            [375.45454545454544, 72],
+            [421.6363636363636, 74],
+            [467.8181818181818, 68],
+            [514, 70]
+          ]
+        ]
+      }
+    },
+    {
+      "chart": "line",
+      "data": [
+        {
+          "id": "January",
+          "label": "January",
+          "values": {
+            "this": 32,
+            "last": 28
+          }
+        },
+        {
+          "id": "February",
+          "label": "February",
+          "values": {
+            "this": 38,
+            "last": 27
+          }
+        },
+        {
+          "id": "March",
+          "label": "March",
+          "values": {
+            "this": 41,
+            "last": 31
+          }
+        },
+        {
+          "id": "April",
+          "label": "April",
+          "values": {
+            "this": 37,
+            "last": 34
+          }
+        },
+        {
+          "id": "May",
+          "label": "May",
+          "values": {
+            "this": 48,
+            "last": 33
+          }
+        },
+        {
+          "id": "June",
+          "label": "June",
+          "values": {
+            "this": 55,
+            "last": 36
+          }
+        },
+        {
+          "id": "July",
+          "label": "July",
+          "values": {
+            "this": 52,
+            "last": 41
+          }
+        },
+        {
+          "id": "August",
+          "label": "August",
+          "values": {
+            "this": 61,
+            "last": 39
+          }
+        },
+        {
+          "id": "September",
+          "label": "September",
+          "values": {
+            "this": 66,
+            "last": 44
+          }
+        },
+        {
+          "id": "October",
+          "label": "October",
+          "values": {
+            "this": 63,
+            "last": 43
+          }
+        },
+        {
+          "id": "November",
+          "label": "November",
+          "values": {
+            "this": 72,
+            "last": 46
+          }
+        },
+        {
+          "id": "December",
+          "label": "December",
+          "values": {
+            "this": 78,
+            "last": 45
+          }
+        }
+      ],
+      "series": [
+        {
+          "id": "this",
+          "label": "This year"
+        }
+      ],
+      "width": 300,
+      "height": 160,
+      "area": true,
+      "domain": [20, 80],
+      "words": {
+        "summary": "January to December. Highest 78, December; lowest 32, January.",
+        "steps": [
+          "January: 32",
+          "February: 38",
+          "March: 41",
+          "April: 37",
+          "May: 48",
+          "June: 55",
+          "July: 52",
+          "August: 61",
+          "September: 66",
+          "October: 63",
+          "November: 72",
+          "December: 78"
+        ]
+      },
+      "plot": {
+        "axis": {
+          "min": 20,
+          "max": 80,
+          "ticks": [20, 40, 60, 80]
+        },
+        "ticks": [
+          {
+            "value": 20,
+            "at": 160
+          },
+          {
+            "value": 40,
+            "at": 106.66666666666667
+          },
+          {
+            "value": 60,
+            "at": 53.33333333333334
+          },
+          {
+            "value": 80,
+            "at": 0
+          }
+        ],
+        "baseline": 160,
+        "centres": [
+          6, 32.18181818181819, 58.36363636363637, 84.54545454545455,
+          110.72727272727273, 136.9090909090909, 163.0909090909091,
+          189.27272727272728, 215.45454545454547, 241.63636363636363,
+          267.8181818181818, 294
+        ],
+        "slot": 26.181818181818183,
+        "band": 0,
+        "marks": [
+          {
+            "id": "this",
+            "ink": {
+              "kind": "tone",
+              "tone": "themed"
+            },
+            "kind": "area",
+            "path": "M6,128L32.18,112L58.36,104L84.55,114.67L110.73,85.33L136.91,66.67L163.09,74.67L189.27,50.67L215.45,37.33L241.64,45.33L267.82,21.33L294,5.33L294,160L6,160Z"
+          },
+          {
+            "id": "this",
+            "ink": {
+              "kind": "tone",
+              "tone": "themed"
+            },
+            "kind": "line",
+            "path": "M6,128L32.18,112L58.36,104L84.55,114.67L110.73,85.33L136.91,66.67L163.09,74.67L189.27,50.67L215.45,37.33L241.64,45.33L267.82,21.33L294,5.33"
+          }
+        ],
+        "points": [
+          [
+            [6, 128],
+            [32.18181818181819, 112],
+            [58.36363636363637, 104],
+            [84.54545454545455, 114.66666666666667],
+            [110.72727272727273, 85.33333333333333],
+            [136.9090909090909, 66.66666666666666],
+            [163.0909090909091, 74.66666666666667],
+            [189.27272727272728, 50.66666666666666],
+            [215.45454545454547, 37.33333333333333],
+            [241.63636363636363, 45.33333333333333],
+            [267.8181818181818, 21.333333333333314],
+            [294, 5.333333333333343]
+          ]
+        ]
+      }
+    },
+    {
+      "chart": "line",
+      "data": [
+        {
+          "id": "08",
+          "label": "08",
+          "values": {
+            "visits": 40
+          }
+        },
+        {
+          "id": "09",
+          "label": "09",
+          "values": {
+            "visits": 52
+          }
+        },
+        {
+          "id": "10",
+          "label": "10",
+          "values": {
+            "visits": null
+          }
+        },
+        {
+          "id": "11",
+          "label": "11",
+          "values": {
+            "visits": null
+          }
+        },
+        {
+          "id": "12",
+          "label": "12",
+          "values": {
+            "visits": 61
+          }
+        },
+        {
+          "id": "13",
+          "label": "13",
+          "values": {
+            "visits": null
+          }
+        },
+        {
+          "id": "14",
+          "label": "14",
+          "values": {
+            "visits": 58
+          }
+        },
+        {
+          "id": "15",
+          "label": "15",
+          "values": {
+            "visits": 49
+          }
+        }
+      ],
+      "series": [
+        {
+          "id": "visits",
+          "label": "Visits"
+        }
+      ],
+      "width": 300,
+      "height": 160,
+      "area": true,
+      "words": {
+        "summary": "08 to 15. Highest 61, 12; lowest 40, 08.",
+        "steps": [
+          "08: 40",
+          "09: 52",
+          "10: –",
+          "11: –",
+          "12: 61",
+          "13: –",
+          "14: 58",
+          "15: 49"
+        ]
+      },
+      "plot": {
+        "axis": {
+          "min": 0,
+          "max": 80,
+          "ticks": [0, 20, 40, 60, 80]
+        },
+        "ticks": [
+          {
+            "value": 0,
+            "at": 160
+          },
+          {
+            "value": 20,
+            "at": 120
+          },
+          {
+            "value": 40,
+            "at": 80
+          },
+          {
+            "value": 60,
+            "at": 40
+          },
+          {
+            "value": 80,
+            "at": 0
+          }
+        ],
+        "baseline": 160,
+        "centres": [
+          6, 47.142857142857146, 88.28571428571429, 129.42857142857144,
+          170.57142857142858, 211.71428571428572, 252.85714285714286, 294
+        ],
+        "slot": 41.142857142857146,
+        "band": 0,
+        "marks": [
+          {
+            "id": "visits",
+            "ink": {
+              "kind": "tone",
+              "tone": "themed"
+            },
+            "kind": "area",
+            "path": "M6,80L47.14,56L47.14,160L6,160ZM252.86,44L294,62L294,160L252.86,160Z"
+          },
+          {
+            "id": "visits",
+            "ink": {
+              "kind": "tone",
+              "tone": "themed"
+            },
+            "kind": "line",
+            "path": "M6,80L47.14,56M252.86,44L294,62"
+          },
+          {
+            "id": "visits",
+            "ink": {
+              "kind": "tone",
+              "tone": "themed"
+            },
+            "kind": "dot",
+            "path": "M170.57,34A4,4 0 0 1 170.57,42A4,4 0 0 1 170.57,34"
+          }
+        ],
+        "points": [
+          [
+            [6, 80],
+            [47.142857142857146, 56],
+            null,
+            null,
+            [170.57142857142858, 38],
+            null,
+            [252.85714285714286, 44],
+            [294, 62]
+          ]
+        ]
+      }
+    }
+  ],
+  "donuts": [
+    {
+      "size": 144,
+      "thickness": 20,
+      "parts": [
+        {
+          "id": "published",
+          "label": "Published",
+          "value": 11,
+          "tone": "success"
+        },
+        {
+          "id": "review",
+          "label": "In review",
+          "value": 4,
+          "tone": "alert"
+        },
+        {
+          "id": "failed",
+          "label": "Failed",
+          "value": 2,
+          "tone": "danger"
+        },
+        {
+          "id": "none",
+          "label": "Not started",
+          "value": 3,
+          "tone": "neutral"
+        }
+      ],
+      "radius": 62,
+      "segments": [
+        {
+          "id": "published",
+          "share": 0.55,
+          "from": 0.0025670152111596026,
+          "to": 0.5474329847888404,
+          "ink": {
+            "kind": "tone",
+            "tone": "success"
+          },
+          "path": "M73,10.01A62,62 0 1 1 53.79,131.27"
+        },
+        {
+          "id": "review",
+          "share": 0.2,
+          "from": 0.5525670152111597,
+          "to": 0.7474329847888403,
+          "ink": {
+            "kind": "tone",
+            "tone": "alert"
+          },
+          "path": "M51.89,130.65A62,62 0 0 1 10.01,73"
+        },
+        {
+          "id": "failed",
+          "share": 0.1,
+          "from": 0.7525670152111597,
+          "to": 0.8474329847888403,
+          "ink": {
+            "kind": "tone",
+            "tone": "danger"
+          },
+          "path": "M10.01,71A62,62 0 0 1 21.26,36.37"
+        },
+        {
+          "id": "none",
+          "share": 0.15,
+          "from": 0.8525670152111596,
+          "to": 0.9974329847888403,
+          "ink": {
+            "kind": "tone",
+            "tone": "neutral"
+          },
+          "path": "M22.44,34.75A62,62 0 0 1 71,10.01"
+        }
+      ],
+      "at": [
+        {
+          "x": -8,
+          "y": 70,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": -8,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 10,
+          "y": 70,
+          "reach": 0,
+          "part": "failed"
+        },
+        {
+          "x": 74,
+          "y": 10,
+          "reach": 0,
+          "part": "published"
+        },
+        {
+          "x": 32,
+          "y": 70,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": 32,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 72,
+          "y": 70,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": 72,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 112,
+          "y": 70,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": 112,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 134,
+          "y": 70,
+          "reach": 0,
+          "part": "published"
+        },
+        {
+          "x": 74,
+          "y": 134,
+          "reach": 0,
+          "part": "published"
+        },
+        {
+          "x": 152,
+          "y": 70,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": 152,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": -8,
+          "y": 70,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": -8,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 10,
+          "y": 70,
+          "reach": 8,
+          "part": "failed"
+        },
+        {
+          "x": 74,
+          "y": 10,
+          "reach": 8,
+          "part": "published"
+        },
+        {
+          "x": 32,
+          "y": 70,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": 32,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 72,
+          "y": 70,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": 72,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 112,
+          "y": 70,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": 112,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 134,
+          "y": 70,
+          "reach": 8,
+          "part": "published"
+        },
+        {
+          "x": 74,
+          "y": 134,
+          "reach": 8,
+          "part": "published"
+        },
+        {
+          "x": 152,
+          "y": 70,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": 152,
+          "reach": 8,
+          "part": null
+        }
+      ]
+    },
+    {
+      "size": 144,
+      "thickness": 20,
+      "parts": [
+        {
+          "id": "beacon",
+          "label": "Beacons",
+          "value": 1240
+        },
+        {
+          "id": "gateway",
+          "label": "Gateways",
+          "value": 310
+        },
+        {
+          "id": "tag",
+          "label": "Asset tags",
+          "value": 185
+        }
+      ],
+      "radius": 62,
+      "segments": [
+        {
+          "id": "beacon",
+          "share": 0.7146974063400576,
+          "from": 0.0025670152111596026,
+          "to": 0.712130391128898,
+          "ink": {
+            "kind": "order",
+            "colour": "blue"
+          },
+          "path": "M73,10.01A62,62 0 1 1 11.75,86.61"
+        },
+        {
+          "id": "gateway",
+          "share": 0.1786743515850144,
+          "from": 0.7172644215512173,
+          "to": 0.8908047427139124,
+          "ink": {
+            "kind": "order",
+            "colour": "orange"
+          },
+          "path": "M11.31,84.66A62,62 0 0 1 32.72,24.03"
+        },
+        {
+          "id": "tag",
+          "share": 0.10662824207492795,
+          "from": 0.8959387731362317,
+          "to": 0.9974329847888403,
+          "ink": {
+            "kind": "order",
+            "colour": "teal"
+          },
+          "path": "M34.29,22.79A62,62 0 0 1 71,10.01"
+        }
+      ],
+      "at": [
+        {
+          "x": -8,
+          "y": 70,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": -8,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 10,
+          "y": 70,
+          "reach": 0,
+          "part": "gateway"
+        },
+        {
+          "x": 74,
+          "y": 10,
+          "reach": 0,
+          "part": "beacon"
+        },
+        {
+          "x": 32,
+          "y": 70,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": 32,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 72,
+          "y": 70,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": 72,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 112,
+          "y": 70,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": 112,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 134,
+          "y": 70,
+          "reach": 0,
+          "part": "beacon"
+        },
+        {
+          "x": 74,
+          "y": 134,
+          "reach": 0,
+          "part": "beacon"
+        },
+        {
+          "x": 152,
+          "y": 70,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": 152,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": -8,
+          "y": 70,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": -8,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 10,
+          "y": 70,
+          "reach": 8,
+          "part": "gateway"
+        },
+        {
+          "x": 74,
+          "y": 10,
+          "reach": 8,
+          "part": "beacon"
+        },
+        {
+          "x": 32,
+          "y": 70,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": 32,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 72,
+          "y": 70,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": 72,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 112,
+          "y": 70,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": 112,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 134,
+          "y": 70,
+          "reach": 8,
+          "part": "beacon"
+        },
+        {
+          "x": 74,
+          "y": 134,
+          "reach": 8,
+          "part": "beacon"
+        },
+        {
+          "x": 152,
+          "y": 70,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": 152,
+          "reach": 8,
+          "part": null
+        }
+      ]
+    },
+    {
+      "size": 144,
+      "thickness": 20,
+      "parts": [
+        {
+          "id": "battery",
+          "label": "Flat battery",
+          "value": 48
+        },
+        {
+          "id": "moved",
+          "label": "Moved",
+          "value": 31
+        },
+        {
+          "id": "network",
+          "label": "Off the network",
+          "value": 22
+        },
+        {
+          "id": "firmware",
+          "label": "Old firmware",
+          "value": 17
+        },
+        {
+          "id": "damaged",
+          "label": "Damaged",
+          "value": 9
+        },
+        {
+          "id": "signal",
+          "label": "Weak signal",
+          "value": 6
+        },
+        {
+          "id": "missing",
+          "label": "Missing",
+          "value": 4
+        },
+        {
+          "id": "unknown",
+          "label": "Not known",
+          "value": 2
+        }
+      ],
+      "radius": 62,
+      "segments": [
+        {
+          "id": "battery",
+          "share": 0.34532374100719426,
+          "from": 0.0025670152111596026,
+          "to": 0.34275672579603467,
+          "ink": {
+            "kind": "order",
+            "colour": "blue"
+          },
+          "path": "M73,10.01A62,62 0 0 1 123.77,106.12"
+        },
+        {
+          "id": "moved",
+          "share": 0.22302158273381295,
+          "from": 0.34789075621835386,
+          "to": 0.5657783085298476,
+          "ink": {
+            "kind": "order",
+            "colour": "orange"
+          },
+          "path": "M122.64,107.77A62,62 0 0 1 47.1,128.78"
+        },
+        {
+          "id": "network",
+          "share": 0.15827338129496402,
+          "from": 0.5709123389521669,
+          "to": 0.7240516898248116,
+          "ink": {
+            "kind": "order",
+            "colour": "teal"
+          },
+          "path": "M45.28,127.95A62,62 0 0 1 10.82,82.06"
+        },
+        {
+          "id": "firmware",
+          "share": 0.1223021582733813,
+          "from": 0.7291857202471309,
+          "to": 0.8463538480981929,
+          "ink": {
+            "kind": "order",
+            "colour": "yellow"
+          },
+          "path": "M10.53,80.09A62,62 0 0 1 21.02,36.72"
+        },
+        {
+          "id": "damaged",
+          "share": 0.06474820143884892,
+          "from": 0.8514878785205122,
+          "to": 0.9111020495370419,
+          "ink": {
+            "kind": "order",
+            "colour": "purple"
+          },
+          "path": "M22.18,35.09A62,62 0 0 1 39.14,19.42"
+        },
+        {
+          "id": "signal",
+          "share": 0.04316546762589928,
+          "from": 0.9162360799593612,
+          "to": 0.9542675171629411,
+          "ink": {
+            "kind": "order",
+            "colour": "red"
+          },
+          "path": "M40.85,18.39A62,62 0 0 1 54.43,12.54"
+        },
+        {
+          "id": "missing",
+          "share": 0.02877697841726619,
+          "from": 0.9594015475852604,
+          "to": 0.9830444955802073,
+          "ink": {
+            "kind": "rest"
+          },
+          "path": "M56.36,12.01A62,62 0 0 1 65.41,10.35"
+        },
+        {
+          "id": "unknown",
+          "share": 0.014388489208633094,
+          "from": 0.9881785260025266,
+          "to": 0.9974329847888403,
+          "ink": {
+            "kind": "rest"
+          },
+          "path": "M67.4,10.17A62,62 0 0 1 71,10.01"
+        }
+      ],
+      "at": [
+        {
+          "x": -8,
+          "y": 70,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": -8,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 10,
+          "y": 70,
+          "reach": 0,
+          "part": "firmware"
+        },
+        {
+          "x": 74,
+          "y": 10,
+          "reach": 0,
+          "part": "battery"
+        },
+        {
+          "x": 32,
+          "y": 70,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": 32,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 72,
+          "y": 70,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": 72,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 112,
+          "y": 70,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": 112,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 134,
+          "y": 70,
+          "reach": 0,
+          "part": "battery"
+        },
+        {
+          "x": 74,
+          "y": 134,
+          "reach": 0,
+          "part": "moved"
+        },
+        {
+          "x": 152,
+          "y": 70,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": 152,
+          "reach": 0,
+          "part": null
+        },
+        {
+          "x": -8,
+          "y": 70,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": -8,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 10,
+          "y": 70,
+          "reach": 8,
+          "part": "firmware"
+        },
+        {
+          "x": 74,
+          "y": 10,
+          "reach": 8,
+          "part": "battery"
+        },
+        {
+          "x": 32,
+          "y": 70,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": 32,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 72,
+          "y": 70,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": 72,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 112,
+          "y": 70,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": 112,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 134,
+          "y": 70,
+          "reach": 8,
+          "part": "battery"
+        },
+        {
+          "x": 74,
+          "y": 134,
+          "reach": 8,
+          "part": "moved"
+        },
+        {
+          "x": 152,
+          "y": 70,
+          "reach": 8,
+          "part": null
+        },
+        {
+          "x": 74,
+          "y": 152,
+          "reach": 8,
+          "part": null
+        }
+      ]
+    }
+  ],
+  "names": [
+    {
+      "widths": [24, 24, 24, 24],
+      "length": 300,
+      "before": 0,
+      "centres": [0, 100, 200, 300],
+      "placed": [
+        {
+          "step": 0,
+          "centre": 12
+        },
+        {
+          "step": 1,
+          "centre": 100
+        },
+        {
+          "step": 2,
+          "centre": 200
+        },
+        {
+          "step": 3,
+          "centre": 288
+        }
+      ]
+    },
+    {
+      "widths": [60, 60, 60, 60, 60, 60],
+      "length": 300,
+      "before": 0,
+      "centres": [0, 60, 120, 180, 240, 300],
+      "placed": [
+        {
+          "step": 0,
+          "centre": 30
+        },
+        {
+          "step": 2,
+          "centre": 120
+        },
+        {
+          "step": 4,
+          "centre": 240
+        }
+      ]
+    },
+    {
+      "widths": [60, 60, 60, 60, 60, 60],
+      "length": 300,
+      "before": 30,
+      "centres": [0, 60, 120, 180, 240, 300],
+      "placed": [
+        {
+          "step": 0,
+          "centre": 0
+        },
+        {
+          "step": 2,
+          "centre": 120
+        },
+        {
+          "step": 4,
+          "centre": 240
+        }
+      ]
+    },
+    {
+      "widths": [400, 20],
+      "length": 300,
+      "before": 0,
+      "centres": [0, 300],
+      "placed": [
+        {
+          "step": 0,
+          "centre": 150
+        }
+      ]
+    },
+    {
+      "widths": [],
+      "length": 300,
+      "before": 0,
+      "centres": [],
+      "placed": []
+    }
+  ],
+  "nearest": [
+    {
+      "at": -10,
+      "places": [0, 50, 100],
+      "step": 0
+    },
+    {
+      "at": 24,
+      "places": [0, 50, 100],
+      "step": 0
+    },
+    {
+      "at": 26,
+      "places": [0, 50, 100],
+      "step": 1
+    },
+    {
+      "at": 90,
+      "places": [0, 50, 100],
+      "step": 2
+    },
+    {
+      "at": 400,
+      "places": [0, 50, 100],
+      "step": 2
+    }
+  ],
+  "keys": [
+    {
+      "along": "across",
+      "rtl": false,
+      "key": "ArrowLeft",
+      "at": -1,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "across",
+      "rtl": false,
+      "key": "ArrowLeft",
+      "at": 0,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "across",
+      "rtl": false,
+      "key": "ArrowLeft",
+      "at": 2,
+      "steps": 3,
+      "step": 1
+    },
+    {
+      "along": "across",
+      "rtl": false,
+      "key": "ArrowRight",
+      "at": -1,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "across",
+      "rtl": false,
+      "key": "ArrowRight",
+      "at": 0,
+      "steps": 3,
+      "step": 1
+    },
+    {
+      "along": "across",
+      "rtl": false,
+      "key": "ArrowRight",
+      "at": 2,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "across",
+      "rtl": false,
+      "key": "ArrowUp",
+      "at": -1,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "across",
+      "rtl": false,
+      "key": "ArrowUp",
+      "at": 0,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "across",
+      "rtl": false,
+      "key": "ArrowUp",
+      "at": 2,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "across",
+      "rtl": false,
+      "key": "ArrowDown",
+      "at": -1,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "across",
+      "rtl": false,
+      "key": "ArrowDown",
+      "at": 0,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "across",
+      "rtl": false,
+      "key": "ArrowDown",
+      "at": 2,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "across",
+      "rtl": false,
+      "key": "Home",
+      "at": -1,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "across",
+      "rtl": false,
+      "key": "Home",
+      "at": 0,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "across",
+      "rtl": false,
+      "key": "Home",
+      "at": 2,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "across",
+      "rtl": false,
+      "key": "End",
+      "at": -1,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "across",
+      "rtl": false,
+      "key": "End",
+      "at": 0,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "across",
+      "rtl": false,
+      "key": "End",
+      "at": 2,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "across",
+      "rtl": false,
+      "key": "Enter",
+      "at": -1,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "across",
+      "rtl": false,
+      "key": "Enter",
+      "at": 0,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "across",
+      "rtl": false,
+      "key": "Enter",
+      "at": 2,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "across",
+      "rtl": true,
+      "key": "ArrowLeft",
+      "at": -1,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "across",
+      "rtl": true,
+      "key": "ArrowLeft",
+      "at": 0,
+      "steps": 3,
+      "step": 1
+    },
+    {
+      "along": "across",
+      "rtl": true,
+      "key": "ArrowLeft",
+      "at": 2,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "across",
+      "rtl": true,
+      "key": "ArrowRight",
+      "at": -1,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "across",
+      "rtl": true,
+      "key": "ArrowRight",
+      "at": 0,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "across",
+      "rtl": true,
+      "key": "ArrowRight",
+      "at": 2,
+      "steps": 3,
+      "step": 1
+    },
+    {
+      "along": "across",
+      "rtl": true,
+      "key": "ArrowUp",
+      "at": -1,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "across",
+      "rtl": true,
+      "key": "ArrowUp",
+      "at": 0,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "across",
+      "rtl": true,
+      "key": "ArrowUp",
+      "at": 2,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "across",
+      "rtl": true,
+      "key": "ArrowDown",
+      "at": -1,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "across",
+      "rtl": true,
+      "key": "ArrowDown",
+      "at": 0,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "across",
+      "rtl": true,
+      "key": "ArrowDown",
+      "at": 2,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "across",
+      "rtl": true,
+      "key": "Home",
+      "at": -1,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "across",
+      "rtl": true,
+      "key": "Home",
+      "at": 0,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "across",
+      "rtl": true,
+      "key": "Home",
+      "at": 2,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "across",
+      "rtl": true,
+      "key": "End",
+      "at": -1,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "across",
+      "rtl": true,
+      "key": "End",
+      "at": 0,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "across",
+      "rtl": true,
+      "key": "End",
+      "at": 2,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "across",
+      "rtl": true,
+      "key": "Enter",
+      "at": -1,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "across",
+      "rtl": true,
+      "key": "Enter",
+      "at": 0,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "across",
+      "rtl": true,
+      "key": "Enter",
+      "at": 2,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "down",
+      "rtl": false,
+      "key": "ArrowLeft",
+      "at": -1,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "down",
+      "rtl": false,
+      "key": "ArrowLeft",
+      "at": 0,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "down",
+      "rtl": false,
+      "key": "ArrowLeft",
+      "at": 2,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "down",
+      "rtl": false,
+      "key": "ArrowRight",
+      "at": -1,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "down",
+      "rtl": false,
+      "key": "ArrowRight",
+      "at": 0,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "down",
+      "rtl": false,
+      "key": "ArrowRight",
+      "at": 2,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "down",
+      "rtl": false,
+      "key": "ArrowUp",
+      "at": -1,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "down",
+      "rtl": false,
+      "key": "ArrowUp",
+      "at": 0,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "down",
+      "rtl": false,
+      "key": "ArrowUp",
+      "at": 2,
+      "steps": 3,
+      "step": 1
+    },
+    {
+      "along": "down",
+      "rtl": false,
+      "key": "ArrowDown",
+      "at": -1,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "down",
+      "rtl": false,
+      "key": "ArrowDown",
+      "at": 0,
+      "steps": 3,
+      "step": 1
+    },
+    {
+      "along": "down",
+      "rtl": false,
+      "key": "ArrowDown",
+      "at": 2,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "down",
+      "rtl": false,
+      "key": "Home",
+      "at": -1,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "down",
+      "rtl": false,
+      "key": "Home",
+      "at": 0,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "down",
+      "rtl": false,
+      "key": "Home",
+      "at": 2,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "down",
+      "rtl": false,
+      "key": "End",
+      "at": -1,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "down",
+      "rtl": false,
+      "key": "End",
+      "at": 0,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "down",
+      "rtl": false,
+      "key": "End",
+      "at": 2,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "down",
+      "rtl": false,
+      "key": "Enter",
+      "at": -1,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "down",
+      "rtl": false,
+      "key": "Enter",
+      "at": 0,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "down",
+      "rtl": false,
+      "key": "Enter",
+      "at": 2,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "down",
+      "rtl": true,
+      "key": "ArrowLeft",
+      "at": -1,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "down",
+      "rtl": true,
+      "key": "ArrowLeft",
+      "at": 0,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "down",
+      "rtl": true,
+      "key": "ArrowLeft",
+      "at": 2,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "down",
+      "rtl": true,
+      "key": "ArrowRight",
+      "at": -1,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "down",
+      "rtl": true,
+      "key": "ArrowRight",
+      "at": 0,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "down",
+      "rtl": true,
+      "key": "ArrowRight",
+      "at": 2,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "down",
+      "rtl": true,
+      "key": "ArrowUp",
+      "at": -1,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "down",
+      "rtl": true,
+      "key": "ArrowUp",
+      "at": 0,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "down",
+      "rtl": true,
+      "key": "ArrowUp",
+      "at": 2,
+      "steps": 3,
+      "step": 1
+    },
+    {
+      "along": "down",
+      "rtl": true,
+      "key": "ArrowDown",
+      "at": -1,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "down",
+      "rtl": true,
+      "key": "ArrowDown",
+      "at": 0,
+      "steps": 3,
+      "step": 1
+    },
+    {
+      "along": "down",
+      "rtl": true,
+      "key": "ArrowDown",
+      "at": 2,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "down",
+      "rtl": true,
+      "key": "Home",
+      "at": -1,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "down",
+      "rtl": true,
+      "key": "Home",
+      "at": 0,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "down",
+      "rtl": true,
+      "key": "Home",
+      "at": 2,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "down",
+      "rtl": true,
+      "key": "End",
+      "at": -1,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "down",
+      "rtl": true,
+      "key": "End",
+      "at": 0,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "down",
+      "rtl": true,
+      "key": "End",
+      "at": 2,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "down",
+      "rtl": true,
+      "key": "Enter",
+      "at": -1,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "down",
+      "rtl": true,
+      "key": "Enter",
+      "at": 0,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "down",
+      "rtl": true,
+      "key": "Enter",
+      "at": 2,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "both",
+      "rtl": false,
+      "key": "ArrowLeft",
+      "at": -1,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "both",
+      "rtl": false,
+      "key": "ArrowLeft",
+      "at": 0,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "both",
+      "rtl": false,
+      "key": "ArrowLeft",
+      "at": 2,
+      "steps": 3,
+      "step": 1
+    },
+    {
+      "along": "both",
+      "rtl": false,
+      "key": "ArrowRight",
+      "at": -1,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "both",
+      "rtl": false,
+      "key": "ArrowRight",
+      "at": 0,
+      "steps": 3,
+      "step": 1
+    },
+    {
+      "along": "both",
+      "rtl": false,
+      "key": "ArrowRight",
+      "at": 2,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "both",
+      "rtl": false,
+      "key": "ArrowUp",
+      "at": -1,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "both",
+      "rtl": false,
+      "key": "ArrowUp",
+      "at": 0,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "both",
+      "rtl": false,
+      "key": "ArrowUp",
+      "at": 2,
+      "steps": 3,
+      "step": 1
+    },
+    {
+      "along": "both",
+      "rtl": false,
+      "key": "ArrowDown",
+      "at": -1,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "both",
+      "rtl": false,
+      "key": "ArrowDown",
+      "at": 0,
+      "steps": 3,
+      "step": 1
+    },
+    {
+      "along": "both",
+      "rtl": false,
+      "key": "ArrowDown",
+      "at": 2,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "both",
+      "rtl": false,
+      "key": "Home",
+      "at": -1,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "both",
+      "rtl": false,
+      "key": "Home",
+      "at": 0,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "both",
+      "rtl": false,
+      "key": "Home",
+      "at": 2,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "both",
+      "rtl": false,
+      "key": "End",
+      "at": -1,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "both",
+      "rtl": false,
+      "key": "End",
+      "at": 0,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "both",
+      "rtl": false,
+      "key": "End",
+      "at": 2,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "both",
+      "rtl": false,
+      "key": "Enter",
+      "at": -1,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "both",
+      "rtl": false,
+      "key": "Enter",
+      "at": 0,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "both",
+      "rtl": false,
+      "key": "Enter",
+      "at": 2,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "both",
+      "rtl": true,
+      "key": "ArrowLeft",
+      "at": -1,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "both",
+      "rtl": true,
+      "key": "ArrowLeft",
+      "at": 0,
+      "steps": 3,
+      "step": 1
+    },
+    {
+      "along": "both",
+      "rtl": true,
+      "key": "ArrowLeft",
+      "at": 2,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "both",
+      "rtl": true,
+      "key": "ArrowRight",
+      "at": -1,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "both",
+      "rtl": true,
+      "key": "ArrowRight",
+      "at": 0,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "both",
+      "rtl": true,
+      "key": "ArrowRight",
+      "at": 2,
+      "steps": 3,
+      "step": 1
+    },
+    {
+      "along": "both",
+      "rtl": true,
+      "key": "ArrowUp",
+      "at": -1,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "both",
+      "rtl": true,
+      "key": "ArrowUp",
+      "at": 0,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "both",
+      "rtl": true,
+      "key": "ArrowUp",
+      "at": 2,
+      "steps": 3,
+      "step": 1
+    },
+    {
+      "along": "both",
+      "rtl": true,
+      "key": "ArrowDown",
+      "at": -1,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "both",
+      "rtl": true,
+      "key": "ArrowDown",
+      "at": 0,
+      "steps": 3,
+      "step": 1
+    },
+    {
+      "along": "both",
+      "rtl": true,
+      "key": "ArrowDown",
+      "at": 2,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "both",
+      "rtl": true,
+      "key": "Home",
+      "at": -1,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "both",
+      "rtl": true,
+      "key": "Home",
+      "at": 0,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "both",
+      "rtl": true,
+      "key": "Home",
+      "at": 2,
+      "steps": 3,
+      "step": 0
+    },
+    {
+      "along": "both",
+      "rtl": true,
+      "key": "End",
+      "at": -1,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "both",
+      "rtl": true,
+      "key": "End",
+      "at": 0,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "both",
+      "rtl": true,
+      "key": "End",
+      "at": 2,
+      "steps": 3,
+      "step": 2
+    },
+    {
+      "along": "both",
+      "rtl": true,
+      "key": "Enter",
+      "at": -1,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "both",
+      "rtl": true,
+      "key": "Enter",
+      "at": 0,
+      "steps": 3,
+      "step": null
+    },
+    {
+      "along": "both",
+      "rtl": true,
+      "key": "Enter",
+      "at": 2,
+      "steps": 3,
+      "step": null
+    }
+  ],
+  "shares": [
+    {
+      "share": 0,
+      "words": "0%"
+    },
+    {
+      "share": 0.001,
+      "words": "1%"
+    },
+    {
+      "share": 0.2,
+      "words": "20%"
+    },
+    {
+      "share": 0.155,
+      "words": "16%"
+    },
+    {
+      "share": 0.999,
+      "words": "99%"
+    },
+    {
+      "share": 1,
+      "words": "100%"
+    }
+  ],
+  "ranges": [
+    {
+      "from": null,
+      "to": 50,
+      "whole": true,
+      "words": "0–49"
+    },
+    {
+      "from": null,
+      "to": 1,
+      "whole": true,
+      "words": "0"
+    },
+    {
+      "from": null,
+      "to": 0.5,
+      "whole": false,
+      "words": "<0.5"
+    },
+    {
+      "from": 50,
+      "to": 100,
+      "whole": true,
+      "words": "50–99"
+    },
+    {
+      "from": 1,
+      "to": 2,
+      "whole": true,
+      "words": "1"
+    },
+    {
+      "from": 0.5,
+      "to": 1,
+      "whole": false,
+      "words": "0.5–1"
+    },
+    {
+      "from": 400,
+      "to": null,
+      "whole": true,
+      "words": "400+"
+    },
+    {
+      "from": null,
+      "to": null,
+      "whole": true,
+      "words": ""
+    }
+  ],
+  "placesSummary": "Highest 460, Gate A; lowest 0, Desk.",
   "maps": {
     "colours": {
       "ramp": ["#cad9fc", "#7ea2f6", "#5887f3", "#1051e8", "#0b369c"],

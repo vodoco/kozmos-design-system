@@ -4,16 +4,33 @@ import {
   arcPath,
   bands,
   barPath,
+  barPlot,
+  chartSummary,
+  donutPlot,
   drawnParts,
+  linePlot,
+  nearestStep,
+  numberFormat,
+  partAt,
+  placedNames,
   placeOnAxis,
+  placesSummary,
   pointPlaces,
   ringSegments,
   seriesInks,
+  shareFormat,
   stack,
+  stepForKey,
+  stepRange,
+  stepWords,
+  TONE_GLYPHS,
   valueAxis,
+  type ChartPoint,
+  type ChartSeries,
   type ColouredSeries,
 } from "../src/core";
 import { flows, heatmap, placesByValue, spacesByValue } from "../src/map";
+import * as sample from "../fixtures/samples";
 
 /**
  * What the core answers, written down for SwiftUI and Compose, whose own
@@ -81,6 +98,116 @@ const places = [
   { id: "store", label: "Store", lngLat: at(0, 3), value: null },
 ];
 
+/** A chart's data as JSON has it: a value that is missing is `null`. */
+const plots: {
+  chart: "bar" | "line";
+  data: ChartPoint[];
+  series: ChartSeries[];
+  width: number;
+  height: number;
+  direction?: "up" | "along";
+  layout?: "parts" | "beside";
+  area?: boolean;
+  domain?: [number, number];
+}[] = [
+  {
+    chart: "bar",
+    data: sample.week,
+    series: sample.visits,
+    width: 520,
+    height: 160,
+  },
+  {
+    chart: "bar",
+    data: sample.floors,
+    series: sample.people,
+    width: 300,
+    height: 160,
+  },
+  {
+    chart: "bar",
+    data: sample.floors,
+    series: sample.people,
+    width: 260,
+    height: 136,
+    direction: "along",
+  },
+  {
+    chart: "bar",
+    data: sample.months.slice(6),
+    series: sample.years,
+    width: 300,
+    height: 160,
+    layout: "beside",
+  },
+  {
+    chart: "bar",
+    data: sample.months.slice(6),
+    series: sample.years,
+    width: 300,
+    height: 120,
+    direction: "along",
+    layout: "beside",
+  },
+  {
+    chart: "bar",
+    data: sample.change,
+    series: sample.visits,
+    width: 300,
+    height: 160,
+  },
+  {
+    chart: "bar",
+    data: sample.change,
+    series: sample.visits,
+    width: 240,
+    height: 170,
+    direction: "along",
+  },
+  {
+    chart: "bar",
+    data: sample.nothing,
+    series: sample.visits,
+    width: 300,
+    height: 160,
+  },
+  {
+    chart: "line",
+    data: sample.months,
+    series: sample.years,
+    width: 520,
+    height: 160,
+  },
+  {
+    chart: "line",
+    data: sample.months,
+    series: sample.years.slice(0, 1),
+    width: 300,
+    height: 160,
+    area: true,
+    domain: [20, 80],
+  },
+  {
+    chart: "line",
+    data: sample.broken,
+    series: sample.visits,
+    width: 300,
+    height: 160,
+    area: true,
+  },
+];
+const DONUT = { size: 144, thickness: 20 };
+const english = numberFormat("en-US");
+const KEYS = [
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowUp",
+  "ArrowDown",
+  "Home",
+  "End",
+  "Enter",
+];
+
 it("is what the phones' tests read", async () => {
   const written = {
     axes: axes.map(({ values, ...options }) => ({
@@ -129,6 +256,100 @@ it("is what the phones' tests read", async () => {
       };
     }),
     colours: series.map((of) => ({ series: of, inks: seriesInks(of) })),
+    glyphs: TONE_GLYPHS,
+    plots: plots.map(({ chart, ...of }) => ({
+      chart,
+      ...of,
+      words: {
+        summary: chartSummary(of.data, of.series, english),
+        steps: of.data.map((point) =>
+          stepWords(
+            point,
+            of.series,
+            english,
+            chart === "bar" && of.layout !== "beside" && of.series.length > 1
+              ? "Total"
+              : undefined,
+          ),
+        ),
+      },
+      plot: chart === "bar" ? barPlot(of) : linePlot(of),
+    })),
+    donuts: [sample.levels, sample.devices, sample.causes].map((parts) => {
+      const donut = donutPlot(parts, DONUT);
+      return {
+        ...DONUT,
+        parts,
+        ...donut,
+        // A walk out from the middle on each side of it, with no reach and with 8.
+        at: [0, 8].flatMap((reach) =>
+          [-80, -62, -40, 0, 40, 62, 80].flatMap((away) =>
+            [
+              [72 + away, 70],
+              [74, 72 + away],
+            ].map(([x, y]) => ({
+              x,
+              y,
+              reach,
+              part: partAt(x, y, donut.segments, { ...DONUT, reach }) ?? null,
+            })),
+          ),
+        ),
+      };
+    }),
+    names: [
+      { widths: [24, 24, 24, 24], length: 300, before: 0 },
+      { widths: [60, 60, 60, 60, 60, 60], length: 300, before: 0 },
+      { widths: [60, 60, 60, 60, 60, 60], length: 300, before: 30 },
+      { widths: [400, 20], length: 300, before: 0 },
+      { widths: [], length: 300, before: 0 },
+    ].map(({ widths, length, before }) => {
+      const centres = pointPlaces(widths.length, length);
+      return {
+        widths,
+        length,
+        before,
+        centres,
+        placed: placedNames(widths, centres, length, { before }),
+      };
+    }),
+    nearest: [-10, 24, 26, 90, 400].map((at) => ({
+      at,
+      places: [0, 50, 100],
+      step: nearestStep(at, [0, 50, 100]),
+    })),
+    keys: (["across", "down", "both"] as const).flatMap((along) =>
+      [false, true].flatMap((rtl) =>
+        KEYS.flatMap((key) =>
+          [-1, 0, 2].map((at) => ({
+            along,
+            rtl,
+            key,
+            at,
+            steps: 3,
+            step: stepForKey(key, at, 3, { along, rtl }) ?? null,
+          })),
+        ),
+      ),
+    ),
+    shares: [0, 0.001, 0.2, 0.155, 0.999, 1].map((share) => ({
+      share,
+      words: shareFormat("en-US")(share),
+    })),
+    ranges: [
+      { from: null, to: 50, whole: true },
+      { from: null, to: 1, whole: true },
+      { from: null, to: 0.5, whole: false },
+      { from: 50, to: 100, whole: true },
+      { from: 1, to: 2, whole: true },
+      { from: 0.5, to: 1, whole: false },
+      { from: 400, to: null, whole: true },
+      { from: null, to: null, whole: true },
+    ].map((range) => ({
+      ...range,
+      words: stepRange(range, english, range.whole),
+    })),
+    placesSummary: placesSummary(places, english),
     maps: {
       colours,
       places,
