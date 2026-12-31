@@ -23,8 +23,8 @@ import { renderBoth, toReact, toVue, type Drawn } from "./render";
  * React's Pagination story composes the parts by hand: it is drawn here in
  * both, in a server render. Then the edges React's tests cover
  * (Pagination.test.tsx): the landmark's name in the product's words, the
- * current page, a link's size, Previous's and Next's words and names and a
- * size of their own, and an app's class and attributes on every part.
+ * current page, a link's size, Previous's and Next's words and names, the
+ * one size they keep, and an app's class and attributes on every part.
  * Then, mounted: a click on a page link, and on Next, is reported as
  * `page_changed` before the app's listener hears it, as React's is.
  */
@@ -135,7 +135,7 @@ describe("KozmosPagination draws what React's Pagination draws", () => {
       ),
     ],
     [
-      "Previous and Next at a size of their own, current, with a class",
+      "Previous and Next at the steps' one size whatever is asked (GAP-488), current, with a class",
       list(
         {},
         previous({ href: "/1", size: "lg", className: "kozmos-parity ps-0" }),
