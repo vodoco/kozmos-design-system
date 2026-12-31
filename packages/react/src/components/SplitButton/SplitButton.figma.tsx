@@ -17,6 +17,7 @@ figma.connect(
         Secondary: "secondary",
         Destructive: "destructive",
         Outline: "outline",
+        AI: "ai",
       }),
       size: figma.enum("Size", {
         Small: "sm",

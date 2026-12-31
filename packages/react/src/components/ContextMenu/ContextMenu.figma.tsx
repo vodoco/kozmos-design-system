@@ -140,3 +140,35 @@ figma.connect(ContextMenuContent, contextMenuUrl, {
     </ContextMenu>
   ),
 });
+
+// GAP-499: the picker of what the items act on, over them. The set draws a
+// Select there; a Combobox takes its place where the things are many.
+figma.connect(ContextMenuContent, contextMenuUrl, {
+  variant: { Content: "Header" },
+  props: {
+    header: figma.children("Menu Header"),
+    item1: figma.string("Item 1 Text"),
+    item2: figma.string("Item 2 Text"),
+    item3: figma.string("Item 3 Text"),
+    shortcut: figma.string("Shortcut Text"),
+    external: figma.boolean("External", {
+      true: true,
+      false: undefined,
+    }),
+  },
+  example: ({ external, header, item1, item2, item3, shortcut }) => (
+    <ContextMenu>
+      <ContextMenuTrigger asChild>
+        <div tabIndex={0}>Map feature</div>
+      </ContextMenuTrigger>
+      <ContextMenuContent aria-label="Actions for Gate A12" header={header}>
+        <ContextMenuItem>
+          {item1}
+          <ContextMenuShortcut>{shortcut}</ContextMenuShortcut>
+        </ContextMenuItem>
+        <ContextMenuItem external={external}>{item2}</ContextMenuItem>
+        <ContextMenuItem>{item3}</ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
+  ),
+});

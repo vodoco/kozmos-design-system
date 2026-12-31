@@ -7,6 +7,8 @@ import com.figma.code.connect.FigmaConnect
 import com.figma.code.connect.FigmaProperty
 import com.figma.code.connect.FigmaType
 import com.figma.code.connect.FigmaVariant
+import com.kozmos.components.combobox.KozmosCombobox
+import com.kozmos.components.listbox.KozmosListboxOption
 import com.kozmos.components.menu.KozmosMenuContent
 import com.kozmos.components.menu.KozmosMenuContentType
 import com.kozmos.components.menu.KozmosMenuItem
@@ -158,6 +160,58 @@ class KozmosContextMenuSubmenuConnect {
                 contentType = KozmosMenuContentType.Submenu
             ),
             onItemClick = {}
+        ) {
+            Text("Gate A12", Modifier.kozmosContextMenuTarget())
+        }
+    }
+}
+
+// GAP-499: the picker of what the items act on, over them: a Combobox, or the
+// Select the set draws there.
+@FigmaConnect("https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=2407-11998")
+@FigmaVariant("Content", "Header")
+class KozmosContextMenuHeaderConnect {
+    @FigmaProperty(FigmaType.Text, "Item 1 Text")
+    val item1: String = "Copy"
+
+    @FigmaProperty(FigmaType.Text, "Item 2 Text")
+    val item2: String = "Open guide"
+
+    @FigmaProperty(FigmaType.Text, "Item 3 Text")
+    val item3: String = "Report a problem"
+
+    @FigmaProperty(FigmaType.Text, "Shortcut Text")
+    val shortcut: String = "Ctrl+C"
+
+    @FigmaProperty(FigmaType.Boolean, "External")
+    val external: Boolean = false
+
+    @Composable
+    fun ComponentExample() {
+        KozmosContextMenuArea(
+            menu = KozmosMenuContent(
+                items = listOf(
+                    KozmosMenuItem(text = item1, shortcut = shortcut),
+                    KozmosMenuItem(text = item2, external = external),
+                    KozmosMenuItem(text = item3)
+                ),
+                contentType = KozmosMenuContentType.Basic
+            ),
+            onItemClick = {},
+            header = {
+                KozmosCombobox(
+                    value = "gate-a12",
+                    onValueChange = { _, _ -> },
+                    inputValue = "Gate A12",
+                    onInputValueChange = {},
+                    options = listOf(
+                        KozmosListboxOption(label = "Gate A12", value = "gate-a12"),
+                        KozmosListboxOption(label = "Coffee bar", value = "coffee-bar")
+                    ),
+                    clearable = false
+                )
+            },
+            menuLabel = "Actions for Gate A12"
         ) {
             Text("Gate A12", Modifier.kozmosContextMenuTarget())
         }

@@ -33,9 +33,13 @@ figma.connect(
       }),
       mixedLabel: figma.string("Mixed Text"),
       resetMixedLabel: figma.string("Reset Mixed Text"),
+      // Show Error Text says why under it: `error` as words (GAP-377).
       error: figma.enum("Status", {
         Default: undefined,
-        Error: true,
+        Error: figma.boolean("Show Error Text", {
+          true: figma.string("Error Text"),
+          false: true,
+        }),
       }),
       // Decision 151 (CLOUD-UI-009): Ghost is the borderless trigger, the
       // map's level control. Default names no variant.

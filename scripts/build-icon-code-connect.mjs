@@ -128,6 +128,9 @@ const UI_GLYPH_NATIVES = {
   "pencil-01": {
     none: "Input's edit: KozmosInput draws it on SwiftUI and Compose; no part takes it by name. A Card header's actions are the product's own (GAP-169).",
   },
+  "car-01": {
+    none: "SaveLocationCard's car: KozmosSaveLocationCard draws it on SwiftUI and Compose; no part takes it by name.",
+  },
   // AIInputBar's (GAP-206, GAP-141).
   "send-01": {
     none: "AIInputBar's send (GAP-206): KozmosAIInputBar draws it on SwiftUI and Compose (GAP-141); no part takes it by name.",

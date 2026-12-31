@@ -128,3 +128,90 @@ struct KozmosNavigationItemConnect: FigmaConnect {
         }
     }
 }
+
+// GAP-504: on a rail the badge is a count at the icon's end.
+struct KozmosNavigationItemRailCountConnect: FigmaConnect {
+    let component = KozmosNavigationItem.self
+    let figmaNodeUrl = "https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=861-7297"
+    var variant: [String: Any] = ["Rail Count": true]
+
+    @FigmaString("Label Text")
+    var label: String = "Overview"
+
+    @FigmaEnum(
+        "Density",
+        mapping: [
+            "Default": KozmosNavigationItemDensity.default,
+            "Compact": KozmosNavigationItemDensity.compact
+        ]
+    )
+    var density: KozmosNavigationItemDensity = .default
+
+    @FigmaEnum("State", mapping: ["Selected": true])
+    var selected: Bool = false
+
+    @FigmaEnum("State", mapping: ["Disabled": true])
+    var disabled: Bool = false
+
+    @FigmaString("Rail Count Text")
+    var countText: String = "3"
+
+    var body: some View {
+        KozmosNavigationItem(
+            label: self.label,
+            placement: .rail,
+            density: self.density,
+            selected: self.selected,
+            disabled: self.disabled,
+            badgeVariant: .count,
+            icon: {
+                KozmosIcon("home-line")
+            },
+            badge: {
+                Text(self.countText)
+            }
+        )
+    }
+}
+
+// Or a dot, which draws no words: the badge in it is what VoiceOver reads.
+struct KozmosNavigationItemRailDotConnect: FigmaConnect {
+    let component = KozmosNavigationItem.self
+    let figmaNodeUrl = "https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=861-7297"
+    var variant: [String: Any] = ["Rail Dot": true]
+
+    @FigmaString("Label Text")
+    var label: String = "Overview"
+
+    @FigmaEnum(
+        "Density",
+        mapping: [
+            "Default": KozmosNavigationItemDensity.default,
+            "Compact": KozmosNavigationItemDensity.compact
+        ]
+    )
+    var density: KozmosNavigationItemDensity = .default
+
+    @FigmaEnum("State", mapping: ["Selected": true])
+    var selected: Bool = false
+
+    @FigmaEnum("State", mapping: ["Disabled": true])
+    var disabled: Bool = false
+
+    var body: some View {
+        KozmosNavigationItem(
+            label: self.label,
+            placement: .rail,
+            density: self.density,
+            selected: self.selected,
+            disabled: self.disabled,
+            badgeVariant: .dot,
+            icon: {
+                KozmosIcon("home-line")
+            },
+            badge: {
+                Text("3 new")
+            }
+        )
+    }
+}

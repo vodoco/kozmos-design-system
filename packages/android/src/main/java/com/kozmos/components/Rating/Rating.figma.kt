@@ -23,17 +23,41 @@ class KozmosRatingConnect {
         "5" to 5
     )
 
+    @FigmaProperty(FigmaType.Enum, "Scale")
+    val scale: KozmosRatingVariant = Figma.mapping(
+        "Stars" to KozmosRatingVariant.Stars,
+        "Thumbs" to KozmosRatingVariant.Thumbs
+    )
+
+    // GAP-507: a rating in a line of small controls.
+    @FigmaProperty(FigmaType.Enum, "Size")
+    val size: KozmosRatingSize = Figma.mapping(
+        "Default" to KozmosRatingSize.Default,
+        "Small" to KozmosRatingSize.Sm
+    )
+
+    // And thumbs up before thumbs down.
+    @FigmaProperty(FigmaType.Enum, "ThumbsUpFirst")
+    val thumbsUpFirst: Boolean = Figma.mapping(
+        "False" to false,
+        "True" to true
+    )
+
     @Composable
     fun ComponentExample() {
         KozmosRating(
             value = value,
             onValueChange = {},
-            max = 5
+            variant = scale,
+            max = 5,
+            size = size,
+            thumbsUpFirst = thumbsUpFirst
         )
     }
 }
 
 @FigmaConnect("https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=512-39747")
+@FigmaVariant("Scale", "Stars")
 @FigmaVariant("State", "Readonly")
 class KozmosRatingReadonlyConnect {
     @FigmaProperty(FigmaType.Enum, "Value")
@@ -51,11 +75,50 @@ class KozmosRatingReadonlyConnect {
         "5" to 5f
     )
 
+    // GAP-507: a rating in a line of small controls.
+    @FigmaProperty(FigmaType.Enum, "Size")
+    val size: KozmosRatingSize = Figma.mapping(
+        "Default" to KozmosRatingSize.Default,
+        "Small" to KozmosRatingSize.Sm
+    )
+
     @Composable
     fun ComponentExample() {
         KozmosRating(
             rating = rating,
-            max = 5
+            max = 5,
+            size = size
+        )
+    }
+}
+
+// The answer to a choice of two, read: it is whole.
+@FigmaConnect("https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=512-39747")
+@FigmaVariant("Scale", "Thumbs")
+@FigmaVariant("State", "Readonly")
+class KozmosRatingThumbsReadonlyConnect {
+    @FigmaProperty(FigmaType.Enum, "Value")
+    val value: Int = Figma.mapping(
+        "0" to 0,
+        "1" to 1,
+        "2" to 2
+    )
+
+    // GAP-507: a rating in a line of small controls.
+    @FigmaProperty(FigmaType.Enum, "Size")
+    val size: KozmosRatingSize = Figma.mapping(
+        "Default" to KozmosRatingSize.Default,
+        "Small" to KozmosRatingSize.Sm
+    )
+
+    @Composable
+    fun ComponentExample() {
+        KozmosRating(
+            value = value,
+            onValueChange = {},
+            variant = KozmosRatingVariant.Thumbs,
+            readOnly = true,
+            size = size
         )
     }
 }

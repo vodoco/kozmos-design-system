@@ -11,8 +11,21 @@ class KozmosWayfindingCardConnect {
     @FigmaProperty(FigmaType.Text, "Title Text")
     val title: String = "Navigation"
 
+    @FigmaProperty(FigmaType.Boolean, "Input Row")
+    val showInputRow: Boolean = false
+
     @Composable
     fun ComponentExample() {
-        KozmosWayfindingCard(title = title, onClose = {}) {}
+        KozmosWayfindingCard(title = title, onClose = {}) {
+            if (showInputRow) {
+                KozmosWayfindingInputRow(
+                    originValue = "Main entrance",
+                    onOriginChange = {},
+                    destinationValue = "Gate 42",
+                    onDestinationChange = {},
+                    onSwap = {}
+                )
+            }
+        }
     }
 }

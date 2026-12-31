@@ -3096,7 +3096,6 @@ for (const tokenName of [
   "Input/field/height",
   "Search/field/height",
   "Select/trigger/height",
-  "Slider/height/default",
 ]) {
   // The large icon button is the one size above the touch target: 48, the
   // prototype's Filters and AI search beside a 44 field (2026-09-21).
@@ -3111,6 +3110,14 @@ for (const tokenName of [
     `${tokenName} token at ${expected}px`,
   );
 }
+// Slider's control is drawn its thumb's 20, 6 under its label; the target is
+// the code's hit area.
+assertContains(
+  files.figma,
+  source.figma,
+  tokenValuePattern("Slider/height/default", 20),
+  "Slider/height/default token at 20px",
+);
 assertContains(
   files.figma,
   source.figma,
@@ -7816,7 +7823,12 @@ for (const [platform, key, part, pins] of [
     "Slider",
     [
       '@FigmaEnum("Status", mapping: ["Default": false, "Error": true])',
-      "KozmosSlider(value: .constant(0.5), showValue: self.showValue, label: self.label, error: self.error)",
+      "value: .constant(0.5),",
+      "showValue: self.showValue,",
+      "label: self.label,",
+      "error: self.error,",
+      // The words under it, only while it is in error (GAP-378).
+      "errorMessage: self.error && self.saysWhy ? self.errorText : nil",
     ],
   ],
   [

@@ -14,7 +14,8 @@ struct KozmosIconButtonConnect: FigmaConnect {
             "Secondary": KozmosIconButtonVariant.secondary,
             "Ghost": KozmosIconButtonVariant.ghost,
             "Link": KozmosIconButtonVariant.link,
-            "Glass": KozmosIconButtonVariant.glass
+            "Glass": KozmosIconButtonVariant.glass,
+            "AI": KozmosIconButtonVariant.ai
         ]
     )
     var iconVariant: KozmosIconButtonVariant = .ghost

@@ -112,6 +112,18 @@ const INTENTIONAL = {
     figma:
       "Modelled in the set's State axis with location (GAP-206): Search is idle and ready, which draw alike until the list opens; Loading, Empty and Error draw their words under the search; Resolved is a location set, which React draws whatever the status.",
   },
+  "ResizeHandle.panelPlacement": {
+    figma:
+      "Modelled in the set's Panel axis (GAP-530): Away At Start and Away At End, since the side the panel is on shows only while it is put away. With the panel there, both draw the same line.",
+  },
+  "NavigationItem.badgeVariant": {
+    figma:
+      "Modelled as the rail variants' Rail Count and Rail Dot booleans, with Rail Count Text (GAP-504). A pill is Content=Badge. An axis would triple the set's 150 variants for a mark that only a rail draws.",
+  },
+  "Tree.actionsVisibility": {
+    figma:
+      "Modelled as the row sets' Actions Always boolean (GAP-608): the row at rest with its actions shown. An axis would double TreeItem's 324 variants for a layer's visibility.",
+  },
   "Tree.activationMode": {
     figma:
       "What a click does — select the row, toggle it open, or both. Every value renders the same tree; the difference is in what happens next, which a static component set cannot hold.",

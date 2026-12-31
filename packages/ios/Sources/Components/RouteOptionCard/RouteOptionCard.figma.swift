@@ -8,6 +8,12 @@ struct KozmosRouteOptionCardConnect: FigmaConnect {
     @FigmaString("Option Label Text")
     var label: String = "Step-free route"
 
+    @FigmaString("Option Duration Text")
+    var durationLabel: String = "6 min"
+
+    @FigmaString("Option Meta Text")
+    var distanceLabel: String = "320 m"
+
     @FigmaEnum(
         "State",
         mapping: ["Default": false, "Selected": true, "Warning": false, "Unavailable": false]
@@ -26,9 +32,9 @@ struct KozmosRouteOptionCardConnect: FigmaConnect {
                 id: "step-free",
                 label: self.label,
                 durationSeconds: 360,
-                durationLabel: "6 min",
+                durationLabel: self.durationLabel,
                 distanceMetres: 320,
-                distanceLabel: "320 m",
+                distanceLabel: self.distanceLabel,
                 preference: .stepFree,
                 selected: self.selected,
                 available: self.available

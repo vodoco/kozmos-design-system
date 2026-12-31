@@ -21,6 +21,13 @@ class KozmosSearchConnect {
         "Error" to true
     )
 
+    // Show Error Text says why under it, in Error Text (GAP-378).
+    @FigmaProperty(FigmaType.Boolean, "Show Error Text")
+    val saysWhy: Boolean = false
+
+    @FigmaProperty(FigmaType.Text, "Error Text")
+    val errorText: String = "Enter what to look for."
+
     @FigmaProperty(FigmaType.Boolean, "Show Clear")
     val clearable: Boolean = false
 
@@ -41,6 +48,7 @@ class KozmosSearchConnect {
             placeholder = placeholder,
             label = label,
             error = error,
+            errorMessage = if (error && saysWhy) errorText else null,
             enabled = enabled,
             clearable = clearable
         )

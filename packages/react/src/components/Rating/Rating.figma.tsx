@@ -6,6 +6,13 @@ figma.connect(
   "https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=512-39747",
   {
     props: {
+      variant: figma.enum("Scale", { Stars: undefined, Thumbs: "thumbs" }),
+      // GAP-507: a rating in a line of small controls, and thumbs up first.
+      size: figma.enum("Size", { Default: undefined, Small: "sm" }),
+      thumbsUpFirst: figma.enum("ThumbsUpFirst", {
+        False: undefined,
+        True: true,
+      }),
       // The halves are read-only stars only (decision 181): the set draws
       // them on Scale=Stars, State=Readonly and nowhere else.
       value: figma.enum("Value", {
@@ -26,8 +33,15 @@ figma.connect(
         Readonly: true,
       }),
     },
-    example: ({ readOnly, value }) => (
-      <Rating max={5} readOnly={readOnly} value={value} />
+    example: ({ readOnly, size, thumbsUpFirst, value, variant }) => (
+      <Rating
+        max={5}
+        readOnly={readOnly}
+        size={size}
+        thumbsUpFirst={thumbsUpFirst}
+        value={value}
+        variant={variant}
+      />
     ),
   },
 );
