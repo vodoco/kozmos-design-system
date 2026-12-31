@@ -117,7 +117,7 @@ test("busy: an arc of 32 turns on the disc, one press is heard, focus stays", as
   const button = await boxOf(shutter(page));
   const arc = shutter(page).locator("svg");
   await expect(arc).toHaveCSS("width", "32px");
-  await expect(arc).toHaveCSS("color", "rgb(0, 0, 0)");
+  await expect(arc).toHaveCSS("color", "rgba(0, 0, 0, 0.5)");
   const { left, right } = await boxOf(shutter(page).locator("span"));
   expect((left + right) / 2).toBe((button.left + button.right) / 2);
   expect(await arc.evaluate((svg) => svg.getAnimations().length)).toBe(1);

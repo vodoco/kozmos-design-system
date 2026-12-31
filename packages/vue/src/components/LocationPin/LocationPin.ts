@@ -430,6 +430,7 @@ export const KozmosLocationPinMove = defineComponent({
             "svg",
             {
               "aria-hidden": "true",
+              fill: "none",
               height: "1",
               style: LOCATION_PIN_MOVE_LINE_BOX,
               width: "1",

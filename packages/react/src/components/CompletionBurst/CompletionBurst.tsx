@@ -35,6 +35,7 @@ const CompletionBurst = React.forwardRef<HTMLDivElement, CompletionBurstProps>(
     >
       <svg
         className={COMPLETION_BURST_SPARKS_CLASS}
+        fill="none"
         style={COMPLETION_BURST_SPARKS as React.CSSProperties}
         viewBox={COMPLETION_BURST_VIEW_BOX}
       >

@@ -57,7 +57,9 @@ export const KozmosCameraViewfinder = defineComponent({
             {
               type: "button",
               variant: "ghost",
-              size: "icon",
+              // No size of a button's own: 72 under any density. React's takes
+              // null for that; Vue's type doesn't name it.
+              size: null as unknown as undefined,
               "aria-label": props.shutterLabel,
               "aria-busy": props.busy || undefined,
               "aria-disabled": props.busy || undefined,
@@ -78,7 +80,6 @@ export const KozmosCameraViewfinder = defineComponent({
             KozmosText,
             {
               size: "sm",
-              color: "white",
               align: "center",
               "aria-hidden": "true",
               style: VIEWFINDER_WORDS,

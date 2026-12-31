@@ -39,6 +39,7 @@ export const KozmosCompletionBurst = defineComponent({
             "svg",
             {
               class: COMPLETION_BURST_SPARKS_CLASS,
+              fill: "none",
               style: COMPLETION_BURST_SPARKS,
               viewBox: COMPLETION_BURST_VIEW_BOX,
             },

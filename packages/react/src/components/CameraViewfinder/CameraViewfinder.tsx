@@ -47,7 +47,8 @@ const CameraViewfinder = React.forwardRef<
         <Button
           type="button"
           variant="ghost"
-          size="icon"
+          // 72 under any density.
+          size={null}
           aria-label={shutterLabel}
           aria-busy={busy || undefined}
           aria-disabled={busy || undefined}
@@ -63,7 +64,6 @@ const CameraViewfinder = React.forwardRef<
         {/* The button's name already says it. */}
         <Text
           size="sm"
-          color="white"
           align="center"
           aria-hidden="true"
           style={VIEWFINDER_WORDS}

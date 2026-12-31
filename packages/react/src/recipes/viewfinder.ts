@@ -15,13 +15,16 @@ const CENTRED = { display: "grid", placeItems: "center" } as const;
 /** The foot's rows and the card's, each in the middle. */
 const ROWS = { display: "grid", justifyItems: "center", gap: "12px" } as const;
 
-/** It fills the box it is put in, and is black until there is a picture. */
+const SHADE = "linear-gradient(var(--semantics-overlay-scrim) 0 0)";
+
+/** It fills the box it is put in, and is dark until there is a picture: the
+ *  page's colour under the scrim, twice. */
 export const VIEWFINDER_ROOT = {
   position: "relative",
   isolation: "isolate",
   overflow: "hidden",
   height: "100%",
-  backgroundColor: "black",
+  background: `${SHADE}, ${SHADE}, var(--primitives-colors-background-0)`,
 } as const;
 
 /** The app's picture, edge to edge under everything. */
@@ -65,6 +68,7 @@ export function viewfinderHeader(size: number) {
 /** White words over a picture nobody chose: a shade behind them keeps them
  *  readable when it is white too. */
 export const VIEWFINDER_WORDS = {
+  color: WHITE,
   textShadow: [0, 0, 0]
     .map(() => "0 0 4px var(--semantics-overlay-scrim)")
     .join(),
@@ -132,12 +136,12 @@ export const VIEWFINDER_SHUTTER_RING = {
   background: "none",
 } as const;
 
-/** The disc, and the arc on it while the app takes the picture. */
+/** The disc, and the arc on it, half black, while the app takes the picture. */
 export const VIEWFINDER_SHUTTER_DISC = {
   ...CENTRED,
   width: "56px",
   height: "56px",
   borderRadius: "50%",
   backgroundColor: WHITE,
-  color: "black",
+  color: "var(--semantics-overlay-scrim)",
 } as const;

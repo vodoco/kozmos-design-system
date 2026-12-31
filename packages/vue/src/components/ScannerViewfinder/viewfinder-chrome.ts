@@ -88,7 +88,6 @@ export function viewfinderChrome(
             {
               level: 4,
               as: props.titleLevel === 1 ? "h1" : "h2",
-              color: "white",
               style: VIEWFINDER_WORDS,
             },
             () => props.title,

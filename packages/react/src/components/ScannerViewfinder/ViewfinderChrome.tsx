@@ -96,7 +96,6 @@ export const ViewfinderChrome = React.forwardRef<
           <Heading
             level={4}
             as={titleLevel === 1 ? "h1" : "h2"}
-            color="white"
             style={VIEWFINDER_WORDS}
           >
             {title}

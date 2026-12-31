@@ -5742,7 +5742,10 @@ const INTERACTIONS = {
       return "a square, a hint and a shutter 72 across, with nothing meeting";
     }
     assert.equal(first.turns, reduced ? 0 : 1, "one arc");
-    await press(shutter);
+    // By hand and by keyboard: Playwright won't press what says it is off.
+    await press(shutter, { force: true });
+    await shutter.focus();
+    await page.keyboard.press("Enter");
     await settle(page);
     const pressed = await read();
     assert.equal(pressed.name, "Taking the photo", "a press does nothing");
