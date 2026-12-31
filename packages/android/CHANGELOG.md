@@ -220,6 +220,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     `reduceMotion = true` keeps Kozmos's parts still, as the phone's own setting does. Material's own controls, a switch or a
     bottom sheet, still follow the phone's setting alone.
 
+- **A short word's button is as wide as its word.** `KozmosButton` is its words and its padding wide, never under 44 and 48 to
+  touch, as React's: "Go" is 50 (58, Material's least width). A button wider than 58 is as it was (GAP-612).
+  `KozmosRouteSummary`'s "End" is 48 (58), still 8 from the card's edge. Screenshot tests of a short button change.
+
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under
