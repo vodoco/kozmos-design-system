@@ -2,7 +2,7 @@
 // draws every Vue story once.
 //
 // CI splits every browser's suites across shards (.github/workflows/ci.yml,
-// vue-browsers), and the interaction suite by story as well
+// vue-browsers), and the interaction and owned-CSS suites by story as well
 // (VUE_PART, scripts/vue/part.mjs), so no shard reaches its 45-minute limit
 // as the stories grow. A suite left off every shard, a part left out, or one
 // counted out of the wrong total would leave stories undrawn with every
@@ -16,6 +16,10 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import YAML from "yaml";
 import { VUE_STORIES, VUE_SUITES } from "../vue/coverage.mjs";
+import {
+  OWNED_ALLOWANCES,
+  unusedAllowances,
+} from "../vue/owned-allowances.mjs";
 import { inPart, partOf, SPLIT_SUITES } from "../vue/part.mjs";
 import {
   TAP_TARGET_EXCEPTIONS,
@@ -142,7 +146,7 @@ const refuse = (suite, env) => {
     { cwd: root, encoding: "utf8", env: { ...process.env, ...env } },
   );
   assert.equal(status, 1, suite);
-  assert.match(stderr, /VUE_PART is for interactions: /);
+  assert.match(stderr, /VUE_PART is for interactions and owned-css: /);
 };
 
 test("a suite that fails an unused allowance refuses a part", () => {
@@ -174,4 +178,32 @@ test("an exception its story no longer draws fails the part with that story, and
   assert.match(unused(["a--one"], new Map())[0], /a--one does not draw \.mark/);
   // Drawn elsewhere only: the story it names is the one that must draw it.
   assert.equal(unused(["a--one", "b--two"], drawn("b--two")).length, 1);
+});
+
+test("each owned-CSS allowance names a story the suite reads", () => {
+  for (const [name, list] of Object.entries(OWNED_ALLOWANCES))
+    for (const { selector, properties, drawnBy: story, reason } of list) {
+      assert.ok(stories.includes(story), `${name} ${selector}: ${story}`);
+      assert.ok(!VUE_STORIES[story].exempt?.["owned-css"], story);
+      assert.ok(properties.length && reason, selector);
+    }
+});
+
+test("an owned-CSS allowance its story no longer needs fails the part with that story, and no other", () => {
+  const allowance = {
+    selector: ".row",
+    properties: ["width"],
+    drawnBy: "a--one",
+    reason: "…",
+  };
+  const needed = (...ids) => new Map([[allowance, new Set(ids)]]);
+  const unused = (ids, used) =>
+    unusedAllowances(ids, used, { LIST: [allowance] });
+  assert.deepEqual(unused(["a--one", "b--two"], needed("a--one")), []);
+  assert.deepEqual(unused(["b--two"], new Map()), []);
+  assert.match(
+    unused(["a--one"], new Map())[0],
+    /^a--one does not need \.row's width allowed: .* LIST /,
+  );
+  assert.equal(unused(["a--one", "b--two"], needed("b--two")).length, 1);
 });
