@@ -34,6 +34,12 @@ import {
   openStory,
   storiesFor,
 } from "./vue/stories.mjs";
+import {
+  allowanceOf,
+  FLEX_SIZED,
+  MOVED_WITHOUT_SCOPE,
+  unusedAllowances,
+} from "./vue/owned-allowances.mjs";
 
 const SUITE = "owned-css";
 
@@ -86,39 +92,10 @@ const MARKERS = {
     "Itinerary's mark on its section, drawn by .kozmos-guidance-text and its rows' .kozmos-itinerary-endpoint; check-routing-targets.mjs finds its steps by it",
 };
 
-/**
- * Owned declarations a flex row sizes over, each with why: the owned value
- * is the element's size outside the row, and inside it the row (a utility
- * of its parent, which goes with @scope) gives it the room. Compared
- * without @scope, the row goes and the owned value comes back, by design.
- * An allowance no story draws fails, so none outlives its part.
- */
-const FLEX_SIZED = [
-  {
-    selector: ".kozmos-multiselect-input",
-    property: "width",
-    reason:
-      "MultiSelect's and ChipInput's input is flex-1 in its ChipGroup's flex row (`flex flex-wrap`, a utility), which gives it the room after the chips; its owned 6rem is its width outside a row, and drawn so once @scope and the row go",
-  },
-];
-const flexSized = new Map(FLEX_SIZED.map((allowance) => [allowance, 0]));
-
-/**
- * Owned declarations that compute otherwise once @scope goes, in React as in
- * Vue, each with why. Left out of that comparison only, and counted only
- * where the two readings differ: once the cause goes, the allowance fails.
- */
-const MOVED_WITHOUT_SCOPE = [
-  {
-    selector: ".kozmos-corner-title",
-    properties: ["padding-block-start"],
-    reason:
-      "the lead over a corner's title is read from the title's own line (1lh), which a text utility makes 25 in RouteSummary (leading-tight), 28 in RouteSetupPanel (text-xl) and 20 in WayfindingCard (text-sm) where the owned line is 24: each lead is right for its line, and the title level with its button in each",
-  },
-];
-const movedWithoutScope = new Map(
-  MOVED_WITHOUT_SCOPE.map((allowance) => [allowance, 0]),
-);
+/** The stories that needed each allowance (scripts/vue/owned-allowances.mjs). */
+const used = new Map();
+const uses = (allowance, id) =>
+  used.set(allowance, (used.get(allowance) ?? new Set()).add(id));
 
 /**
  * A flex or grid container's children are blockified: an owned
@@ -170,29 +147,20 @@ try {
               const hosted = reading.hosted[key];
               if (!contested) held++;
               const property = key.slice(key.lastIndexOf(" ") + 1);
-              const sizedByRow = FLEX_SIZED.find(
-                (allowance) =>
-                  allowance.selector === selector &&
-                  allowance.property === property,
-              );
-              if (sizedByRow)
-                flexSized.set(sizedByRow, flexSized.get(sizedByRow) + 1);
+              const sizedByRow = allowanceOf(FLEX_SIZED, selector, property);
+              if (sizedByRow) uses(sizedByRow, id);
               else if (
                 !contested &&
                 unscoped &&
                 blockified(property, unscoped.value) !==
                   blockified(property, value)
               ) {
-                const moved = MOVED_WITHOUT_SCOPE.find(
-                  (allowance) =>
-                    allowance.selector === selector &&
-                    allowance.properties.includes(property),
+                const moved = allowanceOf(
+                  MOVED_WITHOUT_SCOPE,
+                  selector,
+                  property,
                 );
-                if (moved)
-                  movedWithoutScope.set(
-                    moved,
-                    movedWithoutScope.get(moved) + 1,
-                  );
+                if (moved) uses(moved, id);
                 else
                   failures.push(
                     `${at}: ${key} is ${value}, and ${unscoped.value} without @scope (${selector} { ${declared} })`,
@@ -220,24 +188,11 @@ try {
 } finally {
   await browser.close();
 }
-for (const [allowance, count] of flexSized)
-  if (count)
-    console.log(
-      `${count} reading(s) of ${allowance.selector}'s ${allowance.property} left to its flex row: ${allowance.reason}`,
-    );
-  else
-    failures.push(
-      `no story drew ${allowance.selector}'s ${allowance.property}: remove its allowance from FLEX_SIZED`,
-    );
-for (const [{ selector, properties, reason }, count] of movedWithoutScope)
-  if (count)
-    console.log(
-      `${count} reading(s) of ${selector}'s ${properties.join(", ")} differ without @scope: ${reason}`,
-    );
-  else
-    failures.push(
-      `no story's ${selector} differs without @scope in ${properties.join(", ")}: remove its allowance from MOVED_WITHOUT_SCOPE`,
-    );
+for (const [{ selector, properties, reason }, drawn] of used)
+  console.log(
+    `${selector}'s ${properties.join(", ")} allowed in ${drawn.size} stories: ${reason}`,
+  );
+failures.push(...unusedAllowances(covered, used));
 if (!compared)
   failures.push("no story drew an owned rule: the suite compared nothing");
 else console.log(`${compared} owned declaration readings compared`);
