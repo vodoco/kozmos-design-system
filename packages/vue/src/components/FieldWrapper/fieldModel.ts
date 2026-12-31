@@ -33,19 +33,22 @@ export function useListens(handler: string) {
   return () => !!instance?.vnode.props?.[handler];
 }
 
+/** Whether the parent wrote a prop, in either spelling: a model it owns. */
+export function useWritten(camel: string, kebab: string) {
+  const instance = getCurrentInstance();
+  return () => {
+    const props = instance?.vnode.props ?? {};
+    return camel in props || kebab in props;
+  };
+}
+
 /**
  * Whether the parent controls the model: it wrote `modelValue` (`v-model`,
  * or `:model-value`), whatever its value. React's `value` controls the field
  * when it is given; a model bound to nothing yet (`v-model` on an undefined
  * ref) is still the parent's, an empty field (the bridge's `empty`).
  */
-export function useControlled() {
-  const instance = getCurrentInstance();
-  return () => {
-    const props = instance?.vnode.props ?? {};
-    return "modelValue" in props || "model-value" in props;
-  };
-}
+export const useControlled = () => useWritten("modelValue", "model-value");
 
 /** Vue's `looseToNumber`, as `v-model.number` reads a field. */
 const looseToNumber = (value: unknown) => {

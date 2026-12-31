@@ -16202,6 +16202,7 @@
           "unmappedProps": []
         },
         "props": [
+          "actions",
           "aria-describedby",
           "aria-invalid",
           "aria-label",
@@ -16209,6 +16210,8 @@
           "banner",
           "children",
           "closeLabel",
+          "density",
+          "headerVariant",
           "id",
           "open",
           "role",
@@ -16236,6 +16239,7 @@
           "unmappedProps": []
         },
         "props": [
+          "density",
           "disabled",
           "inputLabel",
           "inputRef",
@@ -16754,6 +16758,7 @@
         "variants": {
           "size": ["default", "icon", "lg", "sm"],
           "variant": [
+            "ai",
             "default",
             "destructive",
             "ghost",
@@ -17177,6 +17182,7 @@
           "helperText",
           "id",
           "label",
+          "labels",
           "name",
           "open",
           "paletteLabel",
@@ -18428,7 +18434,9 @@
           "children",
           "density",
           "id",
+          "marker",
           "role",
+          "start",
           "tabIndex",
           "title"
         ],

@@ -3,13 +3,18 @@ import { describe, expect, it, vi } from "vitest";
 import { h, type Component } from "vue";
 import React from "react";
 import * as KozmosReact from "@kozmos-ds/react";
-import * as Bridge from "./index";
+import {
+  OWN_TAKES,
+  ownParts,
+  KozmosRouteOptionCard,
+} from "../../test/bridged-parts";
 import { createVueWrapper, withPropNames } from "./react-adapter";
 import path from "node:path";
 import {
   REPOSITORY,
   computeTakes,
   hyphenate,
+  importedParts,
 } from "../../scripts/bridge-takes.mjs";
 import {
   $,
@@ -32,7 +37,11 @@ import {
 // React's types name no other prop in kebab-case (scripts/bridge-takes.mjs
 // fails on one), so the bridge needs no list of names.
 
-const table = computeTakes();
+// The bridge's parts, none since every part has its Vue port, and the specs'
+// own (test/bridged-parts.ts).
+const table = computeTakes(REPOSITORY, {
+  parts: [...importedParts(), ...Object.keys(OWN_TAKES)],
+});
 
 /**
  * What React is given for `part` when the wrapper `component` is drawn with
@@ -94,7 +103,7 @@ function camelProps(react: string) {
 describe("every prop React's types name reaches React by its name, in either case", () => {
   // Each part by the name index.ts imports it under, as part-takes.ts keys
   // it, or its adapter's: two React exports may be one component.
-  const parts = bridgedParts().map((part) => {
+  const parts = [...bridgedParts(), ...ownParts()].map((part) => {
     const drawn = part.bridge?.part as { name?: string } | undefined;
     const key =
       Object.keys(table.props).find(
@@ -103,7 +112,11 @@ describe("every prop React's types name reaches React by its name, in either cas
     return { ...part, key };
   });
 
-  it("reads every bridged part's props from React's types", () => {
+  it("reads every part's props from React's types", () => {
+    expect(parts.map((part) => part.name)).toEqual([
+      ...bridgedParts().map((part) => part.name),
+      ...Object.keys(OWN_TAKES).map((name) => `Kozmos${name}`),
+    ]);
     expect(parts.filter((part) => !part.key).map((part) => part.name)).toEqual(
       [],
     );
@@ -154,10 +167,9 @@ describe("every prop React's types name reaches React by its name, in either cas
 
 describe("the names the bridge keeps", () => {
   it("passes aria-* and data-* as they are", async () => {
-    // A bridged button (FloatingActionButton, MapControlButton, then
-    // CategoryTile, the cases before, are native).
+    // A button, the specs' own since its port (Vue SDK S6).
     const given = await givenTo(
-      Bridge.KozmosRouteOptionCard,
+      KozmosRouteOptionCard,
       KozmosReact.RouteOptionCard,
       {
         option: { id: "quickest", label: "Quickest" },

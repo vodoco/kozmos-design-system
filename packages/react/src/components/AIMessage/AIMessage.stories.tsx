@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
+import { List, ListItem } from "../List/List";
 import { AIMessage } from "./AIMessage";
 
 const meta = {
@@ -22,3 +23,28 @@ export const Streaming: Story = {
 
 /** Story 10: the ten-second stop, drawn rather than left silent. */
 export const TimedOut: Story = { args: { status: "timedOut" } };
+
+/**
+ * An answer in steps (GAP-502): a List with a `marker` among the reply's
+ * words. It takes the reply's text style, stands 8 from the words around it,
+ * and is heard as a list of three.
+ */
+export const Steps: Story = {
+  render: () => (
+    <AIMessage>
+      To book a desk for tomorrow:
+      <List marker="number">
+        <ListItem>Open the map and choose the second floor.</ListItem>
+        <ListItem>
+          Press a desk that is free. You can ask for:
+          <List marker="bullet">
+            <ListItem>a window seat;</ListItem>
+            <ListItem>two screens.</ListItem>
+          </List>
+        </ListItem>
+        <ListItem>Press Book, and choose the hours you need it for.</ListItem>
+      </List>
+      The desk is held for fifteen minutes after its start.
+    </AIMessage>
+  ),
+};

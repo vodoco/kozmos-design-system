@@ -275,11 +275,43 @@
     },
     {
       "part": "AICompanionPanel",
+      "prop": "actions",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-501",
+      "why": "React's `actions` stand in the header before the close (GAP-501). Each native's AICompanionPanel header holds its mark, its title and its close only."
+    },
+    {
+      "part": "AICompanionPanel",
+      "prop": "density",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-500",
+      "why": "React's `density` lets a desktop product ask the assistant for the page's compact sizes (GAP-500). Each native's AICompanionPanel is touch, as an app's controls are."
+    },
+    {
+      "part": "AICompanionPanel",
+      "prop": "headerVariant",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-506",
+      "why": "React's `headerVariant` heads the panel as a product's own side panel is headed, without the assistant's mark or the line under it (GAP-506). Each native's AICompanionPanel draws both, always."
+    },
+    {
+      "part": "AICompanionPanel",
       "prop": "titleLevel",
       "platform": "android",
       "kind": "decided",
       "decision": 263,
       "why": "Decision 263, the owner's ruling of 19 Dec: on the natives this is the platform's own behaviour. Compose's headings are `semantics { heading() }`, with no rank. Compose's title is marked heading() with no level, as Compose's heading semantics have no rank. SwiftUI's takes titleLevel as React's does."
+    },
+    {
+      "part": "AIInputBar",
+      "prop": "density",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-500",
+      "why": "React's `density` lets a desktop product ask the bar for the page's compact sizes (GAP-500). Each native's AIInputBar is touch, as an app's controls are."
     },
     {
       "part": "AIInputBar",
@@ -804,6 +836,14 @@
       "kind": "idiom",
       "alias": "status",
       "why": "`status: .error` colours the field and its helperText, which carries the message: React's string error is that line in the error's status, and its `true` the status alone."
+    },
+    {
+      "part": "ColorPicker",
+      "prop": "labels",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-623",
+      "why": "The phones' own words for the picker's parts are English and cannot be changed yet; React's come from `labels`."
     },
     {
       "part": "ColorPicker",
@@ -2664,6 +2704,22 @@
       "why": "Decision 82: compact density is \"Web only; SwiftUI and Compose stay touch.\" React's compact list rows are that density; native rows keep the touch size."
     },
     {
+      "part": "List",
+      "prop": "marker",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-502",
+      "why": "React's `marker` makes a List of words, numbered or bulleted, in place of a list of rows (GAP-502). Each native's List is rows in a frame only, and its AIMessage takes the reply as one string, so a reply there has no list."
+    },
+    {
+      "part": "List",
+      "prop": "start",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-502",
+      "why": "The number a numbered List starts from. Each native's List is rows in a frame only, with no numbers to start (GAP-502)."
+    },
+    {
       "part": "ListItem",
       "prop": "title",
       "platform": "ios",
@@ -3906,14 +3962,6 @@
       "why": "GAP-444 leaves it to the web: React's PaginationNext has it only because it spreads PaginationLink's props, and the next page is never the current one, so there is nothing for a native to draw."
     },
     {
-      "part": "PaginationNext",
-      "prop": "size",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-488",
-      "why": "Both natives draw Next at the one size Pagination's steps take. React's PaginationNext takes `size` only because it shares PaginationLink's props, and a caller's size overrides the step size React sets, the defect this row records: fixed, the prop goes from React and this entry with it."
-    },
-    {
       "part": "PaginationPrevious",
       "prop": "aria-label",
       "platform": ["ios", "android"],
@@ -3928,14 +3976,6 @@
       "kind": "decided",
       "row": "GAP-444",
       "why": "GAP-444 leaves it to the web: React's PaginationPrevious has it only because it spreads PaginationLink's props, and the previous page is never the current one, so there is nothing for a native to draw."
-    },
-    {
-      "part": "PaginationPrevious",
-      "prop": "size",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-488",
-      "why": "Both natives draw Previous at the one size Pagination's steps take. React's PaginationPrevious takes `size` only because it shares PaginationLink's props, and a caller's size overrides the step size React sets, the defect this row records: fixed, the prop goes from React and this entry with it."
     },
     {
       "part": "PasswordInput",

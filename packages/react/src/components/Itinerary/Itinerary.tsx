@@ -1,6 +1,20 @@
 import React from "react";
 import type { Instruction } from "@kozmos-ds/product-contracts";
 import { InstructionText } from "../../utils/instruction";
+import { directionMetrics } from "../../recipes/direction-step";
+import {
+  ITINERARY_CAPTION_CLASS,
+  ITINERARY_CLASS,
+  ITINERARY_ENDPOINT_CLASS,
+  ITINERARY_LIST_CLASS,
+  ITINERARY_STEP_ICON_CLASS,
+  ITINERARY_STEP_METRICS_CLASS,
+  ITINERARY_STEP_WORDS_CLASS,
+  itineraryCurrentStep,
+  itineraryNameClass,
+  itineraryStepClass,
+  itineraryStepMarkClass,
+} from "../../recipes/itinerary";
 import { cn } from "../../utils";
 import { Button } from "../Button";
 import {
@@ -78,13 +92,7 @@ const Itinerary = React.forwardRef<HTMLElement, ItineraryProps>(
     },
     ref,
   ) => {
-    const currentCount = steps.filter((step) => step.current).length;
-    // The captions and the origin are muted, and on glass, in a glass
-    // manoeuvre card, the foreground colour (decision 48).
-    // An action follows the name, on its baseline, and takes the next line,
-    // at the row's end, when the name would keep under 80px beside it: the
-    // row's layout is owned CSS (.kozmos-itinerary-endpoint), so it holds
-    // without @scope.
+    const currentStep = itineraryCurrentStep(steps);
     const endpoint = (
       caption: string,
       name: string,
@@ -92,20 +100,9 @@ const Itinerary = React.forwardRef<HTMLElement, ItineraryProps>(
       onEdit?: () => void,
       editLabel?: string,
     ) => (
-      <li className="kozmos-itinerary-endpoint text-[15px]">
-        <span className="kozmos-itinerary-endpoint-caption kozmos-muted-text text-xs uppercase">
-          {caption}
-        </span>
-        <span
-          className={cn(
-            "kozmos-itinerary-endpoint-name",
-            emphasised
-              ? "font-semibold kozmos-guidance-text"
-              : "kozmos-muted-text",
-          )}
-        >
-          {name}
-        </span>
+      <li className={ITINERARY_ENDPOINT_CLASS}>
+        <span className={ITINERARY_CAPTION_CLASS}>{caption}</span>
+        <span className={itineraryNameClass(emphasised)}>{name}</span>
         {onEdit && (
           <Button
             type="button"
@@ -125,10 +122,10 @@ const Itinerary = React.forwardRef<HTMLElement, ItineraryProps>(
         <section
           ref={ref}
           aria-label={label}
-          className={cn("kozmos-itinerary kozmos-guidance-text", className)}
+          className={cn(ITINERARY_CLASS, className)}
           {...props}
         >
-          <ol className="m-0 flex list-none flex-col gap-2 p-0">
+          <ol className={ITINERARY_LIST_CLASS}>
             {endpoint(
               originLabel,
               origin,
@@ -136,43 +133,34 @@ const Itinerary = React.forwardRef<HTMLElement, ItineraryProps>(
               onEditOrigin,
               editOriginLabel,
             )}
-            {steps.map((step) => (
-              <li
-                key={step.id}
-                aria-current={
-                  step.current && currentCount === 1 ? "step" : undefined
-                }
-                className={cn(
-                  "flex items-start gap-3 text-[15px]",
-                  step.current && currentCount === 1
-                    ? "font-semibold kozmos-guidance-accent"
-                    : "kozmos-guidance-text",
-                )}
-              >
-                <span
-                  className={cn(
-                    "flex h-5 w-10 shrink-0 items-center",
-                    step.current && currentCount === 1
-                      ? "kozmos-guidance-accent"
-                      : "kozmos-muted-text",
-                  )}
+            {steps.map((step) => {
+              const current = step === currentStep;
+              const metrics = directionMetrics(step.distance, step.duration);
+              return (
+                <li
+                  key={step.id}
+                  aria-current={current ? "step" : undefined}
+                  className={itineraryStepClass(current)}
                 >
-                  <DirectionIcon type={step.type} className="h-4 w-4" />
-                </span>
-                <span className="min-w-0 flex flex-col gap-0.5">
-                  <span>
-                    <InstructionText instruction={step.instruction} />
+                  <span className={itineraryStepMarkClass(current)}>
+                    <DirectionIcon
+                      type={step.type}
+                      className={ITINERARY_STEP_ICON_CLASS}
+                    />
                   </span>
-                  {(step.distance || step.duration) && (
-                    <span className="kozmos-muted-text text-sm font-normal">
-                      {[step.distance, step.duration]
-                        .filter(Boolean)
-                        .join(" • ")}
+                  <span className={ITINERARY_STEP_WORDS_CLASS}>
+                    <span>
+                      <InstructionText instruction={step.instruction} />
                     </span>
-                  )}
-                </span>
-              </li>
-            ))}
+                    {metrics && (
+                      <span className={ITINERARY_STEP_METRICS_CLASS}>
+                        {metrics}
+                      </span>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
             {endpoint(
               destinationLabel,
               destination,

@@ -5,6 +5,7 @@ import {
   nextTick,
   normalizeClass,
   onMounted,
+  onUpdated,
   ref,
   shallowRef,
   useId,
@@ -209,6 +210,22 @@ export const KozmosCalendar = defineComponent({
           ?.focus();
     });
 
+    onUpdated(() => {
+      // The button that reached the last month is disabled under the focus it
+      // holds, and a disabled button drops it: the day takes it, as React's
+      // does (GAP-332).
+      const held = root.value?.ownerDocument.activeElement;
+      if (
+        !props.disabled &&
+        held instanceof HTMLButtonElement &&
+        held.disabled &&
+        root.value?.contains(held)
+      )
+        root.value
+          .querySelector<HTMLElement>(`[data-day="${toIso(activeDay())}"]`)
+          ?.focus();
+    });
+
     const choose = (day: number) => {
       if (props.disabled || props.readOnly || unavailable(day)) return;
       const controlled = props.modelValue !== undefined;
@@ -318,7 +335,9 @@ export const KozmosCalendar = defineComponent({
           const month = firstMonth + offset;
           const grid = monthGrid(month, firstDay);
           const titleId = `${id}-${offset}`;
-          return h("div", { key: month, class: CALENDAR_MONTH_CLASS }, [
+          // By its place, not its month, as React's: the pressed button, the
+          // focus on it and the title's live region stay (GAP-332).
+          return h("div", { key: offset, class: CALENDAR_MONTH_CLASS }, [
             h("div", { class: CALENDAR_HEADER_CLASS }, [
               h(
                 "div",

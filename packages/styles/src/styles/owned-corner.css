@@ -45,7 +45,10 @@
   .kozmos-corner-pad {
     padding: 1rem;
   }
-  .kozmos-corner-pad + .kozmos-corner-pad {
+  /* What follows a card's first row has its room over it already. A card that
+     follows a card has not, and keeps its own 16 (GAP-583). :where() adds no
+     weight, so a utility still wins as it did. */
+  .kozmos-corner-pad + .kozmos-corner-pad:where(:not(.kozmos-corner-card)) {
     padding-block-start: 0;
   }
   .kozmos-corner-row {

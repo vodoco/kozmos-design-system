@@ -2,7 +2,20 @@ import React from "react";
 import { cn } from "../../utils";
 import { DestinationImage } from "../../utils/navigation-presentation";
 import { Button } from "../Button";
-import { surfaceClass, type SurfaceVariant } from "../../recipes/surface";
+import {
+  ARRIVAL_DONE_CLASS,
+  ARRIVAL_LOCATION_CLASS,
+  ARRIVAL_MESSAGE_CLASS,
+  ARRIVAL_METRIC_CLASS,
+  ARRIVAL_METRIC_LABEL_CLASS,
+  ARRIVAL_METRICS_CLASS,
+  ARRIVAL_PLACE_CLASS,
+  ARRIVAL_PLACE_WORDS_CLASS,
+  ARRIVAL_TITLE_CLASS,
+  ARRIVAL_VALUE_CLASS,
+  arrivalPanelClass,
+} from "../../recipes/arrival-panel";
+import type { SurfaceVariant } from "../../recipes/surface";
 import { DensityScope } from "../../theme/DensityScope";
 
 export interface ArrivalPanelProps extends Omit<
@@ -58,54 +71,40 @@ export const ArrivalPanel = React.forwardRef<HTMLDivElement, ArrivalPanelProps>(
         ref={ref}
         {...props}
         data-presentation={presentation}
-        className={cn(
-          "kozmos-arrival-panel flex w-full min-w-0 flex-col gap-4 text-foreground",
-          presentation === "standalone"
-            ? cn(surfaceClass(surface), "rounded-panel p-4 shadow-overlay")
-            : "kozmos-reset",
-          className,
-        )}
+        className={cn(arrivalPanelClass(presentation, surface), className)}
       >
-        <h2 className="m-0 break-words text-xl font-semibold">{title}</h2>
-        <div className="flex min-w-0 items-center gap-3">
+        <h2 className={ARRIVAL_TITLE_CLASS}>{title}</h2>
+        <div className={ARRIVAL_PLACE_CLASS}>
           {destinationImage && (
             <DestinationImage key={destinationImage} src={destinationImage} />
           )}
-          <div className="min-w-0 flex-1">
-            <p className="m-0 break-words text-base font-semibold">
-              {destination}
-            </p>
+          <div className={ARRIVAL_PLACE_WORDS_CLASS}>
+            <p className={ARRIVAL_VALUE_CLASS}>{destination}</p>
             {locationText && (
-              <p className="kozmos-muted-text m-0 break-words text-sm">
-                {locationText}
-              </p>
+              <p className={ARRIVAL_LOCATION_CLASS}>{locationText}</p>
             )}
           </div>
         </div>
-        {message && <p className="m-0 break-words text-base">{message}</p>}
+        {message && <p className={ARRIVAL_MESSAGE_CLASS}>{message}</p>}
         {(actualDurationText || actualDistanceText) && (
-          <dl className="m-0 flex flex-wrap gap-4">
+          <dl className={ARRIVAL_METRICS_CLASS}>
             {actualDurationText && (
-              <div className="min-w-0">
-                <dt className="kozmos-muted-text text-sm">{durationLabel}</dt>
-                <dd className="m-0 break-words text-base font-semibold">
-                  {actualDurationText}
-                </dd>
+              <div className={ARRIVAL_METRIC_CLASS}>
+                <dt className={ARRIVAL_METRIC_LABEL_CLASS}>{durationLabel}</dt>
+                <dd className={ARRIVAL_VALUE_CLASS}>{actualDurationText}</dd>
               </div>
             )}
             {actualDistanceText && (
-              <div className="min-w-0">
-                <dt className="kozmos-muted-text text-sm">{distanceLabel}</dt>
-                <dd className="m-0 break-words text-base font-semibold">
-                  {actualDistanceText}
-                </dd>
+              <div className={ARRIVAL_METRIC_CLASS}>
+                <dt className={ARRIVAL_METRIC_LABEL_CLASS}>{distanceLabel}</dt>
+                <dd className={ARRIVAL_VALUE_CLASS}>{actualDistanceText}</dd>
               </div>
             )}
           </dl>
         )}
         <Button
           type="button"
-          className="h-auto min-h-11 w-full whitespace-normal [overflow-wrap:anywhere]"
+          className={ARRIVAL_DONE_CLASS}
           onClick={onDone}
           disabled={pending}
           aria-busy={pending || undefined}

@@ -3,7 +3,18 @@ import { XClose } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import { Button } from "../Button";
 import { IconButton } from "../IconButton";
-import { surfaceClass, type SurfaceVariant } from "../../recipes/surface";
+import type { SurfaceVariant } from "../../recipes/surface";
+import {
+  ROUTE_SETUP_CLOSE_CLASS,
+  ROUTE_SETUP_CLOSE_EMOTION,
+  ROUTE_SETUP_CLOSE_ICON_SIZE,
+  ROUTE_SETUP_CLOSE_VARIANT,
+  ROUTE_SETUP_CONTINUE_CLASS,
+  ROUTE_SETUP_DESCRIPTION_CLASS,
+  routeSetupHeaderClass,
+  routeSetupPanelClass,
+  routeSetupTitleClass,
+} from "../../recipes/route-setup-panel";
 import { DensityScope } from "../../theme/DensityScope";
 
 export interface RouteSetupPanelProps extends React.HTMLAttributes<HTMLElement> {
@@ -46,6 +57,7 @@ export const RouteSetupPanel = React.forwardRef<
     ref,
   ) => {
     const titleId = React.useId();
+    const standalone = presentation === "standalone";
     return (
       // The SDK's touch geometry under any density (decision 89).
       <DensityScope density="touch" asChild>
@@ -54,56 +66,30 @@ export const RouteSetupPanel = React.forwardRef<
           aria-labelledby={titleId}
           {...props}
           data-presentation={presentation}
-          className={cn(
-            "flex w-full min-w-0 flex-col gap-4 text-foreground",
-            presentation === "standalone"
-              ? cn(
-                  surfaceClass(surface),
-                  "kozmos-corner-card kozmos-corner-pad rounded-panel p-4 shadow-overlay",
-                )
-              : "kozmos-reset kozmos-corner-sheet",
-            className,
-          )}
+          className={cn(routeSetupPanelClass(standalone, surface), className)}
         >
-          <header
-            className={cn(
-              presentation === "standalone" && "kozmos-corner-row",
-              "kozmos-place-actions flex min-w-0 items-start justify-between gap-3",
-            )}
-          >
-            <h2
-              id={titleId}
-              className={cn(
-                presentation === "standalone" && "kozmos-corner-title",
-                "m-0 min-w-0 text-xl font-semibold [overflow-wrap:anywhere]",
-              )}
-            >
+          <header className={routeSetupHeaderClass(standalone)}>
+            <h2 id={titleId} className={routeSetupTitleClass(standalone)}>
               {title}
             </h2>
             <IconButton
               type="button"
-              // On its own the panel is the card, and Close is in its corner
-              // (decision 313); at the top of the map shell's panel, in that
-              // panel's (decision 316).
-              className="kozmos-corner-end shrink-0"
-              // Black in the pale edge, as a place's close (decision 303).
-              variant="outline"
-              emotion="neutral"
+              className={ROUTE_SETUP_CLOSE_CLASS}
+              variant={ROUTE_SETUP_CLOSE_VARIANT}
+              emotion={ROUTE_SETUP_CLOSE_EMOTION}
               aria-label={closeLabel}
               onClick={onClose}
             >
-              <XClose aria-hidden="true" size={20} />
+              <XClose aria-hidden="true" size={ROUTE_SETUP_CLOSE_ICON_SIZE} />
             </IconButton>
           </header>
           {description && (
-            <p className="kozmos-muted-text m-0 text-sm [overflow-wrap:anywhere]">
-              {description}
-            </p>
+            <p className={ROUTE_SETUP_DESCRIPTION_CLASS}>{description}</p>
           )}
           {children}
           <Button
             type="button"
-            className="h-auto min-h-11 w-full whitespace-normal"
+            className={ROUTE_SETUP_CONTINUE_CLASS}
             disabled={!ready || pending}
             aria-busy={pending || undefined}
             onClick={() => {

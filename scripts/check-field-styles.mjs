@@ -238,14 +238,15 @@ const PROMISES = [
   // An SDK part: touch under any density (decision 89).
   { part: "route-location-field", field: 0, paddingEnd: 48, height: 44 },
   { part: "multi-select", field: 0, height: [28, 28] },
-  // The assistant's field is bare inside its pill: no border, no fill.
+  // The assistant's field is bare inside its pill, no border and no fill, and
+  // as tall as it, so a tap above or below the words is the field's (GAP-575).
   {
     part: "ai-input-bar",
     field: 0,
     borderTopWidth: 0,
     backgroundColor: "transparent",
     fontSize: 14,
-    height: 20,
+    height: 44,
   },
   // The SDK route fields: 40 tall on a wash, with no edge.
   {

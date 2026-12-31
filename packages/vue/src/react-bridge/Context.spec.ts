@@ -16,7 +16,10 @@ import {
   KozmosThemeProvider,
   type KozmosAnalyticsEvent,
 } from "../index";
-import * as Bridge from "./index";
+import {
+  KozmosWayfindingCard,
+  KozmosWayfindingInputRow,
+} from "../../test/bridged-parts";
 import { createVueWrapper } from "./react-adapter";
 import {
   $,
@@ -99,9 +102,9 @@ describe("KozmosAnalyticsProvider", () => {
       properties,
     }));
 
-  // A bridged card's press: POICard's was the example until its port (Vue
-  // SDK S2), and SaveLocationCard's until its (Vue SDK S3).
-  const card = () => h(Bridge.KozmosWayfindingCard, { onClose: () => {} });
+  // A card's press: the wayfinding card's, the specs' own since its port
+  // (Vue SDK S6).
+  const card = () => h(KozmosWayfindingCard, { onClose: () => {} });
   const close = () => until(() => $('[aria-label="Close navigation"]'));
 
   it("hears a bridged part's events, and a native part's, in one batch", async () => {
@@ -146,8 +149,8 @@ describe("KozmosAnalyticsProvider", () => {
     // example until their port (Vue SDK S2).
     mount(() =>
       provider(
-        h(Bridge.KozmosWayfindingCard, null, () => [
-          h(Bridge.KozmosWayfindingInputRow, { onSwap: () => {} }),
+        h(KozmosWayfindingCard, null, () => [
+          h(KozmosWayfindingInputRow, { onSwap: () => {} }),
           h(KozmosBoxProbe, null, () => [card()]),
         ]),
       ),
@@ -242,13 +245,13 @@ describe("KozmosThemeProvider", () => {
   it("a bridged part takes its direction", async () => {
     mount(() =>
       h(KozmosThemeProvider, { dir: "rtl" }, () => [
-        h(Bridge.KozmosDirectionStep, { type: "left", instruction: "Desk 4" }),
+        h(KozmosWayfindingCard, { title: "Desk 4" }),
       ]),
     );
     // The React ThemeProvider the bridge draws round the part is given the
     // Vue provider's direction, which its DirectionProvider hands Radix's
     // parts, and writes it on its own root, inside the Vue provider's.
-    const pin = await until(() => byText("p", "Desk 4"));
+    const pin = await until(() => byText("h3", "Desk 4"));
     const outer = $("[data-kozmos-root]")!;
     const root = pin.closest("[data-kozmos-root]")!;
     expect(root).not.toBe(outer);

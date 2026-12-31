@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   compareAxes,
+  cvaAxes,
   enumBodyValues,
   iosAxes,
   reactAxes,
@@ -110,6 +111,7 @@ test("reads a recipe shared with Vue as the component's own (Button, Vue 3 Phase
     "link",
     "glass",
     "subtle",
+    "ai",
   ]);
   assert.deepEqual(axes.size, ["default", "sm", "lg", "icon"]);
 });
@@ -131,4 +133,32 @@ test("a union a part re-exports from the contracts is still its axis", () => {
     "unavailable",
     "error",
   ]);
+});
+
+// GAP-626: a comment before a key was read as the key, and the key dropped, so
+// a variant that was written about was never compared. A brace in a comment
+// moved the depth as well.
+test("cva keys are read past the comments before and between them", () => {
+  const source = `const parts = cva("kozmos-part", {
+  variants: {
+    // The size: 32, 40 or 48.
+    size: {
+      sm: "kozmos-part-sm",
+      /* The usual one, { md }. */
+      md: "kozmos-part-md", // 40
+      // A comma, a colon: and a quote that never closes, don't.
+      lg: "https://kozmos.example/lg",
+      /**
+       * xl: 56.
+       */
+      "2xl": "kozmos-part-2xl",
+    },
+    tone: { plain: "/* not a comment */", loud: "kozmos-part-loud" },
+  },
+  defaultVariants: { size: "md" },
+});`;
+  assert.deepEqual(cvaAxes(source), {
+    size: ["sm", "md", "lg", "2xl"],
+    tone: ["plain", "loud"],
+  });
 });

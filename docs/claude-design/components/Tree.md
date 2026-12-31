@@ -141,6 +141,13 @@ It forwards its ref to `HTMLDivElement`. Its props are `TreeProps`, which extend
   `"below"`, on a line of its own under it, so the name keeps the row's
   width (GAP-107). Rows composed as children take it from here too.
 
+- `actionsVisibility`: `TreeActionsVisibility`, optional, default `"auto"`.
+
+  When each row's actions are drawn: `"auto"`, the default, while the row
+  is under a pointer, holds the focus or is selected; `"always"`, at rest
+  too, so an action nobody hovers over is still seen (GAP-608). Rows
+  composed as children take it from here too.
+
 - `virtualized`: `boolean`, optional, default `false`.
 
   Draws only the rows in view (GAP-151), for a tree of thousands: the Tree
@@ -205,7 +212,10 @@ It forwards its ref to `HTMLDivElement`. Its props are `TreeChildItemRowProps`, 
   and is `aria-checked="mixed"` (GAP-279).
 
 - `actions`: `React.ReactNode`, optional.
-- `actionsVisibility`: `"auto" | "always"`, optional.
+- `actionsVisibility`: `TreeActionsVisibility`, optional.
+
+  As Tree's `actionsVisibility`, which the row takes when left out.
+
 - `count`: `React.ReactNode`, optional.
 - `density`: `TreeDensity`, optional.
 - `depth`: `number`, optional.
@@ -271,7 +281,10 @@ It forwards its ref to `HTMLDivElement`. Its props are `TreeItemRowProps`, which
 
 - `name`: `React.ReactNode`, **required**.
 - `actions`: `React.ReactNode`, optional.
-- `actionsVisibility`: `"auto" | "always"`, optional, default `"auto"`.
+- `actionsVisibility`: `TreeActionsVisibility`, optional.
+
+  As Tree's `actionsVisibility`, which the row takes when left out.
+
 - `count`: `React.ReactNode`, optional.
 - `density`: `TreeDensity`, optional, default `"default"`.
 - `depth`: `number`, optional, default `0`.
@@ -366,7 +379,10 @@ It forwards its ref to `HTMLDivElement`. Its props are `TreeParentItemRowProps`,
   Whether a row with children shows them: its `aria-expanded`.
 
 - `actions`: `React.ReactNode`, optional.
-- `actionsVisibility`: `"auto" | "always"`, optional.
+- `actionsVisibility`: `TreeActionsVisibility`, optional.
+
+  As Tree's `actionsVisibility`, which the row takes when left out.
+
 - `count`: `React.ReactNode`, optional.
 - `density`: `TreeDensity`, optional.
 - `depth`: `number`, optional.
@@ -545,6 +561,15 @@ From `@kozmos-ds/react`.
 ```ts
 /** Where a row's meta goes: after the name, or on a line under it (GAP-107). */
 type TreeMetaPlacement = "inline" | "below";
+```
+
+### TreeActionsVisibility
+
+From `@kozmos-ds/react`.
+
+```ts
+/** When a row's actions are drawn: see `TreeProps.actionsVisibility`. */
+type TreeActionsVisibility = "auto" | "always";
 ```
 
 ### TreeItemRenderContext

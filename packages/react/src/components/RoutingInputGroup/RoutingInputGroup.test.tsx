@@ -116,4 +116,33 @@ describe("RoutingInputGroup", () => {
     fireEvent.click(screen.getByLabelText("Remove Coffee bar"));
     expect(onRemovePoint).toHaveBeenCalledWith("stop");
   });
+
+  // Drawn and pressed in a browser: e2e/RoutingInputGroup.spec.tsx.
+  it("holds each field in a label, its target, and leaves the remove button out of it (GAP-585)", () => {
+    render(
+      <RoutingInputGroup
+        points={[points[0], { id: "stop", value: "Coffee bar" }, points[1]]}
+        onPointChange={vi.fn()}
+        onRemovePoint={vi.fn()}
+      />,
+    );
+    for (const name of ["Origin", "Stop 1", "Destination"]) {
+      const field = screen.getByRole("textbox", { name });
+      const label = field.closest("label");
+      expect(label).toHaveClass("kozmos-routing-field");
+      expect(label?.control).toBe(field);
+      expect(label?.querySelector("button")).toBeNull();
+    }
+  });
+
+  it("is on the field wash, as the owned washed-field rule draws it, with no raw colour of its own (GAP-311)", () => {
+    render(<RoutingInputGroup points={points} onPointChange={vi.fn()} />);
+    for (const field of screen.getAllByRole("textbox")) {
+      expect(field).toHaveClass("kozmos-washed-field");
+      const raw = [...field.classList].filter((name) =>
+        /(^|:)bg-(black|white)\//.test(name),
+      );
+      expect(raw).toEqual([]);
+    }
+  });
 });

@@ -256,6 +256,7 @@ test("a Vue file the stylesheet does not scan needs none", () => {
         "packages/vue/src/components/Button.spec.ts",
         "packages/vue/src/components/Button.test.ts",
         "packages/vue/src/components/Button.stories.ts",
+        "packages/vue/src/dashboard/BrandLoader/BrandLoader.ts",
         "packages/vue/src/README.md",
         "packages/vue/package.json",
         "packages/vue/vite.config.ts",

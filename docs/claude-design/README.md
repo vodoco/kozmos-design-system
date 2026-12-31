@@ -20,7 +20,7 @@ npm install @kozmos-ds/react react react-dom
 - Put everything inside a `ThemeProvider`. The styles are scoped to the provider's own part of the page: a component outside one is not themed, and most are not styled at all. `defaultTheme` takes `"dark" | "light" | "system"`, and `dir="rtl"` lays the provider's components out right to left.
 - The scoping is CSS `@scope`, which sets the browser floor: Chrome 118, Edge 118, Safari 17.4, Firefox 146 and Android WebView 118.
 - **Fields in Safari 26.0 to 26.3** (GAP-174). Those versions, on macOS and iOS, apply no `@scope` rule to an `<input>` or a `<textarea>` (fixed in Safari 26.4), so a utility class passed to a field's `className` (Input, Textarea, Search, Combobox, PasswordInput, NumberInput, ColorPicker, DatePicker, TimePicker) is ignored there, where the field keeps its own look. Style a field through its props, the provider's `tokens` or an inline `style`, and the layout around it through `wrapperClassName`.
-- **Density** (decision 82). `density="compact"` on the provider sizes the controls for a pointer-first desktop tool such as Pointr Cloud: buttons 32, 40 and 48, icon buttons 28, 32 and 40, single-line fields 40. `touch`, the default, keeps buttons and fields 44 and icon buttons 44, 44 and 48. `DensityScope density="…"` puts one region at another density and keeps the theme around it. SDK parts stay touch on a compact page, and so does what a product puts in an SDK part's slots unless it wraps that in `DensityScope density="compact"` (decision 89).
+- **Density** (decision 82). `density="compact"` on the provider sizes the controls for a pointer-first desktop tool such as Pointr Cloud: buttons 32, 40 and 48, icon buttons 28, 32 and 40, single-line fields 40. `touch`, the default, keeps buttons and fields 44 and icon buttons 44, 44 and 48. `DensityScope density="…"` puts one region at another density and keeps the theme around it. SDK parts stay touch on a compact page, and so does what a product puts in an SDK part's slots unless it wraps that in `DensityScope density="compact"` (decision 89). The assistant alone can follow the page: `density="inherit"` on AICompanionPanel, or on an AIInputBar outside one.
 
 ### A minimal example
 
@@ -333,6 +333,7 @@ These notes are about the artifact Claude Design builds from this repository, no
 
 The hooks, helpers and constants that belong to no one component:
 
+- `manoeuvreDescription`: `(instruction: Instruction, detail?: string) => string`. What assistive technology hears for the closed card: the instruction, then the detail.
 - `poiLocationLabel`: `(poi: { floorLabel?: string; buildingLabel?: string }) => string`. A POI's floor and building, joined the way every platform joins them.
 - `useKozmosMapSync`: `(adapter?: MapSyncEngineAdapter) => { deriveTransform: () => string; scale: number; pitch: number; bearing: number; zoom: number; isMoving: boolean }`. A bridge hook uniting the Kozmos mathematical DOM overlays with WebGL camera pipelines (Mapbox/MapLibre).
 - `useRevealOnChange`: `(value: unknown, { duration, delay, enabled }?: UseRevealOnChangeOptions) => boolean`. Reveals something for a while after a value changes, then closes it again.

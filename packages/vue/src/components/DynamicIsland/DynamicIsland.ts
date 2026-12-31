@@ -185,6 +185,11 @@ export const KozmosDynamicIsland = defineComponent({
                 "div",
                 {
                   class: cn(DYNAMIC_ISLAND_CLASS, normalizeClass(className)),
+                  // Its new state is said, as React's (GAP-333).
+                  role: "status",
+                  "aria-live": "polite",
+                  "aria-relevant": "additions",
+                  "aria-atomic": "false",
                   ...rest,
                   "data-motion": motion,
                   style: [

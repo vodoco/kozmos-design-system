@@ -30,11 +30,26 @@ flag.
 when the assistant opens, after a send, after an error. The component's own
 `ref` is the form's. Send is the SDK's 44px, and the field grows to match it.
 
+The bar is as large as the `AICompanionPanel` it is in, and touch outside one,
+whatever the page is (decision 89). A desktop product may ask for `density`
+itself (GAP-500): `compact` draws the field, the microphone and send at 40 in a
+bar 12 slimmer, and `inherit` follows the page.
+
 <Canvas of={Stories.Default} />
 <Canvas of={Stories.Empty} />
 <Canvas of={Stories.Disabled} />
+<Canvas of={Stories.Compact} />
 
 ## Implementation
+
+On Vue the words are `v-model`, and `submit`, `voice-start` and `voice-end` are
+events. Listening for `voice-start` is what draws the microphone, as passing
+`onVoiceStart` does on React; where only some of a product's apps have a voice
+model, bind the listener as an object, `v-on="hasVoiceModel ? { voiceStart } :
+{}"`, since a handler written in the template is always a listener. `input-ref`
+is handed the field: give it a function, `:input-ref="(input) => (field =
+input)"`, since a template unwraps a ref it is given. A template ref's `$el` is
+the form.
 
 On SwiftUI the words are a `text` binding and `focused`, a `FocusState`
 binding, stands for `inputRef`; on Compose they are `value` and `onValueChange`,
@@ -53,6 +68,33 @@ and grow with Dynamic Type.
 <div className="subheading">Code</div>
 
 <PlatformSnippets
+    vue={`
+<script setup lang="ts">
+import { ref } from "vue";
+import { KozmosAIInputBar } from "@kozmos-ds/vue";
+// Voice is presentation only: the product records, runs the model and moves
+// voiceState along; the bar draws where the conversation is and says it.
+defineProps<{
+  voiceState?: "idle" | "connecting" | "listening" | "speaking" | "unavailable" | "error";
+}>();
+const emit = defineEmits<{ ask: [question: string]; voiceStart: []; voiceEnd: [] }>();
+const question = ref("");
+const send = (words: string) => {
+  emit("ask", words);
+  question.value = "";
+};
+</script>
+
+<template>
+  <KozmosAIInputBar
+    v-model="question"
+    :voice-state="voiceState"
+    @submit="send"
+    @voice-start="emit('voiceStart')"
+    @voice-end="emit('voiceEnd')"
+  />
+</template>
+    `}
     swift={`
 import SwiftUI
 import Kozmos

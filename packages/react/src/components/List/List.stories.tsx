@@ -208,3 +208,59 @@ export const PersonaVisibility: Story = {
     );
   },
 };
+
+/**
+ * Steps in order (GAP-502): a list of words, not of rows. The numbers are the
+ * list's own, so they stand dot under dot, a wrapped line hangs under its
+ * words, and a screen reader hears a list of so many. A step may hold a list
+ * of its own.
+ */
+export const Numbered: Story = {
+  render: () => (
+    <div className="max-w-mobile text-foreground">
+      <List marker="number">
+        <ListItem>Open the app on the day you need a desk.</ListItem>
+        <ListItem>
+          Choose a desk on the map:
+          <List marker="bullet">
+            <ListItem>green is free all day;</ListItem>
+            <ListItem>
+              striped is free for a part of it, and its card says which.
+            </ListItem>
+          </List>
+        </ListItem>
+        <ListItem>
+          Press Book. Your desk is held for fifteen minutes after its start.
+        </ListItem>
+      </List>
+    </div>
+  ),
+};
+
+/** A list that goes on from another: `start` is its first number (GAP-502). */
+export const NumberedFrom: Story = {
+  render: () => (
+    <div className="max-w-mobile text-foreground">
+      <List marker="number" start={9}>
+        <ListItem>Leave the lift on the second floor.</ListItem>
+        <ListItem>Turn left at the reception.</ListItem>
+        <ListItem>The room is the last door on the right.</ListItem>
+      </List>
+    </div>
+  ),
+};
+
+/** Things in no order (GAP-502). */
+export const Bulleted: Story = {
+  render: () => (
+    <div className="max-w-mobile text-foreground">
+      <List marker="bullet">
+        <ListItem>A window seat</ListItem>
+        <ListItem>
+          Two screens, one of them on an arm that turns to stand upright
+        </ListItem>
+        <ListItem>A socket at the desk</ListItem>
+      </List>
+    </div>
+  ),
+};

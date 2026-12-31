@@ -171,6 +171,78 @@ fun TourChecklist() {
 
 />
 
+## Lists of words
+
+`marker` makes List a list of words in place of a list of rows (GAP-502): steps in order, or things in no order. It has
+no frame and no row height, and reads as the text around it, 14 on 20 in that text's colour, wherever it stands: a
+message, a dialog, a page.
+
+| `marker`     | Drawn                                    | Heard                                    |
+| ------------ | ---------------------------------------- | ---------------------------------------- |
+| not given    | rows in a frame, as above                | a list of so many                        |
+| `"number"`   | an ordered list, `<ol>`, from `start`    | a list of so many, each with its number  |
+| `"bullet"`   | a bulleted list, `<ul>`                  | a list of so many                        |
+
+- **Never type the number.** The numbers are the list's own: they stand dot under dot to 99, a wrapped line hangs under
+  its words, and right to left they stand on the right.
+- **`start`** is the first number, for steps that go on after a picture or a sentence. Without it a list starts at 1.
+- **A list inside a list** goes in the ListItem it belongs to, after its words.
+- **A ListItem here holds words**, and links or Tags among them. The slots above are for rows.
+
+<Canvas>
+  <Story of={ListStories.Numbered} />
+</Canvas>
+
+<Canvas>
+  <Story of={ListStories.NumberedFrom} />
+</Canvas>
+
+<Canvas>
+  <Story of={ListStories.Bulleted} />
+</Canvas>
+
+<PlatformSnippets
+    react={`
+import { List, ListItem } from "@kozmos-ds/react";
+export function BookingSteps() {
+  return (
+    <List marker="number">
+      <ListItem>Choose the second floor on the map.</ListItem>
+      <ListItem>
+        Press a desk that is free. You can ask for:
+        <List marker="bullet">
+          <ListItem>a window seat;</ListItem>
+          <ListItem>two screens.</ListItem>
+        </List>
+      </ListItem>
+      <ListItem>Press Book.</ListItem>
+    </List>
+  );
+}
+    `}
+    vue={`
+<script setup>
+import { KozmosList, KozmosListItem } from "@kozmos-ds/vue"
+</script>
+
+<template>
+  <KozmosList marker="number">
+    <KozmosListItem>Choose the second floor on the map.</KozmosListItem>
+    <KozmosListItem>
+      Press a desk that is free. You can ask for:
+      <KozmosList marker="bullet">
+        <KozmosListItem>a window seat;</KozmosListItem>
+        <KozmosListItem>two screens.</KozmosListItem>
+      </KozmosList>
+    </KozmosListItem>
+    <KozmosListItem>Press Book.</KozmosListItem>
+  </KozmosList>
+</template>
+    `}
+/>
+
+SwiftUI's and Compose's List has rows only.
+
 ## Implementation
 
 <div className="subheading">Code</div>

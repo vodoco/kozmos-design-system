@@ -47,6 +47,32 @@ export const Multiple: Story = {
   }),
 };
 
+// Files a visitor chose before, so the list and its rows are drawn (GAP-401).
+const plans = [
+  new File([new Uint8Array(248_000)], "ground-floor.pdf", {
+    type: "application/pdf",
+  }),
+  new File(
+    [new Uint8Array(1_640_000)],
+    "north-terminal-level-2-security-and-gates-b1-to-b38-as-built.pdf",
+    { type: "application/pdf" },
+  ),
+];
+
+export const HeldFiles: Story = {
+  render: () => ({
+    setup: () =>
+      inBox({
+        multiple: true,
+        maxFiles: 3,
+        label: "Floor plans",
+        helperText: "PDF, up to 10 MB each.",
+        accept: ".pdf",
+        defaultFiles: plans,
+      }),
+  }),
+};
+
 export const Error: Story = {
   render: () => ({
     setup: () =>

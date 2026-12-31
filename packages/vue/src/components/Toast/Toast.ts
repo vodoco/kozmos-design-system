@@ -44,6 +44,7 @@ import {
 import { ThemeKey } from "../../theme/injection";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
 import { useControllable } from "../shared/controllable";
+import { useLayerBranch } from "../shared/layers";
 import { callAll } from "../shared/listeners";
 import type {
   KozmosToastCloseVisibility,
@@ -270,6 +271,7 @@ export const KozmosToastViewport = defineComponent({
     const head = shallowRef<HTMLElement | null>(null);
     const tail = shallowRef<HTMLElement | null>(null);
     const hasToasts = computed(() => context.toastCount.value > 0);
+    useLayerBranch(wrapper);
     const onHotkey = (event: KeyboardEvent) => {
       const pressed =
         props.hotkey.length !== 0 &&

@@ -122,22 +122,27 @@ export const SPLIT_BUTTON_CLASS = "inline-flex rounded-control";
  * The box's classes for a variant. Ghost and link have no fill and no edge,
  * so the line between their halves stood alone on the page: a thin pale edge
  * goes round the pair (decision 327). The other variants have a fill, a glass
- * or an edge of their own.
+ * or an edge of their own; the assistant's colours go round the pair too, not
+ * round each half (GAP-532).
  */
 export const splitButtonClass = (variant: ButtonVariant | null | undefined) =>
   variant === "ghost" || variant === "link"
     ? `${SPLIT_BUTTON_CLASS} kozmos-split-button-edge`
-    : SPLIT_BUTTON_CLASS;
+    : variant === "ai"
+      ? `${SPLIT_BUTTON_CLASS} kozmos-split-button-ai`
+      : SPLIT_BUTTON_CLASS;
 /**
  * The main half. The line between the halves is its inline-end edge, on the
  * fill in the words' own colour at .32, so it shows on every variant, in
  * every emotion and while it is disabled (site GAP-73, GAP-200), as in
  * Figma. That side alone: on all four it outranked the outline variant's.
  * Said again for `disabled`, where the outline's own edge, in the full
- * disabled grey, outranks the first (GAP-595).
+ * disabled grey, outranks the first (GAP-595). The owned
+ * `kozmos-split-button-main` keeps its padding whole beside that line, in a
+ * browser without `@scope` too, where no utility is read.
  */
 export const SPLIT_BUTTON_MAIN_CLASS =
-  "rounded-e-none border-e border-e-[color-mix(in_srgb,currentColor_32%,transparent)] disabled:border-e-[color-mix(in_srgb,currentColor_32%,transparent)] focus:z-10";
+  "kozmos-split-button-main rounded-e-none border-e border-e-[color-mix(in_srgb,currentColor_32%,transparent)] disabled:border-e-[color-mix(in_srgb,currentColor_32%,transparent)] focus:z-10";
 /**
  * The menu half: an icon button's width in the density, 44 on touch, and no
  * edge at its start, where an outline would draw a second line. No padding

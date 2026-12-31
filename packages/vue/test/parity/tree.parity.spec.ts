@@ -60,6 +60,7 @@ type StoryModule = Record<
 const STORIES = [
   "Default",
   "WithRowActions",
+  "ActionsAlways",
   "Composed",
   "RowPrimitive",
   "Divided",
@@ -497,6 +498,57 @@ describe("KozmosTree draws what React's Tree draws", () => {
     expect(react).toContain("13,031");
     expect(vue).toBe(react);
   });
+
+  it.each([undefined, "auto", "always"] as const)(
+    "a tree's rows with their actions %s, drawn from data and composed (GAP-608)",
+    async (actionsVisibility) => {
+      const data = [{ id: "1", name: "Outdoor", actions: "a" }];
+      const own = actionsVisibility === "always" ? "auto" : "always";
+      const { react, vue } = await serverBoth(
+        e(
+          React.Fragment,
+          null,
+          e(KozmosReact.Tree, { data, actionsVisibility }),
+          e(
+            KozmosReact.Tree,
+            { actionsVisibility },
+            e(KozmosReact.TreeItemRow, { name: "Taken", actions: "a" }),
+            e(KozmosReact.TreeItemRow, {
+              name: "Its own",
+              actions: "a",
+              actionsVisibility: own,
+            }),
+          ),
+        ),
+        () => [
+          h(KozmosTree, { data, actionsVisibility }),
+          h(KozmosTree, { actionsVisibility }, () => [
+            h(
+              KozmosTreeItemRow,
+              {},
+              { name: () => "Taken", actions: () => "a" },
+            ),
+            h(
+              KozmosTreeItemRow,
+              { actionsVisibility: own },
+              { name: () => "Its own", actions: () => "a" },
+            ),
+          ]),
+        ],
+      );
+      // What the rows drawn from data, the row composed and the one with its
+      // own say: hidden until a pointer or the focus comes, or not.
+      const hidden = [...vue.matchAll(/kozmos-tree-actions[^"]*/g)].map(
+        ([classes]) => classes.includes("opacity-0"),
+      );
+      expect(hidden).toEqual(
+        actionsVisibility === "always"
+          ? [false, false, true]
+          : [true, true, false],
+      );
+      expect(vue).toBe(react);
+    },
+  );
 
   it.each([
     { checked: true, checkDisabled: true },

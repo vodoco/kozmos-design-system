@@ -31,7 +31,8 @@ import { element } from "./slotted";
  * in both, in an analytics provider: typing a hex colour, the native
  * swatch, the toggle, the colour area by pointer and by arrow keys (Shift
  * for ten), the hue and opacity sliders, the format menu and each format's
- * fields, the presets, a controlled value that refuses a change, and the
+ * fields, which keep what is typed until they are left, a drag told to
+ * analytics once, an app's own words, the presets, a controlled value that refuses a change, and the
  * models (`v-model`, `v-model:alpha`, `v-model:format`, `v-model:open`)
  * hearing exactly what React's callbacks hear, with `color_changed`
  * reported alike; `change` is the hex field's, once a keystroke, and never
@@ -824,6 +825,120 @@ describe(
       },
     );
 
+    it.each([
+      ["hex", "Hex value", ["#0", "#0f7"], "#00FF77"],
+      ["rgb", "Red value", ["", "9", "500"], "255"],
+      ["hsl", "Hue value", ["", "12.6"], "13"],
+      ["hsl", "Opacity value", ["", "150"], "100"],
+    ])(
+      "%s: %s keeps what is typed until it is left, then shows what stands (GAP-622)",
+      async (defaultFormat, name, typed, left) => {
+        const drawn = await drawBoth({
+          label: "Brand",
+          defaultOpen: true,
+          defaultFormat,
+        });
+        const shown = () =>
+          [drawn.reactHost, drawn.vueHost].map(
+            (root) => labelled(root, name).value,
+          );
+        for (const text of typed) {
+          await inBoth(drawn, (root) => fill(labelled(root, name), text));
+          expect(shown()).toEqual([text, text]);
+          alike(drawn);
+        }
+        await inBoth(drawn, (root) => {
+          labelled(root, name).focus();
+          labelled(root, name).blur();
+        });
+        expect(shown()).toEqual([left, left]);
+        alike(drawn);
+        await heardAlike(drawn);
+      },
+    );
+
+    it.each([
+      ["the square", "Choose saturation and lightness"],
+      ["the hue", "Hue"],
+    ])(
+      "a drag on %s tells analytics once, as it ends (GAP-625)",
+      async (_, name) => {
+        const drawn = await drawBoth({ label: "Brand", defaultOpen: true });
+        const part = (root: HTMLElement) =>
+          labelled<HTMLElement>(root, name).closest<HTMLElement>(
+            ".kozmos-slider, button",
+          )!;
+        const press = (type: string, clientX = 0) =>
+          inBoth(drawn, (root) =>
+            pointer(part(root), type, { clientX, clientY: 45, buttons: 1 }),
+          );
+        await press("pointerdown", 60);
+        if (name === "Hue")
+          await inBoth(drawn, (root) => {
+            for (const key of ["ArrowRight", "ArrowRight"])
+              keyOn(labelled(root, name), key);
+          });
+        else {
+          await press("pointermove", 80);
+          await press("pointermove", 160);
+        }
+        await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+        const told = (events: KozmosAnalyticsEvent[]) =>
+          read(events)
+            .filter(({ component }) => component === "ColorPicker")
+            .map(({ properties }) => properties?.value);
+        expect(told(drawn.heard.react.events)).toEqual([]);
+        await press("lostpointercapture");
+        await heardAlike(drawn);
+        const last = drawn.heard.react.value.at(-1)![0];
+        expect(drawn.heard.react.value.length).toBeGreaterThan(1);
+        expect(told(drawn.heard.react.events)).toEqual([last]);
+      },
+    );
+
+    it.each(["hex", "rgb", "hsl"])(
+      "%s: every word is the app's, and one left out stays English (GAP-623)",
+      async (defaultFormat) => {
+        const labels = {
+          swatch: (label?: string) => `Ω swatch ${label}`,
+          show: "Ω show",
+          hide: "Ω hide",
+          area: "Ω area",
+          hue: "Ω hue",
+          opacity: "Ω opacity",
+          format: "Ω format",
+          hexValue: "Ω hex",
+          redValue: "Ω red",
+          greenValue: "Ω green",
+          blueValue: "Ω blue",
+          hueValue: "Ω hue value",
+          saturationValue: "Ω saturation",
+          lightnessValue: "Ω lightness",
+          opacityValue: "Ω opacity value",
+          palette: "Ω palette",
+          presets: (label?: string) => `Ω presets ${label}`,
+          preset: (color: string) => `Ω ${color}`,
+        };
+        const drawn = await drawBoth({
+          label: "Ω",
+          defaultOpen: true,
+          defaultFormat,
+          labels,
+        });
+        alike(drawn);
+        const names = [
+          ...drawn.vueHost.querySelectorAll<HTMLElement>("[aria-label]"),
+        ].map((part) => part.getAttribute("aria-label")!);
+        expect(names.length).toBeGreaterThan(10);
+        expect(names.filter((name) => !name.startsWith("Ω"))).toEqual([]);
+        await inBoth(drawn, (root) =>
+          labelled<HTMLButtonElement>(root, "Ω hide").click(),
+        );
+        alike(drawn);
+        expect(labelled(drawn.vueHost, "Ω show")).not.toBeNull();
+      },
+    );
+
     it("a controlled hex typed and then moved past by its owner is gone, its colour coming back drawn as the colour (GAP-318)", async () => {
       const drawn = await drawBoth(
         { label: "Brand", defaultOpen: true, defaultFormat: "hex" },
@@ -834,8 +949,9 @@ describe(
           field(root).value,
           labelled(root, "Hex value").value,
         ]);
+      // The panel's box shows the colour that stands (GAP-622).
       await inBoth(drawn, (root) => typeInto(field(root), "#13"));
-      expect(shown()).toEqual(["#13", "#13", "#13", "#13"]);
+      expect(shown()).toEqual(["#13", "#135BEC", "#13", "#135BEC"]);
       await drawn.own({ value: "#7C3AED" });
       expect(shown()).toEqual(["#7C3AED", "#7C3AED", "#7C3AED", "#7C3AED"]);
       await drawn.own({ value: "#135BEC" });

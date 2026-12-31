@@ -31,12 +31,27 @@ that names the speaker where everyone can see it. It is there on a streaming
 turn too, before "Assistant is replying": added only once the reply
 completed, it would be announced on its own.
 
+An answer in steps is a `List` with a `marker` among the reply's words
+(GAP-502): `<List marker="number">` for steps in order, `"bullet"` for things in
+no order. It takes the reply's text style, stands 8 from the words before and
+after it, and is heard as a list of so many, where numbers typed into the words
+are heard as words. Let it grow as the reply streams, a ListItem at a time, each
+with a key that stays its own: nothing already there moves, and the thread says
+only what is new. Begin with a few words, "To book a desk:", so the dots have a
+line to stand on.
+
 <Canvas of={Stories.Default} />
+<Canvas of={Stories.Steps} />
 <Canvas of={Stories.Streaming} />
 <Canvas of={Stories.TimedOut} />
 <Controls />
 
 ## Implementation
+
+On Vue the words are the default slot, and `#trailing` and `#actionCard` the
+other two. The slot may grow while the reply streams: the dots and the words
+stay the same elements, so the thread says each word once. A slot that draws
+nothing yet is no reply, so a turn that timed out then says so.
 
 On SwiftUI and Compose the words are `text`, which React takes as children,
 and `trailing` and `actionCard` are the same slots. The streaming dots pulse as
@@ -54,6 +69,26 @@ Dynamic Type.
 <div className="subheading">Code</div>
 
 <PlatformSnippets
+    vue={`
+<script setup lang="ts">
+import { KozmosActionCard, KozmosAIMessage } from "@kozmos-ds/vue";
+// The product moves status along as the model answers: streaming while the
+// words arrive, complete when they stop, timedOut when none come in time.
+defineProps<{ words?: string; status: "complete" | "streaming" | "timedOut" }>();
+</script>
+
+<template>
+  <KozmosAIMessage :status="status">
+    {{ words }}
+    <template v-if="$slots.results" #actionCard>
+      <KozmosActionCard>
+        <template #title>2 results</template>
+        <slot name="results" />
+      </KozmosActionCard>
+    </template>
+  </KozmosAIMessage>
+</template>
+    `}
     swift={`
 import SwiftUI
 import Kozmos

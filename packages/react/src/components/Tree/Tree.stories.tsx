@@ -154,6 +154,30 @@ export const WithRowActions: Story = {
 };
 
 /**
+ * Every row's actions at rest (GAP-608): for a screen with no pointer to
+ * hover with, or an action a person has to know is there. A row selected or
+ * not looks the same but for its fill.
+ */
+export const ActionsAlways: Story = {
+  render: () => (
+    <div style={{ width: "100%", maxWidth: 360 }}>
+      <Tree
+        ariaLabel="Map content"
+        data={dashboardTree}
+        defaultExpandedIds={[
+          "outdoor",
+          "terminal-c",
+          "ground-floor",
+          "fast-food",
+        ]}
+        activationMode="select"
+        actionsVisibility="always"
+      />
+    </div>
+  ),
+};
+
+/**
  * A tree composed from rows: Tree with children is the `role="tree"`
  * container, each row is a treeitem whose `depth`, `expanded`, `selected`
  * and `disabled` give its level and state, and a parent's children sit in a

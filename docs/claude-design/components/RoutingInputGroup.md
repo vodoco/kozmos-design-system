@@ -79,7 +79,7 @@ It forwards its ref to `HTMLDivElement`. Its props are `RoutingInputGroupProps`,
 - `onRemovePoint`: `(id: string) => void`, optional.
 - `swapLabel`: `string`, optional, default `"Swap route points"`.
 - `addPointLabel`: `string`, optional, default `"Add route point"`.
-- `removePointLabel`: `(point: RoutePoint) => string`, optional.
+- `removePointLabel`: `(point: RoutePoint) => string`, optional, default `routingRemoveLabel`.
 - `children`: `ReactNode`, optional.
 
 It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).

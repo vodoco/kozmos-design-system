@@ -13,8 +13,11 @@ import * as KozmosReact from "@kozmos-ds/react";
 import * as Bridge from "./index";
 import {
   KozmosAdaptiveMapShell,
+  ownParts,
   KozmosSearch,
   KozmosSearchBar,
+  KozmosToggleButton,
+  KozmosWayfindingInputRow,
 } from "../../test/bridged-parts";
 import { bridgeOf, createVueWrapper, RADIX_MODELS } from "./react-adapter";
 import {
@@ -89,13 +92,17 @@ function stub(property: "clientWidth" | "clientHeight", value: number) {
  * TimePicker's was until their ports (wave V5), on a field words can be
  * typed into; and a field whose `onChange` reports its text. And React's
  * AdaptiveMapShell, until its port (Vue SDK S9), whose model's nothing is
- * read from its props.
+ * read from its props; WayfindingInputRow, until its (S6), with two named
+ * models whose callbacks are its own; and ToggleButton, a Radix part whose
+ * model is a boolean.
  */
 const Specs = {
   ...Bridge,
   KozmosSearch,
   KozmosSearchBar,
   KozmosAdaptiveMapShell,
+  KozmosToggleButton,
+  KozmosWayfindingInputRow,
 };
 
 interface Part {
@@ -105,8 +112,6 @@ interface Part {
   model?: string;
   /** What sets this row apart from another of the same model (its props). */
   variant?: string;
-  /** One of every wrapper's (RADIX_MODELS), not a model the wrapper names. */
-  implicit?: boolean;
   /** What the part needs to draw. */
   props?: Record<string, unknown>;
   /** What the page needs for it to draw (jsdom lays nothing out); undone after. */
@@ -166,15 +171,11 @@ const textField = (
 const PARTS: Part[] = [
   {
     ...textField("KozmosSearch", "input[type=search]", "caf", "cafe"),
-    // The specs' own, no export of the bridge's (test/bridged-parts.ts).
-    implicit: true,
   },
   {
     // Its onChange reports the text, not an event.
     ...textField("KozmosSearchBar", "input", "Gat", "Gate"),
     props: { placeholder: "Where to?" },
-    // The specs' own, as Search is.
-    implicit: true,
   },
   {
     name: "KozmosWayfindingInputRow",
@@ -205,9 +206,7 @@ const PARTS: Part[] = [
     alone: "Lounge",
   },
   {
-    // A phone-sized shell, so the sheet and its handle are drawn. The
-    // specs' own, as Search is.
-    implicit: true,
+    // A phone-sized shell, so the sheet and its handle are drawn.
     name: "KozmosAdaptiveMapShell",
     model: "panelDetent",
     props: { panel: "Gate 4" },
@@ -227,13 +226,27 @@ const PARTS: Part[] = [
     listener: "onPanelDetentChange",
     alone: "Expanded",
   },
+  {
+    name: "KozmosToggleButton",
+    model: "pressed",
+    props: { "aria-label": "Bold" },
+    start: false,
+    before: "false",
+    field: () => $("button"),
+    change: (button) => button.click(),
+    next: true,
+    shown: () => $("button")?.getAttribute("aria-pressed"),
+    shows: "true",
+    nothing: "false",
+    listener: "onPressedChange",
+    alone: "true",
+  },
   // ------------------------------------------------------------------------
   // A model whose nothing depends on the part's props (`empty` a function):
   // a row for each thing the function reads, which a constant gets wrong.
   // ------------------------------------------------------------------------
   {
     // Where it rests unless told is its default.
-    implicit: true,
     name: "KozmosAdaptiveMapShell",
     model: "panelDetent",
     variant: "defaultPanelDetent",
@@ -318,18 +331,14 @@ afterEach(() => {
 });
 
 describe("every wrapper with a v-model", () => {
-  it("is in the table, with each of its models", () => {
-    const named = Object.entries(Bridge).flatMap(([name, component]) =>
-      Object.keys(
-        (component &&
-          typeof component === "object" &&
-          bridgeOf(component)?.models) ||
-          {},
-      ).map((model) =>
-        model === "modelValue" ? name : `${name} v-model:${model}`,
-      ),
+  it("is in the table, with each of its models: the bridge's, and the specs' own", () => {
+    const named = [...bridgedParts(), ...ownParts()].flatMap(
+      ({ name, bridge }) =>
+        Object.keys(bridge?.models ?? {}).map((model) =>
+          model === "modelValue" ? name : `${name} v-model:${model}`,
+        ),
     );
-    const listed = PARTS.filter((part) => !part.implicit).map((part) =>
+    const listed = PARTS.map((part) =>
       part.model ? `${part.name} v-model:${part.model}` : part.name,
     );
     expect([...new Set(listed)].sort()).toEqual(named.sort());
@@ -419,18 +428,23 @@ describe("every wrapper with a v-model", () => {
 // --------------------------------------------------------------------------
 
 /** Pairs that are not a value the visitor changes, each with why. */
-const NOT_MODELS: Record<string, string> = {};
+const NOT_MODELS: Record<string, string> = {
+  // The product's minimum padding; the callback reports the insets the
+  // shell measured, which the product never sets back.
+  "KozmosAdaptiveMapShell collisionInsets":
+    "an input and a measurement, not a value",
+};
 
 describe("every controlled pair is a model", () => {
   // Read from the wrappers themselves (bridgedParts): however index.ts
   // builds a wrapper, `createVueWrapper` recorded the part it mounts.
-  const parts = bridgedParts();
+  const bridged = bridgedParts();
+  const parts = [...bridged, ...ownParts()];
 
   it("has a model for each pair each React part has", () => {
-    // It read exactly the bridge's parts, as its index declares them:
-    // none missed, and not nothing, however few the bridge has left
-    // (bridgeIndexParts: 7 wrappers after the Vue SDK's S5 place details).
-    expect(parts.map((part) => part.name).sort()).toEqual(
+    // It read exactly the bridge's parts, as its index declares them; with
+    // the specs' own, not nothing.
+    expect(bridged.map((part) => part.name).sort()).toEqual(
       bridgeIndexParts().vue,
     );
     expect(
@@ -834,7 +848,7 @@ describe("a model's change goes through Vue's emit", () => {
 });
 
 describe("the bridge's entry", () => {
-  it("exports the wrappers and createVueWrapper, and none of the bridge's own", () => {
+  it("exports createVueWrapper, any part's wrapper and none of the bridge's own", () => {
     expect(
       Object.keys(Bridge)
         .filter((name) => !name.startsWith("Kozmos"))
@@ -1093,10 +1107,8 @@ describe("handlers given as an array", () => {
     await eventually(() => expect(input.value).toBe("Ada L"));
   });
 
-  // A bridged part whose model's callback is its own, not the DOM's:
-  // Combobox, then MultiSelect (wave V2), then DateRangePicker (wave V5),
-  // then FloorSelector (Vue SDK S2) and POIMediaGallery (S4) were the
-  // example until their ports.
+  // A part whose model's callback is its own, not the DOM's: the specs' own
+  // since its port (Vue SDK S6).
   it("KozmosWayfindingInputRow's @origin-change as an array, beside v-model:origin-value", async () => {
     const inner = vi.fn();
     const outer = vi.fn();
@@ -1127,9 +1139,8 @@ describe("handlers given as an array", () => {
 describe("a listener that comes and goes after mount", () => {
   /**
    * A route's start bound to "Entrance A", with the listener `listeners`
-   * gives it now. A bridged part with a model of its own name: Listbox was
-   * the example until its port (wave V2), then Tree until its (wave V4),
-   * then POIMediaGallery until its (SDK S4).
+   * gives it now. A part with a model of its own name, the specs' own since
+   * its port (Vue SDK S6).
    */
   const origin = (
     listeners: (listen: (next: string) => void) => Record<string, unknown>,
@@ -1141,7 +1152,7 @@ describe("a listener that comes and goes after mount", () => {
       value.value = next;
     };
     mount(() =>
-      h(Bridge.KozmosWayfindingInputRow, {
+      h(KozmosWayfindingInputRow, {
         originValue: value.value,
         ...listeners(listen),
       }),
@@ -1206,9 +1217,7 @@ describe("a listener that comes and goes after mount", () => {
       };
       mount(
         defineComponent({
-          components: {
-            KozmosWayfindingInputRow: Bridge.KozmosWayfindingInputRow,
-          },
+          components: { KozmosWayfindingInputRow },
           setup: () => ({
             ...state,
             listen: (next: string) => {
@@ -1243,13 +1252,12 @@ describe("a listener that comes and goes after mount", () => {
 
 describe("attributes reach React alone", () => {
   it("every Kozmos* wrapper hands its attrs to React only", () => {
-    const inherits = Object.entries(Bridge)
-      .filter(([name]) => name.startsWith("Kozmos"))
+    const inherits = [...bridgedParts(), ...ownParts()]
       .filter(
-        ([, component]) =>
+        ({ component }) =>
           (component as { inheritAttrs?: boolean }).inheritAttrs !== false,
       )
-      .map(([name]) => name);
+      .map(({ name }) => name);
     expect(inherits).toEqual([]);
   });
 

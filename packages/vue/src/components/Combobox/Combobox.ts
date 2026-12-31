@@ -1,9 +1,7 @@
 import {
   computed,
   defineComponent,
-  getCurrentInstance,
   h,
-  isVNode,
   nextTick,
   normalizeClass,
   onBeforeUnmount,
@@ -13,7 +11,6 @@ import {
   shallowRef,
   useId,
   watch,
-  type Component,
   type PropType,
   type SlotsType,
   type VNode,
@@ -54,11 +51,13 @@ import {
   validPopupActions,
 } from "#kozmos-recipes";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
+import { keptIcon } from "../drawn";
 import { KozmosFieldWrapper } from "../FieldWrapper/FieldWrapper";
 import {
   attributeFlag,
   readOnlyOf,
   useListens,
+  useWritten,
   without,
 } from "../FieldWrapper/fieldModel";
 import type { KozmosInputStatus } from "../Input/types";
@@ -87,15 +86,6 @@ type KozmosComboboxFilter = (
 const filterDefault: KozmosComboboxFilter = (option, inputValue) =>
   !!defaultFilterOption(option, inputValue);
 
-/** Whether the parent wrote a prop, in either spelling: a model it owns. */
-function useWritten(camel: string, kebab: string) {
-  const instance = getCurrentInstance();
-  return () => {
-    const props = instance?.vnode.props ?? {};
-    return camel in props || kebab in props;
-  };
-}
-
 /**
  * Says when the popup's list is in the page, as React's FieldPopupDrawn:
  * true as it mounts, false as it goes. The field names an active option
@@ -114,9 +104,6 @@ const Drawn = defineComponent({
     return () => null;
   },
 });
-
-/** A command's icon: a Vue component, or a VNode as it is. */
-const iconOf = (icon: Component | VNode) => (isVNode(icon) ? icon : h(icon));
 
 /**
  * Vue's counterpart of React's Combobox: a text field that filters a list of
@@ -551,7 +538,7 @@ export const KozmosCombobox = defineComponent({
                       "aria-hidden": "true",
                       class: COMBOBOX_ACTION_ICON_CLASS,
                     },
-                    [iconOf(entry.action.icon)],
+                    [keptIcon(entry.action.icon)],
                   )
                 : null,
               h(

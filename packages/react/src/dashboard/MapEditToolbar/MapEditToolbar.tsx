@@ -19,7 +19,18 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "../../components/Menu/Menu";
-import { fitMapEditToolbarItems } from "./fit";
+import {
+  MAP_EDIT_TOOLBAR_MORE as MORE,
+  mapEditToolbarCount,
+  mapEditToolbarExplained as explained,
+  mapEditToolbarHint,
+  mapEditToolbarMove,
+  mapEditToolbarSignature,
+  mapEditToolbarSplit,
+  mapEditToolbarStops,
+  mapEditToolbarTabStop,
+  mapEditToolbarWidths,
+} from "../recipes/map-edit-toolbar";
 
 /** What a tool or an action shows and says. */
 interface MapEditToolbarControl {
@@ -111,20 +122,10 @@ export interface MapEditToolbarProps extends Omit<
   moreLabel?: string;
 }
 
-// A disabled item with a reason (decision 217): focusable, inert, explained.
-const explained = (item: MapEditToolbarTool | MapEditToolbarAction) =>
-  Boolean(item.disabled && item.disabledReason);
-
-const isControl = (
-  item: MapEditToolbarItem,
-): item is MapEditToolbarTool | MapEditToolbarAction => item.type !== "divider";
-
 // Layout effects measure before the frame paints; on a server there is no
 // frame, and React 18 warns on each one it meets.
 const useLayoutEffect =
   typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
-
-const px = (value: string) => Number.parseFloat(value) || 0;
 
 /**
  * Pointr Cloud's map edit toolbar (CLOUD-UI-005): the one part behind its
@@ -178,43 +179,22 @@ const MapEditToolbar = React.forwardRef<HTMLDivElement, MapEditToolbarProps>(
     // fixed size, so a narrower map needs no new reading.
     const widths = React.useRef<number[] | null>(null);
 
-    // What the items are, as a key: a product that passes a new array of
-    // the same items on every render is not measured again.
-    const signature = items
-      .map((item) =>
-        item.type === "divider" ? "|" : `${item.type}:${item.id}:${item.label}`,
-      )
-      .join("\n");
+    const signature = mapEditToolbarSignature(items);
     const latest = React.useRef(items);
     latest.current = items;
 
     const fit = React.useCallback(() => {
-      const items = latest.current;
       const box = frame.current;
       const row = strip.current;
       if (!box || !card.current || !row || !widths.current) return;
-      const style = getComputedStyle(card.current);
-      const chrome =
-        px(style.paddingInlineStart || style.paddingLeft) +
-        px(style.paddingInlineEnd || style.paddingRight) +
-        px(style.borderInlineStartWidth || style.borderLeftWidth) +
-        px(style.borderInlineEndWidth || style.borderRightWidth);
-      const cardGap = px(style.columnGap);
-      const fieldWidth = fieldBox.current
-        ? fieldBox.current.getBoundingClientRect().width + cardGap
-        : 0;
-      const available = box.clientWidth - chrome - fieldWidth;
-      const gap = px(getComputedStyle(row).columnGap);
-      const firstControl = items.findIndex(isControl);
-      const moreWidth = firstControl >= 0 ? widths.current[firstControl] : 0;
-      let count = fitMapEditToolbarItems(
-        widths.current,
-        available,
-        moreWidth,
-        gap,
+      setShown(
+        mapEditToolbarCount(latest.current, widths.current, {
+          frame: box,
+          card: card.current,
+          row,
+          field: fieldBox.current,
+        }),
       );
-      while (count > 0 && items[count - 1].type === "divider") count--;
-      setShown(count);
     }, []);
 
     // New items: draw them all, read their widths before the frame paints,
@@ -226,16 +206,7 @@ const MapEditToolbar = React.forwardRef<HTMLDivElement, MapEditToolbarProps>(
     useLayoutEffect(() => {
       const row = strip.current;
       if (widths.current || !row || shown !== items.length) return;
-      // An item takes its box and its inline margins (the divider's 4 + 4):
-      // the box alone let the strip run past the card.
-      widths.current = Array.from(row.children, (child) => {
-        const margins = getComputedStyle(child);
-        return (
-          (child as HTMLElement).getBoundingClientRect().width +
-          px(margins.marginLeft) +
-          px(margins.marginRight)
-        );
-      }).slice(0, items.length);
+      widths.current = mapEditToolbarWidths(row, items.length);
       fit();
     });
     // The field takes room from the items, which measure nothing of their own:
@@ -252,33 +223,12 @@ const MapEditToolbar = React.forwardRef<HTMLDivElement, MapEditToolbarProps>(
       return () => observer.disconnect();
     }, [fit, hasField]);
 
-    const visible = items.slice(0, shown);
-    let hidden = items.slice(shown);
-    // A divider is between two groups: none leads the menu, none doubles.
-    hidden = hidden.filter(
-      (item, index) =>
-        item.type !== "divider" ||
-        (index > 0 &&
-          hidden[index - 1].type !== "divider" &&
-          index < hidden.length - 1),
-    );
-    const overflowing = hidden.some(isControl);
+    const { visible, hidden, overflowing } = mapEditToolbarSplit(items, shown);
 
     // --- Roving focus ---------------------------------------------------
-    const MORE = "\u0000more";
-    const stops = [
-      ...visible
-        .filter(isControl)
-        .filter((item) => !item.disabled || explained(item)),
-    ].map((item) => item.id);
-    if (overflowing) stops.push(MORE);
+    const stops = mapEditToolbarStops(visible, overflowing);
     const [focusId, setFocusId] = React.useState<string | null>(null);
-    const tabStop =
-      focusId !== null && stops.includes(focusId)
-        ? focusId
-        : value !== null && stops.includes(value)
-          ? value
-          : (stops[0] ?? null);
+    const tabStop = mapEditToolbarTabStop(stops, focusId, value);
     const nodes = React.useRef(new Map<string, HTMLElement>());
     const hintId = React.useId();
     const register = (id: string) => (node: HTMLElement | null) => {
@@ -291,44 +241,17 @@ const MapEditToolbar = React.forwardRef<HTMLDivElement, MapEditToolbarProps>(
         (id) => nodes.current.get(id) === event.target,
       );
       if (current === undefined) return;
-      // Left and right are the writing direction's: right to left, the
-      // first item is on the right, and ArrowLeft goes forward.
-      const row = strip.current;
-      const rtl =
-        !!row &&
-        (row.closest("[dir]")?.getAttribute("dir") === "rtl" ||
-          getComputedStyle(row).direction === "rtl");
-      const index = stops.indexOf(current);
-      let next: number;
-      switch (event.key) {
-        case rtl ? "ArrowLeft" : "ArrowRight":
-          next = (index + 1) % stops.length;
-          break;
-        case rtl ? "ArrowRight" : "ArrowLeft":
-          next = (index - 1 + stops.length) % stops.length;
-          break;
-        case "Home":
-          next = 0;
-          break;
-        case "End":
-          next = stops.length - 1;
-          break;
-        default:
-          return;
-      }
+      const next = mapEditToolbarMove(event.key, stops, current, strip.current);
+      if (next === null) return;
       event.preventDefault();
-      setFocusId(stops[next]);
-      nodes.current.get(stops[next])?.focus();
+      setFocusId(next);
+      nodes.current.get(next)?.focus();
     };
 
     const control = (item: MapEditToolbarTool | MapEditToolbarAction) => {
       const Glyph = item.icon;
       const inert = explained(item);
-      const hint = inert
-        ? item.disabledReason
-        : item.disabled
-          ? undefined
-          : item.tooltip;
+      const hint = mapEditToolbarHint(item);
       const described = Boolean(hint);
       const content = (
         <>

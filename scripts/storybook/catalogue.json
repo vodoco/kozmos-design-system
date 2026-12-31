@@ -57,6 +57,9 @@
         "Streaming",
         "OpenAndClose",
         "VoiceConversation",
+        "HeaderActions",
+        "SidePanel",
+        "Compact",
         "TimedOut"
       ]
     },
@@ -75,7 +78,8 @@
         "VoiceSpeaking",
         "VoiceUnavailable",
         "VoiceError",
-        "VoiceConversation"
+        "VoiceConversation",
+        "Compact"
       ]
     },
     {
@@ -83,7 +87,7 @@
       "id": "product-sdk-aimessage",
       "title": "SDK/Assistant/AIMessage",
       "component": "AIMessage",
-      "exports": ["Default", "Streaming", "TimedOut"]
+      "exports": ["Default", "Steps", "Streaming", "TimedOut"]
     },
     {
       "file": "packages/react/src/components/AIMessageList/AIMessageList.stories.tsx",
@@ -265,7 +269,8 @@
         "Disabled",
         "Emotions",
         "Subtle",
-        "SubtleEmotions"
+        "SubtleEmotions",
+        "AI"
       ]
     },
     {
@@ -466,6 +471,7 @@
       "exports": [
         "Default",
         "Multiple",
+        "HeldFiles",
         "Error",
         "ImagePreview",
         "ImagePreviewEmpty"
@@ -630,7 +636,10 @@
         "StepStatus",
         "StepStatusFailed",
         "AllStatuses",
-        "PersonaVisibility"
+        "PersonaVisibility",
+        "Numbered",
+        "NumberedFrom",
+        "Bulleted"
       ]
     },
     {
@@ -1432,6 +1441,7 @@
       "title": "Core/Data display/Tree",
       "component": "Tree",
       "exports": [
+        "ActionsAlways",
         "CheckDisabled",
         "Checkable",
         "Composed",

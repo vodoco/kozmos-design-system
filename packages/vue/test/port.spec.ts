@@ -24,8 +24,9 @@ afterEach(() => {
 });
 
 /**
- * A scratch package holding copies of the files the scaffold edits:
- * src/index.ts, test/ports.ts and the repository's Vue story register.
+ * A scratch package holding copies of the files the scaffold edits, each
+ * entry's index, test/ports.ts and the repository's Vue story register, and
+ * of the bridge's index, which it reads.
  */
 function scratch() {
   const repository = fs.mkdtempSync(path.join(os.tmpdir(), "kozmos-port-"));
@@ -33,6 +34,8 @@ function scratch() {
   const root = path.join(repository, "packages/vue");
   for (const file of [
     "src/index.ts",
+    "src/dashboard/index.ts",
+    "src/react-bridge/index.ts",
     "test/ports.ts",
     "../../scripts/vue/coverage.mjs",
   ]) {
@@ -43,12 +46,12 @@ function scratch() {
 }
 
 /**
- * The scratch package as it was before `vue`'s port: its export out of
- * src/index.ts and its entry out of test/ports.ts' reach, so the scaffold
- * plans it again.
+ * The scratch package as it was before `vue`'s port: its export out of its
+ * entry's index, and its entry in test/ports.ts and its stories in the
+ * register out of reach, so the scaffold plans it again.
  */
-function before(root: string, vue: string) {
-  const index = path.join(root, "src/index.ts");
+function before(root: string, vue: string, entry = "src/index.ts") {
+  const index = path.join(root, entry);
   fs.writeFileSync(
     index,
     fs
@@ -64,8 +67,64 @@ function before(root: string, vue: string) {
       .readFileSync(ports, "utf8")
       .replace(`vue: "${vue}"`, `vue: "${vue}Ported"`),
   );
+  const register = path.join(root, "../../scripts/vue/coverage.mjs");
+  const id = vue.replace(/^Kozmos/, "").toLowerCase();
+  fs.writeFileSync(
+    register,
+    fs.readFileSync(register, "utf8").replaceAll(`-${id}--`, `-${id}-ported--`),
+  );
   return root;
 }
+/** The part the cases scaffold, as it was before its port (Vue SDK S6). */
+const beforeCard = () => before(scratch(), "KozmosRouteOptionCard");
+
+/**
+ * WayfindingCard as it was while it was bridged: its wrapper in the bridge,
+ * a stories file drawing it, and its stories in the register, each with the
+ * interaction the Vue suites drove it with.
+ */
+function bridgedCard() {
+  const root = before(scratch(), "KozmosWayfindingCard");
+  fs.appendFileSync(
+    path.join(root, "src/react-bridge/index.ts"),
+    "export const KozmosWayfindingCard = createVueWrapper(WayfindingCard);\n",
+  );
+  const stories = path.join(root, BRIDGED_STORIES);
+  fs.mkdirSync(path.dirname(stories), { recursive: true });
+  fs.writeFileSync(
+    stories,
+    `import { KozmosMapOverlay } from "../../index";
+import {
+  KozmosWayfindingCard,
+  KozmosWayfindingInputRow,
+} from "../../react-bridge";
+
+export default {
+  title: "Vue/WayfindingCard",
+  component: KozmosWayfindingCard,
+};
+
+export const WayfindingFlow = { args: { title: "Building Navigation" } };
+
+export const InsideMapOverlay = { args: { title: "Building Navigation" } };
+`,
+  );
+  const register = path.join(root, "../../scripts/vue/coverage.mjs");
+  fs.writeFileSync(
+    register,
+    fs.readFileSync(register, "utf8").replace(
+      "export const VUE_STORIES = {",
+      `$&
+  "vue-wayfindingcard--wayfinding-flow": { interaction: "wayfinding-swap" },
+  "vue-wayfindingcard--inside-map-overlay": {
+    interaction: "wayfinding-swap",
+  },`,
+    ),
+  );
+  return root;
+}
+const BRIDGED_STORIES =
+  "src/components/WayfindingCard/WayfindingCard.stories.ts";
 
 const file = (plan: ReturnType<typeof planPort>, name: string) =>
   plan.files.find((f) => f.file === name)?.content ?? "";
@@ -74,8 +133,8 @@ const file = (plan: ReturnType<typeof planPort>, name: string) =>
 // "refuses a name React does not export" timed out at Vitest's 5 s there
 // (20 Nov), as the react-dom event table did before #527 gave it 30 s.
 describe("port <Name>", { timeout: 30_000 }, () => {
-  // The unported part the cases scaffold is RouteOptionCard, an SDK part,
-  // ported after every core part (Kbd was, until wave V1 ported it).
+  // The part the cases scaffold is RouteOptionCard, planned in a scratch
+  // package from before its port (Vue SDK S6).
   it("refuses a part that is already native", () => {
     expect(() => planPort("Button", scratch())).toThrow(PortRefusal);
     expect(() => planPort("Button", scratch())).toThrow(/already native/);
@@ -89,7 +148,7 @@ describe("port <Name>", { timeout: 30_000 }, () => {
   });
 
   it("never overwrites a file", () => {
-    const root = scratch();
+    const root = beforeCard();
     const existing = path.join(
       root,
       "src/components/RouteOptionCard/RouteOptionCard.ts",
@@ -106,13 +165,10 @@ describe("port <Name>", { timeout: 30_000 }, () => {
 
   // POICard, SearchBar and WayfindingCard had Vue stories while bridged:
   // files drawing the bridge's wrapper, which the port replaces (SDK S0).
-  // WayfindingCard's are the last (SearchBar's were read here until its port,
-  // Vue SDK S3).
+  // WayfindingCard's were the last, read here as they were (bridgedCard).
   it("replaces a bridged part's stories file, and names what it drew", async () => {
-    const root = scratch();
-    const old = "src/components/WayfindingCard/WayfindingCard.stories.ts";
-    fs.mkdirSync(path.dirname(path.join(root, old)), { recursive: true });
-    fs.copyFileSync(path.join(PACKAGE, old), path.join(root, old));
+    const root = bridgedCard();
+    const old = BRIDGED_STORIES;
     const plan = planPort("WayfindingCard", root);
     const stories = plan.files.find((f) => f.file === old)!;
     // React's stories, under React's title, drawing the native part.
@@ -142,11 +198,26 @@ describe("port <Name>", { timeout: 30_000 }, () => {
     );
   });
 
+  // The bridge has no part left, so its line is one of a part put back in
+  // the scratch package's.
+  it("names a bridged part's line in the bridge, for the porter to take out, and none for a part that has none", () => {
+    const root = bridgedCard();
+    const line = fs
+      .readFileSync(path.join(root, "src/react-bridge/index.ts"), "utf8")
+      .trimEnd()
+      .split("\n").length;
+    expect(planPort("WayfindingCard", root).next.join("\n")).toContain(
+      `Take KozmosWayfindingCard out of the bridge: src/react-bridge/index.ts:${line} `,
+    );
+    expect(
+      planPort("RouteOptionCard", beforeCard()).next.join("\n"),
+    ).not.toContain("out of the bridge");
+  });
+
   // POICard's spec of its bridged wrapper was the last a bridged part had;
-  // its port (Vue SDK S2) carried it over, so the scratch package has one
-  // of a part still bridged.
+  // its port (Vue SDK S2) carried it over, so the scratch package has one.
   it("names a bridged part's own spec for the porter to carry over", () => {
-    const root = scratch();
+    const root = beforeCard();
     const own = "src/components/RouteOptionCard/RouteOptionCard.spec.ts";
     fs.mkdirSync(path.dirname(path.join(root, own)), { recursive: true });
     fs.writeFileSync(
@@ -158,11 +229,8 @@ describe("port <Name>", { timeout: 30_000 }, () => {
   });
 
   it("still never overwrites a stories file that is not the bridge's", () => {
-    const root = scratch();
-    const own = path.join(
-      root,
-      "src/components/WayfindingCard/WayfindingCard.stories.ts",
-    );
+    const root = before(scratch(), "KozmosWayfindingCard");
+    const own = path.join(root, BRIDGED_STORIES);
     fs.mkdirSync(path.dirname(own), { recursive: true });
     fs.writeFileSync(
       own,
@@ -174,7 +242,7 @@ describe("port <Name>", { timeout: 30_000 }, () => {
   });
 
   it("writes the part, its stories, its export and its ports entry", async () => {
-    const root = scratch();
+    const root = beforeCard();
     const plan = planPort("RouteOptionCard", root);
     await writePort(plan, root);
     for (const f of [
@@ -211,9 +279,8 @@ describe("port <Name>", { timeout: 30_000 }, () => {
 
   it("names a v-model, an event and a slot as the contract names them", () => {
     // MapControlsGroup, planned in a scratch package from before its port
-    // (Vue SDK S2), as DatePicker is below: no part still bridged has a
-    // v-model, an event and a slot of its own (ToggleButton, the example
-    // before it, is native too).
+    // (Vue SDK S2), as DatePicker is below: it has a v-model, an event and a
+    // slot of its own.
     const plan = planPort(
       "MapControlsGroup",
       before(scratch(), "KozmosMapControlsGroup"),
@@ -257,12 +324,60 @@ describe("port <Name>", { timeout: 30_000 }, () => {
     ).toContain('throw new Error("TODO(port): update:stepFree fires');
   });
 
+  // A module still to port would leave this case with nothing to plan the day
+  // it lands, so PropertyField is planned from before its port.
+  it("puts a Dashboard module in the Dashboard's entry", async () => {
+    const root = scratch();
+    expect(() => planPort("PropertyField", root)).toThrow(
+      /already native: src\/dashboard\/index\.ts exports it/,
+    );
+    const main = fs.readFileSync(path.join(root, "src/index.ts"), "utf8");
+    before(root, "KozmosPropertyField", "src/dashboard/index.ts");
+    const plan = planPort("PropertyField", root);
+    await writePort(plan, root);
+    const read = (name: string) =>
+      fs.readFileSync(path.join(root, name), "utf8");
+    // Its files, in the folder React's is in, and nothing in the main entry.
+    expect(read("src/dashboard/index.ts")).toContain(
+      'export { KozmosPropertyField } from "./PropertyField/PropertyField";',
+    );
+    expect(read("src/index.ts")).toBe(main);
+    expect(fs.existsSync(path.join(root, "src/components"))).toBe(false);
+    // Its API is read from React's Dashboard declarations.
+    const part = read("src/dashboard/PropertyField/PropertyField.ts");
+    expect(part).toMatch(/\n {4}name: \{ type: String, required: true \}/);
+    expect(part).toMatch(/\n {4}remove: \(\) => true/);
+    expect(part).toContain("info?: () => VNode[];");
+    const stories = read(
+      "src/dashboard/PropertyField/PropertyField.stories.ts",
+    );
+    expect(stories).toContain('title: "Vue/Dashboard/PropertyField"');
+    expect(stories).toContain(
+      'import { KozmosPropertyField } from "../index";',
+    );
+    const ports = read("test/ports.ts");
+    const entry = ports.slice(
+      ports.lastIndexOf('vue: "KozmosPropertyField"'),
+      ports.indexOf("\n];", ports.lastIndexOf('vue: "KozmosPropertyField"')),
+    );
+    expect(entry).toContain('entry: "dashboard"');
+    expect(entry).toContain(
+      'stories: "dashboard/PropertyField/PropertyField.stories.tsx"',
+    );
+    expect(read("test/parity/property-field.parity.spec.ts")).toContain(
+      "react: KozmosReactDashboard.PropertyField",
+    );
+    expect(plan.next.join("\n")).toContain(
+      'packages/react/src/dashboard/PropertyField/PropertyField.mdx at "@kozmos-ds/vue/dashboard"',
+    );
+  });
+
   it("gives the stories React's layout", () => {
     expect(storiesLayout("components/Label/Label.stories.tsx")).toBe(
       "centered",
     );
     expect(storiesLayout("components/Text/Text.stories.tsx")).toBeNull();
-    const plan = planPort("RouteOptionCard", scratch());
+    const plan = planPort("RouteOptionCard", beforeCard());
     expect(
       file(plan, "src/components/RouteOptionCard/RouteOptionCard.stories.ts"),
     ).toContain('parameters: { layout: "centered" },');
@@ -276,11 +391,11 @@ describe("port <Name>", { timeout: 30_000 }, () => {
   });
 
   it("names the stories React draws by hand, for the porter to draw", () => {
-    const plan = planPort("RouteOptionCard", scratch());
-    expect(plan.next.join("\n")).toContain("src/react-bridge/index.ts:");
-    // WayfindingCard, an SDK part still bridged (Tabs, Table, DatePicker,
-    // then POIResultCard, the examples before, are native).
-    const card = planPort("WayfindingCard", scratch());
+    // WayfindingCard, from before its port (Vue SDK S6).
+    const card = planPort(
+      "WayfindingCard",
+      before(scratch(), "KozmosWayfindingCard"),
+    );
     expect(file(card, "test/ports.ts")).toContain(
       'Default: "parity/wayfinding-card.parity.spec.ts"',
     );

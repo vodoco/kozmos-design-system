@@ -3,7 +3,6 @@ import { AlertCircle, Check } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import { SpinnerArc } from "../Spinner/SpinnerArc";
 import {
-  LIST_CLASS,
   LIST_ITEM_CLASS,
   LIST_ITEM_SELECTED_CLASS,
   LIST_ITEM_LEADING_CLASS,
@@ -23,26 +22,39 @@ import {
   LIST_ITEM_STATUS_DASH_CLASS,
   LIST_ITEM_STATUS_GLYPH_SIZE,
   LIST_ITEM_STATUS_LABELS,
-  listDensityClasses,
+  listParts,
   type ListDensity,
   type ListItemStatusValue,
+  type ListMarker,
 } from "../../recipes/list";
 
-export type { ListDensity, ListItemStatusValue };
+export type { ListDensity, ListItemStatusValue, ListMarker };
 
 export interface ListProps extends React.HTMLAttributes<HTMLUListElement> {
+  /** How tall a row is. A list of words (`marker`) has no rows. */
   density?: ListDensity;
+  /**
+   * A list of words in place of a framed list of rows (GAP-502): `"number"`
+   * is an ordered list, an `<ol>`, for steps in order; `"bullet"` is a
+   * bulleted one. The marks are the list's own, so a screen reader hears a
+   * list of so many and each item's number. Each ListItem holds words, and
+   * may hold another List under them.
+   */
+  marker?: ListMarker;
+  /** The first item's number, with `marker="number"`: 1 unless given. */
+  start?: number;
 }
 
 const List = React.forwardRef<HTMLUListElement, ListProps>(
-  ({ className, density = "default", ...props }, ref) => (
-    <ul
-      ref={ref}
-      data-density={density}
-      className={cn(LIST_CLASS, listDensityClasses[density], className)}
-      {...props}
-    />
-  ),
+  ({ className, density = "default", marker, start, ...props }, ref) => {
+    const { tag, classes, attributes } = listParts(marker, density, start);
+    return React.createElement(tag, {
+      ref,
+      ...attributes,
+      className: cn(classes, className),
+      ...props,
+    });
+  },
 );
 List.displayName = "List";
 

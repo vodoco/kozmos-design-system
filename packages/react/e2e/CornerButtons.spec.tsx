@@ -2,7 +2,12 @@ import { test, expect } from "@playwright/experimental-ct-react";
 import type { Page } from "@playwright/test";
 import React from "react";
 import { wordLines } from "./drawn";
-import { Corner, Estimate, type CornerPart } from "./CornerButtons.fixture";
+import {
+  Cards,
+  Corner,
+  Estimate,
+  type CornerPart,
+} from "./CornerButtons.fixture";
 
 // A button in a card's corner follows the card's curve (decision 313): the
 // same gap over it and beside it, and that gap is the card's corner less the
@@ -193,6 +198,38 @@ for (const part of names)
         "a line beside the button ends before it",
       ).toBeGreaterThanOrEqual(8);
   });
+
+// The 16 inside a card is one rule, and what follows it inside the same card
+// has none of its own over it. A card after another card keeps all of its own
+// (GAP-583).
+for (const host of ["with", "without"] as const) {
+  for (const part of ["setup", "saved-place", "summary", "estimate"] as const)
+    test(`${host} @scope, ${part}: a card after another is 16 in all round`, async ({
+      mount,
+      page,
+    }) => {
+      await mount(<Cards part={part} />);
+      if (host === "without") await dropScope(page);
+      const cards = page.getByTestId("card");
+      await expect(cards).toHaveCount(2);
+      for (const card of await cards.all())
+        await expect(card).toHaveCSS("padding", "16px");
+    });
+
+  test(`${host} @scope, wayfinding: what follows the header has nothing over it`, async ({
+    mount,
+    page,
+  }) => {
+    await mount(<Cards part="wayfinding" />);
+    if (host === "without") await dropScope(page);
+    const cards = page.getByTestId("card");
+    await expect(cards).toHaveCount(2);
+    for (const card of await cards.all()) {
+      const content = card.locator("> :nth-child(2)");
+      await expect(content).toHaveCSS("padding", "0px 16px 16px");
+    }
+  });
+}
 
 for (const dir of ["ltr", "rtl"] as const) {
   for (const part of names)

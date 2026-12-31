@@ -374,7 +374,7 @@ const files = {
     "packages/react/src/components/SegmentedControl/SegmentedControl.tsx",
   reactIndex: "packages/react/src/index.ts",
   vueIndex: "packages/vue/src/index.ts",
-  // The React parts not yet ported to Vue, mounted through React (Vue 3 Phase 0).
+  // Where a React part with no Vue port yet is wrapped: none is (Vue SDK S7).
   vueBridge: "packages/vue/src/react-bridge/index.ts",
   figmaManifest: "docs/figma-library-manifest.json",
   figmaManifestScript: "scripts/figma-build-manifest.mjs",
@@ -936,17 +936,18 @@ const ownedCss = read(ownedCssPath);
 // density's keys, and the touch tokens hold the native platforms' 44 and 48,
 // so a product's touch Button is the SwiftUI and Compose one.
 // A size is the least a Button is tall: a label with no room for one line
-// wraps inside it, as SwiftUI's and Compose's do.
-for (const [size, classes, height] of [
-  ["default", "px-4 py-2", "md"],
-  ["sm", "rounded-control px-3 py-1", "sm"],
-  ["lg", "rounded-control px-8 py-2", "lg"],
+// wraps inside it, as SwiftUI's and Compose's do. An edge stands inside the
+// side padding, so an outline Button is as wide as a filled one (GAP-626).
+for (const [size, classes, side, height] of [
+  ["default", "py-2", "1rem", "md"],
+  ["sm", "rounded-control py-1", "0\\.75rem", "sm"],
+  ["lg", "rounded-control py-2", "2rem", "lg"],
 ]) {
   assertContains(
     ownedCssPath,
     ownedCss,
     new RegExp(
-      `\\.kozmos-button-size-${size}\\s*\\{\\s*@apply ${classes};\\s*height: fit-content;\\s*min-height: var\\(--density-control-height-${height}, 2\\.75rem\\);`,
+      `\\.kozmos-button-size-${size}\\s*\\{\\s*@apply ${classes};\\s*padding-inline: calc\\(${side} - var\\(--kz-button-edge, 0px\\)\\)\\s*calc\\(${side} - var\\(--kz-button-edge-end, var\\(--kz-button-edge, 0px\\)\\)\\);\\s*height: fit-content;\\s*min-height: var\\(--density-control-height-${height}, 2\\.75rem\\);`,
     ),
     `density ${size} Button recipe`,
   );
@@ -9430,8 +9431,14 @@ assertContains(
 assertContains(
   files.reactColorPicker,
   source.reactColorPicker,
-  'aria-label="Hex value"',
+  "aria-label={words.hexValue}",
   "React ColorPicker popover exposes a HEX value field",
+);
+assertContains(
+  files.reactColorPickerRecipe,
+  source.reactColorPickerRecipe,
+  'hexValue: "Hex value"',
+  "React ColorPicker names its HEX value field in English unless an app does",
 );
 assertContains(
   files.reactColorPicker,
@@ -13130,13 +13137,15 @@ for (const [part, chevrons] of [
   const androidPath =
     "packages/android/src/main/java/com/kozmos/components/RouteSummary/RouteSummary.kt";
   const cssPath = "packages/styles/src/styles/owned-components.css";
+  const recipePath = "packages/react/src/recipes/route-summary.ts";
   const mdxPath = "packages/react/src/components/RouteSummary/RouteSummary.mdx";
-  const [react, ios, android, css, mdx] = [
+  const [react, ios, android, css, mdx, recipe] = [
     reactPath,
     iosPath,
     androidPath,
     cssPath,
     mdxPath,
+    recipePath,
   ].map(read);
   assertContains(
     reactPath,
@@ -13144,17 +13153,24 @@ for (const [part, chevrons] of [
     "actions?: React.ReactNode;",
     "React RouteSummary navigation actions slot",
   );
+  // The row's class is in the recipe Vue's part shares.
+  assertContains(
+    recipePath,
+    recipe,
+    'export const ROUTE_SUMMARY_ACTIONS_CLASS = "kozmos-route-summary-actions";',
+    "RouteSummary actions in the owned recipe, with no utilities",
+  );
   assertContains(
     reactPath,
     react,
-    '<div className="kozmos-route-summary-actions">{actions}</div>',
-    "React RouteSummary actions in the owned recipe, with no utilities",
+    "<div className={ROUTE_SUMMARY_ACTIONS_CLASS}>{actions}</div>",
+    "React RouteSummary actions drawn with the shared recipe's class alone",
   );
   assertOrder(
     reactPath,
     react,
     "{progress}",
-    'className="kozmos-route-summary-actions"',
+    "className={ROUTE_SUMMARY_ACTIONS_CLASS}",
     "React RouteSummary actions after the progress",
   );
   assertContains(

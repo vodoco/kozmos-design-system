@@ -84,6 +84,26 @@ export function EditableRouteList({
   );
 }
 `}
+    vue={`
+<script setup>
+import { KozmosItinerary } from "@kozmos-ds/vue";
+// The route card's list, with Change on From and To: each is drawn while its
+// event is listened for. The host opens the endpoint for editing and moves
+// focus to it.
+defineProps({ steps: { type: Array, required: true } });
+const emit = defineEmits(["editOrigin", "editDestination"]);
+</script>
+
+<template>
+  <KozmosItinerary
+    origin="Dunkin'"
+    :steps="steps"
+    destination="Airport Shuttles"
+    @edit-origin="emit('editOrigin')"
+    @edit-destination="emit('editDestination')"
+  />
+</template>
+`}
     swift={`
 import SwiftUI
 import Kozmos
@@ -147,6 +167,20 @@ export function Example() {
     />
   );
 }
+    `}
+    vue={`
+<script setup>
+import { KozmosItinerary } from "@kozmos-ds/vue";
+const steps = [
+  { id: "1", instruction: "Take Elevator down to First Floor", type: "lift-down" },
+  { id: "2", instruction: "Take Corridor to Garage B", type: "transition", current: true },
+  { id: "3", instruction: "Destination", type: "destination" },
+];
+</script>
+
+<template>
+  <KozmosItinerary origin="Dunkin'" :steps="steps" destination="Airport Shuttles" />
+</template>
     `}
     swift={`
 import SwiftUI

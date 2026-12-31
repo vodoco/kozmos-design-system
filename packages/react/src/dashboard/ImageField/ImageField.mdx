@@ -55,6 +55,8 @@ Every word the field draws or says is in `labels`, with an English default.
 
 ## Implementation
 
+In Vue it is `KozmosImageField`, from `@kozmos-ds/vue/dashboard`, with `@kozmos-ds/styles/dashboard.css` loaded after that package's `style.css`. The images are its `v-model`: every change, a picked `File` with it, comes back through it.
+
 <div className="subheading">Code</div>
 
 <PlatformSnippets
@@ -75,5 +77,23 @@ export function Example() {
     />
   );
 }
+    `}
+    vue={`
+<script setup>
+import { KozmosImageField } from "@kozmos-ds/vue/dashboard"
+import { ref } from "vue"
+
+const images = ref([])
+</script>
+
+<template>
+  <KozmosImageField
+    v-model="images"
+    label="Images"
+    :max="7"
+    :max-size="2 * 1024 * 1024"
+    :aspect-ratio="16 / 9"
+  />
+</template>
     `}
 />

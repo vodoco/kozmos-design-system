@@ -99,6 +99,8 @@ Leave room above the card for the guidance strip (CLOUD-UI-006), which the toolb
 
 ## Implementation
 
+In Vue it is `KozmosMapEditToolbar`, from `@kozmos-ds/vue/dashboard`, with `@kozmos-ds/styles/dashboard.css` loaded after that package's `style.css`. The chosen tool is its `v-model`, `null` for none; an action pressed is the event `action`; `field` is a slot; and an item's `icon` is a component of `@kozmos-ds/icons/vue`.
+
 <div className="subheading">Code</div>
 
 <PlatformSnippets
@@ -124,5 +126,30 @@ export function Example() {
     />
   );
 }
+    `}
+    vue={`
+<script setup>
+import { FlipBackward, Transform, XSquare } from "@kozmos-ds/icons/vue"
+import { KozmosMapEditToolbar } from "@kozmos-ds/vue/dashboard"
+import { ref } from "vue"
+
+const tool = ref("adjust")
+const items = [
+  { type: "tool", id: "adjust", label: "Adjust", icon: Transform },
+  { type: "divider" },
+  { type: "action", id: "undo", label: "Undo", icon: FlipBackward },
+  { type: "action", id: "clear", label: "Clear", icon: XSquare },
+]
+const run = (id) => console.log(id)
+</script>
+
+<template>
+  <KozmosMapEditToolbar
+    v-model="tool"
+    label="Geometry tools"
+    :items="items"
+    @action="run"
+  />
+</template>
     `}
 />

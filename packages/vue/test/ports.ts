@@ -2,14 +2,21 @@ import path from "node:path";
 import type { StoryArgs } from "./parity/story-args";
 
 /**
+ * The entry of each package a part ships from: `main` is `@kozmos-ds/vue`
+ * and `@kozmos-ds/react`, `dashboard` their `./dashboard` (Pointr Cloud's
+ * Dashboard modules, decision 183). `entries.ts` has what each exports.
+ */
+export type Entry = "main" | "dashboard";
+
+/**
  * Every part `@kozmos-ds/vue` ports natively (Vue 3 Phase 0, P0.4), with the
  * React export it answers to. The API contract (`contract/`) holds each Vue
  * part's props, events and slots to its React part's; the DOM parity check
  * (`parity/stories.parity.spec.ts`) draws each React story's args in both,
  * and draws each part with attributes added to see they land as React's.
- * `coverage.spec.ts` fails when the main entry exports a part that is not
- * here, or when this file leaves a story, an event or a part undrawn, so a
- * new port cannot skip any of it.
+ * `coverage.spec.ts` fails when an entry exports a part that is not here
+ * under that entry, or when this file leaves a story, an event or a part
+ * undrawn, so a new port cannot skip any of it.
  *
  * Specs named here are relative to `test/`; each must import the Vue part
  * and use it (`coverage.spec.ts`).
@@ -19,6 +26,8 @@ export interface Port {
   vue: string;
   /** The React export it answers to (`Button`). */
   react: string;
+  /** The entry both ship from. `main` when it is not said. */
+  entry?: Entry;
   /**
    * React's stories file for the part, relative to `packages/react/src`, or
    * null when React has none of its own. Every story drawn from its args is
@@ -104,6 +113,7 @@ export const PORTS: Port[] = [
       Emotions: "parity/button.parity.spec.ts",
       Subtle: "parity/button.parity.spec.ts",
       SubtleEmotions: "parity/button.parity.spec.ts",
+      AI: "parity/button.parity.spec.ts",
     },
   },
   {
@@ -539,6 +549,10 @@ export const PORTS: Port[] = [
       StepStatus: "parity/list.parity.spec.ts",
       StepStatusFailed: "parity/list.parity.spec.ts",
       AllStatuses: "parity/list.parity.spec.ts",
+      // GAP-502: lists of words.
+      Numbered: "parity/list.parity.spec.ts",
+      NumberedFrom: "parity/list.parity.spec.ts",
+      Bulleted: "parity/list.parity.spec.ts",
     },
     drawnIn: "parity/list.parity.spec.ts",
     sample: { density: "compact", children: "First item" },
@@ -2305,6 +2319,7 @@ export const PORTS: Port[] = [
     elsewhere: {
       Default: "parity/file-upload.parity.spec.ts",
       Multiple: "parity/file-upload.parity.spec.ts",
+      HeldFiles: "parity/file-upload.parity.spec.ts",
       Error: "parity/file-upload.parity.spec.ts",
       ImagePreview: "parity/file-upload.parity.spec.ts",
       ImagePreviewEmpty: "parity/file-upload.parity.spec.ts",
@@ -2422,6 +2437,7 @@ export const PORTS: Port[] = [
     elsewhere: {
       Default: "parity/tree.parity.spec.ts",
       WithRowActions: "parity/tree.parity.spec.ts",
+      ActionsAlways: "parity/tree.parity.spec.ts",
       Composed: "parity/tree.parity.spec.ts",
       RowPrimitive: "parity/tree.parity.spec.ts",
       Divided: "parity/tree.parity.spec.ts",
@@ -3148,7 +3164,457 @@ export const PORTS: Port[] = [
       dismiss: "parity/client-app-banner.parity.spec.ts",
     },
   },
+  {
+    vue: "KozmosWayfindingCard",
+    react: "WayfindingCard",
+    stories: "components/WayfindingCard/WayfindingCard.stories.tsx",
+    elsewhere: {
+      Default: "parity/wayfinding-card.parity.spec.ts",
+      InsideMapOverlay: "parity/wayfinding-card.parity.spec.ts",
+    },
+    drawnIn: "parity/wayfinding-card.parity.spec.ts",
+    sample: { title: "Building navigation" },
+    events: {
+      close: "parity/wayfinding-card.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosWayfindingInputRow",
+    react: "WayfindingInputRow",
+    stories: null,
+    drawnIn: "parity/wayfinding-card.parity.spec.ts",
+    sample: { originLabel: "From", destinationLabel: "To" },
+    events: {
+      "update:originValue": "parity/wayfinding-card.parity.spec.ts",
+      "update:destinationValue": "parity/wayfinding-card.parity.spec.ts",
+      originChange: "parity/wayfinding-card.parity.spec.ts",
+      destinationChange: "parity/wayfinding-card.parity.spec.ts",
+      swap: "parity/wayfinding-card.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosRoutingInputGroup",
+    react: "RoutingInputGroup",
+    stories: "components/RoutingInputGroup/RoutingInputGroup.stories.tsx",
+    elsewhere: {
+      Default: "parity/routing-input-group.parity.spec.ts",
+      WithStop: "parity/routing-input-group.parity.spec.ts",
+    },
+    drawnIn: "parity/routing-input-group.parity.spec.ts",
+    sample: {
+      points: [
+        { id: "origin", value: "Current location" },
+        { id: "destination", value: "Gate A12" },
+      ],
+    },
+    events: {
+      pointChange: "parity/routing-input-group.parity.spec.ts",
+      swap: "parity/routing-input-group.parity.spec.ts",
+      addPoint: "parity/routing-input-group.parity.spec.ts",
+      removePoint: "parity/routing-input-group.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosRouteLocationField",
+    react: "RouteLocationField",
+    stories: "components/RouteLocationField/RouteLocationField.stories.tsx",
+    elsewhere: {
+      Search: "parity/route-location-field.parity.spec.ts",
+      Resolved: "parity/route-location-field.parity.spec.ts",
+      WithCurrentPosition: "parity/route-location-field.parity.spec.ts",
+      HostFiltered: "parity/route-location-field.parity.spec.ts",
+      Loading: "parity/route-location-field.parity.spec.ts",
+      Error: "parity/route-location-field.parity.spec.ts",
+      Disabled: "parity/route-location-field.parity.spec.ts",
+      LongLocation: "parity/route-location-field.parity.spec.ts",
+    },
+    sample: { label: "From", location: null, query: "", options: [] },
+    events: {
+      "update:query": "parity/route-location-field.parity.spec.ts",
+      select: "parity/route-location-field.parity.spec.ts",
+      clear: "parity/route-location-field.parity.spec.ts",
+      edit: "parity/route-location-field.parity.spec.ts",
+      cancelEdit: "parity/route-location-field.parity.spec.ts",
+      chooseMap: "parity/route-location-field.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosRouteSetupPanel",
+    react: "RouteSetupPanel",
+    stories: "components/RouteSetupPanel/RouteSetupPanel.stories.tsx",
+    elsewhere: {
+      Locations: "parity/route-setup-panel.parity.spec.ts",
+      Pending: "parity/route-setup-panel.parity.spec.ts",
+      MapConfirmation: "parity/route-setup-panel.parity.spec.ts",
+      InvalidMapPoint: "parity/route-setup-panel.parity.spec.ts",
+      Standalone: "parity/route-setup-panel.parity.spec.ts",
+    },
+    events: {
+      continue: "parity/route-setup-panel.parity.spec.ts",
+      close: "parity/route-setup-panel.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosRouteOptionCard",
+    react: "RouteOptionCard",
+    stories: "components/RouteOptionCard/RouteOptionCard.stories.tsx",
+    events: {
+      select: "parity/route-option-card.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosRoutePreviewPanel",
+    react: "RoutePreviewPanel",
+    stories: "components/RoutePreviewPanel/RoutePreviewPanel.stories.tsx",
+    events: {
+      optionSelect: "parity/route-preview-panel.parity.spec.ts",
+      back: "parity/route-preview-panel.parity.spec.ts",
+      continue: "parity/route-preview-panel.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosAIMessage",
+    react: "AIMessage",
+    stories: "components/AIMessage/AIMessage.stories.tsx",
+    // Its reply holds a List: drawn in both by its own render.
+    elsewhere: { Steps: "parity/aimessage.parity.spec.ts" },
+  },
+  {
+    vue: "KozmosAIMessageList",
+    react: "AIMessageList",
+    stories: "components/AIMessageList/AIMessageList.stories.tsx",
+    elsewhere: {
+      Default: "parity/aimessage-list.parity.spec.ts",
+      JumpToLatest: "parity/aimessage-list.parity.spec.ts",
+      JumpToLatestNewActivity: "parity/aimessage-list.parity.spec.ts",
+      JumpToLatestRightToLeft: "parity/aimessage-list.parity.spec.ts",
+    },
+    drawnIn: "parity/aimessage-list.parity.spec.ts",
+    sample: { children: "A turn" },
+  },
+  {
+    vue: "KozmosAIInputBar",
+    react: "AIInputBar",
+    stories: "components/AIInputBar/AIInputBar.stories.tsx",
+    elsewhere: {
+      Default: "parity/aiinput-bar.parity.spec.ts",
+      Disabled: "parity/aiinput-bar.parity.spec.ts",
+      VoiceIdle: "parity/aiinput-bar.parity.spec.ts",
+      VoiceConnecting: "parity/aiinput-bar.parity.spec.ts",
+      VoiceListening: "parity/aiinput-bar.parity.spec.ts",
+      VoiceSpeaking: "parity/aiinput-bar.parity.spec.ts",
+      VoiceUnavailable: "parity/aiinput-bar.parity.spec.ts",
+      VoiceError: "parity/aiinput-bar.parity.spec.ts",
+      VoiceConversation: "parity/aiinput-bar.parity.spec.ts",
+      Compact: "parity/aiinput-bar.parity.spec.ts",
+    },
+    drawnIn: "parity/aiinput-bar.parity.spec.ts",
+    sample: { value: "" },
+    events: {
+      "update:modelValue": "parity/aiinput-bar.parity.spec.ts",
+      submit: "parity/aiinput-bar.parity.spec.ts",
+      voiceStart: "parity/aiinput-bar.parity.spec.ts",
+      voiceEnd: "parity/aiinput-bar.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosAICompanionPanel",
+    react: "AICompanionPanel",
+    stories: "components/AICompanionPanel/AICompanionPanel.stories.tsx",
+    elsewhere: {
+      Conversation: "parity/aicompanion-panel.parity.spec.ts",
+      Streaming: "parity/aicompanion-panel.parity.spec.ts",
+      OpenAndClose: "parity/aicompanion-panel.parity.spec.ts",
+      VoiceConversation: "parity/aicompanion-panel.parity.spec.ts",
+      TimedOut: "parity/aicompanion-panel.parity.spec.ts",
+      HeaderActions: "parity/aicompanion-panel.parity.spec.ts",
+      SidePanel: "parity/aicompanion-panel.parity.spec.ts",
+      Compact: "parity/aicompanion-panel.parity.spec.ts",
+    },
+    drawnIn: "parity/aicompanion-panel.parity.spec.ts",
+    sample: { open: true, children: "The thread" },
+    events: {
+      close: "parity/aicompanion-panel.parity.spec.ts",
+      openAutoFocus: "parity/aicompanion-panel.parity.spec.ts",
+      closeAutoFocus: "parity/aicompanion-panel.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosDirectionStep",
+    react: "DirectionStep",
+    stories: "components/DirectionStep/DirectionStep.stories.tsx",
+    elsewhere: {
+      GlyphAtlas: "parity/direction-step.parity.spec.ts",
+      Transitions: "parity/direction-step.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosDirectionIcon",
+    react: "DirectionIcon",
+    stories: null,
+    drawnIn: "parity/direction-step.parity.spec.ts",
+    sample: { type: "left" },
+  },
+  {
+    vue: "KozmosItinerary",
+    react: "Itinerary",
+    stories: "components/Itinerary/Itinerary.stories.tsx",
+    elsewhere: {
+      NoCurrentStep: "parity/itinerary.parity.spec.ts",
+    },
+    events: {
+      editOrigin: "parity/itinerary.parity.spec.ts",
+      editDestination: "parity/itinerary.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosManoeuvreCard",
+    react: "ManoeuvreCard",
+    stories: "components/ManoeuvreCard/ManoeuvreCard.stories.tsx",
+    elsewhere: {
+      ArabicParts: "parity/manoeuvre-card.parity.spec.ts",
+      Background: "parity/manoeuvre-card.parity.spec.ts",
+      BackgroundGlass: "parity/manoeuvre-card.parity.spec.ts",
+      Closed: "parity/manoeuvre-card.parity.spec.ts",
+      CustomContent: "parity/manoeuvre-card.parity.spec.ts",
+      GermanParts: "parity/manoeuvre-card.parity.spec.ts",
+      GlassParts: "parity/manoeuvre-card.parity.spec.ts",
+      InstructionLines: "parity/manoeuvre-card.parity.spec.ts",
+      JapaneseParts: "parity/manoeuvre-card.parity.spec.ts",
+      LongInstruction: "parity/manoeuvre-card.parity.spec.ts",
+      Open: "parity/manoeuvre-card.parity.spec.ts",
+      PartsItinerary: "parity/manoeuvre-card.parity.spec.ts",
+    },
+    drawnIn: "parity/manoeuvre-card.parity.spec.ts",
+    sample: { type: "left", instruction: "Turn left", expanded: false },
+    events: {
+      toggle: "parity/manoeuvre-card.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosRouteProgressRail",
+    react: "RouteProgressRail",
+    stories: "components/RouteProgressRail/RouteProgressRail.stories.tsx",
+    elsewhere: {
+      ActiveLeg: "parity/route-progress-rail.parity.spec.ts",
+      AfterTransition: "parity/route-progress-rail.parity.spec.ts",
+      Arriving: "parity/route-progress-rail.parity.spec.ts",
+      AtTransition: "parity/route-progress-rail.parity.spec.ts",
+      GuidancePaused: "parity/route-progress-rail.parity.spec.ts",
+      LiveStart: "parity/route-progress-rail.parity.spec.ts",
+      Midway: "parity/route-progress-rail.parity.spec.ts",
+      NextWaypointAndPoints: "parity/route-progress-rail.parity.spec.ts",
+      RightToLeft: "parity/route-progress-rail.parity.spec.ts",
+      RoutePositionUnknown: "parity/route-progress-rail.parity.spec.ts",
+      RouteRightToLeft: "parity/route-progress-rail.parity.spec.ts",
+      Start: "parity/route-progress-rail.parity.spec.ts",
+      StaticAfterTransition: "parity/route-progress-rail.parity.spec.ts",
+      StepFree: "parity/route-progress-rail.parity.spec.ts",
+      ThemeRoute: "parity/route-progress-rail.parity.spec.ts",
+      Unknown: "parity/route-progress-rail.parity.spec.ts",
+      Walking: "parity/route-progress-rail.parity.spec.ts",
+      WalkingWithinLeg: "parity/route-progress-rail.parity.spec.ts",
+      Waypoints: "parity/route-progress-rail.parity.spec.ts",
+    },
+    drawnIn: "parity/route-progress-rail.parity.spec.ts",
+    sample: { progress: 0.5, type: "left", label: "Step 2 of 4" },
+  },
+  {
+    vue: "KozmosRouteSummary",
+    react: "RouteSummary",
+    stories: "components/RouteSummary/RouteSummary.stories.tsx",
+    elsewhere: {
+      Active: "parity/route-summary.parity.spec.ts",
+      ActiveWithEnd: "parity/route-summary.parity.spec.ts",
+      HostedSteps: "parity/route-summary.parity.spec.ts",
+      LiveStatusAvailable: "parity/route-summary.parity.spec.ts",
+      LiveStatusBusy: "parity/route-summary.parity.spec.ts",
+      LiveStatusOnGlass: "parity/route-summary.parity.spec.ts",
+      LiveStatusStale: "parity/route-summary.parity.spec.ts",
+      LiveStatusUnknown: "parity/route-summary.parity.spec.ts",
+      NavigationSteps: "parity/route-summary.parity.spec.ts",
+      Navigation_: "parity/route-summary.parity.spec.ts",
+      Preview: "parity/route-summary.parity.spec.ts",
+      RoutePreview: "parity/route-summary.parity.spec.ts",
+    },
+    events: {
+      endRoute: "parity/route-summary.parity.spec.ts",
+      startNavigation: "parity/route-summary.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosArrivalPanel",
+    react: "ArrivalPanel",
+    stories: "components/ArrivalPanel/ArrivalPanel.stories.tsx",
+    events: {
+      done: "parity/arrival-panel.parity.spec.ts",
+    },
+  },
+
+  // `@kozmos-ds/vue/dashboard`: Pointr Cloud's Dashboard modules.
+  {
+    vue: "KozmosBrandLoader",
+    react: "BrandLoader",
+    entry: "dashboard",
+    stories: "dashboard/BrandLoader/BrandLoader.stories.tsx",
+    elsewhere: {
+      // In a design config whose motion is reduced; over a page of the app's.
+      Still: "parity/brand-loader.parity.spec.ts",
+      Overlay: "parity/brand-loader.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosPropertyField",
+    react: "PropertyField",
+    entry: "dashboard",
+    stories: "dashboard/PropertyField/PropertyField.stories.tsx",
+    elsewhere: {
+      // Each its own render: a field in each frame.
+      Default: "parity/property-field.parity.spec.ts",
+      MultiSelection: "parity/property-field.parity.spec.ts",
+    },
+    drawnIn: "parity/property-field.parity.spec.ts",
+    sample: { name: "Capacity", info: "How many people the space holds." },
+    events: { remove: "parity/property-field.parity.spec.ts" },
+  },
+  {
+    vue: "KozmosRatingEditor",
+    react: "RatingEditor",
+    entry: "dashboard",
+    stories: "dashboard/RatingEditor/RatingEditor.stories.tsx",
+    // Its meta draws each in a PropertyField.
+    elsewhere: {
+      Default: "parity/rating-editor.parity.spec.ts",
+      OutOf100: "parity/rating-editor.parity.spec.ts",
+      Errors: "parity/rating-editor.parity.spec.ts",
+      Mixed: "parity/rating-editor.parity.spec.ts",
+    },
+    drawnIn: "parity/rating-editor.parity.spec.ts",
+    sample: { defaultValue: { rating: 4.3, max: 5, count: 120 } },
+    events: { "update:modelValue": "parity/rating-editor.parity.spec.ts" },
+  },
+  {
+    vue: "KozmosKeyValueList",
+    react: "KeyValueList",
+    entry: "dashboard",
+    stories: "dashboard/KeyValueList/KeyValueList.stories.tsx",
+    // Its meta draws each in a PropertyField.
+    elsewhere: {
+      Default: "parity/key-value-list.parity.spec.ts",
+      Empty: "parity/key-value-list.parity.spec.ts",
+      Mixed: "parity/key-value-list.parity.spec.ts",
+    },
+    drawnIn: "parity/key-value-list.parity.spec.ts",
+    sample: {
+      defaultValue: [
+        { id: "a", name: "vendor", type: "text", value: "Acme" },
+        { id: "b", name: "floors", type: "number", value: 3 },
+      ],
+    },
+    events: { "update:modelValue": "parity/key-value-list.parity.spec.ts" },
+  },
+  {
+    vue: "KozmosOpeningHoursEditor",
+    react: "OpeningHoursEditor",
+    entry: "dashboard",
+    stories: "dashboard/OpeningHoursEditor/OpeningHoursEditor.stories.tsx",
+    // Its meta draws each in a PropertyField.
+    elsewhere: {
+      Default: "parity/opening-hours-editor.parity.spec.ts",
+      Overnight: "parity/opening-hours-editor.parity.spec.ts",
+      Localised: "parity/opening-hours-editor.parity.spec.ts",
+      Mixed: "parity/opening-hours-editor.parity.spec.ts",
+    },
+    drawnIn: "parity/opening-hours-editor.parity.spec.ts",
+    sample: { locale: "en-GB" },
+    events: {
+      "update:modelValue": "parity/opening-hours-editor.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosMapEditToolbar",
+    react: "MapEditToolbar",
+    entry: "dashboard",
+    stories: "dashboard/MapEditToolbar/MapEditToolbar.stories.tsx",
+    elsewhere: {
+      NarrowMap: "parity/map-edit-toolbar.parity.spec.ts",
+      RightToLeft: "parity/map-edit-toolbar.parity.spec.ts",
+      Create: "parity/map-edit-toolbar.parity.spec.ts",
+      DrawPolygon: "parity/map-edit-toolbar.parity.spec.ts",
+      DrawCircle: "parity/map-edit-toolbar.parity.spec.ts",
+      DrawPoint: "parity/map-edit-toolbar.parity.spec.ts",
+      GeometrySet: "parity/map-edit-toolbar.parity.spec.ts",
+      Json: "parity/map-edit-toolbar.parity.spec.ts",
+      EditExisting: "parity/map-edit-toolbar.parity.spec.ts",
+    },
+    drawnIn: "parity/map-edit-toolbar.parity.spec.ts",
+    sample: {
+      label: "Geometry tools",
+      items: [
+        // An element's name, which both draw: an icon is each framework's.
+        { type: "tool", id: "adjust", label: "Adjust", icon: "svg" },
+        { type: "divider" },
+        { type: "action", id: "undo", label: "Undo", icon: "svg" },
+      ],
+    },
+    events: {
+      "update:modelValue": "parity/map-edit-toolbar.parity.spec.ts",
+      action: "parity/map-edit-toolbar.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosPropertyPicker",
+    react: "PropertyPicker",
+    entry: "dashboard",
+    stories: "dashboard/PropertyPicker/PropertyPicker.stories.tsx",
+    elsewhere: {
+      InAForm: "parity/property-picker.parity.spec.ts",
+      Default: "parity/property-picker.parity.spec.ts",
+      Suggested: "parity/property-picker.parity.spec.ts",
+      Open: "parity/property-picker.parity.spec.ts",
+    },
+    drawnIn: "parity/property-picker.parity.spec.ts",
+    sample: {
+      properties: [
+        { id: "phone", name: "Phone Number", type: "Text" },
+        { id: "wifi", name: "Has Wifi", type: "Boolean" },
+      ],
+    },
+    events: {
+      "update:open": "parity/property-picker.parity.spec.ts",
+      select: "parity/property-picker.parity.spec.ts",
+      customField: "parity/property-picker.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosImageField",
+    react: "ImageField",
+    entry: "dashboard",
+    stories: "dashboard/ImageField/ImageField.stories.tsx",
+    elsewhere: {
+      Default: "parity/image-field.parity.spec.ts",
+      Logo: "parity/image-field.parity.spec.ts",
+      Full: "parity/image-field.parity.spec.ts",
+      NoRatio: "parity/image-field.parity.spec.ts",
+      Disabled: "parity/image-field.parity.spec.ts",
+      RightToLeft: "parity/image-field.parity.spec.ts",
+    },
+    drawnIn: "parity/image-field.parity.spec.ts",
+    sample: {
+      label: "Images",
+      max: 7,
+      defaultValue: [
+        { id: "a", src: "https://cdn.example/a.jpg", alt: "Main entrance" },
+      ],
+    },
+    events: {
+      "update:modelValue": "parity/image-field.parity.spec.ts",
+    },
+  },
 ];
+
+/** The entry a port, a function or a constant ships from. */
+export const entryOf = (item: { entry?: Entry }): Entry => item.entry ?? "main";
 
 /**
  * Native parts the bridge still exports, by their Vue name, with why: one
@@ -3166,14 +3632,12 @@ export const LEAVING_BRIDGE: Record<string, string> = {};
  */
 export type Wave = "V3" | "V4" | "V5" | "SDK" | "never";
 
-const SDK_PART =
-  "an SDK part with no Vue port and no bridge entry; the SDK parts come after every core part";
 const NOT_EXPORTED_OVERLAY =
   "not exported from Vue, by decision (27 Nov): React's content part always draws its own portal and overlay (DialogContent, DrawerContent), and Vue's native one draws Reka's, with portalContainer for the target, as React's does. The separate part is useful only beside a content built from Radix itself, which no story, example or app in this repository does";
 
 /**
- * React parts a Vue app can reach neither from the main entry nor from the
- * bridge, by their React export, each with why and the wave that brings it
+ * React parts a Vue app can reach neither from an entry of its own nor from
+ * the bridge, by their React export, each with why and the wave that brings it
  * (`Wave`). `coverage.spec.ts` fails on a React part that is neither
  * reachable nor here, and on a name here that is not a React part or that
  * Vue now reaches, so the list only shrinks as the waves land.
@@ -3187,22 +3651,6 @@ export const NOT_IN_VUE: Record<string, { wave: Wave; why: string }> = {
   DialogOverlay: { wave: "never", why: NOT_EXPORTED_OVERLAY },
   DrawerPortal: { wave: "never", why: NOT_EXPORTED_OVERLAY },
   DrawerOverlay: { wave: "never", why: NOT_EXPORTED_OVERLAY },
-
-  ...Object.fromEntries(
-    [
-      "AICompanionPanel",
-      "AIInputBar",
-      "AIMessage",
-      "AIMessageList",
-      "ArrivalPanel",
-      "DirectionIcon",
-      "Itinerary",
-      "ManoeuvreCard",
-      "RouteLocationField",
-      "RouteProgressRail",
-      "RouteSetupPanel",
-    ].map((name) => [name, { wave: "SDK", why: SDK_PART }]),
-  ),
 };
 
 /**
@@ -3217,12 +3665,17 @@ export const COMPOSABLES: { vue: string; react: string }[] = [
 ];
 
 /**
- * Functions the main entry exports beside its parts and composables, with
- * the React export each answers to, and the spec that calls both: Vue's
+ * Functions an entry exports beside its parts and composables, with the
+ * React export each answers to, and the spec that calls both: Vue's
  * toast() is a queue of its own, which KozmosToaster draws, as React's is
  * React's Toaster's.
  */
-export const FUNCTIONS: { vue: string; react: string; drawnIn: string }[] = [
+export const FUNCTIONS: {
+  vue: string;
+  react: string;
+  drawnIn: string;
+  entry?: Entry;
+}[] = [
   { vue: "toast", react: "toast", drawnIn: "parity/toast.parity.spec.ts" },
   // The map shell's detent rules, one function each in the shared recipe.
   ...[
@@ -3238,18 +3691,30 @@ export const FUNCTIONS: { vue: string; react: string; drawnIn: string }[] = [
     react: name,
     drawnIn: "parity/adaptive-map-shell.parity.spec.ts",
   })),
+  // RatingEditor's rules, which a product runs to disable its Save.
+  ...["ratingStars", "validateRating"].map((name) => ({
+    vue: name,
+    react: name,
+    entry: "dashboard" as const,
+    drawnIn: "parity/rating-editor.parity.spec.ts",
+  })),
 ];
 
 /**
- * Constants the main entry exports, each named as React's and equal to it
- * (`coverage.spec.ts`): the map shell's detents, their measures, and the
- * attribute that marks a sheet's peek anchor.
+ * Constants an entry exports, each named as React's and equal to it
+ * (`coverage.spec.ts`): the map shell's detents, their measures, the
+ * attribute that marks a sheet's peek anchor, and OpeningHoursEditor's days
+ * and default week.
  */
-export const CONSTANTS = [
-  "DEFAULT_PANEL_DETENTS",
-  "PANEL_DETENT_RULES",
-  "PANEL_DRAG_SLOP",
-  "panelPeekAnchorProps",
+export const CONSTANTS: { name: string; entry?: Entry }[] = [
+  { name: "DEFAULT_PANEL_DETENTS" },
+  { name: "PANEL_DETENT_RULES" },
+  { name: "PANEL_DRAG_SLOP" },
+  { name: "panelPeekAnchorProps" },
+  // The week's days, as OpeningHoursEditor's value names them, and a new
+  // field's week.
+  { name: "DEFAULT_OPENING_HOURS", entry: "dashboard" },
+  { name: "WEEKDAYS", entry: "dashboard" },
 ];
 
 export const REPOSITORY = path.resolve(__dirname, "../../..");

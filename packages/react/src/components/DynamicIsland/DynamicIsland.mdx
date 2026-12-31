@@ -105,6 +105,14 @@ import { KozmosDynamicIsland, KozmosIcon } from "@kozmos-ds/vue"
     `}
 />
 
+## Said to a screen reader
+
+The island stands at the top of the window, away from focus, so on the web it is a polite live
+region (`role="status"`): as its state changes, a screen reader says the content that comes in,
+"Turn right on Main St" as a compact arrow grows. Words that change in place, a distance counting
+down, are not said. An app that says its turns with `NavigationAnnouncer` passes
+`aria-live="off"`, so nothing is said twice.
+
 ## Motion
 
 The island's width, height and corner move in the standard duration on the emphasised

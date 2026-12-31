@@ -92,7 +92,7 @@ interface ButtonProps
    * under its words, and `emotion="danger"` is the destructive tone of
    * Pointr Cloud's Delete Feature (decision 139).
    *
-   * `glass` takes no emotion.
+   * `glass` and `ai` take no emotion.
    */
   emotion?: ButtonEmotion;
 }
