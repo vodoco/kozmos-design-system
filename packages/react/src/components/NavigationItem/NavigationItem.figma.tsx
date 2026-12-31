@@ -17,7 +17,10 @@ figma.connect(NavigationItem, navigationItemUrl, {
     }),
     badgeVariant: figma.boolean("Rail Count", {
       true: "count",
-      false: figma.boolean("Rail Dot", { true: "dot", false: undefined }),
+      false: figma.boolean<"dot", undefined>("Rail Dot", {
+        true: "dot",
+        false: undefined,
+      }),
     }),
     content: figma.enum("Content", {
       Label: "label",

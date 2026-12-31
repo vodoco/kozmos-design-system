@@ -17,20 +17,20 @@ const dialogUrl =
 // writes nothing for a prop mapped to false, so each Content has a connect
 // each way: on, DialogContent as it is; off, showClose={false} written out.
 
-// GAP-531: the status a dialog is about, which the set draws on its Basic and
-// Footer dialogs.
-const tone = figma.enum("Tone", {
-  Default: undefined,
-  Warning: "warning",
-  Critical: "critical",
-  Success: "success",
-  Info: "info",
-});
+// GAP-531: Tone is the status a dialog is about, which the set draws on its
+// Basic and Footer dialogs. Each connect writes it out: Figma's parser reads
+// no name for a mapping, and drops the whole file.
 
 figma.connect(DialogContent, dialogUrl, {
   variant: { Content: "Basic", "Show Close": true },
   props: {
-    tone,
+    tone: figma.enum("Tone", {
+      Default: undefined,
+      Warning: "warning",
+      Critical: "critical",
+      Success: "success",
+      Info: "info",
+    }),
     title: figma.string("Title Text"),
     description: figma.string("Description Text"),
     body: figma.string("Body Text"),
@@ -54,7 +54,13 @@ figma.connect(DialogContent, dialogUrl, {
 figma.connect(DialogContent, dialogUrl, {
   variant: { Content: "Basic", "Show Close": false },
   props: {
-    tone,
+    tone: figma.enum("Tone", {
+      Default: undefined,
+      Warning: "warning",
+      Critical: "critical",
+      Success: "success",
+      Info: "info",
+    }),
     title: figma.string("Title Text"),
     description: figma.string("Description Text"),
     body: figma.string("Body Text"),
@@ -136,7 +142,13 @@ figma.connect(DialogContent, dialogUrl, {
 figma.connect(DialogContent, dialogUrl, {
   variant: { Content: "Footer", "Show Close": true },
   props: {
-    tone,
+    tone: figma.enum("Tone", {
+      Default: undefined,
+      Warning: "warning",
+      Critical: "critical",
+      Success: "success",
+      Info: "info",
+    }),
     title: figma.string("Title Text"),
     description: figma.string("Description Text"),
     body: figma.string("Body Text"),
@@ -162,7 +174,13 @@ figma.connect(DialogContent, dialogUrl, {
 figma.connect(DialogContent, dialogUrl, {
   variant: { Content: "Footer", "Show Close": false },
   props: {
-    tone,
+    tone: figma.enum("Tone", {
+      Default: undefined,
+      Warning: "warning",
+      Critical: "critical",
+      Success: "success",
+      Info: "info",
+    }),
     title: figma.string("Title Text"),
     description: figma.string("Description Text"),
     body: figma.string("Body Text"),
