@@ -2604,11 +2604,48 @@ final class InteractionTests: XCTestCase {
         // React's box is h-9, 36px, a compact control in the panel: within a pixel.
         XCTAssertGreaterThanOrEqual(format.frame.height + 0.5, 36, "\(format.frame)")
         XCTAssertGreaterThanOrEqual(format.frame.width + 0.5, 72, "\(format.frame)")
-        tap(format, dx: -30, dy: 0)
+        // 3 over the box: it takes a finger in 44.
+        tap(format, dx: -30, dy: -21)
         XCTAssertTrue(app.buttons["RGB"].waitForExistence(timeout: 3), "the format menu did not open")
         app.buttons["RGB"].tap()
         afterTouch { format.value as? String == "RGB" }
         XCTAssertEqual(format.value as? String, "RGB")
+        received("format rgb")
+        // The one chosen, chosen again, tells nothing.
+        format.tap()
+        let again = app.buttons.matching(NSPredicate(format: "label == 'RGB'")).firstMatch
+        XCTAssertTrue(again.waitForExistence(timeout: 3))
+        again.tap()
+        XCTAssertTrue(app.buttons["HEX"].waitForNonExistence(timeout: 3), "the list is open")
+        received("format rgb")
+    }
+
+    /// The picker's hue under a finger (GAP-525, GAP-604): dragged, pressed
+    /// over its thumb, and held on a grey, which it can be moved on.
+    func testThePickersHueIsDraggedAndHeldOnAGrey() {
+        launch("color-hue")
+        let hue = app.sliders["Hue"]
+        XCTAssertTrue(hue.waitForExistence(timeout: 3))
+        XCTAssertEqual(number(hue), 220)
+        func at(_ degrees: CGFloat, up: CGFloat = 0) -> XCUICoordinate {
+            // Its 44 stands 18 over the thumb and 6 under: the thumb's middle is 6 under its own.
+            thumb(hue, degrees / 3.6, beside: CGVector(dx: 0, dy: 6 - up))
+        }
+        at(220).press(forDuration: 0.05, thenDragTo: at(120), withVelocity: .slow, thenHoldForDuration: 0.1)
+        afterTouch { number(hue) < 200 }
+        XCTAssertEqual(number(hue), 120, accuracy: 3)
+        // 26 over the thumb's middle, 16 clear of it.
+        at(300, up: 26).tap()
+        afterTouch { number(hue) > 200 }
+        let pressed = number(hue)
+        XCTAssertEqual(pressed, 300, accuracy: 3)
+        app.buttons["Use #808080"].tap()
+        XCTAssertTrue(within(3) { callbacks { _ in false }.last == "#808080" })
+        XCTAssertEqual(number(hue), pressed, "a grey lost the hue")
+        at(CGFloat(pressed)).press(forDuration: 0.05, thenDragTo: at(60), withVelocity: .slow, thenHoldForDuration: 0.1)
+        afterTouch { number(hue) < 200 }
+        XCTAssertEqual(number(hue), 60, accuracy: 3, "it does not move on a grey")
+        XCTAssertEqual(callbacks { _ in false }.last, "#808080")
     }
 
     /// A disabled or read-only picker opened by default shows its panel, but

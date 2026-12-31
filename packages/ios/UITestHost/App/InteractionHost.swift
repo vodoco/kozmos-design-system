@@ -1157,8 +1157,13 @@ private struct InteractionFixture: View {
             SlidersFixture { events.append($0) }
         case "color-format", "color-format-disabled", "color-format-readonly":
             KozmosColorPicker(value: $colour, format: .hex, defaultOpen: true,
-                disabled: scenario == "color-format-disabled", readOnly: scenario == "color-format-readonly")
+                disabled: scenario == "color-format-disabled", readOnly: scenario == "color-format-readonly",
+                onFormatChange: { events.append("format \($0)") })
                 .frame(width: 320)
+        case "color-hue":
+            // The painted hue, and a grey for it to be held on (GAP-604).
+            KozmosColorPicker(value: Binding(get: { colour }, set: { colour = $0; events.append($0) }), presets: ["#808080"], defaultOpen: true)
+                .frame(width: 338)
         case "color-typed":
             // A hex typed in the field, with no panel (GAP-416).
             KozmosColorPicker(value: $colour, label: "Brand colour", format: .hex, required: true, placeholder: "#2563EB",

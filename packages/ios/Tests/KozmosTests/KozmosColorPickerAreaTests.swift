@@ -96,22 +96,23 @@ final class KozmosColorPickerAreaTests: XCTestCase {
         }
     }
 
-    /// Full saturation puts the handle at the square's right edge, over the
-    /// hue, in both directions: the colour beside it is the red it shows.
+    /// Full saturation puts the handle's middle on the square's right edge,
+    /// over the hue, in both directions, and the square cuts the rest off, as
+    /// it does on the web: the colour beside it is the red it shows.
     @MainActor func testAFullySaturatedHandleSitsOverTheHueInBothDirections() throws {
         for rtl in [false, true] {
             let s = try square(rtl: rtl)
-            XCTAssertEqual(s.handle.midX, s.maxX - 9, accuracy: 2, Self.report(s, rtl: rtl))
+            XCTAssertEqual(s.handle.minX + 10, s.maxX - 1, accuracy: 1.5, Self.report(s, rtl: rtl))
             XCTAssertGreaterThan(Self.redness(s.atHandle), 80, Self.report(s, rtl: rtl))
         }
     }
 
-    /// No saturation puts the handle at the square's left edge, over the
-    /// white, in both directions. #808080 is hue 0, saturation 0.
+    /// No saturation puts the handle's middle on the square's left edge, over
+    /// the white, in both directions. #808080 is hue 0, saturation 0.
     @MainActor func testAnUnsaturatedHandleSitsOverTheWhiteInBothDirections() throws {
         for rtl in [false, true] {
             let s = try square(value: "#808080", rtl: rtl)
-            XCTAssertEqual(s.handle.midX, s.minX + 9, accuracy: 2, Self.report(s, rtl: rtl))
+            XCTAssertEqual(s.handle.maxX - 10, s.minX + 1, accuracy: 1.5, Self.report(s, rtl: rtl))
             XCTAssertLessThan(Self.redness(s.atHandle), 30, Self.report(s, rtl: rtl))
         }
     }

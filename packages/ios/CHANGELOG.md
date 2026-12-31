@@ -21,6 +21,18 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   `minStepsBetweenThumbs`; `showValueTooltip`, the value in a bubble over the thumb while it is held, under a pointer or
   has the keyboard; `inverted`; and `onValueCommit`, told once as the reader is done.
 
+- **`KozmosColorPicker`'s panel is the web's rebuilt one** (GAP-525, GAP-604). It takes no new option. **What an app sees:**
+  - The hue's and the opacity's tracks are painted with what they choose, every hue and nothing to all of the colour, on
+    `KozmosSlider`'s own thumbs. A press on a track moves its thumb, and both tell whole numbers.
+  - A hue is held while the colour has none: on a grey, black or white the slider stays where it was, moves, and is there
+    when the colour comes back, whichever control chose the grey. It jumped to 0. A hue of 360 stays at the track's end. A
+    colour your app sets is read afresh.
+  - The square's handle is a ring of 20 on the colour's own point, with the colour inside it.
+  - The format, the values and the opacity fill one row between them, 8 apart, on every phone. The opacity reads "100",
+    with no per cent sign. The format is a list with its mark, and the palette, 36 tall, is one too, which opens. Choosing
+    what is chosen tells nothing.
+  - VoiceOver hears the hue as its number, "220", where it said how far along the track that is.
+
 - **Fields take more of what React's do.** Every option is new and is off until you pass it: a call that compiled before
   draws and says what it did.
   - **`KozmosFieldWrapper` and `KozmosFormField`** (GAP-424): `.labelAction { }`, a link or a button at the end of the

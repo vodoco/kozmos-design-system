@@ -192,6 +192,15 @@ public struct KozmosSelectField: View {
     /// FieldWrapper's mark beside the label (GAP-469); the Select says
     /// "Required" on its trigger.
     let required: Bool
+    /// The colour picker's panel's two: 36 tall as its value boxes are, this
+    /// far in at each end, and named with no label drawn. Read only, its
+    /// words are at full strength.
+    struct InPanel {
+        let name: String
+        var inset = KozmosDimensions.primitivesLayoutSpacing150
+        var readOnly = false
+    }
+    var inPanel: InPanel?
 
     public init(
         value: String?,
@@ -227,7 +236,7 @@ public struct KozmosSelectField: View {
     public var body: some View {
         // Named only when given a label: an empty name hides nothing VoiceOver
         // would say, but it is no name either.
-        if let label {
+        if let label = label ?? inPanel?.name {
             column.accessibilityLabel(label)
         } else {
             column
@@ -249,7 +258,7 @@ public struct KozmosSelectField: View {
     /// disabled.
     var fillColor: Color {
         if variant == .ghost { return .clear }
-        return KozmosFieldLook.fill(disabled: disabled)
+        return KozmosFieldLook.fill(disabled: disabled, readOnly: inPanel?.readOnly ?? false)
     }
 
     /// The field's edge: danger/600 in error, whatever the form; none on a
@@ -271,9 +280,9 @@ public struct KozmosSelectField: View {
             KozmosPartMark("chevron-down", size: 16, growsWith: .footnote, upTo: KozmosPartMark.boxLimit)
                 .foregroundColor(placeholderColor)
         }
-        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
+        .padding(.horizontal, inPanel?.inset ?? KozmosDimensions.primitivesLayoutSpacing150)
         // 44 tall, and taller where the reader's text is.
-        .frame(minHeight: 44)
+        .frame(minHeight: inPanel == nil ? 44 : 36)
         .background(fillColor)
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
         .overlay(
@@ -284,7 +293,7 @@ public struct KozmosSelectField: View {
     }
 
     private var placeholderColor: Color {
-        KozmosFieldLook.muted(disabled: disabled)
+        KozmosFieldLook.muted(disabled: disabled || inPanel?.readOnly ?? false)
     }
 
     /// The label: the danger text role in error, as every field's label in a
