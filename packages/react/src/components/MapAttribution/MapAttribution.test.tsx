@@ -178,7 +178,7 @@ describe("MapAttribution", () => {
       ).toBeNull();
     });
   });
-  // Decision 246: on a phone, AdaptiveMapShell's bottom-sheet layout, the attribution is the
+  // Decision 246: on a phone, and wherever AdaptiveMapShell's panel is a sheet, the attribution is the
   // Pointr logo alone; the credits are an option the product turns on, and the logo never gives
   // way to them. Anywhere else the credits show unless the product turns them off.
   describe("on a phone", () => {

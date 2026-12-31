@@ -173,11 +173,11 @@ try {
     `the layouts drew the logo and credits, and controls over them: ${placed}, ${covered}`,
   );
 
-  // Decision 246: on a phone, the bottom-sheet layout, the attribution is the Pointr logo alone
-  // unless the product turns the credits on; beside a side panel they show unless turned off.
-  // With no brand drawn (white label) they show unless turned off, on a phone too. A phone is
-  // the layout, not the device: a phone in landscape (844 by 390) and a tablet in portrait (768
-  // by 1024) are the side-panel layout.
+  // Decision 246: on a phone the attribution is the Pointr logo alone unless the product turns the
+  // credits on; on a tablet and a desktop they show unless turned off. With no brand drawn (white
+  // label) they show unless turned off, on a phone too. A phone is the screen, not the layout: one
+  // on its side (844 by 390) has its panel at the side and is still a phone, and an upright tablet
+  // (768 by 1024) is not.
   let defaults = 0;
   for (const dir of ["ltr", "rtl"])
     for (const [width, height] of [
@@ -194,7 +194,7 @@ try {
               { dir, width, height, panel, showBrand, showCredits },
             );
             await settled(page);
-            const phone = width === 390;
+            const phone = width === 390 || height === 390;
             const state = await page.evaluate(() => {
               const shell = document.querySelector('[data-testid="shell"]');
               const section = document.querySelector(
@@ -202,6 +202,7 @@ try {
               );
               const logo = section?.querySelector("img");
               return {
+                screen: shell.getAttribute("data-map-screen"),
                 presentation: shell.getAttribute("data-panel-presentation"),
                 logo:
                   !!logo &&
@@ -234,8 +235,13 @@ try {
             });
             assert.equal(
               state.presentation,
-              phone ? "bottom" : "side",
-              `a phone is the bottom-sheet layout: ${where}`,
+              width === 390 ? "bottom" : "side",
+              `an upright phone's panel is a sheet, any other's a side panel: ${where}`,
+            );
+            assert.equal(
+              state.screen,
+              phone ? "phone" : width === 768 ? "tablet" : "desktop",
+              `the shell says what screen it is on: ${where}`,
             );
             assert.equal(state.logo, showBrand, `the logo shows: ${where}`);
             assert.equal(
