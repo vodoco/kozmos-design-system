@@ -417,6 +417,43 @@ function braceBlock(source, from) {
   return null;
 }
 
+/**
+ * The source with its comments blanked, each character a space, so offsets
+ * stand. A quote ends with its line at the latest: JSX text has apostrophes.
+ */
+function withoutComments(source) {
+  return source.replace(
+    /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,
+    (found, quoted) => quoted ?? found.replace(/[^\n]/g, " "),
+  );
+}
+
+/** The axes and values of every class-variance-authority block in `file`. */
+export function cvaAxes(source) {
+  const file = withoutComments(source);
+  const axes = {};
+  let cursor = file.indexOf("variants:");
+  while (cursor !== -1) {
+    const block = braceBlock(file, cursor);
+    if (block) {
+      for (const axis of depthOneKeys(block)) {
+        const axisBlock = braceBlock(block, axis.index);
+        if (!axisBlock) continue;
+        // Skip `defaultVariants: { variant: "default" }` — its values are
+        // strings, not nested blocks, so it yields no depth-1 keys of its own.
+        const values = depthOneKeys(axisBlock).map((key) => key.name);
+        if (values.length) {
+          axes[axis.name] = [
+            ...new Set([...(axes[axis.name] || []), ...values]),
+          ];
+        }
+      }
+    }
+    cursor = file.indexOf("variants:", cursor + 1);
+  }
+  return axes;
+}
+
 export function reactAxes(component) {
   const own = readIfExists(path.join(REACT_DIR, component, `${component}.tsx`));
   if (!own) return null;
@@ -463,25 +500,7 @@ export function reactAxes(component) {
   const axes = {};
 
   // 1. class-variance-authority blocks.
-  let cursor = file.indexOf("variants:");
-  while (cursor !== -1) {
-    const block = braceBlock(file, cursor);
-    if (block) {
-      for (const axis of depthOneKeys(block)) {
-        const axisBlock = braceBlock(block, axis.index);
-        if (!axisBlock) continue;
-        // Skip `defaultVariants: { variant: "default" }` — its values are
-        // strings, not nested blocks, so it yields no depth-1 keys of its own.
-        const values = depthOneKeys(axisBlock).map((key) => key.name);
-        if (values.length) {
-          axes[axis.name] = [
-            ...new Set([...(axes[axis.name] || []), ...values]),
-          ];
-        }
-      }
-    }
-    cursor = file.indexOf("variants:", cursor + 1);
-  }
+  Object.assign(axes, cvaAxes(file));
 
   // 2. Union-typed props on the component's Props declaration.
   //
