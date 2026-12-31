@@ -429,7 +429,8 @@ final class KozmosSliderOptionsTests: XCTestCase {
                 }
                 XCTAssertEqual(try slider().accessibilityLabel, "Volume")
                 XCTAssertEqual(try slider().accessibilityValue, 0.6.formatted(.percent))
-                XCTAssertEqual(try slider().accessibilityHint, "Too loud.")
+                XCTAssertEqual(accessibilityError(of: try slider()), "Too loud.")
+                XCTAssertEqual(try slider().accessibilityHint ?? "", "", "the error is a hint, never heard with hints off")
                 try slider().accessibilityIncrement()
                 try await Task.sleep(nanoseconds: 100_000_000)
                 XCTAssertEqual(try slider().accessibilityValue, (up / 100).formatted(.percent))

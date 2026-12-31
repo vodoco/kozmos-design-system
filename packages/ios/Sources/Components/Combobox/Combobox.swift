@@ -174,7 +174,9 @@ public struct KozmosCombobox: View {
                         placeholderColor: KozmosColors.primitivesColorsForeground400,
                         alignment: .leading,
                         accessibilityName: label ?? placeholder,
-                        hint: fieldHint
+                        hint: fieldHint,
+                        error: fieldError,
+                        labelled: !(label ?? "").isEmpty
                     )
                     .accessibilityFocused($inputAccessibilityFocused)
                     .kozmosFont(.small, lineBox: false)
@@ -189,11 +191,12 @@ public struct KozmosCombobox: View {
                         .modifier(KozmosComboboxKeys(isOn: overlays, press: press))
                         .focused($inputFocused)
                         .accessibilityFocused($inputAccessibilityFocused)
-                        .accessibilityLabel(label ?? placeholder)
+                        .modifier(KozmosFieldName(label: label, fallback: placeholder))
                         .disabled(disabled || readOnly)
                         // Required, read only and in error, said on the field
                         // (GAP-235, GAP-236, GAP-469).
                         .accessibilityHint(fieldHint)
+                        .kozmosFieldError(fieldError)
                         .kozmosFont(.small, lineBox: false)
                         .foregroundColor(textColor)
                         .padding(.leading, KozmosDimensions.primitivesLayoutSpacing150)
@@ -214,7 +217,7 @@ public struct KozmosCombobox: View {
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
+                    .buttonStyle(KozmosFieldAction.style)
                     .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled))
                     .accessibilityLabel(clearLabel)
                 }
@@ -225,7 +228,7 @@ public struct KozmosCombobox: View {
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
+                .buttonStyle(KozmosFieldAction.style)
                 .disabled(disabled || readOnly)
                 .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled || readOnly))
                 .accessibilityLabel(isOpen ? closeLabel : openLabel)
@@ -287,6 +290,7 @@ public struct KozmosCombobox: View {
             if locked { internalOpen = false }
         }
         .onChange(of: inputValue) { _ in lastRow = nil }
+        .kozmosSaysAsItComes(saysEmpty)
         .onChange(of: isOpen) { open in
             if open { restoresInputFocus = inputFocused; return }
             activeValue = nil
@@ -306,6 +310,12 @@ public struct KozmosCombobox: View {
     /// Whether an open list has anything in it: not where the words for an
     /// empty one are under the field already.
     private var listSays: Bool { !filteredOptions.isEmpty || !popupActions.isEmpty || emptyText != supportingText }
+
+    /// The words for an empty list, while VoiceOver hears of them from the
+    /// field alone: taken to the list, it reads them there.
+    private var saysEmpty: String? {
+        isOpen && filteredOptions.isEmpty && emptyText != supportingText && !listEntered ? emptyText : nil
+    }
 
     @ViewBuilder private var openList: some View {
         if filteredOptions.isEmpty && popupActions.isEmpty {
@@ -350,11 +360,13 @@ public struct KozmosCombobox: View {
         }
     }
 
-    /// "Required", "Read only", then the error message (GAP-235, GAP-236, GAP-469).
+    /// "Required", then "Read only" (GAP-235, GAP-469).
     var fieldHint: String {
-        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: effectiveStatus == .error,
-                              errorMessage: errorMessage, required: required, requiredLabel: requiredLabel)
+        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, required: required, requiredLabel: requiredLabel)
     }
+
+    /// The error's words, said on the field (GAP-394).
+    var fieldError: String? { KozmosFieldState.errorWords(inError: effectiveStatus == .error, message: errorMessage) }
 
     // UIKit may write the unchanged text while focus moves away. Commands must
     // not look like a new host search request merely because they close a picker.

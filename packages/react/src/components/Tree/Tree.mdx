@@ -192,7 +192,8 @@ Pointr Cloud's Map Content tree holds thousands of items under a level, in secti
 - **Meta below the name:** `metaPlacement="below"` (on Tree, or a row of its own) draws a row's `meta` on a line under
   its name, so the name keeps the row's width: 'Bean & Leaf Café' whole, with 'Changes awaiting publish' under it
   (GAP-107). `"inline"`, the default, keeps the meta after the name. The line stands 4 under the name at every density,
-  so a Tag there does not touch it. Compose's stand so too.
+  so a Tag there does not touch it. Compose's stand so too. In SwiftUI, at the accessibility text sizes, a `meta` with
+  no room beside its name goes under it on its own.
 
 <Canvas>
   <Story of={TreeStories.SectionsAndRanges} />
@@ -485,6 +486,10 @@ SwiftUI's `KozmosTreeNode` takes `isCheckDisabled` and Compose's `checkDisabled`
 as an item of its own: a tap, Space and Return open and close it. VoiceOver hears "Unchecked, Cannot be changed,
 Collapsed" after its name and TalkBack "Not checked, Disabled, Collapsed", and both can still open it. VoiceOver does not
 say it is dimmed, as the web's is: on iOS a dimmed row takes no double tap, and this one opens at it.
+
+SwiftUI has no state of its own for an open or a mixed row, so VoiceOver hears it in words, English by default. Give
+the app's own with `stateLabels: KozmosTreeStateLabels(checked:unchecked:mixed:checkDisabled:expanded:collapsed:expand:collapse:)`;
+`expand` and `collapse` name a checkable parent's action.
 
 <Canvas>
   <Story of={TreeStories.CheckDisabled} />

@@ -128,6 +128,13 @@ moves and the content changes at once. SwiftUI stops its spring under Reduce Mot
 (`accessibilityReduceMotion`, GAP-344); Compose's motion follows the system's animator
 duration scale, so it stops when animations are off.
 
+## VoiceOver
+
+SwiftUI's island says a new state's words, politely and once, as a state comes in: "Turn right on
+Main St" as a compact arrow grows. What it first appears with is not said, nor are words that
+change while the state stays, a distance counting down. An app that says its turns itself, with
+`KozmosNavigationAnnouncer`, passes `live: false`, so nothing is said twice.
+
 ## Ends
 
 Compact is a capsule 36.67 tall, and what sits at its round ends follows decision 238. A

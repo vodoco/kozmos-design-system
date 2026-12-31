@@ -53,6 +53,7 @@ public struct KozmosButton: View {
     let isLoading: Bool
     let fillsWidth: Bool
     let leadingIconName: String?
+    let leadingIconSize: KozmosIconSize
     let action: () -> Void
     /// A part's own Pointr glyph before the label, in place of a named icon,
     /// at the part's size: FileUpload's upload-01 at 16, as React's.
@@ -68,6 +69,7 @@ public struct KozmosButton: View {
 
     /// A labelled action. `leadingIconName` is a decorative KozmosIcon name. Loading
     /// puts the spinner before it; at the `.icon` size the spinner takes its place.
+    /// `leadingIconSize` is that icon's size, 20 unless you say (GAP-399).
     public init(
         _ label: String,
         variant: KozmosButtonVariant = .default,
@@ -77,6 +79,7 @@ public struct KozmosButton: View {
         isLoading: Bool = false,
         fillsWidth: Bool = false,
         leadingIconName: String? = nil,
+        leadingIconSize: KozmosIconSize = .md,
         action: @escaping () -> Void
     ) {
         self.label = label
@@ -87,6 +90,7 @@ public struct KozmosButton: View {
         self.isLoading = isLoading
         self.fillsWidth = fillsWidth
         self.leadingIconName = leadingIconName
+        self.leadingIconSize = leadingIconSize
         self.action = action
     }
     
@@ -162,7 +166,7 @@ public struct KozmosButton: View {
                 .foregroundColor(foregroundColor)
                 .accessibilityHidden(true)
         } else if let leadingIconName {
-            KozmosIcon(leadingIconName)
+            KozmosIcon(leadingIconName, size: leadingIconSize)
                 .environment(\.kozmosIconHostInk, foregroundColor)
                 .environment(\.kozmosIconTakesAIColors, look.wearsAIColors(disabled: drawsDisabled))
                 .fixedSize()

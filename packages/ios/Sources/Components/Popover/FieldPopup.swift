@@ -35,6 +35,12 @@ enum KozmosVoiceOver {
     #if canImport(UIKit) && !os(watchOS)
     /// Whether the page is heard and gone through, or stepped through by a switch.
     static var explores: () -> Bool = { UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning }
+    /// Whether it is on, and hears what is said to it.
+    static var speaks: () -> Bool = { UIAccessibility.isVoiceOverRunning }
+    /// The app's windows on screen, for what VoiceOver is given in them.
+    static var windows: () -> [UIWindow] = {
+        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).filter { !$0.isHidden }
+    }
     /// Says words, at once or after what is being said.
     static var say: (_ words: String, _ queued: Bool) -> Void = { words, queued in
         UIAccessibility.post(notification: .announcement,
@@ -42,8 +48,21 @@ enum KozmosVoiceOver {
     }
     #else
     static var explores: () -> Bool = { false }
+    static var speaks: () -> Bool = { false }
     static var say: (_ words: String, _ queued: Bool) -> Void = { _, _ in }
     #endif
+}
+
+extension View {
+    /// Says `words` to VoiceOver as they come, once and after what is being
+    /// said (GAP-224): what a field's list shows where nothing is left in it.
+    /// VoiceOver is in the field and never hears what is only drawn. Words that
+    /// are there from the start are not said, as in a live region of the web's.
+    func kozmosSaysAsItComes(_ words: String?) -> some View {
+        onChange(of: words) { words in
+            if let words, !words.isEmpty { KozmosVoiceOver.say(words, true) }
+        }
+    }
 }
 
 #if canImport(UIKit) && !os(watchOS)

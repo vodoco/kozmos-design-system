@@ -111,6 +111,45 @@ public enum KozmosTreeDisclosurePosition {
     case end
 }
 
+/// The words VoiceOver hears of a row's state (GAP-627), for an app in another
+/// language: English by default, as the row's own words are the app's. SwiftUI
+/// has no state of its own for an open or a mixed row, so each is said in words.
+public struct KozmosTreeStateLabels: Equatable, Sendable {
+    /// A checkable row's check.
+    public var checked: String
+    public var unchecked: String
+    /// A parent with only some of what is under it checked.
+    public var mixed: String
+    /// A row whose check is off (`KozmosTreeNode.isCheckDisabled`).
+    public var checkDisabled: String
+    /// Whether a parent is open.
+    public var expanded: String
+    public var collapsed: String
+    /// VoiceOver's action on a checkable parent, whose activation checks it.
+    public var expand: String
+    public var collapse: String
+
+    public init(
+        checked: String = "Checked",
+        unchecked: String = "Unchecked",
+        mixed: String = "Mixed",
+        checkDisabled: String = "Cannot be changed",
+        expanded: String = "Expanded",
+        collapsed: String = "Collapsed",
+        expand: String = "Expand",
+        collapse: String = "Collapse"
+    ) {
+        self.checked = checked
+        self.unchecked = unchecked
+        self.mixed = mixed
+        self.checkDisabled = checkDisabled
+        self.expanded = expanded
+        self.collapsed = collapsed
+        self.expand = expand
+        self.collapse = collapse
+    }
+}
+
 /// When a row's actions show (GAP-467), as React's `actionsVisibility`.
 public enum KozmosTreeActionsVisibility: Hashable, Sendable {
     /// On the row that is selected, has the keyboard's focus or is under a
@@ -257,6 +296,7 @@ public struct KozmosTree: View {
     let renderMeta: ((KozmosTreeNode) -> AnyView?)?
     let renderActions: ((KozmosTreeNode) -> AnyView?)?
     let actionsVisibility: KozmosTreeActionsVisibility
+    let stateLabels: KozmosTreeStateLabels
 
     /// The open parents of a tree that holds them itself, by their place in the tree: a node's id is new each
     /// time a product builds its nodes without ids, its place is not.
@@ -326,6 +366,8 @@ public struct KozmosTree: View {
     ///     taller; nil for a row with none.
     ///   - actionsVisibility: `.always`, or `.auto` to show them only on the
     ///     row in use.
+    ///   - stateLabels: The words VoiceOver hears of a row's state, English by
+    ///     default (GAP-627).
     ///
     /// The tree is its own scroller, and draws only the rows in view: a tree
     /// of thousands of items scrolls as one of ten does.
@@ -348,7 +390,8 @@ public struct KozmosTree: View {
         indent: CGFloat = 20,
         renderMeta: ((KozmosTreeNode) -> AnyView?)? = nil,
         renderActions: ((KozmosTreeNode) -> AnyView?)? = nil,
-        actionsVisibility: KozmosTreeActionsVisibility = .always
+        actionsVisibility: KozmosTreeActionsVisibility = .always,
+        stateLabels: KozmosTreeStateLabels = KozmosTreeStateLabels()
     ) {
         self.nodes = nodes
         self.density = density
@@ -369,6 +412,7 @@ public struct KozmosTree: View {
         self.renderMeta = renderMeta
         self.renderActions = renderActions
         self.actionsVisibility = actionsVisibility
+        self.stateLabels = stateLabels
     }
 
     /// A tree with these parents open, by their place: for tests.
@@ -541,6 +585,7 @@ public struct KozmosTree: View {
                 metaView: row.node.meta == nil ? renderMeta?(row.node) : nil,
                 actions: renderActions?(row.node),
                 actionsVisibility: actionsVisibility,
+                stateLabels: stateLabels,
                 // A checkable row's tap checks it: its chevron opens it. One
                 // whose check is off opens at a tap anywhere (GAP-533).
                 onDisclosure: checkable && row.isParent && !row.node.isDisabled && !row.node.isCheckDisabled ? { toggleOpen(row) } : nil
@@ -993,11 +1038,13 @@ struct KozmosTreeDividedRow: View {
     let metaView: AnyView?
     let actions: AnyView?
     let actionsVisibility: KozmosTreeActionsVisibility
+    let stateLabels: KozmosTreeStateLabels
     /// Opens or closes a checkable parent from its chevron, and from
     /// VoiceOver's Expand or Collapse action; nil where the row's tap does.
     let onDisclosure: (() -> Void)?
     let action: () -> Void
     @State private var hovered = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.isEnabled) private var isEnabled
     @KozmosReduceMotion private var reduceMotion
 
@@ -1008,12 +1055,17 @@ struct KozmosTreeDividedRow: View {
     /// in a tree that is not checkable.
     private var checkOff: Bool { checked != nil && node.isCheckDisabled }
 
+    /// Whether a press does anything: one whose check is off, with nothing
+    /// under it, is there to be read.
+    private var answers: Bool { !checkOff || isParent }
+
     init(node: KozmosTreeNode, depth: Int, isParent: Bool, open: Bool, density: KozmosTreeDensity, bleed: CGFloat,
          divided: Bool = true, selected: Bool = false, focused: Bool = false,
          metaPlacement: KozmosTreeMetaPlacement = .inline, checked: KozmosCheckboxState? = nil,
          disclosurePosition: KozmosTreeDisclosurePosition = .start, rowFill: KozmosTreeRowFill = .inset,
          indent: CGFloat = 20, metaView: AnyView? = nil, actions: AnyView? = nil,
          actionsVisibility: KozmosTreeActionsVisibility = .always,
+         stateLabels: KozmosTreeStateLabels = KozmosTreeStateLabels(),
          onDisclosure: (() -> Void)? = nil, action: @escaping () -> Void) {
         self.node = node
         self.depth = depth
@@ -1032,6 +1084,7 @@ struct KozmosTreeDividedRow: View {
         self.metaView = metaView
         self.actions = actions
         self.actionsVisibility = actionsVisibility
+        self.stateLabels = stateLabels
         self.onDisclosure = onDisclosure
         self.action = action
     }
@@ -1047,7 +1100,7 @@ struct KozmosTreeDividedRow: View {
                         content(before: true)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(KozmosTreePressStyle())
+                    .buttonStyle(KozmosTreePressStyle(dims: answers))
                     .disabled(node.isDisabled)
                     .modifier(spoken)
                     slot(actions)
@@ -1059,7 +1112,7 @@ struct KozmosTreeDividedRow: View {
                                 .frame(minHeight: density.rowHeight)
                                 .contentShape(Rectangle())
                         }
-                        .buttonStyle(KozmosTreePressStyle())
+                        .buttonStyle(KozmosTreePressStyle(dims: answers))
                         .disabled(node.isDisabled)
                         .accessibilityHidden(true)
                     }
@@ -1079,8 +1132,9 @@ struct KozmosTreeDividedRow: View {
                         .background(pill)
                         .overlay(ring)
                         .contentShape(Rectangle())
+                        .kozmosPointerHover(hoverShape)
                 }
-                .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: hoverShape))
+                .buttonStyle(KozmosTreePressStyle(dims: answers))
                 .disabled(node.isDisabled)
             )
             .modifier(spoken)
@@ -1138,8 +1192,10 @@ struct KozmosTreeDividedRow: View {
     }
 
     private var spoken: KozmosTreeRowSpeech {
-        KozmosTreeRowSpeech(value: KozmosTreeChecks.spokenValue(checked: checked, isParent: isParent, open: open, fixed: checkOff),
-                            selected: selected, toggles: checked != nil && !checkOff, open: open, onDisclosure: onDisclosure)
+        KozmosTreeRowSpeech(value: KozmosTreeChecks.spokenValue(checked: checked, isParent: isParent, open: open, fixed: checkOff,
+                                                                labels: stateLabels),
+                            selected: selected, toggles: checked != nil && !checkOff,
+                            disclosureName: open ? stateLabels.collapse : stateLabels.expand, onDisclosure: onDisclosure)
     }
 
     // MARK: Actions
@@ -1157,7 +1213,7 @@ struct KozmosTreeDividedRow: View {
             .overlay {
                 if !actionsShown {
                     Button(action: action) { Color.clear.contentShape(Rectangle()) }
-                        .buttonStyle(KozmosTreePressStyle())
+                        .buttonStyle(KozmosTreePressStyle(dims: answers))
                         .disabled(node.isDisabled)
                         .accessibilityHidden(true)
                 }
@@ -1209,31 +1265,51 @@ struct KozmosTreeDividedRow: View {
 
     private var hasMeta: Bool { node.meta != nil || metaView != nil }
 
-    @ViewBuilder
-    private var text: some View {
-        let name = HStack(spacing: KozmosDimensions.primitivesLayoutSpacing75) {
+    /// The name with its count, on one line where a note stands after it.
+    private func name(onOneLine: Bool) -> some View {
+        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             Text(node.value)
                 .kozmosFont(.small)
                 .foregroundColor(KozmosFieldLook.words(disabled: drawsDisabled))
-                .lineLimit(hasMeta && metaPlacement == .inline ? 1 : nil)
+                .lineLimit(onOneLine ? 1 : nil)
             if node.count != nil { KozmosTreeCount(node: node) }
         }
+    }
+
+    @ViewBuilder
+    private var text: some View {
+        let name = name(onOneLine: hasMeta && metaPlacement == .inline)
         if let meta = node.meta {
             let words = Text(meta)
                 .kozmosFont(.caption)
                 .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled))
+            // A second line, so the name is never cut short for it
+            // (GAP-107), 4 under it at either density (GAP-505).
+            let below = VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
+                self.name(onOneLine: false)
+                words.fixedSize(horizontal: false, vertical: true)
+            }
+            let space = Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing100)
             switch metaPlacement {
+            case .inline where dynamicTypeSize.isAccessibilitySize:
+                // After the name while both are whole there; at these sizes a
+                // long one leaves the name no room, and goes under it (GAP-627).
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                        name.fixedSize()
+                        space
+                        words.lineLimit(1).fixedSize()
+                    }
+                    below.frame(maxWidth: .infinity, alignment: .leading)
+                }
             case .inline:
                 name
-                Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing100)
-                words.lineLimit(1).fixedSize()
+                space
+                // Whole while the row has room for it, before the name, as the
+                // web's; longer than the row, it is cut short in it (GAP-627).
+                words.lineLimit(1).fixedSize(horizontal: false, vertical: true).layoutPriority(1)
             case .below:
-                // A second line, so the name is never cut short for it
-                // (GAP-107), 4 under it at either density (GAP-505).
-                VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
-                    name
-                    words.fixedSize(horizontal: false, vertical: true)
-                }
+                below
             }
         } else if let metaView {
             // Text the app gives no look takes the note's own.
@@ -1263,7 +1339,7 @@ private struct KozmosTreeRowSpeech: ViewModifier {
     let selected: Bool
     /// A row whose check is off opens when it is activated: no toggle.
     let toggles: Bool
-    let open: Bool
+    let disclosureName: String
     let onDisclosure: (() -> Void)?
 
     func body(content: Content) -> some View {
@@ -1271,16 +1347,18 @@ private struct KozmosTreeRowSpeech: ViewModifier {
             .accessibilityValue(value)
             .accessibilityAddTraits(selected ? .isSelected : [])
             .modifier(KozmosTreeToggleTrait(on: toggles))
-            .modifier(KozmosTreeDisclosureAction(open: open, action: onDisclosure))
+            .modifier(KozmosTreeDisclosureAction(name: disclosureName, action: onDisclosure))
     }
 }
 
-/// A part of a row beside its actions: dimmed under a press as the row is, and
-/// hovered with all of it.
+/// A row's press: dimmed as a plain button is, but for a row that does nothing
+/// at one (GAP-627). The pointer's hover is the caller's, round the whole row.
 private struct KozmosTreePressStyle: ButtonStyle {
+    let dims: Bool
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .opacity(configuration.isPressed ? KozmosFillButtonStyle<Rectangle>.plainPressedOpacity : 1)
+            .opacity(configuration.isPressed && dims ? KozmosFillButtonStyle<Rectangle>.plainPressedOpacity : 1)
     }
 }
 
@@ -1399,17 +1477,18 @@ enum KozmosTreeChecks {
     /// word. A check that is off (`fixed`) says so after it. The words, as the
     /// system's own "dimmed" comes only with a row that takes no activation,
     /// and this one opens.
-    static func spokenValue(checked: KozmosCheckboxState?, isParent: Bool, open: Bool, fixed: Bool = false) -> String {
+    static func spokenValue(checked: KozmosCheckboxState?, isParent: Bool, open: Bool, fixed: Bool = false,
+                            labels: KozmosTreeStateLabels = KozmosTreeStateLabels()) -> String {
         [
             checked.map { state -> String in
                 switch state {
-                case .checked: return "Checked"
-                case .unchecked: return "Unchecked"
-                case .indeterminate: return "Mixed"
+                case .checked: return labels.checked
+                case .unchecked: return labels.unchecked
+                case .indeterminate: return labels.mixed
                 }
             },
-            fixed ? "Cannot be changed" : nil,
-            isParent ? (open ? "Expanded" : "Collapsed") : nil,
+            fixed ? labels.checkDisabled : nil,
+            isParent ? (open ? labels.expanded : labels.collapsed) : nil,
         ]
         .compactMap { $0 }
         .joined(separator: ", ")
@@ -1435,12 +1514,12 @@ private struct KozmosTreeDisclosureTap: ViewModifier {
 /// VoiceOver's Expand or Collapse on a checkable parent, whose activation
 /// checks it.
 private struct KozmosTreeDisclosureAction: ViewModifier {
-    let open: Bool
+    let name: String
     let action: (() -> Void)?
 
     func body(content: Content) -> some View {
         if let action {
-            content.accessibilityAction(named: Text(open ? "Collapse" : "Expand")) { action() }
+            content.accessibilityAction(named: Text(name)) { action() }
         } else {
             content
         }

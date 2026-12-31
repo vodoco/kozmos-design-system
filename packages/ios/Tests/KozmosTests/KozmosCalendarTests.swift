@@ -181,11 +181,9 @@ final class KozmosCalendarTests: XCTestCase {
 
     /// The grid's keys are the grid's only while it has the keyboard's focus
     /// itself, as React takes them on its table alone: a key on a focused
-    /// month button is the button's, and Space chose the keyboard's day, the
-    /// arrows and Page Down moved it, as they went on from the button to the
-    /// calendar round it. Nothing here focuses a month button (no Full
-    /// Keyboard Access, no Mac keyboard navigation), so this reads the rule
-    /// the calendar's key handler follows.
+    /// month button is the button's. KozmosCalendarTabOrderTests has a Mac's
+    /// keyboard navigation read the order; this reads the rule the grid's key
+    /// handler follows.
     func testAKeyOnAMonthButtonIsNotTheGrids() throws {
         guard #available(iOS 17.0, macOS 14.0, *) else { throw XCTSkip("SwiftUI has the keys from iOS 17 and macOS 14") }
         let keys: [KeyEquivalent] = [.space, .return, .rightArrow, .pageDown, .home, .end]

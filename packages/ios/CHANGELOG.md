@@ -49,6 +49,69 @@ building")`, new: until the reply's first word is here the bubble holds those wo
   spinner and then the icon, 8 apart and in its variant's colour, as the web and Android do. A loading button with a
   `leadingIconName` is 28 wider for it. One without an icon is as it was, and so is one of size `.icon`, where the spinner
   stands alone.
+- **A field's error is heard whatever the reader's "Speak Hints" setting** (GAP-394). Every field said its error's words as
+  its accessibility hint, which VoiceOver says last, after a pause, and not at all with hints off. They are now said right
+  after the field's name and value: "Email, text field, Error, Enter an address." So in `KozmosInput`,
+  `KozmosPasswordInput`, `KozmosNumberInput`, `KozmosTextarea`, `KozmosSearch`, `KozmosCombobox`, `KozmosMultiSelect`,
+  `KozmosChipInput`, `KozmosOTPInput`, `KozmosSelect`, `KozmosDatePicker`, `KozmosTimePicker`, `KozmosSlider`,
+  `KozmosSegmentedControl`, `KozmosFileUpload` and `KozmosLanguageSwitcher`. "Required", "Read only", a count and helper text
+  stay in the hint. **What an app sees:** a test of yours that read an error from `accessibilityHint` finds it in the
+  element's custom content, and "Error" is looked up in your `Localizable.strings`.
+- **`KozmosInput`, `KozmosPasswordInput`, `KozmosNumberInput` and `KozmosMultiSelect` are named by their label** (GAP-492).
+  VoiceOver named them by their placeholder, and a number field with none by nothing. The placeholder is still the empty
+  field's words. **What an app sees:** in your own UI tests such a field is `app.textFields["Name"]`, its label.
+- **A `KozmosFieldWrapper`'s hidden label is heard** (GAP-493). With `hideLabel` it was gone for VoiceOver too. It now names
+  the Kozmos field inside that has no label of its own, and is read just before any other control.
+- **`KozmosFileUpload`'s image preview names Change with its file and shows its size** (GAP-400), as the web's: VoiceOver
+  says "Change: acme-logo.svg", as it does Remove, and the size stands under the name, 12 and muted. A test of yours that
+  finds the button by "Change" finds it by its whole name. It stands on what a listed file does, the web's edge with no
+  fill, where it was a grey box; Change keeps its word on one line on a narrow phone, and at the accessibility text
+  sizes the two buttons go under the name.
+- **`KozmosAIMessageList` keeps the reader's place as older turns come above them** (GAP-393), at the very top of the
+  thread too, where a product loads them: the turn at the top of their view stays where it was, and an earlier turn that
+  grows or goes, or turns that rewrap, move it no more. None of it brings the jump's dot now; a turn below, or the last
+  one growing, does. If your app moved the scroll itself to make up for older turns, stop: it would be moved twice. Give
+  each turn an id of its own in your `ForEach`, not its place in the list, for the thread to know it by.
+- **Fixed: a reader's scroll in one step is never undone by the thread** (GAP-522). A scroll made as a streaming reply
+  grew, as VoiceOver's three-finger scroll is, could be taken back to the end by a follow asked for just before it. The
+  thread scrolls at once now, in the update that draws the growth.
+- **A tap in the rounded corners of a lit target's hole is the dim's** (GAP-383). `KozmosBackdrop` and `KozmosTourStep`
+  let a tap between the hole's rounded corners and its box through to what is under the dim, unreported. It is outside
+  now, as on the web: `onTap` or `onInteractOutside` hears it, and what is under the dim does not.
+- **A radio tile's icon stands 4 over its title**, as the web's (GAP-561). It stood 8.
+- **`KozmosButton`'s named icon takes a size** (GAP-399): `leadingIconSize`, a `KozmosIconSize`, 20 as before.
+- **A button at a field's end keeps the field's edge whole under an iPad's pointer** (GAP-227): the copy, edit and toggle of
+  `KozmosInput`, `KozmosPasswordInput`'s eye, `KozmosSearch`'s clear and the clear and open of `KozmosCombobox` and
+  `KozmosMultiSelect`. The system filled the whole button, over the edge and past its corner, and the eye had no fill; it
+  is a square 4 in from the button's edges now, as the web's. Nothing at rest moves, and a press is taken where it was.
+- **"No results found" is said to VoiceOver** (GAP-224), once and after what is being said, as typing leaves nothing in the
+  list of a `KozmosCombobox`, a `KozmosMultiSelect` or a `KozmosRouteLocationField`. If your app announces it itself, take
+  that out.
+- **Small faults** (GAP-627):
+  - `kozmosTooltip` stays while a finger holds the view, and goes as it lifts. It closed by itself just under half a
+    second in, the finger still down, so it could not be read on a phone. `onOpenChange` follows it.
+  - `KozmosNavigationItem`'s pill is heard after its name, "Alerts, 12", as a rail's count is. It was drawn and never
+    read. A test of yours that finds the item by its name alone finds it by both.
+  - `KozmosTree` takes `stateLabels`, the words VoiceOver hears of a row's state, for an app in another language.
+  - A `KozmosTree` row that does nothing at a press, a leaf whose check is off, no longer dims under a finger, and a
+    long `meta` beside a name stays in its row at the largest text: with no room for both, it goes under the name.
+  - A selected `KozmosChip` with no action of its own, with or without a remove, is said to be selected.
+- **`KozmosNumberInput`'s keyboard can be chosen** (GAP-496): `keyboardType`, `.numbersAndPunctuation` as before,
+  `.decimalPad` or `.numberPad`. For every app: a number is read as its region types it, so "3,5" is 3.5 where the
+  region writes a comma. It gave no value.
+- **`KozmosNumberInput` takes `maxLength`** (GAP-471): at most that many characters typed into a mixed field, which is
+  text until it is left. A number is bounded by `min` and `max`.
+- **`KozmosImageCropper` takes `alt`** (GAP-431): what is in the image, said after the frame's name.
+- **`kozmosPopover(side:)` opens where it has room** (GAP-385): a popover with no room on the side asked, and more on
+  the opposite one, opens there, whole, as the web's flips. It ran off the screen's edge. One whose side has room keeps
+  it. The content is measured once as it opens, so its view is made one more time, never shown.
+- **`KozmosCalendar`'s Tab order is the web's** (GAP-386): Previous month, Next month, then the grid, one stop at the
+  keyboard's day; with two months, a month at a time. On a Mac with keyboard navigation the whole calendar came first,
+  its grid did not take its own keys there, and each day was a stop.
+- **`KozmosDynamicIsland` says its new state** (GAP-333). The island stands away from VoiceOver's focus, and a turn that
+  grew in it was never heard: a state that comes in has its words said now, politely and once. What it first appears
+  with is not said, nor is a distance that counts down in place. If your app says its turns itself, with
+  `KozmosNavigationAnnouncer`, pass `live: false`, new and true by default, or a turn is said twice.
 - **`KozmosSelect` tells a choice only when it is one** (GAP-617). The option already chosen, chosen again, closes the
   menu: your binding is not written and `select_value_changed` is not sent. In a `mixed` Select every option is told, the
   one your binding holds too. An option of yours in a `Menu` of your own follows the first rule.

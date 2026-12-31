@@ -35,7 +35,8 @@ public struct KozmosSelect<Trigger: View, Content: View>: View {
     let onResetMixed: (() -> Void)?
     let resetMixedLabel: String
     /// Why the field is in error, said under the trigger in the danger text
-    /// role and on the trigger to VoiceOver, as its hint (GAP-377).
+    /// role and on the trigger to VoiceOver, after its value (GAP-377,
+    /// GAP-394).
     let errorMessage: String?
     /// Said "Required" on the trigger (decision 265, GAP-469).
     let required: Bool
@@ -45,8 +46,8 @@ public struct KozmosSelect<Trigger: View, Content: View>: View {
     @AccessibilityFocusState private var fieldAccessibilityFocused: Bool
 
     /// `errorMessage` is said under the trigger, in the danger text role
-    /// (decision 255), and VoiceOver hears it on the trigger, as its hint, as
-    /// React's `error` words are tied to its trigger (GAP-377). A custom
+    /// (decision 255), and VoiceOver hears it on the trigger, after its
+    /// value, as React's `error` words are tied to its trigger (GAP-377). A custom
     /// trigger draws its own edge.
     public init(
         mixed: Bool = false,
@@ -73,18 +74,18 @@ public struct KozmosSelect<Trigger: View, Content: View>: View {
     /// The message drawn under the trigger: none when it says nothing.
     var shownMessage: String? { errorMessage.flatMap { $0.isEmpty ? nil : $0 } }
 
-    /// What VoiceOver hears after the trigger: "Required", then its error
-    /// message.
-    var triggerHint: String {
-        KozmosFieldState.hint(readOnly: false, readOnlyLabel: "", inError: shownMessage != nil, errorMessage: errorMessage,
-                              required: required, requiredLabel: requiredLabel)
-    }
+    /// The trigger's hint: "Required".
+    var triggerHint: String { KozmosFieldState.hint(required: required, requiredLabel: requiredLabel) }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             menu
                 .disabled(disabled)
                 .kozmosSelectHint(triggerHint)
+                .kozmosFieldError(shownMessage)
+                // Its own closed field is named by a wrapper's hidden label; an
+                // app's trigger has its own words (GAP-493).
+                .preference(key: KozmosHiddenLabelTaken.self, value: (trigger as? KozmosSelectField).map { ($0.label ?? "").isEmpty && $0.inPanel == nil } ?? false)
                 .accessibilityFocused($fieldAccessibilityFocused)
 
             if KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled) {
@@ -194,6 +195,7 @@ public struct KozmosSelectField: View {
     /// FieldWrapper's mark beside the label (GAP-469); the Select says
     /// "Required" on its trigger.
     let required: Bool
+    @Environment(\.kozmosHiddenFieldLabel) private var hiddenLabel
     /// The colour picker's panel's two: 36 tall as its value boxes are, this
     /// far in at each end, and named with no label drawn. Read only, its
     /// words are at full strength.
@@ -238,7 +240,7 @@ public struct KozmosSelectField: View {
     public var body: some View {
         // Named only when given a label: an empty name hides nothing VoiceOver
         // would say, but it is no name either.
-        if let label = label ?? inPanel?.name {
+        if let label = label ?? inPanel?.name ?? hiddenLabel {
             column.accessibilityLabel(label)
         } else {
             column
@@ -383,7 +385,7 @@ public struct KozmosSelectItem: View {
 }
 
 extension View {
-    /// Select's hint, only where it says something: its error message. An
+    /// Select's hint, only where it says something: "Required". An
     /// empty `.accessibilityHint` is still a hint, and set on the menu it
     /// replaced a hint set on the trigger inside it, as LanguageSwitcher
     /// sets "Changing language…" (CI, 19 Dec 2026). From iOS 18

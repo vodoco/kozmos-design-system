@@ -1057,6 +1057,50 @@ final class InteractionTests: XCTestCase {
         XCTAssertLessThanOrEqual(jumpTrace(trace.label)["run"] ?? .max, 1, "kept to the end since: \(trace.label)")
     }
 
+    /// GAP-522 and GAP-393 in a real app. A scroll in one step, at any moment as
+    /// a reply grows, leaves the reader where they went, 120 times in 120; and
+    /// older turns come above them with what they read never drawn elsewhere.
+    func testAReadersPlaceIsKeptAsTheThreadChanges() {
+        launch("ai-thread-place")
+        let report = app.staticTexts["place-report"]
+        XCTAssertTrue(report.waitForExistence(timeout: 5))
+        app.buttons["steps"].tap()
+        let undone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH 'undone'"), object: report)
+        XCTAssertEqual(XCTWaiter.wait(for: [undone], timeout: 120), .completed, report.label)
+        XCTAssertEqual(report.label, "undone 0 of 120 []")
+        app.buttons["older"].tap()
+        let came = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH 'came'"), object: report)
+        XCTAssertEqual(XCTWaiter.wait(for: [came], timeout: 60), .completed, report.label)
+        XCTAssertEqual(report.label, "came 20 of 20, drawn away 0")
+    }
+
+    /// Older turns that come under the reader's finger, as a product loads them
+    /// near the top, leave the finger what it holds: a turn drawn down 120 is 120
+    /// lower, whatever came above it on the way.
+    func testOlderTurnsComeUnderAFingerThatScrolls() {
+        launch("ai-thread-place")
+        let thread = app.descendants(matching: .any).matching(identifier: "Assistant conversation").firstMatch
+        XCTAssertTrue(thread.waitForExistence(timeout: 5))
+        let first = app.descendants(matching: .any).matching(identifier: "turn-100").firstMatch
+        let grip = thread.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        func drag(_ by: CGFloat) {
+            grip.press(forDuration: 0.05, thenDragTo: grip.withOffset(CGVector(dx: 0, dy: by)),
+                       withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        // To the top of the thread it opened with, nothing loading.
+        for _ in 0..<6 where first.frame.minY < thread.frame.minY { drag(300) }
+        XCTAssertGreaterThan(first.frame.minY, thread.frame.minY, "the reader is at the top")
+        app.buttons["load"].tap()
+        let older = app.staticTexts["place-older"]
+        let came = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH '10 older'"), object: older)
+        XCTAssertEqual(XCTWaiter.wait(for: [came], timeout: 5), .completed, older.label)
+        let before = first.frame.minY
+        drag(120)
+        XCTAssertEqual(first.frame.minY - before, 120, accuracy: 16, "the finger's 120, \(older.label)")
+        for _ in 0..<3 where older.label.hasPrefix("10 older") { drag(300) }
+        XCTAssertFalse(older.label.hasPrefix("10 older"), "older turns came as the reader's finger went on: \(older.label)")
+    }
+
     /// Whether a thread's last turn, `reply`, has its last words in view at the
     /// end: its bottom inside the thread's, by no more than the 16 the thread
     /// leaves under its last turn at the very end, its bottom padding, and the
@@ -1127,6 +1171,31 @@ final class InteractionTests: XCTestCase {
 
     /// The callbacks so far, in any order: a press on a lit control reaches
     /// both its own action and the step's, and which runs first is SwiftUI's.
+    /// The dim takes a tap up to the hole's drawn edge: in the slivers between
+    /// its rounded corners and its box too, as React's clipped scrim does
+    /// (GAP-383), left to right and right to left. One just inside a corner
+    /// reaches what the hole lights.
+    func testTheDimTakesATapInTheHolesCorners() {
+        for scenario in ["backdrop-corners", "backdrop-corners-rtl"] {
+            launch(scenario)
+            let region = app.buttons["backdrop-region"]
+            XCTAssertTrue(region.waitForExistence(timeout: 3))
+            var heard: [String] = []
+            for (x, y, name) in [(60.0, 80.0, "top left"), (176, 80, "top right"), (60, 196, "bottom left"), (176, 196, "bottom right")] {
+                let into = CGVector(dx: x < 100 ? 1 : -1, dy: y < 100 ? 1 : -1)
+                for (deep, by) in [(3.0, "dim"), (10, "under")] {
+                    region.coordinate(withNormalizedOffset: .zero)
+                        .withOffset(CGVector(dx: x + deep * into.dx, dy: y + deep * into.dy)).tap()
+                    heard.append(by)
+                    let now = callbacks { $0.count < heard.count }
+                    XCTAssertEqual(now.last, by, "\(scenario), \(name), \(deep) in: \(now)")
+                    heard = now
+                }
+            }
+            app.terminate()
+        }
+    }
+
     private func receivedInAnyOrder(_ value: [String], _ scenario: String,
                                     file: StaticString = #filePath, line: UInt = #line) {
         let actual = callbacks { $0.count < value.count }
@@ -2460,8 +2529,9 @@ final class InteractionTests: XCTestCase {
         }
     }
 
-    /// GAP-466: a tooltip tells its app as it opens and closes, once each.
-    /// The finger on it opens it, and lifting closes it: a tap does both.
+    /// GAP-466: a tooltip tells its app as it opens and closes, once each. A
+    /// finger that stays on it opens it, and lifting closes it; a tap is the
+    /// view's own, and opens nothing (GAP-627).
     func testATooltipTellsItsAppAsItOpensAndCloses() {
         launch("tooltip")
         let map = app.buttons["Map"], words = app.staticTexts["Centre map"]
@@ -2469,7 +2539,84 @@ final class InteractionTests: XCTestCase {
         received("opened|closed|map")
         XCTAssertTrue(gone(words))
         map.tap()
-        received("opened|closed|map|opened|closed|map")
+        received("opened|closed|map|map")
+    }
+
+    /// Held, the bubble is there until the finger lifts.
+    func testATooltipStaysWhileAFingerHoldsIt() throws {
+        launch("tooltip")
+        let map = app.buttons["Map"]
+        // The view is 60 tall round its word, and the bubble 4 over it: its
+        // line of words is 54 over the view's middle.
+        let bubble = CGPoint(x: map.frame.midX, y: map.frame.midY - 54)
+        let rest = Self.dark(app.screenshot().image, around: bubble, pointsWide: app.frame.width)
+        let held = try whilePressing(map)
+        XCTAssertGreaterThan(Self.dark(held, around: bubble, pointsWide: app.frame.width), rest + 20, "no words over the view while it was held")
+        received("opened|closed|map")
+    }
+
+    /// GAP-627: a row that does nothing at a press does not dim under it; one
+    /// that opens, or is checked, does.
+    func testATreeRowThatDoesNothingDoesNotDimUnderAFinger() throws {
+        launch("tree-check-off")
+        for (name, dims) in [("Acme", true), ("Initech", false)] {
+            let row = app.buttons[name]
+            XCTAssertTrue(row.waitForExistence(timeout: 3))
+            let frame = row.frame
+            let rest = Self.darkest(app.screenshot().image, in: frame, pointsWide: app.frame.width)
+            let held = Self.darkest(try whilePressing(row), in: frame, pointsWide: app.frame.width)
+            if dims { XCTAssertGreaterThan(held, rest + 20, "\(name): not dimmed, \(rest) to \(held)") }
+            else { XCTAssertEqual(held, rest, accuracy: 6, "\(name): dimmed, \(rest) to \(held)") }
+        }
+    }
+
+    /// GAP-627: a tree says its rows' states in the app's own words.
+    func testATreesStateWordsAreTheApps() {
+        launch("tree-state-words")
+        let acme = app.buttons["Acme"]
+        XCTAssertTrue(acme.waitForExistence(timeout: 3))
+        XCTAssertEqual(acme.value as? String, "İşaretsiz, Değiştirilemez, Kapalı")
+        acme.tap()
+        XCTAssertTrue(app.switches["Acme HQ"].waitForExistence(timeout: 3))
+        XCTAssertEqual(acme.value as? String, "İşaretsiz, Değiştirilemez, Açık")
+        XCTAssertEqual(app.switches["Acme HQ"].value as? String, "İşaretsiz")
+    }
+
+    /// The screen while a finger is on `element`: taken from another thread,
+    /// as `press` returns only once the finger is up.
+    private func whilePressing(_ element: XCUIElement) throws -> UIImage {
+        let taken = expectation(description: "a picture under the finger")
+        var picture: UIImage?
+        DispatchQueue.global().asyncAfter(deadline: .now() + 2) {
+            let screen = XCUIScreen.main.screenshot().image
+            DispatchQueue.main.async { picture = screen; taken.fulfill() }
+        }
+        element.press(forDuration: 4)
+        wait(for: [taken], timeout: 5)
+        return try XCTUnwrap(picture)
+    }
+
+    /// The brightness, 0 to 255, of every pixel of `rect`.
+    private static func brightness(_ image: UIImage, in rect: CGRect, pointsWide: CGFloat) -> [Int] {
+        guard let whole = image.cgImage else { return [] }
+        let scale = CGFloat(whole.width) / pointsWide
+        guard let part = whole.cropping(to: CGRect(x: rect.minX * scale, y: rect.minY * scale, width: rect.width * scale, height: rect.height * scale).integral) else { return [] }
+        var pixels = [UInt8](repeating: 0, count: part.width * part.height)
+        pixels.withUnsafeMutableBytes { bytes in
+            CGContext(data: bytes.baseAddress, width: part.width, height: part.height, bitsPerComponent: 8, bytesPerRow: part.width,
+                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)?
+                .draw(part, in: CGRect(x: 0, y: 0, width: part.width, height: part.height))
+        }
+        return pixels.map(Int.init)
+    }
+
+    private static func darkest(_ image: UIImage, in rect: CGRect, pointsWide: CGFloat) -> Int {
+        brightness(image, in: rect, pointsWide: pointsWide).min() ?? -1
+    }
+
+    /// How many pixels of a line of words, 100 by 24 round `point`, are dark.
+    private static func dark(_ image: UIImage, around point: CGPoint, pointsWide: CGFloat) -> Int {
+        brightness(image, in: CGRect(x: point.x - 50, y: point.y - 12, width: 100, height: 24), pointsWide: pointsWide).filter { $0 < 120 }.count
     }
 
     /// One its app holds: a press anywhere else closes it, once, and is
@@ -3582,6 +3729,42 @@ final class InteractionTests: XCTestCase {
         }
     }
 
+    /// GAP-385: a popover whose side has no room for it opens on the opposite
+    /// side, whole, as React's flips (Radix), left to right, right to left, and
+    /// held open as it appears; with room on neither it opens where there is
+    /// more. One whose side has room keeps it: the test above.
+    func testAPopoverWithNoRoomOnItsSideOpensOnTheOther() {
+        continueAfterFailure = true
+        for scenario in ["popover-top-edge", "popover-bottom-edge", "popover-left-edge", "popover-right-edge",
+                         "popover-left-edge-rtl", "popover-right-edge-rtl", "popover-top-edge-held", "popover-top-edge-tall"] {
+            launch(scenario)
+            let anchor = app.buttons["Anchor"]
+            let body = app.descendants(matching: .any).matching(identifier: "popover-body").firstMatch
+            var a = CGRect.null
+            if scenario.hasSuffix("-held") {
+                // Behind the popover, the anchor is no element: its place is
+                // the same as in the scenario that opens by a tap.
+                a = CGRect(x: 0, y: 0, width: 402, height: 60)
+            } else {
+                XCTAssertTrue(anchor.waitForExistence(timeout: 5), "\(scenario): no anchor")
+                a = anchor.frame
+                anchor.tap()
+            }
+            XCTAssertTrue(body.waitForExistence(timeout: 5), "\(scenario): no popover")
+            // A body taller than its room runs out of it both ways: its middle.
+            let b = scenario.hasSuffix("-tall") ? CGRect(x: body.frame.midX, y: body.frame.midY, width: 0, height: 0) : body.frame
+            let at = "\(scenario): the body at \(b), the anchor at \(a)"
+            switch scenario.split(separator: "-")[1] {
+            case "top": XCTAssertGreaterThanOrEqual(b.minY, a.maxY, "\(at): not below")
+            case "bottom": XCTAssertLessThanOrEqual(b.maxY, a.minY, "\(at): not above")
+            case "left": XCTAssertGreaterThanOrEqual(b.minX, a.maxX, "\(at): not to its right")
+            default: XCTAssertLessThanOrEqual(b.maxX, a.minX, "\(at): not to its left")
+            }
+            if !scenario.hasSuffix("-tall") { XCTAssertEqual(b.height, 200, accuracy: 1, "\(at): squashed") }
+            app.terminate()
+        }
+    }
+
     // MARK: Decision 132: Search's clear, NumberInput's unit, Slider's readout
 
     /// GAP-161: the clear empties the field through its binding, tells the
@@ -3883,13 +4066,14 @@ final class InteractionTests: XCTestCase {
 
     /// GAP-549: an empty field's hint is drawn in Kozmos's colour, not the
     /// system's, and VoiceOver is given what it was: these are the names,
-    /// values and hints read before the colour was set.
+    /// values and hints read before the colour was set, but the labelled
+    /// Input's name, which was none (GAP-492).
     func testAnEmptyFieldsNameAndHintAreWhatTheyWere() {
         launch("field-hint-names")
         XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 3))
         let fields = app.textFields.allElementsBoundByIndex + app.secureTextFields.allElementsBoundByIndex
         XCTAssertEqual(fields.map { "\($0.label)=\($0.value as? String ?? "no value")=\($0.placeholderValue ?? "no hint")" }, [
-            "=Input hint=Input hint", "=Named input hint=Named input hint", "=Multiple values=Multiple values",
+            "=Input hint=Input hint", "Name=Named input hint=Named input hint", "=Multiple values=Multiple values",
             "=Shown password hint=Shown password hint", "=Number hint=Number hint", "=Search hint=Search hint",
             "Gate=Named search hint=Named search hint", "=Search bar hint=Search bar hint",
             "Combobox hint=Combobox hint=Combobox hint", "=Multi-select hint=Multi-select hint",
@@ -3897,23 +4081,70 @@ final class InteractionTests: XCTestCase {
         ], "each field's name=value=hint")
     }
 
-    /// GAP-375, GAP-376, GAP-377: each part in error says its words on what
-    /// VoiceOver lands on, as its hint: the text area, the search, the
-    /// slider, each option of a SegmentedControl, Select's trigger and
-    /// FileUpload's button. XCUI reads no hints: the app reports what
-    /// VoiceOver is given, each `name=hint`.
-    func testEachPartInErrorSaysItsWordsAsItsHint() {
+    /// GAP-394: each part in error says its words on what VoiceOver lands on,
+    /// right after its name and value, whatever the reader's "Speak Hints"
+    /// setting: as custom content at high importance, never as its hint,
+    /// which VoiceOver says last and, with hints off, not at all. The text
+    /// fields, the fields that open a list, the slider, each option of a
+    /// SegmentedControl, Select's trigger and FileUpload's button. XCUI reads
+    /// neither: the app reports what VoiceOver is given, each
+    /// `name=hint=always said`.
+    func testEachPartInErrorSaysItsWordsWhateverTheHintsSetting() {
         for (scenario, heard) in [
-            ("field-hints-text", ["Feedback=Tell us what happened.", "Destination=No place matches.",
-                                  "Level=Choose a level."]),
-            ("field-hints-controls", ["Opacity=Keep it at a half or less.", "Walk=This route is step-free.",
-                                      "Stairs=This route is step-free.", "Add plan=Upload the signed plan."]),
+            ("field-errors-text", ["Name=Required=Error: Enter a name.", "Name=Read only=Error: Not a name.",
+                                   "Password==Error: Too short.", "Width==Error: Too wide.",
+                                   "Feedback==Error: Tell us what happened.", "Destination==Error: No place matches."]),
+            ("field-errors-fields", ["Type==Error: Choose a type.", "Types==Error: Choose two.", "Tags==Error: Add a tag.",
+                                     "Code=6 digits=Error: Wrong code.", "Level==Error: Choose a level.",
+                                     "Opens on==Error: The venue is closed.", "Language, English==Error: Not changed."]),
+            ("field-errors-controls", ["Opacity==Error: Keep it at a half or less.", "Walk==Error: This route is step-free.",
+                                       "Stairs==Error: This route is step-free.", "Add plan==Error: Upload the signed plan."]),
         ] {
             launch(scenario)
-            let said = Set(inspectedField())
+            let said = inspectedField()
             for line in heard {
-                XCTAssertTrue(said.contains(line), "\(scenario): not heard \(line), in \(said.sorted())")
+                XCTAssertTrue(said.contains(line), "\(scenario): not heard \(line), in \(said)")
             }
+        }
+    }
+
+    /// GAP-493: a FieldWrapper that does not draw its label still names the
+    /// field in it, as React's hidden `<label htmlFor>` does, and the label
+    /// is heard once, on the field. A field with a label of its own keeps
+    /// it, and one of the app's own Kozmos cannot name: each has the wrapper's
+    /// said right before it.
+    func testAWrappersHiddenLabelNamesItsField() {
+        launch("field-hidden-label")
+        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 3))
+        let named: [(String, XCUIElementQuery)] = [
+            ("Name", app.textFields), ("Password", app.secureTextFields), ("Width", app.textFields), ("Note", app.textViews),
+            ("Gate", app.textFields), ("Type", app.textFields), ("Types", app.textFields), ("Tags", app.textFields),
+            ("Code", app.textFields), ("Level", app.buttons), ("Opacity", app.sliders), ("Opens on", app.buttons),
+            ("Its own", app.textFields),
+        ]
+        for (name, kind) in named {
+            XCTAssertTrue(kind[name].exists, "no \(name): \(kind.allElementsBoundByIndex.map(\.label))")
+        }
+        let heard = inspectedField()
+        for name in named.map(\.0) + ["Company", "Section", "Room"] where name != "Its own" {
+            XCTAssertEqual(heard.filter { $0 == name }.count, 1, "\(name) is not heard once, in \(heard)")
+        }
+        for (label, control) in [("Section", "Its own"), ("Room", "The app's own")] {
+            let said = heard.firstIndex(of: label) ?? .max, field = heard.firstIndex(of: control) ?? -1
+            XCTAssertEqual(field, said + 1, "\(label) is not said right before its control, in \(heard)")
+        }
+    }
+
+    /// GAP-492: Input, PasswordInput, NumberInput and MultiSelect are named by
+    /// their labels, as React's `<label htmlFor>` names them, and still give
+    /// VoiceOver their hint as an empty field's.
+    func testALabelledFieldIsNamedByItsLabelNotItsHint() {
+        launch("field-required")
+        for (name, kind, hint) in [("Name", app.textFields, "Your name"), ("Password", app.secureTextFields, "Your password"),
+                                   ("Width", app.textFields, ""), ("Types", app.textFields, "Select options")] {
+            let field = kind[name]
+            XCTAssertTrue(field.waitForExistence(timeout: 3), "no field named \(name): \(kind.allElementsBoundByIndex.map(\.label))")
+            if !hint.isEmpty { XCTAssertEqual(field.placeholderValue, hint, "\(name)'s hint") }
         }
     }
 
@@ -3938,10 +4169,9 @@ final class InteractionTests: XCTestCase {
             .filter { !$0.isEmpty }
         XCTAssertEqual(said.count, 8, "not each field says Required: \(said)")
         XCTAssertTrue(said.allSatisfy { $0.hasSuffix("=Required") }, "\(said)")
-        // Each by the name VoiceOver gives it: Input's, PasswordInput's,
-        // NumberInput's and MultiSelect's fields are named by their
-        // placeholders, not their labels (GAP-492), NumberInput's by none.
-        for name in ["Your name", "Your password", "", "Gate", "Search venue", "Note", "Type", "Select options"] {
+        // Each by the name VoiceOver gives it: its label (GAP-492), or a
+        // search bar's hint, which is all it has.
+        for name in ["Name", "Password", "Width", "Gate", "Search venue", "Note", "Type", "Types"] {
             XCTAssertTrue(said.contains("\(name)=Required"), "\(name) not heard required, in \(said)")
         }
     }
@@ -4273,9 +4503,12 @@ final class InteractionTests: XCTestCase {
         let second = openMenu(2, chosen: "cafes")
         XCTAssertTrue(app.buttons["Cafes, \(thousands)"].isSelected, "the chosen option is selected")
         for (count, label) in [(dozen, "Gates"), (thousands, "Cafes")] {
-            // The same box, the same width of words, the same alignment: the
-            // count's ends do not move when the choice does.
-            XCTAssertEqual(first[count], second[count], "\(count) moved when the choice moved from Gates to Cafes")
+            // The same start, the same width of words, the same alignment: the
+            // count's ends do not move when the choice does. Not where its
+            // box ends: iOS 18 makes that as wide as the row or as the words
+            // from one opening to the next, and draws the words where they were.
+            let drawn = { (entry: String?) in entry?.replacingOccurrences(of: #"-[0-9.]+ "#, with: " ", options: .regularExpression) }
+            XCTAssertEqual(drawn(first[count]), drawn(second[count]), "\(count) moved when the choice moved from Gates to Cafes")
             // A subtitle starts where its title starts, drawn from the leading edge.
             let start = { (entry: String?) in entry?.components(separatedBy: "-").first }
             XCTAssertEqual(start(second[count]), start(second[label]), "\(count) does not start where \(label) does")

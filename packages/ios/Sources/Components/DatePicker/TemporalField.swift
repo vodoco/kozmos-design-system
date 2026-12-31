@@ -11,7 +11,7 @@ import SwiftUI
 /// difference: the native fields are not text fields).
 ///
 /// VoiceOver hears one button, named by the label and saying the value, with
-/// the helper as its hint; the drawn label and helper are not said apart
+/// the helper as its hint, or in error as the error it says; the drawn label and helper are not said apart
 /// from it. When the panel closes, UIKit gives VoiceOver's focus and the
 /// keyboard's back to the field, as React's Popover hands focus back.
 ///
@@ -61,6 +61,7 @@ struct KozmosTemporalField<Panel: View>: View {
     @ViewBuilder let panel: () -> Panel
     @AccessibilityFocusState private var fieldAccessibilityFocused: Bool
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.kozmosHiddenFieldLabel) private var hiddenLabel
 
     /// Drawn disabled: by its own argument, or from outside it.
     private var drawsDisabled: Bool { disabled || !isEnabled }
@@ -77,12 +78,13 @@ struct KozmosTemporalField<Panel: View>: View {
             }
             KozmosFieldDescription(description)
             KozmosTemporalFieldBox(
-                name: label.isEmpty ? unlabelledName : label, value: value, hint: helperText, status: status,
+                name: KozmosFieldState.name(label, orHidden: hiddenLabel) ?? unlabelledName, value: value, hint: helperText, status: status,
                 disabled: drawsDisabled, readOnly: readOnly, iconName: iconName, open: shown.wrappedValue,
                 mixed: mixed, mixedLabel: mixedLabel, readOnlyLabel: readOnlyLabel,
                 required: required, requiredLabel: requiredLabel,
                 onOpen: { isOpen = true }
             )
+            .kozmosTakesHiddenLabel(unless: label)
             .kozmosResetFocus($fieldAccessibilityFocused, offered: resets)
             .background(KozmosTemporalFieldWidth(onWidth: onWidth))
             .kozmosPanelPopover(isPresented: shown) {
@@ -128,6 +130,7 @@ private struct KozmosTemporalFieldWidth: View {
 struct KozmosTemporalFieldBox: View {
     let name: String
     let value: String
+    /// Its helper text: its hint, or, in error, the error it says (GAP-394).
     let hint: String?
     let status: KozmosInputStatus
     let disabled: Bool
@@ -150,12 +153,15 @@ struct KozmosTemporalFieldBox: View {
     /// Drawn disabled: by its own argument, or from outside it.
     private var drawsDisabled: Bool { disabled || !isEnabled }
 
-    /// What VoiceOver hears after the field: "Required" (GAP-469), its
-    /// helper, then "Read only" while read only.
+    /// The field's hint: "Required" (GAP-469), its helper out of error, then
+    /// "Read only" while read only.
     func fieldHint(readOnly: Bool) -> String {
-        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: false, errorMessage: nil,
-                              leading: [hint ?? ""], required: required, requiredLabel: requiredLabel)
+        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, leading: [status == .error ? "" : hint ?? ""],
+                              required: required, requiredLabel: requiredLabel)
     }
+
+    /// The error's words, said on the field (GAP-394).
+    var fieldError: String? { KozmosFieldState.errorWords(inError: status == .error, message: hint) }
 
     var body: some View {
         if readOnly && !drawsDisabled && !mixed {
@@ -169,7 +175,8 @@ struct KozmosTemporalFieldBox: View {
                     placeholderColor: KozmosColors.primitivesColorsForeground400,
                     alignment: .leading,
                     accessibilityName: name,
-                    hint: fieldHint(readOnly: true)
+                    hint: fieldHint(readOnly: true),
+                    error: fieldError
                 )
                 .kozmosFont(.small, lineBox: false)
             }
@@ -198,6 +205,7 @@ struct KozmosTemporalFieldBox: View {
             .accessibilityLabel(Text(verbatim: name))
             .accessibilityValue(Text(verbatim: mixed ? mixedLabel : value))
             .accessibilityHint(Text(verbatim: fieldHint(readOnly: false)))
+            .kozmosFieldError(fieldError)
             .accessibilityAddTraits(.isButton)
         }
     }

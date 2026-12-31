@@ -1,5 +1,18 @@
 import SwiftUI
 
+/// The keyboard a `KozmosNumberInput` opens on an iPhone or iPad (GAP-496), as
+/// UIKit names them. A Mac has one keyboard, and takes any of these.
+public enum KozmosNumberKeyboard: Hashable, Sendable {
+    /// Digits, the minus sign, a decimal point and a return key: any number can
+    /// be typed, and the caller's `.submitLabel` is there to be pressed.
+    case numbersAndPunctuation
+    /// Digits and the region's decimal separator, in large keys: React's
+    /// `inputMode="decimal"`. It has no minus sign and no return key.
+    case decimalPad
+    /// Digits alone: React's `inputMode="numeric"`.
+    case numberPad
+}
+
 public struct KozmosNumberInput: View {
     @Binding var value: Double?
     let label: String?
@@ -39,6 +52,15 @@ public struct KozmosNumberInput: View {
     /// (decision 265, GAP-469).
     let required: Bool
     let requiredLabel: String
+    let keyboardType: KozmosNumberKeyboard
+    /// At most this many characters typed into a mixed field, which is text
+    /// until it is left (GAP-471). As the browser's `maxlength`, it does
+    /// nothing on a number: `min` and `max` bound that.
+    let maxLength: Int?
+
+    /// No limit on a number, said as one so large that the field stays the
+    /// same view, and keeps its focus, as it stops being mixed.
+    private var typedLimit: Int? { maxLength.map { mixed || draft != nil ? $0 : .max } }
 
     /// Drawn disabled: by its own argument, or from outside it.
     private var drawsDisabled: Bool { disabled || !isEnabled }
@@ -65,8 +87,12 @@ public struct KozmosNumberInput: View {
         unitLabel: String? = nil,
         readOnlyLabel: String = KozmosFieldState.readOnlyLabel,
         required: Bool = false,
-        requiredLabel: String = KozmosFieldState.requiredLabel
+        requiredLabel: String = KozmosFieldState.requiredLabel,
+        keyboardType: KozmosNumberKeyboard = .numbersAndPunctuation,
+        maxLength: Int? = nil
     ) {
+        self.maxLength = maxLength
+        self.keyboardType = keyboardType
         self.readOnlyLabel = readOnlyLabel
         self.required = required
         self.requiredLabel = requiredLabel
@@ -119,52 +145,59 @@ public struct KozmosNumberInput: View {
                             placeholderColor: KozmosColors.primitivesColorsForeground400,
                             alignment: showSteppers ? .center : .leading,
                             accessibilityName: label ?? placeholder,
-                            hint: fieldHint
+                            hint: fieldHint,
+                            error: fieldError,
+                            labelled: !(label ?? "").isEmpty
                         )
                         .accessibilityFocused($fieldAccessibilityFocused)
                         .modifier(KozmosSpokenValue(hasUnit: hasUnit, value: spokenValue ?? ""))
                     } else {
-                        TextField(
-                            "",
-                            text: Binding(
-                                // Mixed, it shows none of its own (GAP-153); the
-                                // unit stays, to say what to type.
-                                get: { draft ?? (mixed ? "" : formatValue(value)) },
-                                set: { nextValue in
-                                    if let typed = Self.draftValue(nextValue, mixed: mixed, drafting: draft != nil) {
-                                        draft = nextValue
-                                        // A number, reported; "-", "." or "-." report nothing.
-                                        if let number = typed { value = clamp(number) }
-                                    } else {
-                                        value = parseValue(nextValue)
-                                    }
+                        // At most `maxLength` characters while it is text (GAP-471).
+                        KozmosLimitedText(text: Binding(
+                            // Mixed, it shows none of its own (GAP-153); the
+                            // unit stays, to say what to type.
+                            get: { draft ?? (mixed ? "" : formatValue(value)) },
+                            set: { nextValue in
+                                if let typed = Self.draftValue(nextValue, mixed: mixed, drafting: draft != nil) {
+                                    draft = nextValue
+                                    // A number, reported; "-", "." or "-." report nothing.
+                                    if let number = typed { value = clamp(number) }
+                                } else {
+                                    value = parseValue(nextValue)
                                 }
-                            ),
-                            prompt: .kozmosHint(mixed ? mixedLabel : placeholder, disabled: drawsDisabled)
-                        )
-                        .focused($fieldFocused)
+                            }
+                        ), limit: typedLimit) { (typed: Binding<String>) in
+                            TextField(
+                                "",
+                                text: typed,
+                                prompt: .kozmosHint(mixed ? mixedLabel : placeholder, disabled: drawsDisabled)
+                            )
+                            .focused($fieldFocused)
                         #if os(iOS)
-                        // A number's keyboard (GAP-473): numbers and
-                        // punctuation, as a browser draws for React's
-                        // `type="number"`. It has the minus sign and the
-                        // decimal point, and a return key the decimal pad
-                        // lacks, so the caller's `.submitLabel` is pressed.
-                        .keyboardType(Self.keyboard)
+                            // A number's keyboard (GAP-473): numbers and
+                            // punctuation, as a browser draws for React's
+                            // `type="number"`, unless the caller asks for another
+                            // (GAP-496).
+                            .keyboardType(keyboard)
                         #endif
-                        .onChange(of: fieldFocused) { focused in
-                            if !focused { draft = nil }
+                            .onChange(of: fieldFocused) { focused in
+                                if !focused { draft = nil }
+                            }
+                            .onChange(of: mixed) { nowMixed in
+                                // Back to mixed (a reset): the typed text is gone.
+                                if nowMixed { draft = nil }
+                            }
+                            .accessibilityFocused($fieldAccessibilityFocused)
+                            .disabled(drawsDisabled || readOnly)
+                            // Named by its label, never by its hint (GAP-492).
+                            .modifier(KozmosFieldName(label: label))
+                            // Read only and in error, said on the field (GAP-235, GAP-236).
+                            .accessibilityHint(fieldHint)
+                            .kozmosFieldError(fieldError)
+                            .kozmosWordsAtStart(centred: showSteppers)
+                            .foregroundColor(textColor)
+                            .modifier(KozmosSpokenValue(hasUnit: hasUnit, value: spokenValue ?? ""))
                         }
-                        .onChange(of: mixed) { nowMixed in
-                            // Back to mixed (a reset): the typed text is gone.
-                            if nowMixed { draft = nil }
-                        }
-                        .accessibilityFocused($fieldAccessibilityFocused)
-                        .disabled(drawsDisabled || readOnly)
-                        // Read only and in error, said on the field (GAP-235, GAP-236).
-                        .accessibilityHint(fieldHint)
-                        .kozmosWordsAtStart(centred: showSteppers)
-                        .foregroundColor(textColor)
-                        .modifier(KozmosSpokenValue(hasUnit: hasUnit, value: spokenValue ?? ""))
                     }
 
                     if hasUnit, let unit {
@@ -250,8 +283,21 @@ public struct KozmosNumberInput: View {
     {
         guard mixed || drafting else { return nil }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let number = Double(trimmed), number.isFinite else { return .some(nil) }
+        guard let number = number(trimmed), number.isFinite else { return .some(nil) }
         return .some(number)
+    }
+
+    /// The number `text` says, as the keyboard of a region types it: a comma
+    /// for the point where the region writes one (a decimal pad there has no
+    /// point), and the digits of any script.
+    static func number(_ text: String, separator: String? = Locale.current.decimalSeparator) -> Double? {
+        if let number = Double(text) { return number }
+        return Double(String(text.map { character -> Character in
+            if String(character) == separator || character == "\u{66B}" { return "." }
+            if character == "\u{2212}" { return "-" }
+            guard character.isNumber, let digit = character.wholeNumberValue, digit < 10 else { return character }
+            return Character(String(digit))
+        }))
     }
 
     private func applyStep(_ delta: Double) {
@@ -262,7 +308,7 @@ public struct KozmosNumberInput: View {
 
     private func parseValue(_ text: String) -> Double? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, let nextValue = Double(trimmed) else {
+        guard !trimmed.isEmpty, let nextValue = Self.number(trimmed) else {
             return nil
         }
         return clamp(nextValue)
@@ -300,15 +346,22 @@ public struct KozmosNumberInput: View {
 
     private var hasUnit: Bool { !(unit ?? "").isEmpty }
 
-    /// "Required", "Read only", then the error message (GAP-235, GAP-236, GAP-469).
+    /// "Required", then "Read only" (GAP-235, GAP-469).
     var fieldHint: String {
-        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: effectiveStatus == .error,
-                              errorMessage: errorMessage, required: required, requiredLabel: requiredLabel)
+        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, required: required, requiredLabel: requiredLabel)
     }
 
+    /// The error's words, said on the field (GAP-394).
+    var fieldError: String? { KozmosFieldState.errorWords(inError: effectiveStatus == .error, message: errorMessage) }
+
     #if os(iOS)
-    /// The keyboard a number is typed on (GAP-473), React's `type="number"`'s.
-    static let keyboard: UIKeyboardType = .numbersAndPunctuation
+    private var keyboard: UIKeyboardType {
+        switch keyboardType {
+        case .numbersAndPunctuation: return .numbersAndPunctuation
+        case .decimalPad: return .decimalPad
+        case .numberPad: return .numberPad
+        }
+    }
     #endif
 
     private var unitColor: Color {

@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The side of its anchor the popover opens on, as React's `side`: physical,
-/// so `left` is the left whichever way the view runs (Radix).
+/// so `left` is the left whichever way the view runs (Radix). Where it has no
+/// room there and more on the opposite side, it opens on that one.
 public enum KozmosPopoverSide: String, CaseIterable {
     case top
     case right
@@ -52,6 +53,13 @@ public struct KozmosPopover<PopoverContent: View>: ViewModifier {
     /// On iOS, on whichever side UIKit has room for it (`kozmosPanelPopover`).
     var anySide = false
     @Environment(\.layoutDirection) private var layoutDirection
+    #if os(iOS)
+    @Environment(\.self) private var environment
+    @State private var place = KozmosPopoverPlace()
+    /// Turned once the anchor of a popover that is open as it appears has a
+    /// place: opened before, it could not tell which side has room.
+    @State private var isPlaced = false
+    #endif
 
     public init(
         isPresented: Binding<Bool>,
@@ -84,7 +92,18 @@ public struct KozmosPopover<PopoverContent: View>: ViewModifier {
     
     public func body(content: Content) -> some View {
         content
-            .popover(isPresented: $isPresented, arrowEdge: arrowEdge) {
+            #if os(iOS)
+            .background(GeometryReader { geometry in
+                let frame = geometry.frame(in: .global)
+                Color.clear
+                    .onAppear {
+                        place.anchor = frame
+                        if isPresented { isPlaced = true }
+                    }
+                    .onChange(of: frame) { place.anchor = $0 }
+            })
+            #endif
+            .popover(isPresented: presented, arrowEdge: arrowEdge) {
                 if #available(iOS 16.4, macOS 13.3, *) {
                     popoverBody
                         .presentationCompactAdaptation(.popover)
@@ -96,9 +115,19 @@ public struct KozmosPopover<PopoverContent: View>: ViewModifier {
             }
     }
 
+    private var presented: Binding<Bool> {
+        #if os(iOS)
+        let isPlaced = isPlaced || place.anchor != nil
+        return Binding(get: { isPresented && isPlaced }, set: { isPresented = $0 })
+        #else
+        return $isPresented
+        #endif
+    }
+
     private var arrowEdge: Edge? {
         #if os(iOS)
         if anySide { return nil }
+        let side = place.side(side, isPresented: isPresented) { popoverBody.environment(\.self, environment) }
         #endif
         return side.arrowEdge(in: layoutDirection)
     }

@@ -318,14 +318,6 @@
       "why": "SwiftUI's takes the typed words as `text: Binding<String>`, which the caller both sets and hears: React's value and onValueChange."
     },
     {
-      "part": "AISearchButton",
-      "prop": "disabled",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-402",
-      "why": "SwiftUI's reads no isEnabled and draws no disabled state: under `.disabled(true)` the system refuses the tap, but the disc and the sparkle keep their colours, where React's turn to the disabled fill and foreground."
-    },
-    {
       "part": "Accordion",
       "prop": "disabled",
       "platform": "ios",
@@ -2509,15 +2501,6 @@
     {
       "part": "ImageCropper",
       "prop": "alt",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-431",
-      "why": "SwiftUI hides the image from VoiceOver (`accessibilityHidden(true)`) and reads only the frame, named `label`: it takes no text alternative for the image.",
-      "uncertain": "React's `alt` is on an img inside the cropper's role=application box, which is named `label`, so a screen reader may never read it there either; the difference may be none."
-    },
-    {
-      "part": "ImageCropper",
-      "prop": "alt",
       "platform": "android",
       "kind": "idiom",
       "alias": "contentDescription",
@@ -3743,9 +3726,9 @@
       "part": "NumberInput",
       "prop": "inputMode",
       "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-496",
-      "why": "SwiftUI's KozmosNumberInput sets its own keyboard on the text field it draws (`.keyboardType(Self.keyboard)`, numbers and punctuation), and the keyboard set on the field wins over a caller's `.keyboardType` round the part, so a product cannot ask for the decimal pad as React's `inputMode=\"decimal\"` does."
+      "kind": "idiom",
+      "alias": "keyboardType",
+      "why": "SwiftUI names the keyboard as UIKit does: `keyboardType: .decimalPad` is React's `inputMode=\"decimal\"`, `.numberPad` its `numeric`, and numbers and punctuation the default (GAP-496)."
     },
     {
       "part": "NumberInput",
@@ -3754,15 +3737,6 @@
       "kind": "idiom",
       "source": "KeyboardType.Number",
       "why": "Compose's KozmosNumberInput takes the caller's `keyboardOptions` and opens the number keyboard (`KeyboardType.Number`) unless they ask for another: React's `type=\"number\"` keyboard by default, the decimal pad (React's `inputMode=\"decimal\"`) when a caller asks for `KeyboardType.Decimal`, as KozmosFieldKeyboardTest reads from the focused field (GAP-473)."
-    },
-    {
-      "part": "NumberInput",
-      "prop": "maxLength",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-471",
-      "why": "SwiftUI caps no typed characters: it bounds the value with `min` and `max`. React spreads maxLength onto a `type=\"number\"` input, where browsers ignore it, and onto its text field only while the field is mixed.",
-      "uncertain": "React's maxLength does nothing on a number field but a mixed one: Compose's takes it for the mixed field's typed text."
     },
     {
       "part": "NumberInput",
@@ -5735,15 +5709,6 @@
       "decision": 263,
       "row": "GAP-477",
       "why": "Decision 263, the owner's ruling of 19 Dec: on the natives this is the platform's own behaviour. The keys that move focus to the toasts, F8 on the web; Compose's Toaster has none."
-    },
-    {
-      "part": "ToggleButton",
-      "prop": "disabled",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-465",
-      "why": "SwiftUI's KozmosToggleButton takes no disabled state and draws no disabled look of its own.",
-      "uncertain": "KozmosToggleButton reads no isEnabled and passes `disabled: false` to its mixed reset. Under `.disabled(true)` the system's borderless style dims and blocks it on iOS, but its own fills are not drawn from the disabled pair, and no test proves the look."
     },
     {
       "part": "ToggleButton",

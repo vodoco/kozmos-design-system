@@ -108,6 +108,10 @@ fun OpeningHoursPopover() {
 
 />
 
+## Where it opens
+
+`side` is the side of its anchor it opens on. Where it has no room there and more on the opposite side, it opens on that one. SwiftUI's `kozmosPopover(side:)` does the same (GAP-385): it is decided once as the popover opens, so it does not change sides while it is read.
+
 ## Anchored to another control
 
 A popover the product opens, rather than one a trigger toggles, sits beside any element or rect through `PopoverAnchor` (GAP-190): a tour's step beside the control it points at, a hint beside a field. `PopoverAnchor asChild` anchors to its child and adds nothing to it, no `aria-haspopup`, no `aria-expanded` and no click that toggles, so a button stays a button, a link a link and a field a field. Leave `PopoverTrigger` out, and open and close the popover through `Popover`'s `open` and `onOpenChange`.
