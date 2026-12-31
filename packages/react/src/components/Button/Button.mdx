@@ -276,7 +276,11 @@ themes. On paper and in forced colours the edge and the icon are the words' colo
 
 IconButton draws it as Button does, and SplitButton draws one edge round its two halves. It has no
 fill, so over a map use AISearchButton. `buttonVariants` on an anchor draws the edge and leaves the
-icon in the ink. It is React's and Vue's alone so far.
+icon in the ink.
+
+SwiftUI's `KozmosButton`, `KozmosIconButton` and `KozmosSplitButton` take `variant: .ai`, drawn the
+same way. The icon is the one you name: `KozmosIconButton`'s may be an SF Symbol, and takes the
+colours too. Compose has no `Ai` variant yet.
 
 <PlatformSnippets
     react={`
@@ -304,6 +308,18 @@ const emit = defineEmits<{ summarise: [] }>();
     Summarise
   </KozmosButton>
 </template>
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+struct SummariseButton: View {
+    let summarise: () -> Void
+
+    var body: some View {
+        KozmosButton("Summarise", variant: .ai, leadingIconName: "stars-01", action: summarise)
+    }
+}
     `}
 />
 

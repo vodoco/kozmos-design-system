@@ -12,6 +12,12 @@ public enum KozmosButtonVariant {
     /// (GAP-200, decision 135); with `emotion: .danger`, the destructive
     /// tone of Pointr Cloud's Delete Feature (decision 139).
     case subtle
+    /// For what calls the assistant: Summarise, Write it for me (GAP-532).
+    /// AISearchButton's colours, still, as an edge 2 wide inside the button
+    /// and on its icon, with the words in the ordinary ink on no fill. It takes
+    /// no emotion. For one or two actions on a screen, and not over a map,
+    /// where it has nothing behind it: use `KozmosAISearchButton` there.
+    case ai
 }
 
 public enum KozmosButtonSize {
@@ -111,6 +117,7 @@ public struct KozmosButton: View {
                     } else if let leadingIconName {
                         KozmosIcon(leadingIconName)
                             .environment(\.kozmosIconHostInk, foregroundColor)
+                            .environment(\.kozmosIconTakesAIColors, look.wearsAIColors(disabled: drawsDisabled))
                             .fixedSize()
                             .accessibilityHidden(true)
                     }
@@ -135,7 +142,8 @@ public struct KozmosButton: View {
                     stroke: borderColor,
                     strokeWidth: variant == .outline ? 1 : 0,
                     // The corner the button always had; a continuous one would move every baseline.
-                    shape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
+                    shape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl),
+                    wearsAIColors: look.wearsAIColors(disabled: drawsDisabled)
                 )
                 .padding(reach)
             }
@@ -243,9 +251,13 @@ struct KozmosButtonLook {
         case .default, .subtle: return emotion ?? .themed
         case .destructive: return emotion ?? .danger
         case .secondary: return emotion ?? .neutral
-        case .outline, .ghost, .link, .glass: return nil
+        case .outline, .ghost, .link, .glass, .ai: return nil
         }
     }
+
+    /// Whether the assistant's colours go round it and on its icon: an `.ai`
+    /// button's, until it is disabled.
+    func wearsAIColors(disabled: Bool) -> Bool { variant == .ai && !disabled }
 
     /// The tier this variant reads, or nil when the variant is an effect.
     private var tier: KozmosButtonTier? {
@@ -253,7 +265,7 @@ struct KozmosButtonLook {
         case .default, .secondary, .destructive: return .primary
         case .outline, .ghost, .link: return .secondary
         case .subtle: return .subtle
-        case .glass: return nil
+        case .glass, .ai: return nil
         }
     }
 
@@ -298,9 +310,10 @@ struct KozmosButtonLook {
         // fill, and so does ghost, so it never reads as an enabled grey
         // ghost. Outline keeps the page's fill; link gains no fill (its
         // enabled words are the theme's, so grey already differs); glass
-        // keeps the glass, which is its surface, not this fill.
+        // keeps the glass, which is its surface, not this fill. The
+        // assistant's is a ghost in this.
         if disabled {
-            return fillEmotion != nil || variant == .ghost ? KozmosDisabledLook.fill : idleBackground
+            return fillEmotion != nil || variant == .ghost || variant == .ai ? KozmosDisabledLook.fill : idleBackground
         }
         guard let fillEmotion else { return idleBackground }
         if variant == .subtle {
@@ -338,7 +351,7 @@ struct KozmosButtonLook {
         case .destructive: return KozmosColors.componentsPrimaryButtonsDangerButtonBackgroundIdle
         // The page's colour, whatever the button stands on, as the web's.
         case .outline: return KozmosColors.primitivesColorsBackground0
-        case .ghost: return Color.clear
+        case .ghost, .ai: return Color.clear
         case .secondary: return KozmosColors.componentsPrimaryButtonsNeutralButtonBackgroundIdle
         case .subtle: return KozmosColors.componentsSubtleButtonsThemedButtonBackgroundIdle
         case .link: return Color.clear
@@ -359,7 +372,7 @@ struct KozmosButtonLook {
         // Decision 61: the neutral fill's own ink.
         case .secondary: return KozmosColors.componentsPrimaryButtonsNeutralButtonForegroundContentIdle
         case .subtle: return KozmosColors.componentsSubtleButtonsThemedButtonForegroundContentIdle
-        case .glass: return KozmosInk.default
+        case .glass, .ai: return KozmosInk.default
         }
     }
 
@@ -408,17 +421,22 @@ extension EnvironmentValues {
 extension View {
     /// A button's surface: the glass surface role for the glass variant —
     /// composed from `Semantics.Effect.glass`, as every glass surface is —
-    /// or the variant's own fill and edge.
+    /// or the variant's own fill and edge, the assistant's colours for one.
     @ViewBuilder
     func kozmosButtonSurface<S: InsettableShape>(
         _ style: KozmosSurfaceStyle?,
         fill: Color,
         stroke: Color,
         strokeWidth: CGFloat,
-        shape: S
+        shape: S,
+        wearsAIColors: Bool = false
     ) -> some View {
         if let style {
             kozmosSurface(shape, style: style)
+        } else if wearsAIColors {
+            background(fill)
+                .clipShape(shape)
+                .overlay(KozmosAIEdge(shape: shape))
         } else {
             background(fill)
                 .clipShape(shape)

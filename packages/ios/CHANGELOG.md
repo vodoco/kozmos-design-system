@@ -23,6 +23,12 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosAICompanionPanel(headerVariant: .panel)`** (GAP-506), and `.kozmosAICompanionPanel(open:headerVariant:)`,
     head the assistant as one of your own side panels: no mark and no line under the header, and its title and its close
     where a panel made of `KozmosContainer(inset: .panel, block: .init(start: .sm))` has its own.
+  - **`KozmosButton(variant: .ai)`** (GAP-532) is for what calls the assistant: `KozmosAISearchButton`'s colours, still, as
+    an edge 2 wide inside the button and on its icon, with your words in the ordinary ink and no fill. It takes no
+    emotion, and disabled it is the one grey without an edge. `KozmosIconButton(variant: .ai)` is drawn the same way, its
+    icon Kozmos's or an SF Symbol, and `KozmosSplitButton(variant: .ai)` has one edge round its two halves. **A `switch`
+    of yours over every case of `KozmosButtonVariant` or of `KozmosIconButtonVariant` stops compiling until it has one for
+    `.ai`;** one with a `default` still compiles, and `.ai` takes that branch.
 
 - **`KozmosSelect` tells a choice only when it is one** (GAP-617). The option already chosen, chosen again, closes the
   menu: your binding is not written and `select_value_changed` is not sent. In a `mixed` Select every option is told, the

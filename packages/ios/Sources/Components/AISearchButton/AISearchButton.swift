@@ -26,15 +26,6 @@ public struct KozmosAISearchButton: View {
     /// turn, unless motion is reduced; the first frame is the resting one.
     @State private var ringAngle: Double = 0
     static let spinDuration: Double = 3.6
-    static let rainbow: [Color] = [
-        KozmosColors.semanticsDataRed,
-        KozmosColors.semanticsDataYellow,
-        KozmosColors.primitivesColorsEmotionalSuccess500,
-        KozmosColors.semanticsDataTeal,
-        KozmosColors.semanticsDataBlue,
-        KozmosColors.semanticsDataPurple,
-        KozmosColors.semanticsDataRed,
-    ]
 
     @Environment(\.isEnabled) private var isEnabled
 
@@ -85,7 +76,7 @@ struct KozmosAISearchRing: View {
 
     var body: some View {
         Circle()
-            .fill(AngularGradient(colors: KozmosAISearchButton.rainbow, center: .center))
+            .fill(KozmosAIColors.ring)
             .frame(width: KozmosAISearchButton.ring, height: KozmosAISearchButton.ring)
             .rotationEffect(.degrees(angle))
             .environment(\.layoutDirection, .leftToRight)
