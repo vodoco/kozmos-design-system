@@ -147,8 +147,11 @@ export const RightToLeft: Story = {
     placeholder: "اختر النوع",
     defaultValue: "clinic",
   },
-  render: (args) => (
-    <ThemeProvider dir="rtl">
+  render: (args, { globals }) => (
+    <ThemeProvider
+      dir="rtl"
+      theme={globals.theme === "dark" ? "dark" : "light"}
+    >
       <TreeSelect {...args} />
     </ThemeProvider>
   ),

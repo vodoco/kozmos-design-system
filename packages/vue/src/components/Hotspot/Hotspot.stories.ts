@@ -117,7 +117,16 @@ export const InATour: Story = {
 
 /** In a right-to-left interface it sits on the corner at the line's end. */
 export const RightToLeft: Story = {
-  render: () => ({
-    setup: () => () => h(KozmosThemeProvider, { dir: "rtl" }, () => h(Tools)),
+  render: (_args, { globals }: { globals?: Record<string, unknown> }) => ({
+    setup: () => () =>
+      h(
+        KozmosThemeProvider,
+        {
+          dir: "rtl",
+          theme: globals?.theme === "dark" ? "dark" : "light",
+          density: globals?.density === "compact" ? "compact" : "touch",
+        },
+        () => h(Tools),
+      ),
   }),
 };

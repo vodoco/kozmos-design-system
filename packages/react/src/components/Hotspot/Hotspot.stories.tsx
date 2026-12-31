@@ -78,8 +78,11 @@ export const InATour: Story = {
 
 /** In a right-to-left interface it sits on the corner at the line's end. */
 export const RightToLeft: Story = {
-  render: () => (
-    <ThemeProvider dir="rtl">
+  render: (_args, { globals }) => (
+    <ThemeProvider
+      dir="rtl"
+      theme={globals.theme === "dark" ? "dark" : "light"}
+    >
       <Tools />
     </ThemeProvider>
   ),

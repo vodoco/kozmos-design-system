@@ -71,7 +71,7 @@ export const treeItemRowClasses = ({
   // On touch a row is 44 at either density (kozmos-tree-row, GAP-313), else
   // 40, or 32 compact.
   "kozmos-tree-row",
-  compact ? "py-1 [--kozmos-tree-row:2rem]" : "py-1.5",
+  compact ? "kozmos-tree-row-compact py-1" : "py-1.5",
   "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
   // Divided, the ring is drawn inside the row: outside it, the next row's
   // surface covered it, and a panel's edge could cut it.

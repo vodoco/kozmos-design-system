@@ -170,8 +170,16 @@ export const RightToLeft: Story = {
     placeholder: "اختر النوع",
     defaultValue: "clinic",
   },
-  render: (args) => ({
+  render: (args, { globals }) => ({
     setup: () => () =>
-      h(KozmosThemeProvider, { dir: "rtl" }, () => drawn(args)),
+      h(
+        KozmosThemeProvider,
+        {
+          dir: "rtl",
+          theme: globals?.theme === "dark" ? "dark" : "light",
+          density: globals?.density === "compact" ? "compact" : "touch",
+        },
+        () => drawn(args),
+      ),
   }),
 };

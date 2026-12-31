@@ -3675,6 +3675,9 @@
   .kozmos-tree-row {
     min-block-size: var(--kozmos-tree-row, 2.5rem);
   }
+  .kozmos-tree-row-compact {
+    --kozmos-tree-row: 2rem;
+  }
   /* A divided tree's selected band (GAP-329): NavigationItem's rail bar, at
      the row's start, at the bleed's edge. */
   .kozmos-tree-marked {
