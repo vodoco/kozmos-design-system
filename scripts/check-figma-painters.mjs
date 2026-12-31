@@ -7255,7 +7255,10 @@ section("Decision 241: POIResultCard's live status");
       );
       ok(
         line &&
-          order.indexOf("Live Status") === order.indexOf("Meta Text") + 1 &&
+          // The hours (GAP-381) are between, each a layer a boolean shows.
+          order
+            .slice(order.indexOf("Meta Text") + 1, order.indexOf("Live Status"))
+            .join() === "Hours Open,Hours Soon,Hours Closed" &&
           line.layoutMode === "HORIZONTAL" &&
           line.layoutWrap === "WRAP" &&
           line.itemSpacing === 4 &&
@@ -7268,7 +7271,7 @@ section("Decision 241: POIResultCard's live status");
               w.lineHeight.value === 16 &&
               w.textAutoResize === "WIDTH_AND_HEIGHT",
           ),
-        `${appearance} ${status}: ${parts.map(([, c]) => `"${c}"`).join(" ")} in ${ink}, 12/16, as wide as its words on one wrapping line 4 apart, under the meta (got ${words.map((w) => `${w.name} "${w.characters}" ${boundVariableName(w.fills[0])} ${w.fontSize}/${w.lineHeight.value} ${w.textAutoResize}`).join("; ")}; ${order.join(", ")})`,
+        `${appearance} ${status}: ${parts.map(([, c]) => `"${c}"`).join(" ")} in ${ink}, 12/16, as wide as its words on one wrapping line 4 apart, under the meta and the hours (got ${words.map((w) => `${w.name} "${w.characters}" ${boundVariableName(w.fills[0])} ${w.fontSize}/${w.lineHeight.value} ${w.textAutoResize}`).join("; ")}; ${order.join(", ")})`,
       );
     }
   }
@@ -16218,6 +16221,15 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
           );
         }
       }
+      // Error Text is on the error variants alone (GAP-377).
+      if (setName === "Select")
+        set.appendChild(
+          await paint(update, {
+            state: "Default",
+            status: "Error",
+            type: "Closed",
+          }),
+        );
       const stats = freshStats();
       await attempt(() =>
         configure
@@ -21844,7 +21856,11 @@ section("GAP-222: ChipInput holds each entry as a chip inside the field");
               ? "Colors/emotional/danger/600"
               : state === "Focus"
                 ? "Colors/theme/600"
-                : "Border/Input") &&
+                : state === "Warning"
+                  ? "Colors/emotional/alert/800"
+                  : state === "Success"
+                    ? "Colors/emotional/success/800"
+                    : "Border/Input") &&
           boundVariableName(field.fills[0]) ===
             (state === "Disabled"
               ? "Disabled/fill"
@@ -21939,7 +21955,15 @@ section("GAP-222: ChipInput holds each entry as a chip inside the field");
         plugin.expectedVariantAxesForComponentSetName("ChipInput"),
       ) ===
         JSON.stringify({
-          State: ["Default", "Focus", "Disabled", "Readonly", "Error"],
+          State: [
+            "Default",
+            "Focus",
+            "Disabled",
+            "Readonly",
+            "Error",
+            "Warning",
+            "Success",
+          ],
           Content: ["Filled", "Empty"],
         }) &&
       plugin.CORE_UPDATE_SEQUENCE.some(
@@ -28656,13 +28680,20 @@ section("The settled looks, over the file the last plugin drew");
   );
 
   // Nothing Code Connect or a design holds on to moves: the set, each variant's
-  // node id and name, and every property. Two properties are new.
+  // node id and name, and every property. End Route and Input Row are new, and
+  // the words of RouteSummary's way itself.
   const moved = SETS.filter((name) => {
     const set = setOf(name);
     const was = before.get(name);
-    // Dialog's first value of its Tone ends each name it had (GAP-531), and
-    // its statuses come after them.
-    const more = name === "Dialog" ? ", Tone=Default" : "";
+    // The first value of an axis that is new ends each name a set had, and its
+    // other values come after them: Dialog's Tone (GAP-531) and RouteSummary's
+    // Layout and LiveStatus (GAP-371).
+    const more =
+      name === "Dialog"
+        ? ", Tone=Default"
+        : name === "RouteSummary"
+          ? ", Layout=Estimate, LiveStatus=None"
+          : "";
     return (
       set.id !== was.id ||
       set.children
@@ -28673,7 +28704,7 @@ section("The settled looks, over the file the last plugin drew");
   });
   ok(
     moved.length === 0,
-    `every set and every variant keeps its node id and its name, Dialog's with Tone=Default after it (${moved.join(", ") || "none moved"})`,
+    `every set and every variant keeps its node id and its name, Dialog's with Tone=Default after it and RouteSummary's with Layout=Estimate, LiveStatus=None (${moved.join(", ") || "none moved"})`,
   );
   const properties = SETS.map((name) => {
     const was = before.get(name).properties;
@@ -28686,8 +28717,8 @@ section("The settled looks, over the file the last plugin drew");
   }).filter(Boolean);
   ok(
     properties.join("; ") ===
-      "RouteSummary +[End Route] -[]; WayfindingCard +[Input Row] -[]",
-    `two properties are new, RouteSummary's End Route and WayfindingCard's Input Row, and none is lost (${properties.join("; ") || "no change"})`,
+      "RouteSummary +[Arrival Text, Available Text, Busy Text, Destination Text, Duration Text, End Route, Location Text, Route Distance Text, Stale Status Text, Stale Time Text, Unknown Text] -[]; WayfindingCard +[Input Row] -[]",
+    `the properties that are new are RouteSummary's End Route and its way's ten texts, and WayfindingCard's Input Row, and none is lost (${properties.join("; ") || "no change"})`,
   );
 
   // Where a layer is on its variant, from the variant's own corner.
@@ -28864,7 +28895,10 @@ section("The settled looks, over the file the last plugin drew");
 
   // Decision 314: the estimate with End hidden, as an Update leaves it, and
   // shown, as a designer turns it on. The 1 edge is laid out.
-  const summary = variantOf("RouteSummary", "State=Active");
+  const summary = variantOf(
+    "RouteSummary",
+    "State=Active, Layout=Estimate, LiveStatus=None",
+  );
   const endKey = Object.keys(
     setOf("RouteSummary").componentPropertyDefinitions,
   ).find((key) => key.split("#")[0] === "End Route");

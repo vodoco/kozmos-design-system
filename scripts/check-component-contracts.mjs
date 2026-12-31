@@ -7823,7 +7823,12 @@ for (const [platform, key, part, pins] of [
     "Slider",
     [
       '@FigmaEnum("Status", mapping: ["Default": false, "Error": true])',
-      "KozmosSlider(value: .constant(0.5), showValue: self.showValue, label: self.label, error: self.error)",
+      "value: .constant(0.5),",
+      "showValue: self.showValue,",
+      "label: self.label,",
+      "error: self.error,",
+      // The words under it, only while it is in error (GAP-378).
+      "errorMessage: self.error && self.saysWhy ? self.errorText : nil",
     ],
   ],
   [

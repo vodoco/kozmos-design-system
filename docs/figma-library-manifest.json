@@ -17038,7 +17038,8 @@
             "helperText",
             "label",
             "placeholder",
-            "readOnly"
+            "readOnly",
+            "status"
           ],
           "unmappedProps": []
         },
@@ -20180,8 +20181,14 @@
           "issues": [],
           "connectedComponents": ["RouteSummary"],
           "mappedProps": [
+            "arrivalText",
+            "destination",
+            "destinationStatus",
             "distanceText",
+            "durationText",
             "etaText",
+            "locationText",
+            "progress",
             "state",
             "transportModeIcon"
           ],
@@ -21052,7 +21059,7 @@
           "status": "linked",
           "issues": [],
           "connectedComponents": ["Tag"],
-          "mappedProps": ["variant"],
+          "mappedProps": ["emotion", "variant"],
           "unmappedProps": []
         },
         "props": [

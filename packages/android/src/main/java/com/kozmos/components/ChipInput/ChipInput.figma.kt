@@ -5,6 +5,7 @@ import com.figma.code.connect.Figma
 import com.figma.code.connect.FigmaConnect
 import com.figma.code.connect.FigmaProperty
 import com.figma.code.connect.FigmaType
+import com.kozmos.components.input.KozmosInputStatus
 
 // GAP-222, decision 216: Content=Filled is the set's two entries, coffee and
 // wifi, as chips; Empty is the placeholder alone. Focus is the keyboard's
@@ -29,7 +30,21 @@ class KozmosChipInputConnect {
         "Focus" to "focus",
         "Disabled" to "disabled",
         "Readonly" to "readonly",
-        "Error" to "error"
+        "Error" to "error",
+        "Warning" to "warning",
+        "Success" to "success"
+    )
+
+    // Warning and Success are the field's status (GAP-379).
+    @FigmaProperty(FigmaType.Enum, "State")
+    val status: KozmosInputStatus = Figma.mapping(
+        "Default" to KozmosInputStatus.Default,
+        "Focus" to KozmosInputStatus.Default,
+        "Disabled" to KozmosInputStatus.Default,
+        "Readonly" to KozmosInputStatus.Default,
+        "Error" to KozmosInputStatus.Default,
+        "Warning" to KozmosInputStatus.Warning,
+        "Success" to KozmosInputStatus.Success
     )
 
     @FigmaProperty(FigmaType.Enum, "Content")
@@ -47,6 +62,7 @@ class KozmosChipInputConnect {
             placeholder = placeholder,
             enabled = state != "disabled",
             readOnly = state == "readonly",
+            status = status,
             error = state == "error",
             helperText = helperText,
             errorMessage = if (state == "error") errorText else null

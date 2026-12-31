@@ -483,7 +483,8 @@ const CONTROLS = {
       {
         set: "SegmentedControl",
         v: `Size=Default, State=${name}`,
-        box: [],
+        // In error the track is over the words that say why.
+        box: name === "Error" ? ["Track"] : [],
         words: [/^Segment \d$/, /^Item \d Text$/],
         whereWords: (node, axes) => segmentIsActive(node.parent, axes, false),
       },
@@ -1803,7 +1804,16 @@ const PLACE_PARTS = {
         over: under(box(["Meta Text"]), box(["Available Text"])),
       }),
     },
-    unavailable: "Figma draws a live status on a result that can be opened",
+    // The hours are the one status it draws there; a live one is Default's.
+    unavailable: {
+      set: "POIResultCard",
+      v: "State=Unavailable",
+      on: "Hours Open",
+      words: ["Hours Open", "Hours Open Text"],
+      measures: ({ box }) => ({
+        over: under(box(["Meta Text"]), box(["Hours Open", "Hours Open Text"])),
+      }),
+    },
   },
   "POIResultCard chip": { rest: NO_CHIP, unavailable: NO_CHIP },
   "POIResultCard logo": {
@@ -1981,8 +1991,15 @@ const roomIn = (variant, line, at) => ({
   under: variant.height - line - at.y - at.height,
 });
 const offCentre = (variant, at) => at.x + at.width / 2 - variant.width / 2;
-const ON_THE_WAY =
-  "Figma's set is the estimate's card; it has no card for the way itself";
+/** The way itself, RouteSummary's other layout (GAP-371). */
+const ON_THE_WAY = "Layout=Navigation";
+const ESTIMATE = "Layout=Estimate";
+const onTheWay = (words, more = {}) => ({
+  set: "RouteSummary",
+  v: ON_THE_WAY,
+  words,
+  ...more,
+});
 const NO_SYMBOL = "Figma's card always has its symbol";
 const ONE_LINE_OF_TWO =
   "Figma's step always has its distance, which a design clears";
@@ -2000,7 +2017,7 @@ const NO_STARS =
 const ONE_INK = "Figma's step writes its words in one language and one ink";
 const summary = (row, v, on) => ({
   set: "RouteSummary",
-  v: `State=${v}`,
+  v: `State=${v}, ${ESTIMATE}`,
   ...(on ? { on } : {}),
   box: [],
   words: ["ETA Text"],
@@ -2413,30 +2430,44 @@ const ROUTE_PARTS = {
     "no symbol": NO_SYMBOL,
     end: summary("end", "Active", "End Route"),
     start: summary("start", "Preview"),
-    navigation: ON_THE_WAY,
+    navigation: onTheWay(["Destination Text"], {
+      box: [],
+      measures: ({ box }) => ({ words: box(["Destination Text"]).x - 1 }),
+    }),
   },
   "RouteSummary distance": {
     rest: {
       set: "RouteSummary",
-      v: "",
+      v: ESTIMATE,
       words: ["Distance Text"],
       measures: ({ box }) => ({
         under: under(box(["ETA Text"]), box(["Distance Text"])),
       }),
     },
-    navigation: ON_THE_WAY,
+    navigation: onTheWay(["Route Distance Text"], {
+      measures: ({ box }) => ({
+        after: beside(box(["Duration Text"]), box(["Route Distance Text"])),
+      }),
+    }),
   },
   "RouteSummary End": {
     end: {
       set: "RouteSummary",
-      v: "State=Active",
+      v: `State=Active, ${ESTIMATE}`,
       on: "End Route",
       box: ["End Route Button"],
       mark: ["End Route Button", "Icon"],
       measures: ({ box, variant }) =>
         roomIn(variant, 1, box(["End Route Button"])),
     },
-    navigation: ON_THE_WAY,
+    navigation: onTheWay(["End Route Button Label"], {
+      on: "End Route",
+      box: ["End Route Button"],
+      measures: ({ box, variant }) => ({
+        ...roomIn(variant, 1, box(["End Route Button"])),
+        level: level(box(["End Route Button"]), box(["Destination Text"])),
+      }),
+    }),
   },
   "RouteSummary Start": {
     start: {
@@ -2455,8 +2486,14 @@ const ROUTE_PARTS = {
       }),
     },
   },
-  "RouteSummary place": { navigation: ON_THE_WAY },
-  "RouteSummary arrival": { navigation: ON_THE_WAY },
+  "RouteSummary place": { navigation: onTheWay(["Location Text"]) },
+  "RouteSummary arrival": {
+    navigation: onTheWay(["Arrival Text"], {
+      measures: ({ box, variant }) => ({
+        end: roomIn(variant, 1, box(["Arrival Text"])).end,
+      }),
+    }),
+  },
   RouteProgressRail: {
     rest: {
       set: "RouteProgressRail",
@@ -3246,7 +3283,10 @@ const TEXT = {
       [/^Segment \d$/, /^Item \d Text$/],
       "Size=Small",
     ),
-    message: at("SegmentedControl", ["Mixed Text"], "State=Mixed"),
+    message: [
+      at("SegmentedControl", ["Mixed Text"], "State=Mixed"),
+      at("SegmentedControl", ["Error Text"], "State=Error"),
+    ],
   },
   Chip: {
     label: at("Chip", ["Label Text"], "Size=Default|Large"),
@@ -3331,7 +3371,7 @@ const TEXT = {
   Search: {
     label: at("Search", ["Label Text"]),
     value: at("Search", ["Placeholder Text"]),
-    message: "Figma's Search has no message",
+    message: at("Search", ["Error Text"], "Status=Error"),
   },
   SearchBar: { value: at("SearchBar", [/^(Placeholder|Value) Text$/]) },
   Select: {
@@ -3674,12 +3714,15 @@ const TEXT = {
     category: at("POIResultCard", ["Category Text"]),
     location: at("POIResultCard", ["Meta Text"]),
     description: "Figma's result card has no description",
-    "travel time": "Figma's result card has no travel time of its own",
-    status: at(
-      "POIResultCard",
-      [/^(Available|Busy|Unknown|Stale Status|Stale Time) Text$/],
-      "LiveStatus=Available|Busy|Unknown|Stale",
-    ),
+    "travel time": at("POIResultCard", [/^(Travel Time|Nearby) Text$/]),
+    status: [
+      at(
+        "POIResultCard",
+        [/^(Available|Busy|Unknown|Stale Status|Stale Time) Text$/],
+        "LiveStatus=Available|Busy|Unknown|Stale",
+      ),
+      at("POIResultCard", [/^Hours (Open|Soon|Closed) Text$/]),
+    ],
     reason: "Figma's result card does not say why a result cannot be opened",
     service: NO_CHIP,
     tab: at(
@@ -3798,13 +3841,21 @@ const TEXT = {
     description: at("RouteSetupPanel", ["Panel Description"]),
   },
   RouteSummary: {
-    time: at("RouteSummary", ["ETA Text"]),
-    distance: at("RouteSummary", ["Distance Text"]),
-    destination: ON_THE_WAY,
-    location: ON_THE_WAY,
-    "destination status": ON_THE_WAY,
-    duration: ON_THE_WAY,
-    "distance and arrival": ON_THE_WAY,
+    time: at("RouteSummary", ["ETA Text"], ESTIMATE),
+    distance: at("RouteSummary", ["Distance Text"], ESTIMATE),
+    destination: at("RouteSummary", ["Destination Text"], ON_THE_WAY),
+    location: at("RouteSummary", ["Location Text"], ON_THE_WAY),
+    "destination status": at(
+      "RouteSummary",
+      ["Live Status", / Text$/],
+      `${ON_THE_WAY}, LiveStatus=Available|Busy|Unknown|Stale`,
+    ),
+    duration: at("RouteSummary", ["Duration Text"], ON_THE_WAY),
+    "distance and arrival": at(
+      "RouteSummary",
+      [/^(Route Distance|Arrival) Text$/],
+      ON_THE_WAY,
+    ),
     start: { held: "routes.json has the newer size" },
   },
   RoutingInputGroup: {
@@ -4932,6 +4983,186 @@ await hold(
     }),
   })),
 );
+for (const [gap, set, v] of [
+  ["GAP-377", "Select", "Status=Error, Content=Closed"],
+  ["GAP-378", "Textarea", "Status=Error"],
+  ["GAP-378", "Search", "Status=Error"],
+  ["GAP-378", "Slider", "Status=Error"],
+  ["GAP-378", "SegmentedControl", "State=Error"],
+])
+  await hold(
+    `${gap}: ${set} in error says why, 6 under it, in words a designer gives it`,
+    {
+      type: { size: 14, line: 20, weight: 400 },
+      words: "semantics-emotion-danger-text",
+      measures: { over: 6, last: true, says: true },
+    },
+    {
+      set,
+      v,
+      on: { "Show Error Text": true, "Error Text": "Say what to do." },
+      words: ["Error Text"],
+      measures: ({ box, variant }) => {
+        const shown = variant.children.filter(
+          (child) => child.visible !== false,
+        );
+        const at = shown.findIndex((child) => child.name === "Error Text");
+        const over = shown[at - 1];
+        return {
+          over: at < 1 ? null : shown[at].y - over.y - over.height,
+          last: at === shown.length - 1,
+          says: box(["Error Text"]).node.characters === "Say what to do.",
+        };
+      },
+    },
+  );
+for (const [status, edge, ink] of [
+  [
+    "Warning",
+    "primitives-colors-emotional-alert-800",
+    "semantics-emotion-alert-text",
+  ],
+  [
+    "Success",
+    "primitives-colors-emotional-success-800",
+    "semantics-emotion-success-text",
+  ],
+])
+  await hold(
+    `GAP-379: ChipInput's ${status.toLowerCase()} is on its edge, its label and its words`,
+    {
+      height: 44,
+      corner: 16,
+      edge: { width: 1, role: edge },
+      fill: "primitives-colors-background-0",
+      words: ink,
+    },
+    {
+      set: "ChipInput",
+      v: `State=${status}`,
+      box: ["ChipInput Field"],
+      words: [/^(Label|Helper) Text$/],
+      // A chip in the field has a Label Text of its own.
+      whereWords: (node) => node.parent.type !== "INSTANCE",
+    },
+  );
+for (const emotion of [
+  "Themed",
+  "Neutral",
+  "Success",
+  "Danger",
+  "Informative",
+  "Alert",
+]) {
+  const role = `semantics-emotion-${emotion.toLowerCase()}`;
+  await hold(
+    `GAP-380: a ${emotion.toLowerCase()} tag is filled in its emotion, whatever filled variant it is`,
+    {
+      height: 24,
+      corner: "round",
+      fill: `${role}-surface`,
+      words: `${role}-on-surface`,
+    },
+    {
+      set: "Tag",
+      v: `Variant=Default, Emotion=${emotion}`,
+      box: [],
+      words: ["Label Text"],
+    },
+  );
+  await hold(
+    `GAP-380: an outline ${emotion.toLowerCase()} tag has its words and its edge in it`,
+    {
+      height: 24,
+      corner: "round",
+      edge: { width: 1, role: `${role}-text` },
+      words: `${role}-text`,
+    },
+    {
+      set: "Tag",
+      v: `Variant=Outline, Emotion=${emotion}`,
+      box: [],
+      words: ["Label Text"],
+    },
+  );
+}
+for (const [name, ink] of [
+  ["Hours Open", "semantics-emotion-success-text"],
+  ["Hours Soon", "semantics-emotion-alert-text"],
+  ["Hours Closed", "primitives-colors-foreground-400"],
+])
+  await hold(
+    `GAP-381: a result's ${name.toLowerCase()} is 4 under the place, over a live status, in its tone`,
+    {
+      type: { size: 12, line: 16, weight: 600 },
+      words: ink,
+      measures: { over: 4, live: true },
+    },
+    {
+      set: "POIResultCard",
+      v: "State=Default|Selected|Featured",
+      on: name,
+      words: [name, `${name} Text`],
+      measures: ({ box, boxes }) => {
+        const hours = box([name, `${name} Text`]);
+        const live = boxes([/^(Available|Busy|Unknown|Stale Status) Text$/])[0];
+        return {
+          over: under(box(["Meta Text"]), hours),
+          live: !live || live.y >= hours.y + hours.height,
+        };
+      },
+    },
+  );
+for (const [name, ink] of [
+  ["Travel Time", "primitives-colors-foreground-0"],
+  ["Nearby", "semantics-emotion-success-text"],
+])
+  await hold(
+    `GAP-381: a result's ${name.toLowerCase()} is 8 under its logo, at the card's end`,
+    {
+      type: { size: 14, line: 20, weight: 400 },
+      words: ink,
+      measures: { under: 8, end: 16 },
+    },
+    {
+      set: "POIResultCard",
+      v: "State=Default|Selected|Featured, Appearance=Card",
+      on: name,
+      words: [`${name} Text`],
+      measures: ({ box, variant }) => ({
+        under: under(box(["Logo Slot"]), box([`${name} Text`])),
+        end: roomIn(variant, 1, box([`${name} Text`])).end,
+      }),
+    },
+  );
+await hold(
+  "GAP-371: on the way the time is 12 under the place, and 16 from the card's foot",
+  { measures: { over: 12, foot: 16, head: 16 } },
+  onTheWay(["Duration Text"], {
+    measures: ({ box, variant }) => ({
+      over: under(box(["Location Text"]), box(["Duration Text"])),
+      foot: roomIn(variant, 1, box(["Duration Text"])).under,
+      head: roomIn(variant, 1, box(["Destination Text"])).over,
+    }),
+  }),
+);
+for (const [status, ink] of [
+  ["Available", "semantics-emotion-success-text"],
+  ["Busy", "semantics-emotion-danger-text"],
+  ["Unknown", "semantics-emotion-alert-text"],
+  ["Stale", "primitives-colors-foreground-400"],
+])
+  await hold(
+    `GAP-371: a place's ${status.toLowerCase()} is under its name and over where it is`,
+    { words: ink, measures: { under: 0, over: 0 } },
+    onTheWay(["Live Status", / Text$/], {
+      v: `${ON_THE_WAY}, LiveStatus=${status}`,
+      measures: ({ box }) => ({
+        under: under(box(["Destination Text"]), box(["Live Status"])),
+        over: under(box(["Live Status"]), box(["Location Text"])),
+      }),
+    }),
+  );
 
 // --- What a decision settles and no table holds ----------------------------------
 
@@ -5395,16 +5626,54 @@ section("What an Update must not move");
   const AXES_ADDED = {
     Dialog: "Tone=Default",
     Rating: "Size=Default, ThumbsUpFirst=False",
+    RouteSummary: "Layout=Estimate, LiveStatus=None",
+    Tag: "Emotion=None",
   };
-  const VARIANTS_ADDED = { ContextMenu: 1, Dialog: 8, Rating: 29 };
+  const VARIANTS_ADDED = {
+    ChipInput: 4,
+    ContextMenu: 1,
+    Dialog: 8,
+    Rating: 29,
+    RouteSummary: 5,
+    Tag: 24,
+  };
   const SETS_ADDED = ["ResizeHandle"];
   const TREE_ADDED = ["Check Disabled", "Actions Always"];
+  const ERROR_ADDED = ["Error Text", "Show Error Text"];
+  const shownAndSaid = (names) =>
+    names.flatMap((name) => [name, `${name} Text`]);
   const PROPERTIES_ADDED = {
     AIMessage: ["Activity Text"],
     NavigationItem: ["Rail Count", "Rail Dot", "Rail Count Text"],
-    POIResultCard: ["Category Text"],
+    POIResultCard: [
+      "Category Text",
+      ...shownAndSaid([
+        "Hours Open",
+        "Hours Soon",
+        "Hours Closed",
+        "Travel Time",
+        "Nearby",
+      ]),
+    ],
     RouteOptionCard: ["Option Duration Text"],
-    RouteSummary: ["End Route"],
+    RouteSummary: [
+      "End Route",
+      "Destination Text",
+      "Location Text",
+      "Duration Text",
+      "Route Distance Text",
+      "Arrival Text",
+      "Available Text",
+      "Busy Text",
+      "Unknown Text",
+      "Stale Status Text",
+      "Stale Time Text",
+    ],
+    Search: ERROR_ADDED,
+    SegmentedControl: ERROR_ADDED,
+    Select: ERROR_ADDED,
+    Slider: ERROR_ADDED,
+    Textarea: ERROR_ADDED,
     TreeChildItem: TREE_ADDED,
     TreeItem: TREE_ADDED,
     TreeParentItem: TREE_ADDED,

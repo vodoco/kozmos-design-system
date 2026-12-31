@@ -1642,7 +1642,7 @@
           build: "build-poi-result-card",
           update: "update-poi-result-card",
           rebuild: "rebuild-poi-result-card",
-          hint: "Build creates POIResultCard with Default, Selected, Featured, and Unavailable states. Category Text and Meta Text are the place's lines, the logo is at the end, and Featured is a labelled tab in the corner. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates POIResultCard with Default, Selected, Featured, and Unavailable states. Category Text and Meta Text are the place's lines, the logo is at the end, and Featured is a labelled tab in the corner. Hours Open, Soon and Closed, Travel Time and Nearby, all off, show the opening hours and the walk (GAP-381). Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         poiResultList: {
           label: "POIResultList",
@@ -1719,7 +1719,7 @@
           build: "build-route-summary",
           update: "update-route-summary",
           rebuild: "rebuild-route-summary",
-          hint: "Build creates RouteSummary with Preview and Active states; Preview offers Start Navigation, and Active shows End when End Route is on (off by default, decision 314). Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates RouteSummary with Preview and Active states; Preview offers Start Navigation, and Active shows End when End Route is on (off by default, decision 314). Layout=Navigation, on Active, is the way itself, with the destination and its live status (GAP-371). Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         routingInputGroup: {
           label: "RoutingInputGroup",
@@ -2118,7 +2118,7 @@
           build: "build-tag",
           update: "update-tag",
           rebuild: "rebuild-tag",
-          hint: "Build creates Tag with Variant and Removable axes plus editable Label Text. Use Tag for compact metadata labels; use Chip when the value is selectable or filterable.",
+          hint: "Build creates Tag with Variant and Removable axes, an Emotion axis on Default and Outline (GAP-380), plus editable Label Text. Use Tag for compact metadata labels; use Chip when the value is selectable or filterable.",
         },
         badge: {
           label: "Badge",
@@ -2139,7 +2139,7 @@
           build: "build-segmented-control",
           update: "update-segmented-control",
           rebuild: "rebuild-segmented-control",
-          hint: "Build creates SegmentedControl with Size, Active, and State axes plus editable item text. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates SegmentedControl with Size, Active, and State axes plus editable item text; Show Error Text says why it is in error. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         card: {
           label: "Card",
@@ -2377,7 +2377,7 @@
           build: "build-chip-input",
           update: "update-chip-input",
           rebuild: "rebuild-chip-input",
-          hint: "Build creates ChipInput (GAP-222) after Chip: a field that takes free text and holds each entry as a removable chip, MultiSelect's field with no clear and no open, in State (Default, Focus, Disabled, Readonly, Error) and Content (Filled with two live Chip instances, or Empty with the placeholder) variants, with Label, Placeholder, Helper and Error Text properties. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates ChipInput (GAP-222) after Chip: a field that takes free text and holds each entry as a removable chip, MultiSelect's field with no clear and no open, in State (Default, Focus, Disabled, Readonly, Error, Warning, Success) and Content (Filled with two live Chip instances, or Empty with the placeholder) variants, with Label, Placeholder, Helper and Error Text properties. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         multiSelect: {
           label: "MultiSelect",
@@ -2454,14 +2454,14 @@
           build: "build-textarea",
           update: "update-textarea",
           rebuild: "rebuild-textarea",
-          hint: "Build creates Textarea with State and Status axes plus editable Label Text and Placeholder Text. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates Textarea with State and Status axes plus editable Label Text and Placeholder Text; Show Error Text says why it is in error. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         search: {
           label: "Search",
           build: "build-search",
           update: "update-search",
           rebuild: "rebuild-search",
-          hint: "Build creates Search with State and Status axes, search icon, and editable Label Text and Placeholder Text. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates Search with State and Status axes, search icon, and editable Label Text and Placeholder Text; Show Error Text says why it is in error. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         searchBar: {
           label: "SearchBar",
@@ -2475,14 +2475,14 @@
           build: "build-select",
           update: "update-select",
           rebuild: "rebuild-select",
-          hint: "Build creates Select for SelectTrigger with State and Status axes plus editable Placeholder Text. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates Select for SelectTrigger with State and Status axes plus editable Placeholder Text; Show Error Text says why it is in error. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         slider: {
           label: "Slider",
           build: "build-slider",
           update: "update-slider",
           rebuild: "rebuild-slider",
-          hint: "Build creates Slider with State and Status axes plus editable Label Text. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates Slider with State and Status axes plus editable Label Text; Show Error Text says why it is in error. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         rating: {
           label: "Rating",

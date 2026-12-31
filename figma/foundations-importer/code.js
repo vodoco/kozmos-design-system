@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "15fd5dfe7b3b";
+const PLUGIN_BUILD = "117d793dab2c";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -338,6 +338,29 @@ const ACCORDION_STATES = ["Closed", "Open", "Disabled", "Loading"];
 const ACCORDION_VARIANTS = ["Default", "Boxed"];
 const TAG_VARIANTS = ["Default", "Secondary", "Destructive", "Outline"];
 const TAG_REMOVABLE = ["False", "True"];
+// GAP-380: Tag's `emotion`, in Chip's order. None, the variant's own drawing,
+// comes first, so a variant drawn before the axis is None and Update renames
+// it. In code an emotion decides the colour of every filled variant alike, so
+// it is drawn on Default, for them, and on Outline, which takes it as words
+// and an edge: 24 variants under the eight.
+const TAG_EMOTIONS = [
+  "None",
+  "Themed",
+  "Neutral",
+  "Success",
+  "Danger",
+  "Informative",
+  "Alert",
+];
+const TAG_EMOTION_VARIANTS = ["Default", "Outline"];
+const TAG_EMOTION_FALLBACKS = {
+  Themed: { surface: "#CAD9FC", ink: "#082975", text: "#1051E8" },
+  Neutral: { surface: "#C7CAD1", ink: "#000000", text: "#5D626F" },
+  Success: { surface: "#CBF5E0", ink: "#14653D", text: "#14653D" },
+  Danger: { surface: "#F8C6D0", ink: "#670E20", text: "#B01736" },
+  Informative: { surface: "#CAE6F3", ink: "#154761", text: "#1C6082" },
+  Alert: { surface: "#FEEED0", ink: "#744D03", text: "#744D03" },
+};
 // Decision 59 (Olcay, 2026-10-07): a prominent fill is the theme fill, the
 // themed Primary Button's background, which aliases theme 500 (the client's
 // base colour, #135BEC) in both themes, and every word or mark on it is the
@@ -577,6 +600,17 @@ const RESET_MIXED_PROPERTY = "Reset Mixed";
 const RESET_MIXED_LAYER = "Reset Mixed";
 const RESET_MIXED_TEXT = "Reset to multiple values";
 const RESET_MIXED_TEXT_PROPERTY = "Reset Mixed Text";
+// GAP-377, GAP-378: the line under a field in error, shown by its boolean,
+// and what each set's says until a board writes its own.
+const ERROR_TEXT_LAYER = "Error Text";
+const SHOW_ERROR_TEXT_PROPERTY = "Show Error Text";
+const FIELD_ERROR_TEXT = {
+  Select: "Choose an option.",
+  Textarea: "Message cannot be empty.",
+  Search: "Enter what to look for.",
+  Slider: "Choose 40% or less.",
+  SegmentedControl: "Choose a section before continuing.",
+};
 const MIXED_TEXT_LAYER = "Mixed Text";
 const MIXED_TEXT_PROPERTY = "Mixed Text";
 const COMBOBOX_STATES = [
@@ -1384,6 +1418,43 @@ const POI_RESULT_CARD_SECONDS = POI_RESULT_CARD_APPEARANCES.reduce(
   POI_RESULT_CARD_APPEARANCES.slice(),
 );
 
+// GAP-381: the opening hours, `poi.availability`, under the place and over a
+// live status in 12/16 semibold, in one of three tones: open the success text
+// role, opening or closing soon the alert text role, closed and not known
+// muted. A boolean cannot change a colour, so each tone is a layer of its own
+// with its own words, and a boolean, off, shows it on any variant.
+const POI_RESULT_CARD_HOURS = [
+  {
+    name: "Hours Open",
+    characters: "Open until 22:00",
+    ink: { name: "Emotion/success/text", fallback: "#14653D" },
+  },
+  {
+    name: "Hours Soon",
+    characters: "Closes in 20 min",
+    ink: { name: "Emotion/alert/text", fallback: "#744D03" },
+  },
+  {
+    name: "Hours Closed",
+    characters: "Closed",
+    ink: { name: "Colors/foreground/400", fallback: "#5D626F" },
+  },
+];
+// GAP-381: the walk, `result.travelEstimate`, at the card's end under its
+// logo: its words, or Nearby, the one band in the success text role.
+const POI_RESULT_CARD_TIMES = [
+  {
+    name: "Travel Time",
+    characters: "4 min",
+    ink: { name: "Colors/foreground/0", fallback: "#000000" },
+  },
+  {
+    name: "Nearby",
+    characters: "Nearby",
+    ink: { name: "Emotion/success/text", fallback: "#14653D" },
+  },
+];
+
 /** A POIResultCard second, "Card/Busy", as its Appearance and LiveStatus. */
 function poiResultCardSecond(second) {
   const parts = String(second || "Card").split("/");
@@ -1423,6 +1494,35 @@ const ROUTE_PREVIEW_PANEL_STATUS_COPY = {
   Error: "Routes could not be loaded.",
 };
 const ROUTE_SUMMARY_STATES = ["Preview", "Active"];
+// GAP-371: the code's two layouts. Estimate is the route's card before the
+// way; Navigation, given a destination, is the way itself, so it is drawn on
+// Active alone. A variant drawn before the axis is Estimate.
+const ROUTE_SUMMARY_LAYOUTS = ["Estimate", "Navigation"];
+// The destination's live status (decision 241), under its name in Navigation:
+// POIResultCard's own statuses, words and colours, at 14.
+const ROUTE_SUMMARY_LIVE_STATUSES = [
+  "None",
+  "Available",
+  "Busy",
+  "Unknown",
+  "Stale",
+];
+// The single-axis builder's second axis, "Estimate", "Navigation" and
+// "Navigation/Busy", as POIResultCard's is.
+const ROUTE_SUMMARY_SECONDS = ROUTE_SUMMARY_LAYOUTS.concat(
+  ROUTE_SUMMARY_LIVE_STATUSES.slice(1).map((status) => "Navigation/" + status),
+);
+
+/** A RouteSummary second as its Layout and LiveStatus. */
+function routeSummarySecond(second) {
+  const parts = String(second || "Estimate").split("/");
+  return { layout: parts[0], liveStatus: parts[1] || "None" };
+}
+
+/** The way itself is drawn once it is under way. */
+function routeSummaryHasCombination(value, second) {
+  return routeSummarySecond(second).layout === "Estimate" || value === "Active";
+}
 const ROUTING_INPUT_GROUP_CONTENT = ["TwoPoints", "ThreePoints"];
 const SAVE_LOCATION_CARD_STATES = ["Default", "Saved"];
 const USER_LOCATION_MARKER_HEADINGS = ["Hidden", "Visible"];
@@ -1698,9 +1798,21 @@ const IMAGE_CROPPER_RATIOS = ["Square", "Landscape"];
 const DESCRIPTION_LIST_LAYOUTS = ["Stack", "Row"];
 // GAP-222, decision 216: ChipInput's State, the input family's, with its
 // Error status drawn as a state of its own (the danger edge and label, the
-// error under the field); and its Content, two entries as chips or the
-// empty field's placeholder. Filled first, so the set's default holds chips.
-const CHIP_INPUT_STATES = ["Default", "Focus", "Disabled", "Readonly", "Error"];
+// error under the field), and after it Warning and Success, `status`'s two
+// others (GAP-379), the helper text in the status's words; and its Content,
+// two entries as chips or the empty field's placeholder. Filled first, so the
+// set's default holds chips.
+const CHIP_INPUT_STATES = [
+  "Default",
+  "Focus",
+  "Disabled",
+  "Readonly",
+  "Error",
+  "Warning",
+  "Success",
+];
+// The states that are a status of the field at rest.
+const CHIP_INPUT_STATUSES = ["Error", "Warning", "Success"];
 const CHIP_INPUT_CONTENT = ["Filled", "Empty"];
 // GAP-150, decision 219: React's SpriteIcon `size`, the box a sprite cell is
 // drawn in. 24, React's default, is the last; the set's first is 16.
@@ -3084,6 +3196,9 @@ const COMPONENT_DOCS = [
       "Appearance maps to appearance: Card in a list, Row as POIResultGroup draws its members.",
       "LiveStatus maps to result.liveStatus, or poi.liveStatus (decision 241): None draws nothing.",
       "Available Text, Busy Text and Unknown Text map to the status's label; Stale Status Text to its label and Stale Time Text to its staleLabel.",
+      "Hours Open, Hours Soon and Hours Closed map to poi.availability, one at a time: open, openingSoon or closingSoon, and closed or unknown. Each one's text is poi.availabilityLabel (GAP-381).",
+      "Travel Time and Nearby map to result.travelEstimate, one at a time: its durationLabel, or a band's words. Nearby is the nearby band, the one in the success colour (GAP-381).",
+      "On a glass panel the card keeps its own fill, so its words keep these colours there.",
       "Title Text maps to poi.name.",
       "Category Text maps to poi.categoryLabel.",
       "Meta Text maps to result.unitLabel, poi.floorLabel and poi.buildingLabel.",
@@ -3095,6 +3210,8 @@ const COMPONENT_DOCS = [
       "LiveStatus: None, Available, Busy, Unknown, Stale (on Default only)",
       "Title Text, Category Text, Meta Text",
       "Available Text, Busy Text, Unknown Text, Stale Status Text, Stale Time Text",
+      "Hours Open, Hours Soon, Hours Closed, each with its text",
+      "Travel Time, Nearby, each with its text",
     ],
     accessibility: [
       "Featured uses a labelled badge, so a sponsored result is never identified by colour alone.",
@@ -3190,11 +3307,14 @@ const COMPONENT_DOCS = [
     usage: [
       "Use Preview before navigation starts, while the user can still change their mind.",
       "Use Active once turn-by-turn guidance is running.",
-      "Given a destination, it is the journey card in the map shell's panel: destination, End, estimates and a progress slot.",
-      "In that panel it is hosted, with no card of its own: the panel is the one surface. This set draws only the estimate bar.",
+      "Given a destination, it is the journey card in the map shell's panel: destination, End, estimates and a progress slot. Layout=Navigation draws it.",
+      "In that panel it is hosted, with no card of its own: the panel is the one surface. This set draws the card it is on its own.",
     ],
     api: [
       "State maps to RouteSummary.state (preview, active).",
+      "Layout: Estimate has no destination; Navigation has one, and is drawn on Active alone (GAP-371).",
+      "Destination Text maps to destination, Location Text to locationText, Duration Text to durationText, Route Distance Text to distanceText, Arrival Text to arrivalText.",
+      "LiveStatus maps to destinationStatus, on Navigation alone, in POIResultCard's words and colours.",
       "ETA Text maps to etaText; Distance Text maps to distanceText.",
       "Start Navigation Button maps to onStartNavigation and stands under the estimate, across the card; End Route maps to onEndRoute.",
       "End Route is off by default, as End is drawn only when the app passes onEndRoute; it shows on Active only.",
@@ -3202,7 +3322,11 @@ const COMPONENT_DOCS = [
     ],
     properties: [
       "State: Preview, Active",
+      "Layout: Estimate, Navigation (on Active)",
+      "LiveStatus: None, Available, Busy, Unknown, Stale (on Navigation)",
       "ETA Text, Distance Text",
+      "Destination Text, Location Text, Duration Text, Route Distance Text, Arrival Text",
+      "Available Text, Busy Text, Unknown Text, Stale Status Text, Stale Time Text",
       "End Route",
     ],
     accessibility: [
@@ -4779,12 +4903,14 @@ const COMPONENT_DOCS = [
     api: [
       "Variant maps to Tag.variant.",
       "Removable maps to whether a remove affordance is shown.",
+      "Emotion maps to Tag.emotion, None to leaving it out (GAP-380). It decides the colour of every filled variant alike, so it is drawn on Default for them, and on Outline as its words and its edge.",
       "Label Text maps to Tag children in Code Connect.",
       "Runtime code owns remove callbacks and accessible labels for removable tags.",
     ],
     properties: [
       "Variant: Default, Secondary, Destructive, Outline",
       "Removable: False, True",
+      "Emotion: None, Themed, Neutral, Success, Danger, Informative, Alert (on Default and Outline)",
       "Label Text",
     ],
     accessibility: [
@@ -4841,6 +4967,7 @@ const COMPONENT_DOCS = [
       "Size maps to SegmentedControl.size.",
       "Active maps to defaultValue or selectedIndex in Code Connect.",
       "State maps to disabled, focus, and error examples.",
+      "Show Error Text draws why, Error Text, under the track in State=Error: a string error (GAP-378).",
       "State=Mixed maps to SegmentedControl.mixed (decision 191): no option chosen, and Multiple values under the track; Mixed Text is SegmentedControl.mixedLabel.",
       "Item text properties map to segment labels.",
     ],
@@ -4848,7 +4975,7 @@ const COMPONENT_DOCS = [
       "Size: Small, Default, Large",
       "Active: One, Two, Three",
       "State: Default, Focus, Disabled, Error, Mixed",
-      "Item 1 Text, Item 2 Text, Item 3 Text, Mixed Text, Focus Visible",
+      "Item 1 Text, Item 2 Text, Item 3 Text, Mixed Text, Show Error Text, Error Text, Focus Visible",
     ],
     accessibility: [
       "Product code exposes the group as a single-choice segmented control.",
@@ -5004,12 +5131,12 @@ const COMPONENT_DOCS = [
       "Enter or a comma adds the typed text; Backspace in the empty field removes the last entry; each chip has its own remove.",
     ],
     api: [
-      "State maps to disabled and readOnly; Focus draws the focus ring; Error is error, with Error Text its message.",
+      "State maps to disabled and readOnly; Focus draws the focus ring; Error is error, with Error Text its message; Warning and Success are status, the edge, the label and the helper text in it (GAP-379).",
       "Content: Filled draws two entries as Chip instances (Small, Selected, Removable), each exposed so its words are edited on the chip; Empty draws the placeholder.",
       "Label Text maps to label, Placeholder Text to placeholder, Helper Text to helperText.",
     ],
     properties: [
-      "State: Default, Focus, Disabled, Readonly, Error",
+      "State: Default, Focus, Disabled, Readonly, Error, Warning, Success",
       "Content: Filled, Empty",
       "Label Text, Placeholder Text, Helper Text, Error Text",
     ],
@@ -6200,13 +6327,14 @@ const COMPONENT_DOCS = [
     api: [
       "State maps to focus, disabled, and readOnly props in Code Connect.",
       "Status maps to Textarea.error in Code Connect.",
+      "Show Error Text draws why, Error Text, under a field in error: a string error (GAP-378).",
       "Label Text maps to Textarea.label.",
       "Placeholder Text maps to Textarea.placeholder.",
     ],
     properties: [
       "State: Default, Focus, Disabled, Readonly",
       "Status: Default, Error",
-      "Label Text, Placeholder Text, Focus Visible",
+      "Label Text, Placeholder Text, Show Error Text, Error Text, Focus Visible",
     ],
     accessibility: [
       "Default height exceeds the 44px minimum interactive target.",
@@ -6228,6 +6356,7 @@ const COMPONENT_DOCS = [
     api: [
       "State maps to focus, disabled, and readOnly props in Code Connect.",
       "Status maps to Search.error in Code Connect.",
+      "Show Error Text draws why, Error Text, under a field in error: a string error (GAP-378).",
       "Label Text maps to Search.label.",
       "Placeholder Text maps to Search.placeholder.",
       "Show Clear maps to Search.clearable: React draws the clear only while the field holds text (GAP-161).",
@@ -6235,7 +6364,7 @@ const COMPONENT_DOCS = [
     properties: [
       "State: Default, Focus, Disabled, Readonly",
       "Status: Default, Error",
-      "Label Text, Placeholder Text, Show Clear, Focus Visible",
+      "Label Text, Placeholder Text, Show Clear, Show Error Text, Error Text, Focus Visible",
     ],
     accessibility: [
       "Field height meets the 44px minimum target.",
@@ -6287,6 +6416,7 @@ const COMPONENT_DOCS = [
     api: [
       "State maps to focus and disabled props in Code Connect.",
       "Status maps to SelectTrigger.error in Code Connect.",
+      "Show Error Text draws why, Error Text, under a closed trigger in error: a string error (GAP-377). Open, the list lies over it.",
       "Content maps to the list: Closed is the trigger alone; Open draws SelectContent under it, at State=Default only (GAP-164).",
       "Placeholder Text maps to SelectValue.placeholder.",
       "Option 1 Text through Option 3 Text map to SelectItem children.",
@@ -6300,7 +6430,7 @@ const COMPONENT_DOCS = [
       "Status: Default, Error",
       "Content: Closed, Open",
       "Variant: Default, Ghost",
-      "Placeholder Text, Reset Mixed, Reset Mixed Text, Mixed Text, Focus Visible",
+      "Placeholder Text, Reset Mixed, Reset Mixed Text, Mixed Text, Show Error Text, Error Text, Focus Visible",
       "Option 1 Text, Option 2 Text, Option 3 Text",
       "Option 1 Count, Option 2 Count, Option 3 Count, Show Counts",
     ],
@@ -6324,6 +6454,7 @@ const COMPONENT_DOCS = [
     api: [
       "State maps to focus and disabled props in Code Connect.",
       "Status maps to Slider.error in Code Connect.",
+      "Show Error Text draws why, Error Text, under a slider in error: a string error (GAP-378).",
       "Type maps to Slider.defaultValue and thumbCount in Code Connect.",
       "Label Text maps to Slider.label.",
       "Show Value maps to Slider.showValue, the readout at the track's end that stays at rest; Value Text is formatValue's words (GAP-163).",
@@ -6334,7 +6465,7 @@ const COMPONENT_DOCS = [
       "State: Default, Focus, Disabled",
       "Status: Default, Error",
       "Type: Single, Range",
-      "Label Text, Value Text, Show Value, Focus Visible",
+      "Label Text, Value Text, Show Value, Show Error Text, Error Text, Focus Visible",
     ],
     accessibility: [
       "Overall control height meets the 44px interaction target.",
@@ -21610,6 +21741,8 @@ function expectedVariantAxesForComponentSetName(name) {
   if (canonicalName === "RouteSummary") {
     return {
       State: ROUTE_SUMMARY_STATES,
+      Layout: ROUTE_SUMMARY_LAYOUTS,
+      LiveStatus: ROUTE_SUMMARY_LIVE_STATUSES,
     };
   }
 
@@ -21866,6 +21999,7 @@ function expectedVariantAxesForComponentSetName(name) {
     return {
       Variant: TAG_VARIANTS,
       Removable: TAG_REMOVABLE,
+      Emotion: TAG_EMOTIONS,
     };
   }
 
@@ -28729,6 +28863,15 @@ function addComponentTextStyleSpecs(specs, fonts) {
     semibold,
     12,
     16,
+  );
+  addTextStyleSpec(
+    specs,
+    "routeSummaryDestination",
+    "RouteSummary / Destination",
+    semibold,
+    20,
+    25,
+    "Typography contract for where a route goes, over its time and distance: 20/25 semibold (leading-tight).",
   );
   addTextStyleSpec(
     specs,
@@ -38178,6 +38321,7 @@ async function buildSegmentedControlComponent() {
     "Size maps to SegmentedControl.size.",
     "Active maps to the selected/default value.",
     "State maps to disabled, focus, and error examples.",
+    "Error Text maps to the words of SegmentedControl.error, 6 under the track; Show Error Text, off, shows them on State=Error (GAP-378).",
     "State=Mixed maps to SegmentedControl.mixed (decision 191): no option chosen, whatever Active says, and Multiple values under the track; Mixed Text is SegmentedControl.mixedLabel.",
     "Item text properties map to segment labels.",
   ]);
@@ -38234,6 +38378,7 @@ async function updateSegmentedControlComponent() {
     "Size maps to SegmentedControl.size.",
     "Active maps to the selected/default value.",
     "State maps to disabled, focus, and error examples.",
+    "Error Text maps to the words of SegmentedControl.error, 6 under the track; Show Error Text, off, shows them on State=Error (GAP-378).",
     "State=Mixed maps to SegmentedControl.mixed (decision 191): no option chosen, whatever Active says, and Multiple values under the track; Mixed Text is SegmentedControl.mixedLabel.",
     "Item text properties map to segment labels.",
     "Updated in place to preserve the Code Connect node ID.",
@@ -42495,6 +42640,7 @@ async function buildTextareaComponent() {
       "Kozmos Textarea component set generated from React Textarea API.",
       "State maps to focus, disabled, and readOnly props in Code Connect.",
       "Status maps to Textarea.error in Code Connect.",
+      "Error Text maps to the words of Textarea.error, 6 under the field; Show Error Text, off, shows them on Status=Error (GAP-378).",
       "Label Text maps to Textarea.label.",
       "Placeholder Text maps to Textarea.placeholder.",
       "Focus follows the React focus-visible ring; documented in metadata for v1.",
@@ -42518,6 +42664,7 @@ async function updateTextareaComponent() {
       "Kozmos Textarea component set generated from React Textarea API.",
       "State maps to focus, disabled, and readOnly props in Code Connect.",
       "Status maps to Textarea.error in Code Connect.",
+      "Error Text maps to the words of Textarea.error, 6 under the field; Show Error Text, off, shows them on Status=Error (GAP-378).",
       "Label Text maps to Textarea.label.",
       "Placeholder Text maps to Textarea.placeholder.",
       "Focus follows the React focus-visible ring; documented in metadata for v1.",
@@ -42542,6 +42689,7 @@ async function buildSearchComponent() {
       "Kozmos Search component set generated from React Search API.",
       "State maps to focus, disabled, and readOnly props in Code Connect.",
       "Status maps to Search.error in Code Connect.",
+      "Error Text maps to the words of Search.error, 6 under the field; Show Error Text, off, shows them on Status=Error (GAP-378).",
       "Label Text maps to Search.label.",
       "Placeholder Text maps to Search.placeholder.",
       "Show Clear maps to Search.clearable (GAP-161).",
@@ -42566,6 +42714,7 @@ async function updateSearchComponent() {
       "Kozmos Search component set generated from React Search API.",
       "State maps to focus, disabled, and readOnly props in Code Connect.",
       "Status maps to Search.error in Code Connect.",
+      "Error Text maps to the words of Search.error, 6 under the field; Show Error Text, off, shows them on Status=Error (GAP-378).",
       "Label Text maps to Search.label.",
       "Placeholder Text maps to Search.placeholder.",
       "Show Clear maps to Search.clearable (GAP-161).",
@@ -42594,6 +42743,7 @@ async function buildSelectComponent() {
       "Kozmos SelectTrigger component set generated from React Select API.",
       "State maps to focus and disabled props in Code Connect.",
       "Status maps to SelectTrigger.error in Code Connect.",
+      "Error Text maps to the words of SelectTrigger.error, 6 under the trigger; Show Error Text, off, shows them on Status=Error, Content=Closed (GAP-377).",
       "Content maps to the list: Closed is the trigger alone; Open draws SelectContent under it, at State=Default only (GAP-164).",
       "State=Mixed maps to Select.mixed (GAP-153); Reset Mixed shows Reset to multiple values, Select.onResetMixed.",
       "Variant maps to SelectTrigger.variant: Ghost draws no edge and no fill, as wide as its value (decision 151, CLOUD-UI-009).",
@@ -42624,6 +42774,7 @@ async function updateSelectComponent() {
       "Kozmos SelectTrigger component set generated from React Select API.",
       "State maps to focus and disabled props in Code Connect.",
       "Status maps to SelectTrigger.error in Code Connect.",
+      "Error Text maps to the words of SelectTrigger.error, 6 under the trigger; Show Error Text, off, shows them on Status=Error, Content=Closed (GAP-377).",
       "Content maps to the list: Closed is the trigger alone; Open draws SelectContent under it, at State=Default only (GAP-164).",
       "State=Mixed maps to Select.mixed (GAP-153); Reset Mixed shows Reset to multiple values, Select.onResetMixed.",
       "Variant maps to SelectTrigger.variant: Ghost draws no edge and no fill, as wide as its value (decision 151, CLOUD-UI-009).",
@@ -42652,6 +42803,7 @@ async function buildSliderComponent() {
       "Kozmos Slider component set generated from React Slider API.",
       "State maps to focus and disabled props in Code Connect.",
       "Status maps to Slider.error in Code Connect.",
+      "Error Text maps to the words of Slider.error, 6 under the field; Show Error Text, off, shows them on Status=Error (GAP-378).",
       "Type maps to Slider.defaultValue and thumbCount in Code Connect.",
       "Label Text maps to Slider.label.",
       "Show Value and Value Text map to Slider.showValue and formatValue (GAP-163).",
@@ -42677,6 +42829,7 @@ async function updateSliderComponent() {
       "Kozmos Slider component set generated from React Slider API.",
       "State maps to focus and disabled props in Code Connect.",
       "Status maps to Slider.error in Code Connect.",
+      "Error Text maps to the words of Slider.error, 6 under the field; Show Error Text, off, shows them on Status=Error (GAP-378).",
       "Type maps to Slider.defaultValue and thumbCount in Code Connect.",
       "Label Text maps to Slider.label.",
       "Show Value and Value Text map to Slider.showValue and formatValue (GAP-163).",
@@ -44276,6 +44429,7 @@ function tagComponentConfig() {
       "Kozmos Tag component set generated from React Tag API.",
       "Variant maps to Tag.variant.",
       "Removable maps to whether remove affordance is present.",
+      "Emotion maps to Tag.emotion, None to leaving it out (GAP-380); it is drawn on Default, for every filled variant, and on Outline.",
       "Label Text maps to children in Code Connect.",
       "Tag is static metadata unless product code wraps it in a control.",
     ],
@@ -44652,27 +44806,34 @@ function treeSectionComponentConfig() {
 
 function tagVariantCombinations() {
   const combinations = [];
-  for (const variant of TAG_VARIANTS) {
-    for (const removable of TAG_REMOVABLE) {
-      combinations.push({ variant, removable });
+  for (const emotion of TAG_EMOTIONS) {
+    const variants = emotion === "None" ? TAG_VARIANTS : TAG_EMOTION_VARIANTS;
+    for (const variant of variants) {
+      for (const removable of TAG_REMOVABLE) {
+        combinations.push({ variant, removable, emotion });
+      }
     }
   }
   return combinations;
 }
 
 function tagVariantKey(props) {
-  return `${props.variant}/${props.removable}`;
+  return `${props.variant}/${props.removable}/${props.emotion || "None"}`;
 }
 
 function parseTagVariantName(name) {
   const values = parseVariantValueMap(name);
+  // A variant drawn before the Emotion axis is None (GAP-380).
+  const emotion = values.Emotion || "None";
   if (
     TAG_VARIANTS.indexOf(values.Variant) === -1 ||
-    TAG_REMOVABLE.indexOf(values.Removable) === -1
+    TAG_REMOVABLE.indexOf(values.Removable) === -1 ||
+    TAG_EMOTIONS.indexOf(emotion) === -1 ||
+    (emotion !== "None" && TAG_EMOTION_VARIANTS.indexOf(values.Variant) === -1)
   ) {
     return null;
   }
-  return { variant: values.Variant, removable: values.Removable };
+  return { variant: values.Variant, removable: values.Removable, emotion };
 }
 
 function scrollAreaVariantCombinations() {
@@ -45125,10 +45286,11 @@ async function updateTagVariant(
   component,
   { props, variableByName, fonts, stats },
 ) {
-  const config = tagConfig(props.variant);
+  const emotion = props.emotion || "None";
+  const config = tagConfig(props.variant, emotion);
   const removable = props.removable === "True";
 
-  component.name = `Variant=${props.variant}, Removable=${props.removable}`;
+  component.name = `Variant=${props.variant}, Removable=${props.removable}, Emotion=${emotion}`;
   component.layoutMode = "HORIZONTAL";
   component.primaryAxisSizingMode = "AUTO";
   component.counterAxisSizingMode = "FIXED";
@@ -48978,8 +49140,19 @@ function layoutTagVariants(componentSet) {
     if (!props) continue;
     const variantIndex = TAG_VARIANTS.indexOf(props.variant);
     const removableIndex = TAG_REMOVABLE.indexOf(props.removable);
-    child.x = variantIndex * 180;
-    child.y = removableIndex * 64;
+    // The eight None variants where they always were; each emotion a row of
+    // its own under them, Default's two and then Outline's.
+    const emotionIndex = TAG_EMOTIONS.indexOf(props.emotion);
+    const column =
+      emotionIndex > 0
+        ? TAG_EMOTION_VARIANTS.indexOf(props.variant) * TAG_REMOVABLE.length +
+          removableIndex
+        : variantIndex;
+    child.x = column * 180;
+    child.y =
+      (emotionIndex > 0
+        ? TAG_REMOVABLE.length + emotionIndex - 1
+        : removableIndex) * 64;
   }
 
   resizeComponentSetToContainChildren(componentSet);
@@ -50075,7 +50248,28 @@ function configureTimelineProperties(componentSet, stats) {
   }
 }
 
-function tagConfig(variant) {
+function tagConfig(variant, emotion = "None") {
+  // GAP-380: an emotion decides the colour. Outline is its words and its edge
+  // in the emotion's text colour, with no fill; every other variant is its
+  // surface under its ink, with no edge.
+  if (TAG_EMOTION_FALLBACKS[emotion]) {
+    const role = `Emotion/${emotion.toLowerCase()}`;
+    const fallback = TAG_EMOTION_FALLBACKS[emotion];
+    return variant === "Outline"
+      ? {
+          foreground: `${role}/text`,
+          stroke: `${role}/text`,
+          foregroundFallback: fallback.text,
+          strokeFallback: fallback.text,
+        }
+      : {
+          background: `${role}/surface`,
+          foreground: `${role}/onSurface`,
+          backgroundFallback: fallback.surface,
+          foregroundFallback: fallback.ink,
+        };
+  }
+
   if (variant === "Destructive") {
     return {
       background: "Colors/emotional/danger/600",
@@ -50558,6 +50752,7 @@ function searchBarConfig(variant, state) {
 function configureTextareaProperties(componentSet, stats) {
   configureLabelTextProperty(componentSet, "Textarea", stats);
   configurePlaceholderTextProperty(componentSet, "Placeholder", stats);
+  configureErrorTextProperties(componentSet, FIELD_ERROR_TEXT.Textarea, stats);
   configureFocusVisibleProperty(componentSet, stats);
 }
 
@@ -50572,12 +50767,14 @@ function configureSearchProperties(componentSet, stats) {
     false,
     stats,
   );
+  configureErrorTextProperties(componentSet, FIELD_ERROR_TEXT.Search, stats);
   configureFocusVisibleProperty(componentSet, stats);
 }
 
 function configureSelectProperties(componentSet, stats) {
   configurePlaceholderTextProperty(componentSet, "Select an option", stats);
   configureResetMixedProperty(componentSet, stats);
+  configureErrorTextProperties(componentSet, FIELD_ERROR_TEXT.Select, stats);
   configureFocusVisibleProperty(componentSet, stats);
   // Content=Open's rows (GAP-164).
   for (let index = 0; index < SELECT_OPTION_DEFAULTS.length; index += 1) {
@@ -51141,6 +51338,7 @@ function configureSliderProperties(componentSet, stats) {
     false,
     stats,
   );
+  configureErrorTextProperties(componentSet, FIELD_ERROR_TEXT.Slider, stats);
   configureFocusVisibleProperty(componentSet, stats);
 }
 
@@ -55714,19 +55912,20 @@ async function productSdkControlButton({
   const fillToken = offFill ? DISABLED_FILL : THEME_FILL;
   const onFillToken = offFill ? DISABLED_FOREGROUND : THEME_FILL_FOREGROUND;
   // `outline` is React's outline IconButton: its mark and its edge in the
-  // theme's own ink.
+  // theme's own ink, or in the ink it names.
+  const outlineInk = outline && outline.name ? outline : THEME_OUTLINE_INK;
   const surfaceInk = disabled
     ? DISABLED_FOREGROUND
     : ghost && ghost.ink
       ? ghost.ink
       : outline
-        ? THEME_OUTLINE_INK
+        ? outlineInk
         : { name: "Colors/foreground/0", fallback: "#000000" };
   const surfaceEdge =
     disabled && !place
       ? DISABLED_FOREGROUND
       : outline
-        ? THEME_OUTLINE_INK
+        ? outlineInk
         : { name: "Border/Subtle", fallback: "#C7CAD1" };
   const surfaceFill =
     disabled && place
@@ -60750,6 +60949,39 @@ async function updatePOIResultCardVariant(
   });
   appendWithSizing(copy, meta, "FILL", null);
 
+  // The opening hours, a line for each tone, hidden until its boolean. A
+  // place that cannot be opened greys them with the rest.
+  for (const hours of POI_RESULT_CARD_HOURS) {
+    const line = productSdkFrame(hours.name, {
+      direction: "horizontal",
+      primarySizing: "FIXED",
+      counterSizing: "AUTO",
+      // 4 under the place, 2 of them the words' own.
+      paddingTop: 2,
+      width: 240,
+      height: 18,
+    });
+    const words = await productSdkText({
+      name: hours.name + " Text",
+      characters: hours.characters,
+      styleKey: "poiResultLiveStatus",
+      fonts,
+      weight: "Semibold",
+      fontSize: 12,
+      lineHeight: 16,
+      colorToken: unavailable ? DISABLED_FOREGROUND.name : hours.ink.name,
+      colorFallback: unavailable
+        ? DISABLED_FOREGROUND.fallback
+        : hours.ink.fallback,
+      variableByName,
+      stats,
+      width: 240,
+    });
+    appendWithSizing(line, words, "FILL", null);
+    appendWithSizing(copy, line, "FILL", "HUG");
+    line.visible = false;
+  }
+
   // The place's live status (decision 241), under the meta in its emotion,
   // 12/16 semibold as the code's text-xs font-semibold. Drawn only on a
   // status's own variant: None has no layer, as code draws nothing. Its
@@ -60790,8 +61022,43 @@ async function updatePOIResultCardVariant(
     appendWithSizing(copy, line, "FILL", "HUG");
   }
 
+  // The end of the row: the logo, then the walk under it, 8 apart, each at
+  // the end. As wide as the wider of them, so a long time takes its room from
+  // the words, as the code's grid gives it.
+  const trailing = productSdkFrame("Trailing", {
+    primarySizing: "AUTO",
+    counterSizing: "AUTO",
+    counterAlign: "MAX",
+    spacing: 8,
+    width: 48,
+    height: 48,
+  });
+  appendWithSizing(trailing, logo, "FIXED", "FIXED");
+  for (const time of POI_RESULT_CARD_TIMES) {
+    const words = await productSdkText({
+      name: time.name + " Text",
+      characters: time.characters,
+      styleKey: "cardDescription",
+      fonts,
+      bold: false,
+      fontSize: 14,
+      lineHeight: 20,
+      colorToken: unavailable ? DISABLED_FOREGROUND.name : time.ink.name,
+      colorFallback: unavailable
+        ? DISABLED_FOREGROUND.fallback
+        : time.ink.fallback,
+      variableByName,
+      stats,
+      width: 48,
+    });
+    words.textAlignHorizontal = "RIGHT";
+    words.textAutoResize = "WIDTH_AND_HEIGHT";
+    trailing.appendChild(words);
+    words.visible = false;
+  }
+
   appendWithSizing(resultRow, copy, "FILL", "HUG");
-  appendWithSizing(resultRow, logo, "FIXED", "FIXED");
+  appendWithSizing(resultRow, trailing, "HUG", "HUG");
   appendWithSizing(component, resultRow, "FILL", "HUG");
 
   // The action row is drawn on every variant and hidden, because the Actions
@@ -60966,6 +61233,26 @@ function configurePOIResultCardProperties(componentSet, stats) {
       componentSet,
       part.name,
       part.name,
+      part.characters,
+      stats,
+    );
+  }
+  // The opening hours and the walk (GAP-381): off, so a card draws as it did.
+  for (const part of POI_RESULT_CARD_HOURS.concat(POI_RESULT_CARD_TIMES)) {
+    configureNamedBooleanProperty(
+      componentSet,
+      // The hours' line holds the 4 over it; the walk is its words alone.
+      POI_RESULT_CARD_HOURS.indexOf(part) === -1
+        ? part.name + " Text"
+        : part.name,
+      part.name,
+      false,
+      stats,
+    );
+    configureNamedTextProperty(
+      componentSet,
+      part.name + " Text",
+      part.name + " Text",
       part.characters,
       stats,
     );
@@ -61805,7 +62092,16 @@ async function createRouteSummaryVariant(args) {
 }
 
 function parseRouteSummaryVariantName(name) {
-  return productSdkVariantValues(name, "State", ROUTE_SUMMARY_STATES);
+  const base = productSdkVariantValues(name, "State", ROUTE_SUMMARY_STATES);
+  if (!base) return null;
+  // One drawn before the Layout axis is the estimate's card (GAP-371), so
+  // Update renames it and its node id survives.
+  const layout = variantAxisValue(name, "Layout") || "Estimate";
+  const liveStatus = variantAxisValue(name, "LiveStatus") || "None";
+  const second = liveStatus === "None" ? layout : layout + "/" + liveStatus;
+  if (ROUTE_SUMMARY_SECONDS.indexOf(second) === -1) return null;
+  if (!routeSummaryHasCombination(base.value, second)) return null;
+  return { value: base.value, second };
 }
 
 // The estimate's card (decision 314). Its row is 48, 16 in all round, so 82
@@ -61828,7 +62124,7 @@ const ROUTE_SUMMARY_SYMBOL_INSET = 12;
  */
 const ROUTE_SUMMARY_END_OVERLAP =
   ROUTE_SUMMARY_END_INSET - ROUTE_SUMMARY_PADDING - 1;
-const ROUTE_SUMMARY_END_ROOMS = ["Top", "Foot", "Start", "Side"];
+const ROUTE_SUMMARY_END_ROOMS = ["Top", "Foot", "Start", "Side", "Lead"];
 const ROUTE_SUMMARY_END_PROPERTY = "End Route";
 
 function routeSummaryEndRoom(side, width, height) {
@@ -61842,17 +62138,210 @@ function routeSummaryEndRoom(side, width, height) {
   return room;
 }
 
-async function updateRouteSummaryVariant(
+// End on the way: React's outline Button in the danger emotion.
+const ROUTE_SUMMARY_END_INK = {
+  name: "Secondary Buttons/danger/button/foreground/content/idle",
+  fallback: "#B01736",
+};
+const ROUTE_SUMMARY_TITLE_LINE = 25;
+
+/**
+ * GAP-371: the way itself, given a destination: its name with its live status
+ * and its location under it, then the time, the distance and the arrival on a
+ * line, 12 under them, on the same card as the estimate.
+ *
+ * End, the app's to offer, follows End Route as it does on the estimate. It is
+ * in the card's corner (decision 313), 8 from the top and the side, and the
+ * name's first line comes down to its middle: four clear layers shown with it
+ * give the room, so without it the name is at the card's 16.
+ */
+async function drawRouteSummaryNavigation(
   component,
-  { value, variableByName, fonts, stats },
+  { liveStatus, width, variableByName, fonts, stats },
 ) {
-  const active = value === "Active";
-  const width = 360;
-  productSdkVariantRoot(component, "RouteSummary", "State=" + value, {
+  const inner = width - 2 * ROUTE_SUMMARY_PADDING - 2;
+  const column = productSdkFrame("Destination Column", {
     primarySizing: "AUTO",
     counterSizing: "FIXED",
-    // In Preview the gap is the one above Start.
-    spacing: active ? ROUTE_SUMMARY_END_OVERLAP : ROUTE_SUMMARY_PADDING,
+    spacing: ROUTE_SUMMARY_END_OVERLAP,
+    width: inner,
+    height: 45,
+  });
+  const head = productSdkFrame("Destination Row", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "AUTO",
+    spacing: ROUTE_SUMMARY_END_OVERLAP,
+    width: inner,
+    height: 45,
+  });
+  const content = productSdkFrame("Destination Content", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "AUTO",
+    spacing: 12,
+    width: inner,
+    height: 45,
+  });
+  const words = productSdkFrame("Destination Words", {
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    spacing: 0,
+    width: inner,
+    height: 45,
+  });
+  words.appendChild(
+    routeSummaryEndRoom(
+      "Lead",
+      1,
+      (CARD_CORNER.button - ROUTE_SUMMARY_TITLE_LINE) / 2,
+    ),
+  );
+  const line = async (parent, part, sizing) => {
+    const text = await productSdkText({
+      name: part.name,
+      characters: part.characters,
+      styleKey: part.styleKey,
+      fonts,
+      weight: part.weight,
+      fontSize: part.fontSize,
+      lineHeight: part.lineHeight,
+      colorToken: part.ink.name,
+      colorFallback: part.ink.fallback,
+      variableByName,
+      stats,
+      width: inner,
+      wrap: true,
+    });
+    if (sizing === "FILL") {
+      appendWithSizing(parent, text, "FILL", null);
+    } else {
+      text.textAutoResize = "WIDTH_AND_HEIGHT";
+      parent.appendChild(text);
+    }
+    return text;
+  };
+  const ink = { name: "Colors/foreground/0", fallback: "#000000" };
+  const muted = { name: "Colors/foreground/400", fallback: "#5D626F" };
+  await line(
+    words,
+    {
+      name: "Destination Text",
+      characters: "Kozmos Cafe",
+      styleKey: "routeSummaryDestination",
+      weight: "Semibold",
+      fontSize: 20,
+      lineHeight: ROUTE_SUMMARY_TITLE_LINE,
+      ink,
+    },
+    "FILL",
+  );
+  const status = POI_RESULT_CARD_LIVE_STATUS_SPECS[liveStatus];
+  if (status) {
+    const row = productSdkFrame("Live Status", {
+      direction: "horizontal",
+      primarySizing: "FIXED",
+      counterSizing: "AUTO",
+      spacing: 4,
+      width: inner,
+      height: 20,
+    });
+    setNodePropertyIfSupported(row, "layoutWrap", "WRAP");
+    for (const part of status.words) {
+      await line(row, {
+        name: part.name,
+        characters: part.characters,
+        styleKey: textStyleKeyForText("Small", "Semibold"),
+        weight: "Semibold",
+        fontSize: 14,
+        lineHeight: 20,
+        ink: status.ink,
+      });
+    }
+    appendWithSizing(words, row, "FILL", "HUG");
+  }
+  await line(
+    words,
+    {
+      name: "Location Text",
+      characters: "Level 2 · Main building",
+      styleKey: textStyleKeyForText("Small", "Normal"),
+      weight: "Normal",
+      fontSize: 14,
+      lineHeight: 20,
+      ink: muted,
+    },
+    "FILL",
+  );
+  appendWithSizing(content, words, "FILL", "HUG");
+  const end = await productSdkControlButton({
+    name: "End Route Button",
+    label: "End",
+    outline: ROUTE_SUMMARY_END_INK,
+    fonts,
+    variableByName,
+    stats,
+  });
+  appendWithSizing(content, end, "HUG", "FIXED");
+  end.visible = false;
+  appendWithSizing(head, content, "FILL", "HUG");
+  head.appendChild(routeSummaryEndRoom("Side", 1, 1));
+  column.appendChild(routeSummaryEndRoom("Top", 1, 1));
+  appendWithSizing(column, head, "FILL", "HUG");
+  appendWithSizing(component, column, "FILL", "HUG");
+
+  // What is left of the way, the arrival at the end of the line.
+  const facts = productSdkFrame("Route Stats", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "AUTO",
+    spacing: 12,
+    width: inner,
+    height: 23,
+  });
+  for (const part of [
+    { name: "Duration Text", characters: "6 min", strong: true },
+    { name: "Route Distance Text", characters: "320 m" },
+    { name: "Arrival Text", characters: "Arrive 14:32", last: true },
+  ]) {
+    const text = await line(
+      facts,
+      {
+        name: part.name,
+        characters: part.characters,
+        styleKey: part.strong ? "itineraryTextStrong" : "itineraryText",
+        weight: part.strong ? "Semibold" : "Normal",
+        fontSize: 15,
+        lineHeight: 22.5,
+        ink,
+      },
+      part.last ? "FILL" : "HUG",
+    );
+    if (part.last) text.textAlignHorizontal = "RIGHT";
+  }
+  appendWithSizing(component, facts, "FILL", "HUG");
+}
+
+async function updateRouteSummaryVariant(
+  component,
+  { value, second, variableByName, fonts, stats },
+) {
+  const active = value === "Active";
+  const { layout, liveStatus } = routeSummarySecond(second);
+  const onTheWay = layout === "Navigation";
+  const width = 360;
+  const variantName =
+    "State=" + value + ", Layout=" + layout + ", LiveStatus=" + liveStatus;
+  productSdkVariantRoot(component, "RouteSummary", variantName, {
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    // In Preview the gap is the one above Start; on the way, the one over the
+    // time.
+    spacing: onTheWay
+      ? 12
+      : active
+        ? ROUTE_SUMMARY_END_OVERLAP
+        : ROUTE_SUMMARY_PADDING,
     padding: ROUTE_SUMMARY_PADDING,
     width,
     height: active ? ROUTE_SUMMARY_HEIGHT : ROUTE_SUMMARY_PREVIEW_HEIGHT,
@@ -61869,6 +62358,16 @@ async function updateRouteSummaryVariant(
   );
   component.effects = [elevationEffect("overlay")];
   setNodePropertyIfSupported(component, "strokesIncludedInLayout", true);
+  if (onTheWay) {
+    await drawRouteSummaryNavigation(component, {
+      liveStatus,
+      width,
+      variableByName,
+      fonts,
+      stats,
+    });
+    return;
+  }
 
   const row = productSdkFrame("Summary Row", {
     direction: "horizontal",
@@ -62023,12 +62522,29 @@ function configureRouteSummaryProperties(componentSet, stats) {
       stats,
     );
   }
+  // The way itself (GAP-371).
+  for (const [name, words] of [
+    ["Destination Text", "Kozmos Cafe"],
+    ["Location Text", "Level 2 · Main building"],
+    ["Duration Text", "6 min"],
+    ["Route Distance Text", "320 m"],
+    ["Arrival Text", "Arrive 14:32"],
+  ].concat(
+    POI_RESULT_CARD_LIVE_STATUS_TEXT.map((part) => [
+      part.name,
+      part.characters,
+    ]),
+  )) {
+    configureNamedTextProperty(componentSet, name, name, words, stats);
+  }
 }
 
 const ROUTE_SUMMARY_DESCRIPTION = [
   "Kozmos RouteSummary generated from the React RouteSummary API.",
   "State maps to RouteSummary.state (preview, active).",
+  "Layout: Estimate is the route's card; Navigation, on Active alone, is what a destination draws, the way itself (GAP-371).",
   "ETA Text maps to etaText; Distance Text maps to distanceText.",
+  "On the way, Destination Text maps to destination, Location Text to locationText, Duration Text to durationText, Route Distance Text to distanceText and Arrival Text to arrivalText. LiveStatus maps to destinationStatus, its words as POIResultCard's.",
   "End Route maps to onEndRoute being passed, on Active only and off by default (decision 314): End is a 48 icon button in the middle of the card's height, 8 from the top, the foot and the side, and the card is 66 tall. Off, the card is 16 in all round and 82 tall.",
   "The symbol is transportModeIcon, 24 in the theme's colour in a 32 box with nothing behind it (decision 315).",
   "Preview offers Start, 44 across the card under the estimate, so it is 142 tall; Active offers End Route. They are never both present.",
@@ -62041,6 +62557,10 @@ async function buildRouteSummaryComponent() {
     componentSetName: "RouteSummary",
     axisName: "State",
     values: ROUTE_SUMMARY_STATES,
+    axis2Name: "Layout",
+    axis2Values: ROUTE_SUMMARY_SECONDS,
+    hasCombination: routeSummaryHasCombination,
+    yStep: 200,
     x: 80,
     y: 16800,
     xStep: 420,
@@ -62057,6 +62577,10 @@ async function updateRouteSummaryComponent() {
     componentSetName: "RouteSummary",
     axisName: "State",
     values: ROUTE_SUMMARY_STATES,
+    axis2Name: "Layout",
+    axis2Values: ROUTE_SUMMARY_SECONDS,
+    hasCombination: routeSummaryHasCombination,
+    yStep: 200,
     xStep: 420,
     createVariant: createRouteSummaryVariant,
     updateVariant: updateRouteSummaryVariant,
@@ -68566,6 +69090,11 @@ function configureSegmentedControlProperties(componentSet, stats) {
     stats,
   );
   configureMixedGroupTextProperty(componentSet, stats);
+  configureErrorTextProperties(
+    componentSet,
+    FIELD_ERROR_TEXT.SegmentedControl,
+    stats,
+  );
   configureFocusVisibleProperty(componentSet, stats);
 }
 
@@ -73728,11 +74257,29 @@ async function updateSegmentedControlVariant(
   component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
   component.setSharedPluginData(RUN_NAMESPACE, "component", "SegmentedControl");
 
-  // Every other State is the track itself. Mixed is a stack: the track, a
-  // frame painted as theirs is, then the "Multiple values" line under it,
-  // as React's FieldWrapper stacks them.
+  // Every other State is the track itself. Mixed and Error are a stack: the
+  // track, a frame painted as theirs is, then the line under it, "Multiple
+  // values" or what is wrong (GAP-378), as React's FieldWrapper stacks them.
   let track = component;
-  if (mixed) {
+  if (mixed || state === "Error") {
+    // An Error variant was the track itself: what bound it is the track's.
+    for (const property of [
+      "height",
+      "paddingLeft",
+      "paddingRight",
+      "paddingTop",
+      "paddingBottom",
+      "cornerRadius",
+      "topLeftRadius",
+      "topRightRadius",
+      "bottomLeftRadius",
+      "bottomRightRadius",
+      "strokeWeight",
+    ]) {
+      clearBoundVariable(component, property, stats);
+    }
+    setNodePropertyIfSupported(component, "minWidth", null);
+    setNodePropertyIfSupported(component, "minHeight", null);
     component.layoutMode = "VERTICAL";
     component.primaryAxisSizingMode = "AUTO";
     component.counterAxisSizingMode = "AUTO";
@@ -73758,7 +74305,13 @@ async function updateSegmentedControlVariant(
     }
     component.insertChild(0, track);
     for (const child of Array.from(component.children)) {
-      if (child !== track && child.name !== MIXED_TEXT_LAYER) child.remove();
+      if (
+        child !== track &&
+        child.name !== MIXED_TEXT_LAYER &&
+        child.name !== ERROR_TEXT_LAYER
+      ) {
+        child.remove();
+      }
     }
   }
 
@@ -73815,14 +74368,22 @@ async function updateSegmentedControlVariant(
   );
   track.primaryAxisSizingMode = "AUTO";
 
-  if (mixed) {
-    await syncMixedGroupLine(component, {
-      mixed,
-      fonts,
-      variableByName,
-      stats,
-    });
-  }
+  if (track === component) return;
+  await syncMixedGroupLine(component, {
+    mixed,
+    fonts,
+    variableByName,
+    stats,
+  });
+  await syncFieldErrorText(component, {
+    inError: state === "Error",
+    words: FIELD_ERROR_TEXT.SegmentedControl,
+    tokenPrefix: "Input",
+    hug: true,
+    fonts,
+    variableByName,
+    stats,
+  });
 }
 
 async function updateCounterVariant(
@@ -76614,8 +77175,9 @@ async function updateChipInputVariant(
 ) {
   const state = value;
   const content = second || "Filled";
-  const status = state === "Error" ? "Error" : "Default";
-  const config = inputConfig(state === "Error" ? "Default" : state, status);
+  const inStatus = CHIP_INPUT_STATUSES.indexOf(state) !== -1;
+  const status = inStatus ? state : "Default";
+  const config = inputConfig(inStatus ? "Default" : state, status);
   const geometry = CHIP_INPUT_GEOMETRY;
   const disabled = state === "Disabled";
   const readonly = state === "Readonly";
@@ -76827,7 +77389,7 @@ function configureChipInputProperties(componentSet, stats) {
 const CHIP_INPUT_DESCRIPTION = [
   "Kozmos ChipInput component set generated from React ChipInput API (GAP-222, decision 216).",
   "A field that takes free text and holds each entry as a removable Chip inside it. MultiSelect picks from options; ChipInput takes what is typed.",
-  "State maps to disabled and readOnly; Focus draws the focus ring; Error is error, its Error Text the message. Content: Filled shows two entries as live Chip instances (Small, Selected, Removable), each exposed so its words are edited on the chip; Empty shows the placeholder.",
+  "State maps to disabled and readOnly; Focus draws the focus ring; Error is error, its Error Text the message; Warning and Success are status, with the helper text in its words (GAP-379). Content: Filled shows two entries as live Chip instances (Small, Selected, Removable), each exposed so its words are edited on the chip; Empty shows the placeholder.",
   "Label Text maps to ChipInput.label, Placeholder Text to ChipInput.placeholder, Helper Text to ChipInput.helperText.",
 ];
 
@@ -99050,6 +99612,14 @@ async function syncTextareaVariantChildren({
   component.appendChild(label);
   component.appendChild(field);
   setLayoutSizingHorizontal(field, "FILL");
+  await syncFieldErrorText(component, {
+    inError: status === "Error",
+    words: FIELD_ERROR_TEXT.Textarea,
+    tokenPrefix: "Textarea",
+    fonts,
+    variableByName,
+    stats,
+  });
   normalizeInputFamilyChildSizing(component);
 }
 
@@ -99177,6 +99747,14 @@ async function syncSearchVariantChildren({
   component.appendChild(label);
   component.appendChild(field);
   setLayoutSizingHorizontal(field, "FILL");
+  await syncFieldErrorText(component, {
+    inError: status === "Error",
+    words: FIELD_ERROR_TEXT.Search,
+    tokenPrefix: "Search",
+    fonts,
+    variableByName,
+    stats,
+  });
   normalizeInputFamilyChildSizing(component);
 }
 
@@ -99419,6 +99997,15 @@ async function syncSelectVariantChildren({
   setLayoutSizingHorizontal(trigger, ghost ? "HUG" : "FILL");
   await syncResetMixedText(component, trigger, {
     mixed: state === MIXED_FIELD_STATE,
+    fonts,
+    variableByName,
+    stats,
+  });
+  // Open, the list lies over it, so only the closed trigger draws it.
+  await syncFieldErrorText(component, {
+    inError: status === "Error" && !listbox,
+    words: FIELD_ERROR_TEXT.Select,
+    tokenPrefix: "Select",
     fonts,
     variableByName,
     stats,
@@ -99898,6 +100485,14 @@ async function syncSliderVariantChildren({
   // auto layout, so it is set after the appends: before them, Figma refused
   // it for a new control.
   setVerticalFixedFillChildSizing(row);
+  await syncFieldErrorText(component, {
+    inError: status === "Error",
+    words: FIELD_ERROR_TEXT.Slider,
+    tokenPrefix: "Input",
+    fonts,
+    variableByName,
+    stats,
+  });
   normalizeInputFamilyChildSizing(component);
   setSliderControlRowSizing(root);
   setHugChildSizing(readout);
@@ -101096,6 +101691,70 @@ function configureResetMixedProperty(componentSet, stats) {
     MIXED_TEXT_LAYER,
     MIXED_TEXT_PROPERTY,
     MIXED_FIELD_TEXT,
+    stats,
+  );
+}
+
+/**
+ * GAP-377, GAP-378: why the field is in error, in words, last under it, as
+ * React's FieldWrapper says a string `error`: 14/20 in the danger text role,
+ * across the field and wrapping. Kept hidden: the Show Error Text boolean
+ * shows it on the error variants, the only ones that hold it, so a field in
+ * error with nothing to say draws as it did. The words are Error Text.
+ * `inError` false removes a layer a variant should not have.
+ */
+async function syncFieldErrorText(
+  component,
+  { inError, words, tokenPrefix, hug = false, fonts, variableByName, stats },
+) {
+  let text = directChildNamed(component, ERROR_TEXT_LAYER);
+  if (text && (!inError || text.type !== "TEXT")) {
+    text.remove();
+    text = null;
+  }
+  if (!inError) return null;
+  if (!text) {
+    text = figma.createText();
+    text.name = ERROR_TEXT_LAYER;
+    text.characters = "";
+  }
+  await applyFieldTextTypography(
+    text,
+    fonts,
+    tokenPrefix,
+    variableByName,
+    stats,
+  );
+  text.characters = text.characters || words;
+  text.fills = [
+    paintFromVariable("Emotion/danger/text", "#B01736", variableByName, stats),
+  ];
+  text.textAlignVertical = "CENTER";
+  component.appendChild(text);
+  if (hug) {
+    setTextAutoResize(text, "WIDTH_AND_HEIGHT");
+  } else {
+    setVerticalStackChildSizing(text);
+    setTextAutoResize(text, "HEIGHT");
+  }
+  text.visible = false;
+  return text;
+}
+
+/** Error Text, the words, and Show Error Text, off, on the error variants. */
+function configureErrorTextProperties(componentSet, words, stats) {
+  configureNamedTextProperty(
+    componentSet,
+    ERROR_TEXT_LAYER,
+    ERROR_TEXT_LAYER,
+    words,
+    stats,
+  );
+  configureNamedBooleanProperty(
+    componentSet,
+    ERROR_TEXT_LAYER,
+    SHOW_ERROR_TEXT_PROPERTY,
+    false,
     stats,
   );
 }

@@ -26,6 +26,8 @@ figma.connect(
         Disabled: true,
         Readonly: undefined,
         Error: undefined,
+        Warning: undefined,
+        Success: undefined,
       }),
       readOnly: figma.enum("State", {
         Default: undefined,
@@ -33,11 +35,15 @@ figma.connect(
         Disabled: undefined,
         Readonly: true,
         Error: undefined,
+        Warning: undefined,
+        Success: undefined,
       }),
       // Error is `error` with its message, Error Text.
       error: figma.enum("State", {
         Error: figma.string("Error Text"),
       }),
+      // Warning and Success are the field's status (GAP-379).
+      status: figma.enum("State", { Warning: "warning", Success: "success" }),
     },
     example: ({
       defaultValue,
@@ -47,6 +53,7 @@ figma.connect(
       label,
       placeholder,
       readOnly,
+      status,
     }) => (
       <ChipInput
         defaultValue={defaultValue}
@@ -56,6 +63,7 @@ figma.connect(
         label={label}
         placeholder={placeholder}
         readOnly={readOnly}
+        status={status}
       />
     ),
   },

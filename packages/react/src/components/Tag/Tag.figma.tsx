@@ -11,20 +11,35 @@ const tagProps = {
     Destructive: "destructive",
     Outline: "outline",
   }),
+  // GAP-380: it decides the colour of every filled variant, so Figma draws it
+  // on Default and Outline. None is a tag in its variant's colours.
+  emotion: figma.enum("Emotion", {
+    None: undefined,
+    Themed: "themed",
+    Neutral: "neutral",
+    Success: "success",
+    Danger: "danger",
+    Informative: "informative",
+    Alert: "alert",
+  }),
   children: figma.string("Label Text"),
 };
 
 figma.connect(Tag, tagUrl, {
   variant: { Removable: "False" },
   props: tagProps,
-  example: ({ children, variant }) => <Tag variant={variant}>{children}</Tag>,
+  example: ({ children, emotion, variant }) => (
+    <Tag emotion={emotion} variant={variant}>
+      {children}
+    </Tag>
+  ),
 });
 
 figma.connect(Tag, tagUrl, {
   variant: { Removable: "True" },
   props: tagProps,
-  example: ({ children, variant }) => (
-    <Tag onRemove={() => {}} variant={variant}>
+  example: ({ children, emotion, variant }) => (
+    <Tag emotion={emotion} onRemove={() => {}} variant={variant}>
       {children}
     </Tag>
   ),

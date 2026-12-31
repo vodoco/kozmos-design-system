@@ -282,6 +282,11 @@ const ADDED_SCOPES_BY_PATH = new Map([
   ["Components/Secondary Buttons/themed/button/foreground/content/idle", MARK],
   // The assistant's close is the neutral outline: its edge and its X.
   ["Components/Secondary Buttons/neutral/button/foreground/content/idle", MARK],
+  // The danger outline's edge, in its words' ink: a route's End on the way.
+  [
+    "Components/Secondary Buttons/danger/button/foreground/content/idle",
+    ["STROKE_COLOR"],
+  ],
   [
     "Components/Secondary Buttons/themed/button/foreground/content/disabled",
     MARK,

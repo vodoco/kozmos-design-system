@@ -36,6 +36,13 @@ class KozmosSelectConnect {
         "Error" to true
     )
 
+    // Show Error Text says why under it, in Error Text (GAP-377).
+    @FigmaProperty(FigmaType.Boolean, "Show Error Text")
+    val saysWhy: Boolean = false
+
+    @FigmaProperty(FigmaType.Text, "Error Text")
+    val errorText: String = "Choose an option."
+
     // Decision 151 (CLOUD-UI-009): Ghost is the borderless trigger, the
     // map's level control.
     @FigmaProperty(FigmaType.Enum, "Variant")
@@ -90,7 +97,8 @@ class KozmosSelectConnect {
                     mixedLabel = mixedLabel,
                     onResetMixed = if (resetMixed) ({}) else null,
                     resetMixedLabel = resetMixedLabel,
-                    variant = variant
+                    variant = variant,
+                    errorMessage = if (error && saysWhy) errorText else null
                 )
             }
         ) {
