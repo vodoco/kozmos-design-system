@@ -63,8 +63,22 @@ an EmptyState with the way on without one, such as a photo from the device.
 
 <PlatformSnippets
     react={`
+import type { Ref } from "react";
 import { CameraViewfinder } from "@kozmos-ds/react";
-export function Example({ video, busy, onClose, onShutter }) {
+
+export function Example({
+  video,
+  busy,
+  onClose,
+  onShutter,
+}: {
+  // Yours: you start the camera on it, and stop it.
+  video: Ref<HTMLVideoElement>;
+  // You are taking the picture.
+  busy: boolean;
+  onClose: () => void;
+  onShutter: () => void;
+}) {
   return (
     <div style={{ position: "fixed", inset: 0 }}>
       <CameraViewfinder

@@ -61,8 +61,22 @@ an EmptyState with the way on without one: a dark square says nothing.
 
 <PlatformSnippets
     react={`
+import type { Ref } from "react";
 import { Button, ScannerViewfinder } from "@kozmos-ds/react";
-export function Example({ video, onClose, onEnter, read }) {
+
+export function Example({
+  video,
+  read,
+  onClose,
+  onEnter,
+}: {
+  // Yours: you start the camera on it, and stop it.
+  video: Ref<HTMLVideoElement>;
+  // Your scanner has read a code.
+  read: boolean;
+  onClose: () => void;
+  onEnter: () => void;
+}) {
   return (
     <div style={{ position: "fixed", inset: 0 }}>
       <ScannerViewfinder
