@@ -3723,9 +3723,10 @@
       "part": "NavigationItem",
       "prop": "variant",
       "platform": ["ios", "android"],
-      "kind": "gap",
+      "kind": "decided",
+      "decision": 329,
       "row": "GAP-529",
-      "why": "React's `variant=\"ai\"` draws the assistant's icon, and its selected bar on a rail, in AISearchButton's colours (GAP-529). Each native's NavigationItem draws its icon in the item's one ink."
+      "why": "Decision 329, the owner's ruling of 31 Dec: the assistant's coloured gradient goes on no more parts, so no native's NavigationItem takes React's `variant=\"ai\"` and each draws its icon in the item's one ink. The entry goes when React's does."
     },
     {
       "part": "Notice",
