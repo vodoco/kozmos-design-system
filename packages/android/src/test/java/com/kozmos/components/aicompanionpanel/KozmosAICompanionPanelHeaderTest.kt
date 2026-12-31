@@ -23,14 +23,16 @@ import com.kozmos.components.button.KozmosButtonEmotion
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.drawPart
-import com.kozmos.components.heardNodes
 import com.kozmos.components.icon.kozmosIconVector
 import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.iconbutton.KozmosIconButtonVariant
+import com.kozmos.components.live
 import com.kozmos.components.pixelsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
+import com.kozmos.components.traversalOrder
 import com.kozmos.tokens.KozmosThemeTokens
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -99,22 +101,33 @@ class KozmosAICompanionPanelHeaderTest {
         assertNear("the close keeps its place", 304f, drawing.button("Close assistant").right - panel.left)
     }
 
-    @Test fun wordsAtTheLargestTextStayInTheHeader() {
-        val drawing = draw(fontScale = 2f) {
-            KozmosAICompanionPanel(title = long, onClose = {}, actions = {
-                KozmosButton({}, variant = KozmosButtonVariant.Ghost, size = KozmosButtonSize.Sm) { Text("New conversation") }
-                Ask("History")
-            }) {}
+    /** Beside it, words that large leave the title nothing: under it, as the iPhone's, and the title is whole. */
+    @Test fun atTheLargestTextTheActionsStandUnderTheTitle() {
+        for (rtl in listOf(false, true)) for (variant in KozmosAICompanionPanelHeaderVariant.entries) {
+            val drawing = draw(rtl, fontScale = 2f) {
+                KozmosAICompanionPanel(title = long, onClose = {}, headerVariant = variant, actions = {
+                    KozmosButton({}, variant = KozmosButtonVariant.Ghost, size = KozmosButtonSize.Sm) { Text("New conversation") }
+                    Ask("History")
+                }) {}
+            }
+            val at = "rtl $rtl, $variant"
+            val panel = drawing.origin()
+            fun start(box: Rect) = if (rtl) panel.right - box.right else box.left - panel.left
+            fun end(box: Rect) = if (rtl) panel.right - box.left else box.right - panel.left
+            val title = drawing.tree.saying(long)
+            val close = drawing.button("Close assistant")
+            val words = drawing.boxOf(drawing.tree.merged.single { "New conversation" in it.texts })
+            val history = drawing.button("History")
+            assertFalse("$at, the title is whole", title.textLayout!!.hasVisualOverflow)
+            assertTrue("$at, in the lines it needs", title.textLayout!!.lineCount > 1)
+            assertNear("$at, the close keeps its place", 304f, end(close))
+            assertTrue("$at, the title ends before it", end(drawing.boxOf(title)) <= 252.75f)
+            for ((name, box) in listOf("the words" to words, "the icon" to history)) {
+                assertTrue("$at, $name under the title: ${box.top}", box.top >= drawing.boxOf(title).bottom + 5f)
+                assertTrue("$at, $name in the header: ${start(box)} to ${end(box)}", start(box) >= 15f && end(box) <= 304.75f)
+            }
+            assertNear("$at, at its end", 304f, end(history))
         }
-        val panel = drawing.origin()
-        val words = drawing.boxOf(drawing.tree.merged.single { "New conversation" in it.texts })
-        val history = drawing.button("History")
-        for ((name, box) in listOf("the words" to words, "the icon" to history)) {
-            assertTrue("$name start after the mark: ${box.left - panel.left}", box.left - panel.left >= 55f)
-            assertTrue("$name end before the close: ${box.right - panel.left}", box.right - panel.left <= 254.75f)
-        }
-        assertTrue("one under the other", history.top >= words.bottom - 2.5f)
-        assertNear("the close keeps its place", 304f, drawing.button("Close assistant").right - panel.left)
     }
 
     @Test fun actionsWithNothingInThemTakeNoRoom() {
@@ -171,10 +184,19 @@ class KozmosAICompanionPanelHeaderTest {
     }
 
     @Test fun talkBackReachesTheActionsAfterTheTitleAndBeforeTheClose() {
-        val heard = paparazzi.heardNodes({
-            KozmosMaterialTheme { Box(Modifier.height(320.dp)) { KozmosAICompanionPanel(onClose = {}, actions = { Ask("New conversation") }) {} } }
-        })
         val names = listOf("Assistant", "New conversation", "Close assistant")
-        assertEquals(names, heard.mapNotNull { it.said }.filter { it in names }.distinct())
+        for (fontScale in listOf(1f, 2f)) {
+            var order = emptyList<String>()
+            paparazzi.live(content = {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                    KozmosMaterialTheme { Box(Modifier.height(320.dp)) { KozmosAICompanionPanel(onClose = {}, actions = { Ask("New conversation") }) {} } }
+                }
+            }) {
+                frames(3)
+                order = view.traversalOrder()
+            }
+            assertEquals("text at $fontScale", names, order.filter { it in names }.distinct())
+        }
     }
+
 }

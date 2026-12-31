@@ -128,7 +128,8 @@ private class KozmosAICompanionPanelMemory {
  * TalkBack and the keyboard reach before it (GAP-501): New conversation, a
  * ghost KozmosIconButton, or one small ghost KozmosButton with words. The
  * title gives way to them, cut short; in a panel too narrow for them all they
- * go on under one another at the header's end, so keep them to one or two.
+ * go on under one another at the header's end, so keep them to one or two. At
+ * a large text size they stand under the title, which is then whole.
  *
  * [headerVariant] Panel heads it as a product's own side panel is headed,
  * without the assistant's mark or the line (GAP-506): for a panel beside

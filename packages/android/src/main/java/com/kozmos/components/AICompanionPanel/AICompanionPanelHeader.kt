@@ -4,6 +4,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,9 +19,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -31,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelClearanceTop
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelInsetTop
 import com.kozmos.components.aimessagelist.kozmosHairline
+import com.kozmos.components.daterangepicker.STACKED_FROM
 import com.kozmos.components.heading.KozmosHeadingLevel
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.iconbutton.KozmosPlaceIconButton
@@ -62,7 +67,9 @@ private val Gap: Dp = KozmosDimensions.primitivesLayoutSpacing100
  * The panel's header: the assistant's mark, the title, the app's [actions]
  * and, given [onClose], the close, which keeps the end. The title gives way to
  * the actions, cut short; where they do not fit all the same they go on under
- * one another at the end, as the web's (GAP-501). [variant] Panel draws
+ * one another at the end, as the web's (GAP-501). At a large text size they
+ * would leave the title nothing: from [STACKED_FROM] they stand under it, as
+ * the iPhone's do, and it takes the lines it needs. [variant] Panel draws
  * neither the mark nor the line (GAP-506).
  */
 @Composable
@@ -79,53 +86,93 @@ internal fun KozmosAICompanionPanelHeader(
     // In a shell's panel, the room above the header tops up what the shell
     // already leaves, and keeps the grip's clearance in a sheet.
     val top = maxOf(LocalKozmosPanelClearanceTop.current, over - LocalKozmosPanelInsetTop.current)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (plain) Modifier else Modifier.kozmosHairline(rule, top = false).kozmosInsideEdge(KozmosEdge.Bottom))
-            .padding(
-                start = KozmosDimensions.primitivesLayoutSpacing200,
-                end = KozmosDimensions.primitivesLayoutSpacing200,
-                top = top.coerceAtLeast(0.dp),
-                bottom = KozmosDimensions.primitivesLayoutSpacing150
-            ),
-        horizontalArrangement = Arrangement.spacedBy(Gap),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    val modifier = Modifier
+        .fillMaxWidth()
+        .then(if (plain) Modifier else Modifier.kozmosHairline(rule, top = false).kozmosInsideEdge(KozmosEdge.Bottom))
+        .padding(
+            start = KozmosDimensions.primitivesLayoutSpacing200,
+            end = KozmosDimensions.primitivesLayoutSpacing200,
+            top = top.coerceAtLeast(0.dp),
+            bottom = KozmosDimensions.primitivesLayoutSpacing150
+        )
+    // As it is drawn, 44: 16 from the end, 12 over it and under it.
+    val close: (@Composable () -> Unit)? = onClose?.let {
+        { KozmosPlaceIconButton(KozmosPointrIcons.XClose, closeLabel, it, Modifier.kozmosDrawnSize()) }
+    }
+    if (actions != null && LocalDensity.current.fontScale >= STACKED_FROM) {
+        return ActionsUnder(modifier, { MarkAndTitle(title, plain, lines = Int.MAX_VALUE) }, actions, close)
+    }
+    Row(modifier, Arrangement.spacedBy(Gap), Alignment.CenterVertically) {
         // Everything but the close, which is measured first and so never
         // gives up its room.
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            if (!plain) {
-                Box(
-                    Modifier
-                        .size(32.dp)
-                        .border(1.dp, rule, CircleShape)
-                        .clearAndSetSemantics { },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        KozmosPointrIcons.Stars01,
-                        contentDescription = null,
-                        tint = KozmosThemeTokens.primitivesColorsTheme600,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-                Spacer(Modifier.width(Gap))
-            }
-            Text(
-                text = title,
-                modifier = Modifier.weight(1f).semantics { heading() },
-                style = if (plain) kozmosTextStyle(KozmosHeadingLevel.H5.fontSize.sp, weight = FontWeight.Bold)
-                else MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            MarkAndTitle(title, plain, lines = 1)
             if (actions != null) HeaderActions(actions)
         }
-        if (onClose != null) {
-            // As it is drawn, 44: 16 from the end, 12 over it and under it.
-            KozmosPlaceIconButton(KozmosPointrIcons.XClose, closeLabel, onClose, Modifier.kozmosDrawnSize())
+        close?.invoke()
+    }
+}
+
+/** The assistant's mark, unless the header is a [plain] panel's, and the title in what is left. */
+@Composable
+private fun RowScope.MarkAndTitle(title: String, plain: Boolean, lines: Int) {
+    if (!plain) {
+        Box(
+            Modifier
+                .size(32.dp)
+                .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, CircleShape)
+                .clearAndSetSemantics { },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                KozmosPointrIcons.Stars01,
+                contentDescription = null,
+                tint = KozmosThemeTokens.primitivesColorsTheme600,
+                modifier = Modifier.size(16.dp)
+            )
         }
+        Spacer(Modifier.width(Gap))
+    }
+    Text(
+        text = title,
+        modifier = Modifier.weight(1f).semantics { heading() },
+        style = if (plain) kozmosTextStyle(KozmosHeadingLevel.H5.fontSize.sp, weight = FontWeight.Bold)
+        else MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+        maxLines = lines,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+/**
+ * The header at a large text size: [words] and the [close] on the first line
+ * and the [actions] under them, at the end. The actions are still reached
+ * before the close, by TalkBack and the keyboard both.
+ */
+@Composable
+private fun ActionsUnder(
+    modifier: Modifier,
+    words: @Composable RowScope.() -> Unit,
+    actions: @Composable () -> Unit,
+    close: (@Composable () -> Unit)?
+) = Layout(
+    content = {
+        Row(verticalAlignment = Alignment.CenterVertically, content = words)
+        HeaderActions(actions)
+        Box(Modifier.semantics { isTraversalGroup = true; traversalIndex = 1f }) { close?.invoke() }
+    },
+    modifier = modifier.semantics { isTraversalGroup = true }
+) { (first, second, last), constraints ->
+    val gap = Gap.roundToPx()
+    val width = constraints.maxWidth
+    val loose = constraints.copy(minWidth = 0, minHeight = 0)
+    val end = last.measure(loose)
+    val title = first.measure(loose.copy(maxWidth = (width - if (end.width > 0) end.width + gap else 0).coerceAtLeast(0)))
+    val under = second.measure(loose)
+    val line = maxOf(title.height, end.height)
+    layout(width, line + if (under.height > 0) gap + under.height else 0) {
+        title.placeRelative(0, (line - title.height) / 2)
+        under.placeRelative(width - under.width, line + gap)
+        end.placeRelative(width - end.width, (line - end.height) / 2)
     }
 }
 

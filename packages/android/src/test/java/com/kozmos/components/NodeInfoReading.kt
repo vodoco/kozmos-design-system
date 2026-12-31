@@ -1,10 +1,13 @@
 package com.kozmos.components
 
+import android.view.View
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import app.cash.paparazzi.Paparazzi
 
 /**
@@ -83,4 +86,33 @@ fun List<HeardNode>.heardOn(stop: HeardNode): List<String> {
     fun under(node: HeardNode): List<String> =
         childrenOf(node).filter { !it.isStop }.flatMap { listOfNotNull(it.said) + under(it) }
     return listOfNotNull(stop.said) + under(stop)
+}
+
+/**
+ * What each stop of this composition says, in the order TalkBack goes: Compose
+ * tells it which one comes before which, from where they stand and from
+ * `traversalIndex`, which the list of children does not show. Compose works it
+ * out only while a screen reader is on, which layoutlib never is: its own
+ * switch for a test says so.
+ */
+fun View.traversalOrder(): List<String> {
+    val delegate = javaClass.getDeclaredField("composeAccessibilityDelegate").apply { isAccessible = true }.get(this)
+    delegate.javaClass.getMethod("setAccessibilityForceEnabledForTesting\$ui_release", Boolean::class.javaPrimitiveType).invoke(delegate, true)
+    delegate.javaClass.getDeclaredField("currentSemanticsNodesInvalidated").apply { isAccessible = true }.setBoolean(delegate, true)
+    val provider = checkNotNull(accessibilityNodeProvider)
+    val key = "android.view.accessibility.extra.EXTRA_DATA_TEST_TRAVERSALBEFORE_VAL"
+    val names = mutableMapOf<Int, String>()
+    val next = mutableMapOf<Int, Int>()
+    fun walk(node: SemanticsNode) {
+        val words = node.config.getOrNull(SemanticsProperties.Text)?.joinToString { it.text } ?: node.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString()
+        if (words != null) names[node.id] = words
+        provider.createAccessibilityNodeInfo(node.id)?.let { info ->
+            provider.addExtraDataToAccessibilityNodeInfo(node.id, info, key, null)
+            if (info.extras.containsKey(key)) next[node.id] = info.extras.getInt(key)
+        }
+        node.children.forEach(::walk)
+    }
+    walk((this as ViewRootForTest).semanticsOwner.rootSemanticsNode)
+    val first = checkNotNull(next.keys.firstOrNull { it !in next.values }) { "no order: $names" }
+    return generateSequence(first) { next[it] }.mapNotNull { names[it] }.toList()
 }
