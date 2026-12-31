@@ -2598,12 +2598,6 @@
      while transparency is reduced; otherwise the token is the value. The
      element also carries kozmos-reset, or the scoped legacy preflight keeps
      its border reset over the edge. */
-  /* The density's sizes (decision 82): 44 in touch; 40, 32 and 48 in
-     compact, and the icon size 32. A size is the least a Button is tall: a
-     label with no room for one line wraps inside the button, its lines
-     centred, as SwiftUI's and Compose's do. It ran past both ends in the
-     button's own ink until 2026-12-24. `fit-content`, not `auto`, so a row
-     taller than the button still does not stretch it. */
   /* The assistant's button (GAP-532): the ordinary words on no fill, as a
      ghost's, in an edge of the ring's colours that stands still and takes no
      room, with the icon in the same colours (recipes/ai-colors.ts). A
@@ -2662,6 +2656,12 @@
       mask: none;
     }
   }
+  /* The density's sizes (decision 82): 44 in touch; 40, 32 and 48 in
+     compact, and the icon size 32. A size is the least a Button is tall: a
+     label with no room for one line wraps inside the button, its lines
+     centred, as SwiftUI's and Compose's do. It ran past both ends in the
+     button's own ink until 2026-12-24. `fit-content`, not `auto`, so a row
+     taller than the button still does not stretch it. */
   .kozmos-button-size-default {
     @apply px-4 py-2;
     height: fit-content;
