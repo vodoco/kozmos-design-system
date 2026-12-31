@@ -327,6 +327,7 @@ private struct KozmosBottomSheetEscape: ViewModifier {
     func body(content: Content) -> some View {
         content.background {
             Button("") { _ = dismiss() }
+                .kozmosBorderlessButtonStyle()
                 .keyboardShortcut(.cancelAction)
                 .opacity(0)
                 .accessibilityHidden(true)
