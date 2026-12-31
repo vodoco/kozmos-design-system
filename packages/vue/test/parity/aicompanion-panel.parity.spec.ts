@@ -11,7 +11,19 @@ import {
   ref,
   Transition,
 } from "vue";
-import { KozmosAICompanionPanel, KozmosIconButton } from "../../src/index";
+import {
+  KozmosAICompanionPanel,
+  KozmosAIInputBar,
+  KozmosAIMessage,
+  KozmosAIMessageList,
+  KozmosDensityScope,
+  KozmosDialog,
+  KozmosDialogContent,
+  KozmosDialogDescription,
+  KozmosDialogTitle,
+  KozmosIconButton,
+  KozmosThemeProvider,
+} from "../../src/index";
 import { FRAMEWORKS, mountIn, type Each } from "./in-each";
 import { button, e, key, serverBoth, useOverlayPage, wait } from "./overlays";
 
@@ -31,6 +43,7 @@ interface Props {
   titleLevel?: 2 | 3 | 4 | 5 | 6;
   closeLabel?: string;
   headerVariant?: "default" | "panel";
+  density?: "touch" | "compact" | "inherit";
   banner?: string;
   /** A button by this name in the header's actions. */
   action?: string;
@@ -164,6 +177,10 @@ describe("KozmosAICompanionPanel draws what React's AICompanionPanel draws", () 
       { headerVariant: "panel", onClose: noop, action: "New conversation" },
       "kozmos-text-lg",
     ],
+    "compact (GAP-500)": [
+      { density: "compact", onClose: noop, action: "New conversation" },
+      'data-kozmos-density="compact"',
+    ],
     "an action with nothing to close it": [
       { action: "New conversation" },
       'data-slot="ai-companion-actions"',
@@ -230,6 +247,131 @@ describe("KozmosAICompanionPanel draws what React's AICompanionPanel draws", () 
     const classes = (name: string) =>
       [...button(name)!.classList].filter((each) => each !== "shrink-0").sort();
     expect(classes("Close assistant")).toEqual(classes("reference"));
+    await app.unmount();
+  });
+});
+
+describe.each(FRAMEWORKS)("%s's assistant on a page (GAP-500)", (framework) => {
+  interface Page {
+    page: "touch" | "compact";
+    scope?: "touch" | "compact";
+    density?: "touch" | "compact" | "inherit";
+    bar?: "touch" | "compact" | "inherit";
+  }
+  /** Each part of the assistant, and what it opens in a portal, at its density. */
+  const densities = () =>
+    [
+      '[role="region"]',
+      '[role="log"]',
+      '[data-status="complete"]',
+      "form",
+      '[role="dialog"]',
+    ].map((selector) =>
+      document
+        .querySelector(selector)!
+        .closest("[data-kozmos-density]")!
+        .getAttribute("data-kozmos-density"),
+    );
+  const react = ({ page, scope, density, bar }: Page) => {
+    const panel = e(
+      KozmosReact.AICompanionPanel,
+      { key: "panel", density } as never,
+      e(
+        KozmosReact.AIMessageList,
+        { key: "list" },
+        e(KozmosReact.AIMessage, null, "Hello"),
+      ),
+      e(KozmosReact.AIInputBar, {
+        key: "bar",
+        density: bar,
+        onSubmit: noop,
+        onValueChange: noop,
+        value: "",
+      } as never),
+      e(
+        KozmosReact.Dialog,
+        { key: "dialog", open: true },
+        e(
+          KozmosReact.DialogContent,
+          null,
+          e(KozmosReact.DialogTitle, null, "History"),
+          e(KozmosReact.DialogDescription, null, "Earlier conversations"),
+        ),
+      ),
+    );
+    return e(
+      KozmosReact.ThemeProvider,
+      { density: page, theme: "light" } as never,
+      scope
+        ? e(KozmosReact.DensityScope, { density: scope } as never, panel)
+        : panel,
+    );
+  };
+  const vue = ({ page, scope, density, bar }: Page) => {
+    const panel = () =>
+      h(KozmosAICompanionPanel, { density }, () => [
+        h(KozmosAIMessageList, null, () => h(KozmosAIMessage, () => "Hello")),
+        h(KozmosAIInputBar, { density: bar, modelValue: "" }),
+        h(KozmosDialog, { open: true }, () =>
+          h(KozmosDialogContent, null, () => [
+            h(KozmosDialogTitle, () => "History"),
+            h(KozmosDialogDescription, () => "Earlier conversations"),
+          ]),
+        ),
+      ]);
+    return h(KozmosThemeProvider, { density: page, theme: "light" }, () =>
+      scope ? h(KozmosDensityScope, { density: scope }, panel) : panel(),
+    );
+  };
+  const all = (density: string) => Array.from({ length: 5 }, () => density);
+  it.each<[string, Page, string[]]>([
+    [
+      "is touch on a compact page (decision 89)",
+      { page: "compact" },
+      all("touch"),
+    ],
+    [
+      "is compact all through when asked",
+      { page: "touch", density: "compact" },
+      all("compact"),
+    ],
+    [
+      "follows a compact page when asked",
+      { page: "compact", density: "inherit" },
+      all("compact"),
+    ],
+    [
+      "follows a touch page when asked",
+      { page: "touch", density: "inherit" },
+      all("touch"),
+    ],
+    [
+      "follows the scope it is in when asked",
+      { page: "touch", scope: "compact", density: "inherit" },
+      all("compact"),
+    ],
+    [
+      "leaves a bar its own",
+      { page: "touch", density: "compact", bar: "touch" },
+      ["compact", "compact", "compact", "touch", "compact"],
+    ],
+  ])("%s", async (_, props, expected) => {
+    const app = await mountIn<Page>(framework, { react, vue }, props);
+    expect(densities()).toEqual(expected);
+    await app.unmount();
+  });
+
+  it("changes with what it follows, while it is open", async () => {
+    const app = await mountIn<Page>(
+      framework,
+      { react, vue },
+      { page: "touch", density: "inherit" },
+    );
+    expect(densities()).toEqual(all("touch"));
+    await app.set({ page: "compact" });
+    expect(densities()).toEqual(all("compact"));
+    await app.set({ density: "touch" });
+    expect(densities()).toEqual(all("touch"));
     await app.unmount();
   });
 });

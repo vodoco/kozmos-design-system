@@ -24,6 +24,7 @@ import {
   type AIMessageListJump,
 } from "#kozmos-recipes";
 import { KozmosDensityScope } from "../DensityScope/DensityScope";
+import { useAssistantDensity } from "../../theme/injection";
 import { KozmosFloatingActionButton } from "../FloatingActionButton/FloatingActionButton";
 import { styleAttribute } from "../style";
 import { AIMessageListThreadKey } from "./thread";
@@ -37,8 +38,8 @@ const elementOf = (node: unknown): HTMLElement | null => {
 /**
  * Vue's counterpart of React's AIMessageList: the thread, a polite
  * `role="log"` that says each turn as it arrives and scrolls on its own,
- * drawn from the same recipe (`recipes/ai-message-list.ts`) under a touch
- * KozmosDensityScope (decision 89).
+ * drawn from the same recipe (`recipes/ai-message-list.ts`) under a
+ * KozmosDensityScope, touch (decision 89) or its panel's (GAP-500).
  *
  * It keeps the reader's place by the recipe React's keeps it by (decisions
  * 259, 261 and 262), so a slot that grows word by word is followed as
@@ -93,6 +94,7 @@ export const KozmosAIMessageList = defineComponent({
     // The turns inside tell it of each send as they mount, before the list
     // itself has: it judges them from then on.
     const thread = aiMessageListThread();
+    const density = useAssistantDensity();
     provide(AIMessageListThreadKey, thread);
     let stop: (() => void) | undefined;
     const follow = () => {
@@ -115,7 +117,8 @@ export const KozmosAIMessageList = defineComponent({
 
     return () => {
       const { class: className, style, ...rest } = attrs;
-      return h(KozmosDensityScope, { density: "touch", asChild: true }, () => [
+      const scope = { density: density.value, asChild: true };
+      return h(KozmosDensityScope, scope, () => [
         h(
           "div",
           {

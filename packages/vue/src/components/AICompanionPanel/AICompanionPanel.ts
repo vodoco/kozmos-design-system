@@ -8,6 +8,7 @@ import {
   onMounted,
   onUnmounted,
   onUpdated,
+  provide,
   useId,
   watch,
   type PropType,
@@ -40,12 +41,18 @@ import {
   type MapShellPanelFill,
 } from "../shared/mapShell";
 import { KozmosText } from "../Text/Text";
+import {
+  AssistantDensityKey,
+  useAssistantDensity,
+} from "../../theme/injection";
 
 /**
  * Vue's counterpart of React's AICompanionPanel: the assistant's surface, a
  * region named by its title that covers the frame it is laid over, drawn
- * from the same recipe (`recipes/ai-companion-panel.ts`) under a touch
- * KozmosDensityScope (decision 89). The default slot is the thread and its
+ * from the same recipe (`recipes/ai-companion-panel.ts`) under a
+ * KozmosDensityScope, touch (decision 89) unless `density` asks for another
+ * (GAP-500), which its thread and its bar follow. The default slot is the
+ * thread and its
  * input; `#banner` stands above them, and `#title` is the title's words,
  * "Assistant" when it draws nothing. `#actions` stands at the header's end,
  * before the close (GAP-501).
@@ -78,6 +85,15 @@ export const KozmosAICompanionPanel = defineComponent({
     titleLevel: { type: Number as PropType<2 | 3 | 4 | 5 | 6>, default: 2 },
     closeLabel: { type: String, default: "Close assistant" },
     /**
+     * How large the assistant's controls are (GAP-500), its thread's and its
+     * AIInputBar's with them; `inherit` follows the page or the scope it is
+     * in.
+     */
+    density: {
+      type: String as PropType<"touch" | "compact" | "inherit">,
+      default: "touch",
+    },
+    /**
      * `panel` heads it as a product's own side panel is headed (GAP-506): no
      * mark, no line, and the title where theirs stands, in their type.
      */
@@ -107,6 +123,8 @@ export const KozmosAICompanionPanel = defineComponent({
   setup(props, { attrs, emit, slots }) {
     const titleId = useId();
     const closes = useListens("onClose");
+    const density = useAssistantDensity(() => props.density);
+    provide(AssistantDensityKey, density);
     const isOpen = computed(() => props.open ?? true);
     let root: HTMLElement | null = null;
     const setRoot = (node: unknown) => {
@@ -178,7 +196,8 @@ export const KozmosAICompanionPanel = defineComponent({
         "aria-labelledby": labelledBy,
         ...rest
       } = attrs;
-      return h(KozmosDensityScope, { density: "touch", asChild: true }, () => {
+      const scope = { density: density.value, asChild: true };
+      return h(KozmosDensityScope, scope, () => {
         const banner = slots.banner?.();
         const actions = slots.actions?.();
         const header = AI_COMPANION_PANEL_HEADER[props.headerVariant];

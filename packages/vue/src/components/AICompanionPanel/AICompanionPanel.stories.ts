@@ -259,6 +259,25 @@ export const SidePanel: Story = {
   }),
 };
 
+/**
+ * On a compact desktop page (GAP-500): the panel asks for `compact`, and its
+ * thread and its bar follow. The field, the microphone and send are 40 in a
+ * slimmer bar, and the header's icon buttons 32.
+ */
+export const Compact: Story = {
+  render: () => ({
+    setup: () => () =>
+      frame(
+        panel(
+          { density: "compact", headerVariant: "panel" },
+          () => [assistant({}, GREETING)],
+          { bar: { onVoiceStart: noop } },
+          { actions: newConversation },
+        ),
+      ),
+  }),
+};
+
 /** Story 10: the ten-second hard stop, drawn rather than left silent. */
 export const TimedOut: Story = {
   render: () => ({

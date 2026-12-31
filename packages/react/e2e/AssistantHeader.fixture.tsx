@@ -1,9 +1,11 @@
 import React from "react";
 import { MessagePlusSquare } from "@kozmos-ds/icons";
+import { AIInputBar } from "../src/components/AIInputBar/AIInputBar";
 import { AICompanionPanel } from "../src/components/AICompanionPanel/AICompanionPanel";
 import { Button } from "../src/components/Button/Button";
 import { Container } from "../src/components/Container/Container";
 import { Heading } from "../src/components/Heading/Heading";
+import { Input } from "../src/components/Input/Input";
 import { IconButton } from "../src/components/IconButton/IconButton";
 import { Stack } from "../src/components/Stack/Stack";
 import { ThemeProvider } from "../src/components/ThemeProvider/ThemeProvider";
@@ -57,13 +59,16 @@ export function HeaderActionsFixture({
 export function BesideAPanelFixture({
   width,
   dir = "ltr",
+  density = "touch",
 }: {
   width: number;
   dir?: "ltr" | "rtl";
+  /** The page's; the assistant is asked to follow it (GAP-500). */
+  density?: "touch" | "compact";
 }) {
   const icon = <MessagePlusSquare aria-hidden="true" size={20} />;
   return (
-    <ThemeProvider theme="light">
+    <ThemeProvider density={density} theme="light">
       <div dir={dir} style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         <div data-testid="product" style={{ width, height: 240 }}>
           <Container block={{ start: "sm" }} inset="panel">
@@ -88,6 +93,7 @@ export function BesideAPanelFixture({
               </Button>
             }
             closeLabel="Collapse"
+            density="inherit"
             headerVariant="panel"
             onClose={() => {}}
             open
@@ -95,6 +101,42 @@ export function BesideAPanelFixture({
           >
             <p>In the thread</p>
           </AICompanionPanel>
+        </div>
+      </div>
+    </ThemeProvider>
+  );
+}
+
+/**
+ * The assistant on a page at a density, with the page's own field and icon
+ * button under it to measure it by (GAP-500).
+ */
+export function AssistantDensityFixture({
+  page,
+  density,
+}: {
+  page: "touch" | "compact";
+  density?: "touch" | "compact" | "inherit";
+}) {
+  return (
+    <ThemeProvider density={page} theme="light">
+      <div style={{ width: 360, height: 320 }}>
+        <AICompanionPanel density={density} onClose={() => {}} open>
+          <div style={{ flex: 1 }} />
+          <AIInputBar
+            onSubmit={() => {}}
+            onValueChange={() => {}}
+            onVoiceStart={() => {}}
+            value="Where is gate B4?"
+          />
+        </AICompanionPanel>
+      </div>
+      <div style={{ padding: 40, width: 360 }}>
+        <Input aria-label="The page's field" />
+        <div style={{ paddingTop: 40 }}>
+          <IconButton aria-label="The page's button" variant="outline">
+            <MessagePlusSquare aria-hidden="true" size={20} />
+          </IconButton>
         </div>
       </div>
     </ThemeProvider>

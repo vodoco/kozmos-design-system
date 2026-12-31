@@ -21,6 +21,7 @@ import {
   AI_INPUT_BAR_ICON_CLASS,
   AI_INPUT_BAR_INPUT_CLASS,
   AI_INPUT_BAR_SEND_CLASS,
+  AI_INPUT_BAR_SEND_SIZE,
   AI_INPUT_BAR_SPINNER_SIZE,
   AI_INPUT_BAR_STATUS_CLASS,
   aiInputBarFieldClass,
@@ -40,6 +41,7 @@ import {
 import { KozmosIconButton } from "../IconButton/IconButton";
 import { spinnerArc } from "../Spinner/SpinnerArc";
 import { styleAttribute } from "../style";
+import { useAssistantDensity } from "../../theme/injection";
 import type { KozmosAIInputBarInputRef } from "./types";
 
 /** Hands the field on, to whichever of the three the product gave. */
@@ -72,9 +74,10 @@ function voiceMark(mark: AIVoiceMark) {
 
 /**
  * Vue's counterpart of React's AIInputBar: text in, question out, drawn from
- * the same recipe (`recipes/ai-input-bar.ts`) under a touch
- * KozmosDensityScope (decision 89). It is a `<form>`, so Enter sends as it
- * does in every other field on the platform.
+ * the same recipe (`recipes/ai-input-bar.ts`) under a KozmosDensityScope,
+ * touch (decision 89) unless its panel or its `density` asks for another
+ * (GAP-500). It is a `<form>`, so Enter sends as it does in every other field
+ * on the platform.
  *
  * `v-model` is the question, React's `value` with `onValueChange`; `submit`
  * hears it trimmed, and never an empty one. Clearing the field is the
@@ -103,6 +106,14 @@ export const KozmosAIInputBar = defineComponent({
     inputLabel: { type: String, default: "Ask the assistant" },
     /** Offline, or while a reply is on its way. */
     disabled: { type: Boolean, default: undefined },
+    /**
+     * How large its controls are (GAP-500): its panel's when left out, touch
+     * outside one; `inherit` follows the page or the scope it is in.
+     */
+    density: {
+      type: String as PropType<"touch" | "compact" | "inherit">,
+      default: undefined,
+    },
     /** The field itself, for a product that focuses it. */
     inputRef: {
       type: [Function, Object] as PropType<KozmosAIInputBarInputRef>,
@@ -143,6 +154,7 @@ export const KozmosAIInputBar = defineComponent({
   }>,
   setup(props, { attrs, emit, slots }) {
     const voiceOn = useListens("onVoiceStart");
+    const density = useAssistantDensity(() => props.density);
     const model = useTextModel({
       model: () => props.modelValue,
       attrs: {},
@@ -186,11 +198,15 @@ export const KozmosAIInputBar = defineComponent({
       const question = (props.modelValue ?? "").trim();
       const canSend = !props.disabled && question.length > 0;
       const voice = aiVoice(props.voiceState, props.disabled, words());
-      return h(KozmosDensityScope, { density: "touch", asChild: true }, () => [
+      const scope = { density: density.value, asChild: true };
+      return h(KozmosDensityScope, scope, () => [
         h(
           "form",
           {
-            class: cn(AI_INPUT_BAR_CLASS, normalizeClass(className)),
+            class: cn(
+              AI_INPUT_BAR_CLASS[density.value],
+              normalizeClass(className),
+            ),
             onSubmit: (event: Event) => {
               event.preventDefault();
               if (canSend) emit("submit", question);
@@ -259,6 +275,7 @@ export const KozmosAIInputBar = defineComponent({
                 "aria-label": props.sendLabel,
                 variant: "default",
                 class: AI_INPUT_BAR_SEND_CLASS,
+                size: AI_INPUT_BAR_SEND_SIZE[density.value],
                 disabled: !canSend,
                 type: "submit",
               },

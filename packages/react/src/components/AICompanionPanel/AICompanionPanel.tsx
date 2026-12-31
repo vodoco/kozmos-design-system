@@ -19,6 +19,10 @@ import {
 import { Text } from "../Text";
 import { MapShellPanelFillContext } from "../AdaptiveMapShell/map-shell-panel";
 import { DensityScope } from "../../theme/DensityScope";
+import {
+  AssistantDensityContext,
+  useAssistantDensity,
+} from "../../theme/assistant-density";
 
 const useLayoutEffect =
   typeof window === "undefined" ? React.useEffect : React.useLayoutEffect;
@@ -47,6 +51,14 @@ export interface AICompanionPanelProps extends Omit<
    * level — the level is the document's, not the type's.
    */
   titleLevel?: 2 | 3 | 4 | 5 | 6;
+  /**
+   * How large the assistant's controls are (GAP-500): the panel's, its
+   * thread's and its AIInputBar's, and what they open in a portal. `touch`,
+   * the SDK's 44, on any page (decision 89) unless the product asks. A
+   * desktop product may ask for `compact`, or for `inherit`: the page's
+   * density, or the DensityScope's it is in.
+   */
+  density?: "touch" | "compact" | "inherit";
   /**
    * `panel` heads it as a product's own side panel is headed (GAP-506), for
    * an assistant that takes its turn with others beside a map or a page: no
@@ -123,6 +135,7 @@ const AICompanionPanel = React.forwardRef<
       open: openProp,
       title = "Assistant",
       titleLevel = 2,
+      density: asked = "touch",
       headerVariant = "default",
       actions,
       onClose,
@@ -138,6 +151,7 @@ const AICompanionPanel = React.forwardRef<
     },
     ref,
   ) => {
+    const density = useAssistantDensity(asked);
     const open = openProp ?? true;
     const titleId = React.useId();
     const root = React.useRef<HTMLDivElement>(null);
@@ -220,75 +234,80 @@ const AICompanionPanel = React.forwardRef<
     const header = AI_COMPANION_PANEL_HEADER[headerVariant];
     return (
       // The SDK's geometry under any density (decision 89): a compact
-      // ThemeProvider leaves the panel touch, its 44 close included.
-      <DensityScope density="touch" asChild>
-        <div
-          aria-label={ariaLabel}
-          // Named by its title, so a product that translates the title has
-          // translated the region. A name the product gives it outright wins.
-          aria-labelledby={ariaLabelledBy ?? (ariaLabel ? undefined : titleId)}
-          className={cn(AI_COMPANION_PANEL_CLASS, className)}
-          onKeyDown={handleKeyDown}
-          ref={root}
-          role="region"
-          tabIndex={-1}
-          {...props}
-        >
-          <div className={header.class}>
-            {headerVariant === "default" && (
-              <span
-                aria-hidden="true"
-                className={AI_COMPANION_PANEL_MARK_CLASS}
-              >
-                <Stars01 className={AI_COMPANION_PANEL_MARK_ICON_CLASS} />
-              </span>
-            )}
-            {/* A heading, so a screen reader moving by headings finds the
+      // ThemeProvider leaves the panel touch, its 44 close included, unless
+      // the product asks (GAP-500). Its thread and its bar follow it.
+      <AssistantDensityContext.Provider value={density}>
+        <DensityScope density={density} asChild>
+          <div
+            aria-label={ariaLabel}
+            // Named by its title, so a product that translates the title has
+            // translated the region. A name the product gives it outright wins.
+            aria-labelledby={
+              ariaLabelledBy ?? (ariaLabel ? undefined : titleId)
+            }
+            className={cn(AI_COMPANION_PANEL_CLASS, className)}
+            onKeyDown={handleKeyDown}
+            ref={root}
+            role="region"
+            tabIndex={-1}
+            {...props}
+          >
+            <div className={header.class}>
+              {headerVariant === "default" && (
+                <span
+                  aria-hidden="true"
+                  className={AI_COMPANION_PANEL_MARK_CLASS}
+                >
+                  <Stars01 className={AI_COMPANION_PANEL_MARK_ICON_CLASS} />
+                </span>
+              )}
+              {/* A heading, so a screen reader moving by headings finds the
               assistant; it was a <p>. Text, not Heading: the size is the
               header's, whatever the level. */}
-            <Text
-              as={`h${titleLevel}`}
-              className={AI_COMPANION_PANEL_TITLE_CLASS}
-              id={titleId}
-              truncate
-              {...header.title}
-            >
-              {title}
-            </Text>
-            {actions && (
-              <div
-                className={AI_COMPANION_PANEL_ACTIONS_CLASS}
-                data-slot="ai-companion-actions"
+              <Text
+                as={`h${titleLevel}`}
+                className={AI_COMPANION_PANEL_TITLE_CLASS}
+                id={titleId}
+                truncate
+                {...header.title}
               >
-                {actions}
+                {title}
+              </Text>
+              {actions && (
+                <div
+                  className={AI_COMPANION_PANEL_ACTIONS_CLASS}
+                  data-slot="ai-companion-actions"
+                >
+                  {actions}
+                </div>
+              )}
+              {onClose && (
+                <IconButton
+                  aria-label={closeLabel}
+                  className={AI_COMPANION_PANEL_CLOSE_CLASS}
+                  onClick={onClose}
+                  type="button"
+                  {...AI_COMPANION_PANEL_CLOSE_LOOK}
+                >
+                  <XClose
+                    aria-hidden="true"
+                    size={AI_COMPANION_PANEL_CLOSE_ICON_SIZE}
+                  />
+                </IconButton>
+              )}
+            </div>
+            {banner && (
+              <div
+                className={AI_COMPANION_PANEL_BANNER_CLASS}
+                data-slot="ai-companion-banner"
+              >
+                {banner}
               </div>
             )}
-            {onClose && (
-              <IconButton
-                aria-label={closeLabel}
-                className={AI_COMPANION_PANEL_CLOSE_CLASS}
-                onClick={onClose}
-                type="button"
-                {...AI_COMPANION_PANEL_CLOSE_LOOK}
-              >
-                <XClose
-                  aria-hidden="true"
-                  size={AI_COMPANION_PANEL_CLOSE_ICON_SIZE}
-                />
-              </IconButton>
-            )}
+            {children}
           </div>
-          {banner && (
-            <div
-              className={AI_COMPANION_PANEL_BANNER_CLASS}
-              data-slot="ai-companion-banner"
-            >
-              {banner}
-            </div>
-          )}
-          {children}
-        </div>
-      </DensityScope>
+        </DensityScope>
+      </AssistantDensityContext.Provider>
     );
   },
 );

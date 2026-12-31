@@ -24,13 +24,13 @@
  */
 import assert from "node:assert/strict";
 import { launchFixtureBrowser } from "./lib/built-react-fixture.mjs";
-import { checkSdkParts } from "./lib/sdk-density-static.mjs";
+import { ASKS, checkSdkParts } from "./lib/sdk-density-static.mjs";
 
 // The static half: every component an SDK directory exports returns a touch
 // DensityScope root on every path, so a part or a path the stories don't
 // reach is held too.
 const { parts, components, exempt, unheld } = checkSdkParts();
-const held = `all ${components.length} components the ${parts} SDK directories export return a touch DensityScope root on every path (${exempt.length} exempt: ${exempt.join(", ")})`;
+const held = `all ${components.length} components the ${parts} SDK directories export return a touch DensityScope root on every path (${exempt.length} exempt: ${exempt.join(", ")}; ${ASKS.join(", ")} touch unless the product asks)`;
 if (process.argv.includes("--static")) {
   if (unheld.length) {
     console.error(

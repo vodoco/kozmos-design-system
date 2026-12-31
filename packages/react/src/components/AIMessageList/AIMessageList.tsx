@@ -10,6 +10,7 @@ import {
   type AIMessageListJump,
 } from "../../recipes/ai-message-list";
 import { DensityScope } from "../../theme/DensityScope";
+import { useAssistantDensity } from "../../theme/assistant-density";
 import { FloatingActionButton } from "../FloatingActionButton/FloatingActionButton";
 import { FLOATING_ACTION_BUTTON_PLUS_CLASS } from "../../recipes/floating-action-button";
 import { USER_LEVEL_DOT_CLASS } from "../FloorSelector/user-level-dot";
@@ -95,6 +96,7 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
     },
     ref,
   ) => {
+    const density = useAssistantDensity();
     const inner = React.useRef<HTMLDivElement | null>(null);
     const composed = useComposedRefs(ref, inner);
     // Decision 261: whether the jump control shows, and with its dot; and
@@ -121,13 +123,14 @@ const AIMessageList = React.forwardRef<HTMLDivElement, AIMessageListProps>(
     }, [followLatest, thread]);
 
     return (
-      // The SDK's touch geometry under any density (decision 89).
+      // The SDK's touch geometry under any density (decision 89), or its
+      // panel's (GAP-500).
       <AIMessageListThreadContext.Provider value={thread}>
         {/* The thread's box: its place in the product's layout, which
           the product's className and style give it, and the jump control
           floats in (decision 261). The root, so the log and the control
-          both keep the SDK's touch geometry. */}
-        <DensityScope density="touch" asChild>
+          are both at the density. */}
+        <DensityScope density={density} asChild>
           <div className={cn(AI_MESSAGE_LIST_CLASS, className)} style={style}>
             <div
               aria-live="polite"

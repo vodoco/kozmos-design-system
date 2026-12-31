@@ -1,7 +1,18 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DensityScope } from "../../theme/DensityScope";
+import { AIInputBar } from "../AIInputBar/AIInputBar";
+import { AIMessage } from "../AIMessage/AIMessage";
+import { AIMessageList } from "../AIMessageList/AIMessageList";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "../Dialog/Dialog";
 import { IconButton } from "../IconButton/IconButton";
+import { ThemeProvider } from "../ThemeProvider/ThemeProvider";
 import { AICompanionPanel } from "./AICompanionPanel";
 
 /** A control outside the panel, as AISearchButton is in the SDK's sheet. */
@@ -887,6 +898,117 @@ describe("AICompanionPanel", () => {
     expect(
       screen.getByRole("region", { name: "Assistant" }),
     ).toBeInTheDocument();
+  });
+
+  // GAP-500: a desktop product's page is compact, and the assistant in it
+  // stayed 44 with no way to ask otherwise.
+  describe("density", () => {
+    /** The density each part of the assistant is drawn at. */
+    const densities = () =>
+      Object.fromEntries(
+        [
+          ["panel", '[role="region"]'],
+          ["thread", '[role="log"]'],
+          ["turn", '[data-status="complete"]'],
+          ["bar", "form"],
+        ].map(([name, selector]) => [
+          name,
+          document
+            .querySelector(selector)!
+            .closest("[data-kozmos-density]")!
+            .getAttribute("data-kozmos-density"),
+        ]),
+      );
+    const all = (density: string) => ({
+      panel: density,
+      thread: density,
+      turn: density,
+      bar: density,
+    });
+    const assistant = (
+      density?: "touch" | "compact" | "inherit",
+      bar?: "touch" | "compact" | "inherit",
+    ) => (
+      <AICompanionPanel density={density} onClose={vi.fn()}>
+        <AIMessageList>
+          <AIMessage>Hello</AIMessage>
+        </AIMessageList>
+        <AIInputBar
+          density={bar}
+          onSubmit={vi.fn()}
+          onValueChange={vi.fn()}
+          value=""
+        />
+      </AICompanionPanel>
+    );
+    const on = (page: "touch" | "compact", children: React.ReactNode) => (
+      <ThemeProvider density={page} theme="light">
+        {children}
+      </ThemeProvider>
+    );
+
+    it("is touch on any page unless the product asks (decision 89)", () => {
+      const { rerender } = render(on("compact", assistant()));
+      expect(densities()).toEqual(all("touch"));
+      rerender(on("compact", assistant("touch")));
+      expect(densities()).toEqual(all("touch"));
+    });
+
+    it("is compact all through when asked, on any page", () => {
+      render(on("touch", assistant("compact")));
+      expect(densities()).toEqual(all("compact"));
+    });
+
+    it("follows the page, or the scope it is in, when asked to", () => {
+      const { rerender } = render(on("compact", assistant("inherit")));
+      expect(densities()).toEqual(all("compact"));
+      rerender(on("touch", assistant("inherit")));
+      expect(densities()).toEqual(all("touch"));
+      rerender(
+        on(
+          "touch",
+          <DensityScope density="compact">{assistant("inherit")}</DensityScope>,
+        ),
+      );
+      expect(densities()).toEqual(all("compact"));
+    });
+
+    it("is touch with no page to follow", () => {
+      render(assistant("inherit"));
+      expect(densities()).toEqual(all("touch"));
+    });
+
+    it("leaves a bar that asks for its own what it asks for", () => {
+      const { rerender } = render(on("touch", assistant("compact", "touch")));
+      expect(densities()).toEqual({ ...all("compact"), bar: "touch" });
+      rerender(on("touch", assistant("touch", "compact")));
+      expect(densities()).toEqual({ ...all("touch"), bar: "compact" });
+    });
+
+    it("goes with what a part inside opens in a portal", () => {
+      render(
+        on(
+          "touch",
+          <AICompanionPanel density="compact">
+            <Dialog open>
+              <DialogContent>
+                <DialogTitle>History</DialogTitle>
+                <DialogDescription>Earlier conversations</DialogDescription>
+              </DialogContent>
+            </Dialog>
+          </AICompanionPanel>,
+        ),
+      );
+      const dialog = screen.getByRole("dialog");
+      expect(document.querySelector('[role="region"]')?.contains(dialog)).toBe(
+        false,
+      );
+      expect(
+        dialog
+          .closest("[data-kozmos-density]")!
+          .getAttribute("data-kozmos-density"),
+      ).toBe("compact");
+    });
   });
 
   it("leaves space and a divider under its banner (GAP-063)", () => {

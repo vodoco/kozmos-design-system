@@ -142,6 +142,14 @@ It forwards its ref to `HTMLDivElement`. Its props are `AICompanionPanelProps`, 
   where a product puts it inside a section. It looks the same at every
   level — the level is the document's, not the type's.
 
+- `density`: `"touch" | "compact" | "inherit"`, optional, default `"touch"`.
+
+  How large the assistant's controls are (GAP-500): the panel's, its
+  thread's and its AIInputBar's, and what they open in a portal. `touch`,
+  the SDK's 44, on any page (decision 89) unless the product asks. A
+  desktop product may ask for `compact`, or for `inherit`: the page's
+  density, or the DensityScope's it is in.
+
 - `headerVariant`: `"default" | "panel"`, optional, default `"default"`.
 
   `panel` heads it as a product's own side panel is headed (GAP-506), for

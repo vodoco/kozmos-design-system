@@ -36,9 +36,9 @@ token was declined, so this is not a gap to close.
 | Components scanned                        | 133    |
 | Declaring at least one React variant axis | 77     |
 | Variations that are compositional only    | 56     |
-| Components with variant gaps — iOS        | 7/77   |
-| Components with variant gaps — Android    | 8/77   |
-| Components with variant gaps — Figma      | 31/77  |
+| Components with variant gaps — iOS        | 8/77   |
+| Components with variant gaps — Android    | 9/77   |
+| Components with variant gaps — Figma      | 32/77  |
 | Components with variant gaps — Vue        | 0/77   |
 | Components absent entirely — iOS          | 1/133  |
 | Components absent entirely — Android      | 1/133  |
@@ -63,9 +63,13 @@ component gains an axis on one platform before another.
 
 ```
 AICompanionPanel
-  - ios missing axes -> headerVariant (default, panel)
-  - android missing axes -> headerVariant (default, panel)
-  - figma missing axes -> headerVariant (default, panel)
+  - ios missing axes -> density (touch, compact, inherit); headerVariant (default, panel)
+  - android missing axes -> density (touch, compact, inherit); headerVariant (default, panel)
+  - figma missing axes -> density (touch, compact, inherit); headerVariant (default, panel)
+AIInputBar
+  - ios missing axes -> density (touch, compact, inherit)
+  - android missing axes -> density (touch, compact, inherit)
+  - figma missing axes -> density (touch, compact, inherit)
 AdaptiveMapShell
   - ios missing axes -> panelSizing (fraction, content)
   - android missing axes -> panelSizing (fraction, content)

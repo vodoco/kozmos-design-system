@@ -1887,6 +1887,9 @@ export const VUE_STORIES = {
   "vue-sdk-assistant-aiinputbar--voice-error": {
     interaction: "assistant-voice",
   },
+  "vue-sdk-assistant-aiinputbar--compact": {
+    interaction: "assistant-voice",
+  },
   "vue-sdk-assistant-aiinputbar--voice-conversation": {
     interaction: "assistant-conversation",
   },
@@ -1906,6 +1909,9 @@ export const VUE_STORIES = {
     interaction: "assistant-panel",
   },
   "vue-sdk-assistant-aicompanionpanel--side-panel": {
+    interaction: "assistant-panel",
+  },
+  "vue-sdk-assistant-aicompanionpanel--compact": {
     interaction: "assistant-panel",
   },
   "vue-sdk-assistant-aicompanionpanel--open-and-close": {

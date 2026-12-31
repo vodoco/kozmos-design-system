@@ -247,6 +247,46 @@ export const SidePanel: Story = {
   ),
 };
 
+/**
+ * On a compact desktop page (GAP-500): the panel asks for `compact`, and its
+ * thread and its bar follow. The field, the microphone and send are 40 in a
+ * slimmer bar, and the header's icon buttons 32.
+ */
+export const Compact: Story = {
+  render: () => (
+    <Frame>
+      <AICompanionPanel
+        actions={
+          <IconButton
+            aria-label="New conversation"
+            onClick={fn()}
+            variant="ghost"
+          >
+            <MessagePlusSquare aria-hidden="true" size={20} />
+          </IconButton>
+        }
+        density="compact"
+        headerVariant="panel"
+        onClose={fn()}
+        open
+      >
+        <AIMessageList>
+          <AIMessage>
+            Hello! What are you looking for? Describe it in your own words, like
+            &ldquo;somewhere quiet to work.&rdquo;
+          </AIMessage>
+        </AIMessageList>
+        <AIInputBar
+          onSubmit={fn()}
+          onValueChange={fn()}
+          onVoiceStart={fn()}
+          value=""
+        />
+      </AICompanionPanel>
+    </Frame>
+  ),
+};
+
 /** Story 10: the ten-second hard stop, drawn rather than left silent. */
 export const TimedOut: Story = {
   render: () => (

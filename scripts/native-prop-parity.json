@@ -283,6 +283,14 @@
     },
     {
       "part": "AICompanionPanel",
+      "prop": "density",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-500",
+      "why": "React's `density` lets a desktop product ask the assistant for the page's compact sizes (GAP-500). Each native's AICompanionPanel is touch, as an app's controls are."
+    },
+    {
+      "part": "AICompanionPanel",
       "prop": "headerVariant",
       "platform": ["ios", "android"],
       "kind": "gap",
@@ -296,6 +304,14 @@
       "kind": "decided",
       "decision": 263,
       "why": "Decision 263, the owner's ruling of 19 Dec: on the natives this is the platform's own behaviour. Compose's headings are `semantics { heading() }`, with no rank. Compose's title is marked heading() with no level, as Compose's heading semantics have no rank. SwiftUI's takes titleLevel as React's does."
+    },
+    {
+      "part": "AIInputBar",
+      "prop": "density",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-500",
+      "why": "React's `density` lets a desktop product ask the bar for the page's compact sizes (GAP-500). Each native's AIInputBar is touch, as an app's controls are."
     },
     {
       "part": "AIInputBar",

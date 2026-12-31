@@ -104,6 +104,18 @@ describe("KozmosAIInputBar draws what React's AIInputBar draws", () => {
       },
       'role="search"',
     ],
+    "compact, with a microphone (GAP-500)": [
+      { value: "ask", density: "compact", ...voice },
+      'data-kozmos-density="compact"',
+    ],
+    "touch, asked for": [
+      { value: "ask", density: "touch", ...voice },
+      'data-kozmos-density="touch"',
+    ],
+    "the density around it, where there is none": [
+      { value: "ask", density: "inherit" },
+      'data-kozmos-density="touch"',
+    ],
     "no microphone for a state alone": [
       { value: "", voiceState: "listening" },
       "Ask anything",

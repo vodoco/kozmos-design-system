@@ -9,6 +9,7 @@ import {
   aiMessageBubbleClass,
 } from "../../recipes/ai-message";
 import { DensityScope } from "../../theme/DensityScope";
+import { useAssistantDensity } from "../../theme/assistant-density";
 import type { AIMessageStatus } from "@kozmos-ds/product-contracts";
 
 // The status is a shared contract (`@kozmos-ds/product-contracts`), so
@@ -58,49 +59,55 @@ const AIMessage = React.forwardRef<HTMLDivElement, AIMessageProps>(
       ...props
     },
     ref,
-  ) => (
-    // The SDK's touch geometry under any density (decision 89).
-    <DensityScope density="touch" asChild>
-      <div
-        className={cn(AI_MESSAGE_CLASS, className)}
-        data-status={status}
-        ref={ref}
-        {...props}
-      >
-        <div className={AI_MESSAGE_ROW_CLASS}>
-          <div className={aiMessageBubbleClass(status)}>
-            {/* First, and on every turn: a label added only once a reply
+  ) => {
+    const density = useAssistantDensity();
+    return (
+      // The SDK's touch geometry under any density (decision 89), or its
+      // panel's (GAP-500).
+      <DensityScope density={density} asChild>
+        <div
+          className={cn(AI_MESSAGE_CLASS, className)}
+          data-status={status}
+          ref={ref}
+          {...props}
+        >
+          <div className={AI_MESSAGE_ROW_CLASS}>
+            <div className={aiMessageBubbleClass(status)}>
+              {/* First, and on every turn: a label added only once a reply
               completed would be announced by the thread's log on its own.
               The space after it is what keeps it a word of its own: WebKit
               runs a hidden span into the text that follows it ("Assistant
               saidThe assistant…"), where Chromium and Firefox break the
               line. It sits at the start of the line, so it is never drawn. */}
-            {speakerLabel && (
-              <>
-                <span className={AI_MESSAGE_READ_CLASS}>
-                  {speakerLabel}
-                </span>{" "}
-              </>
-            )}
-            {/* The dots sit BESIDE the text, not instead of it: the prototype
+              {speakerLabel && (
+                <>
+                  <span className={AI_MESSAGE_READ_CLASS}>
+                    {speakerLabel}
+                  </span>{" "}
+                </>
+              )}
+              {/* The dots sit BESIDE the text, not instead of it: the prototype
               streams "••• Looking through this building…", where the
               acknowledgement is the thing that arrives within 2.5s. */}
-            {status === "streaming" && (
-              <span className={AI_MESSAGE_DOTS_CLASS}>
-                <span className={AI_MESSAGE_READ_CLASS}>{streamingLabel}</span>
-                <span aria-hidden="true" className={AI_MESSAGE_DOT_CLASS} />
-                <span aria-hidden="true" className={AI_MESSAGE_DOT_CLASS} />
-                <span aria-hidden="true" className={AI_MESSAGE_DOT_CLASS} />
-              </span>
-            )}
-            {children ?? (status === "timedOut" ? timedOutLabel : null)}
+              {status === "streaming" && (
+                <span className={AI_MESSAGE_DOTS_CLASS}>
+                  <span className={AI_MESSAGE_READ_CLASS}>
+                    {streamingLabel}
+                  </span>
+                  <span aria-hidden="true" className={AI_MESSAGE_DOT_CLASS} />
+                  <span aria-hidden="true" className={AI_MESSAGE_DOT_CLASS} />
+                  <span aria-hidden="true" className={AI_MESSAGE_DOT_CLASS} />
+                </span>
+              )}
+              {children ?? (status === "timedOut" ? timedOutLabel : null)}
+            </div>
+            {trailing}
           </div>
-          {trailing}
+          {actionCard}
         </div>
-        {actionCard}
-      </div>
-    </DensityScope>
-  ),
+      </DensityScope>
+    );
+  },
 );
 AIMessage.displayName = "AIMessage";
 

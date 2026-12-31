@@ -18,6 +18,7 @@ import {
   cn,
 } from "#kozmos-recipes";
 import { KozmosDensityScope } from "../DensityScope/DensityScope";
+import { useAssistantDensity } from "../../theme/injection";
 import { drawsSomething } from "../drawn";
 
 /**
@@ -35,7 +36,8 @@ const arrived = (reply: VNode[] | undefined) =>
  * Vue's counterpart of React's AIMessage: the assistant's turn, outlined and
  * at the start of its row against the visitor's filled bubble at the end, so
  * the two differ by more than colour. Drawn from the same recipe
- * (`recipes/ai-message.ts`) under a touch KozmosDensityScope (decision 89).
+ * (`recipes/ai-message.ts`) under a KozmosDensityScope, touch (decision 89)
+ * or its panel's (GAP-500).
  *
  * The default slot is the reply. It may grow while `status` is `streaming`:
  * the dots sit beside its words, not instead of them, and the bubble and what
@@ -74,9 +76,11 @@ export const KozmosAIMessage = defineComponent({
     trailing?: () => VNode[];
   }>,
   setup(props, { attrs, slots }) {
+    const density = useAssistantDensity();
     return () => {
       const { class: className, ...rest } = attrs;
-      return h(KozmosDensityScope, { density: "touch", asChild: true }, () => {
+      const scope = { density: density.value, asChild: true };
+      return h(KozmosDensityScope, scope, () => {
         const reply = slots.default?.();
         return [
           h(
