@@ -393,6 +393,18 @@ private struct InteractionFixture: View {
             NavigationJourneyFixture()
         case "press-feedback":
             PressFeedbackFixture()
+        case "backdrop-corners", "backdrop-corners-rtl":
+            // One button filling a region under a dim with a hole 116 square,
+            // its corners 16, at 60 and 80 from the region's left and top: a tap
+            // is the button's, or the dim's (GAP-383).
+            ZStack(alignment: .topLeading) {
+                Button { events.append("under") } label: { Color.green.frame(width: 320, height: 320) }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("backdrop-region")
+                KozmosBackdrop(target: CGRect(x: 68, y: 88, width: 100, height: 100)) { events.append("dim") }
+            }
+            .frame(width: 320, height: 320)
+            .environment(\.layoutDirection, scenario == "backdrop-corners-rtl" ? .rightToLeft : .leftToRight)
         case "tour-step", "tour-step-plain", "tour-step-rtl":
             // A step lighting one control in a region, as a product's tour
             // does: a Kozmos button, or a plain SwiftUI one; the dim covers

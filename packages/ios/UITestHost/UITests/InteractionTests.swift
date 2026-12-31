@@ -1171,6 +1171,31 @@ final class InteractionTests: XCTestCase {
 
     /// The callbacks so far, in any order: a press on a lit control reaches
     /// both its own action and the step's, and which runs first is SwiftUI's.
+    /// The dim takes a tap up to the hole's drawn edge: in the slivers between
+    /// its rounded corners and its box too, as React's clipped scrim does
+    /// (GAP-383), left to right and right to left. One just inside a corner
+    /// reaches what the hole lights.
+    func testTheDimTakesATapInTheHolesCorners() {
+        for scenario in ["backdrop-corners", "backdrop-corners-rtl"] {
+            launch(scenario)
+            let region = app.buttons["backdrop-region"]
+            XCTAssertTrue(region.waitForExistence(timeout: 3))
+            var heard: [String] = []
+            for (x, y, name) in [(60.0, 80.0, "top left"), (176, 80, "top right"), (60, 196, "bottom left"), (176, 196, "bottom right")] {
+                let into = CGVector(dx: x < 100 ? 1 : -1, dy: y < 100 ? 1 : -1)
+                for (deep, by) in [(3.0, "dim"), (10, "under")] {
+                    region.coordinate(withNormalizedOffset: .zero)
+                        .withOffset(CGVector(dx: x + deep * into.dx, dy: y + deep * into.dy)).tap()
+                    heard.append(by)
+                    let now = callbacks { $0.count < heard.count }
+                    XCTAssertEqual(now.last, by, "\(scenario), \(name), \(deep) in: \(now)")
+                    heard = now
+                }
+            }
+            app.terminate()
+        }
+    }
+
     private func receivedInAnyOrder(_ value: [String], _ scenario: String,
                                     file: StaticString = #filePath, line: UInt = #line) {
         let actual = callbacks { $0.count < value.count }

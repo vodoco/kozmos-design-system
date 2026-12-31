@@ -273,6 +273,33 @@ final class KozmosTourStepTests: XCTestCase {
         }
     }
 
+    /// GAP-383: and through a sliver in each corner of the hole's box, which
+    /// is all the box has that the hole as drawn leaves dim, and no more.
+    func testTheDimTakesATapInTheSliversTheHolesCornersLeave() {
+        let box = CGSize(width: 400, height: 300)
+        for (rect, radius) in [(CGRect(x: 92, y: 92, width: 60, height: 60), CGFloat(16)), (CGRect(x: 40, y: 40, width: 120, height: 24), 12),
+                               (CGRect(x: -20, y: -20, width: 60, height: 60), 16)] {
+            let slivers = KozmosBackdrop.slivers(around: (rect, radius), in: box)
+            let drawn = Path(roundedRect: rect, cornerRadius: radius, style: .continuous)
+            let whole = CGRect(origin: .zero, size: box)
+            var inOne = 0
+            for x in stride(from: rect.minX + 0.75, to: rect.maxX, by: 1) {
+                for y in stride(from: rect.minY + 0.75, to: rect.maxY, by: 1) {
+                    let p = CGPoint(x: x, y: y)
+                    // Not on the curve itself, which each rounds its own way.
+                    let beside = [(-0.5, -0.5), (0.5, -0.5), (-0.5, 0.5), (0.5, 0.5)].map { drawn.contains(CGPoint(x: x + $0.0, y: y + $0.1)) }
+                    guard Set(beside).count == 1 else { continue }
+                    let takes = slivers.filter { $0.contains(p) }.count
+                    XCTAssertEqual(takes, whole.contains(p) && !drawn.contains(p) ? 1 : 0, "\(rect), at \(p)")
+                    inOne += takes
+                }
+            }
+            XCTAssertGreaterThan(inOne, 10, "\(rect) has slivers")
+        }
+        XCTAssertEqual(KozmosBackdrop.slivers(around: (CGRect(x: 92, y: 92, width: 60, height: 60), 0), in: box).count, 0, "a square hole has none")
+        XCTAssertEqual(KozmosBackdrop.slivers(around: (CGRect(x: 600, y: 92, width: 60, height: 60), 16), in: box).count, 0, "one off the box has none")
+    }
+
     /// The dim and its ring cover their box and no more: a target scrolled
     /// below the box leaves the white under it white. Even-odd, unclipped,
     /// the hole's rect below was filled dim and ringed.
@@ -528,6 +555,42 @@ final class KozmosTourStepTests: XCTestCase {
             XCTAssertEqual(events(), ["outside"], "\(direction): a tap on the dim calls onInteractOutside, not onClose")
             click(window, CGPoint(x: Self.window.width / 2, y: Self.window.height - 20))
             XCTAssertEqual(events(), ["outside"], "\(direction): the dim covers the region")
+        }
+    }
+
+    /// GAP-383: the dim takes a tap up to the hole's drawn edge, in the
+    /// slivers between its rounded corners and its box too, and one just
+    /// inside a corner is the target's.
+    @MainActor func testATapInTheHolesCornersIsOutsideAndOneJustInsideIsNot() async throws {
+        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+            var events: [String] = []
+            // A hole 116 square at 100 and 60, over one button.
+            let hosting = NSHostingView(rootView: ZStack(alignment: .topLeading) {
+                Button { events.append("under") } label: { Color.green.frame(width: 400, height: 300) }.buttonStyle(.plain)
+                KozmosBackdrop(target: CGRect(x: 108, y: 68, width: 100, height: 100)) { events.append("dim") }
+            }
+            .frame(width: Self.window.width, height: Self.window.height, alignment: .topLeading)
+            .environment(\.layoutDirection, direction).environment(\.colorScheme, .light))
+            let window = NSWindow(contentRect: CGRect(origin: .zero, size: Self.window), styleMask: [.borderless], backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.contentView = hosting
+            window.orderFront(nil)
+            defer { window.close() }
+            for _ in 0..<6 {
+                hosting.layoutSubtreeIfNeeded()
+                try await Task.sleep(nanoseconds: 50_000_000)
+            }
+            // Right to left, the button is at the region's right: the hole,
+            // which is where its rect says, is not over it.
+            let under = direction == .leftToRight ? "under" : nil
+            for corner in [CGPoint(x: 100, y: 60), CGPoint(x: 216, y: 60), CGPoint(x: 100, y: 176), CGPoint(x: 216, y: 176)] {
+                let into = CGPoint(x: corner.x < 150 ? 1 : -1, y: corner.y < 100 ? 1 : -1)
+                for (deep, expected) in [(CGFloat(3), "dim"), (10, under)] {
+                    events = []
+                    click(window, CGPoint(x: corner.x + deep * into.x, y: corner.y + deep * into.y))
+                    XCTAssertEqual(events, expected.map { [$0] } ?? [], "\(direction): \(deep) in from \(corner)")
+                }
+            }
         }
     }
 

@@ -64,8 +64,8 @@ public struct KozmosBackdrop: View {
     /// Where the dim takes a tap round `hole`, in a box `size` big: above
     /// it, below it, and to its left and right, the full height, each kept
     /// inside the box, so a hole partly or wholly off it (a target scrolled
-    /// away) leaves no band reaching past the dim. A tap in the hole's box
-    /// reaches what it lights, its rounded corners included (GAP-383).
+    /// away) leaves no band reaching past the dim. In the hole's box itself
+    /// the dim is only what its rounded corners leave: `slivers`.
     static func bands(around hole: CGRect, in size: CGSize) -> [CGRect] {
         let top = min(max(hole.minY, 0), size.height)
         let bottom = min(max(hole.maxY, 0), size.height)
@@ -75,6 +75,23 @@ public struct KozmosBackdrop: View {
                 CGRect(x: 0, y: bottom, width: size.width, height: size.height - bottom),
                 CGRect(x: 0, y: 0, width: left, height: size.height),
                 CGRect(x: right, y: 0, width: size.width - right, height: size.height)]
+    }
+
+    /// The dim between the hole's rounded corners and its box, one outline
+    /// for each corner that has any in a box `size` big: a quarter of the
+    /// hole's box less the hole as it is drawn, whose continuous corners run
+    /// further along its edges than their radius (GAP-383).
+    static func slivers(around hole: (rect: CGRect, radius: CGFloat), in size: CGSize) -> [CGPath] {
+        guard hole.radius > 0 else { return [] }
+        let drawn = Path(roundedRect: hole.rect, cornerRadius: hole.radius, style: .continuous).cgPath
+        let half = CGSize(width: hole.rect.width / 2, height: hole.rect.height / 2)
+        return [(hole.rect.minX, hole.rect.minY), (hole.rect.midX, hole.rect.minY),
+                (hole.rect.minX, hole.rect.midY), (hole.rect.midX, hole.rect.midY)].compactMap { x, y in
+            let quarter = CGRect(origin: CGPoint(x: x, y: y), size: half).intersection(CGRect(origin: .zero, size: size))
+            guard !quarter.isEmpty else { return nil }
+            let sliver = CGPath(rect: quarter, transform: nil).subtracting(drawn)
+            return sliver.isEmpty ? nil : sliver
+        }
     }
 
     /// What is lit: `target` and `targets`, as one box.
@@ -129,8 +146,8 @@ public struct KozmosBackdrop: View {
                 .fill(KozmosColors.semanticsOverlayScrim, style: FillStyle(eoFill: true))
                 .allowsHitTesting(false)
             // Only the dim takes a tap: one inside the cut-out reaches the
-            // control it lights. Four plain bands round the cut-out, as
-            // Compose's, not the even-odd outline: macOS 26 hit-tests that
+            // control it lights. Four plain bands round the cut-out and a
+            // sliver in each of its corners, not the even-odd outline: macOS 26 hit-tests that
             // outline as if it had no hole, and right to left with the hole
             // where left to right would draw it (CI, 15 Dec 2026). iOS 26 and
             // macOS 27 keep the hole, but the bands need no such luck.
@@ -139,6 +156,11 @@ public struct KozmosBackdrop: View {
                     .frame(width: band.width, height: band.height)
                     .contentShape(Rectangle())
                     .offset(x: band.minX, y: band.minY)
+                    .onTapGesture { onTap() }
+            }
+            ForEach(Array(Self.slivers(around: lit, in: size).enumerated()), id: \.offset) { _, sliver in
+                Color.clear
+                    .contentShape(KozmosBackdropSliver(outline: sliver))
                     .onTapGesture { onTap() }
             }
             RoundedRectangle(cornerRadius: lit.radius + Self.ringWidth, style: .continuous)
@@ -155,6 +177,16 @@ public struct KozmosBackdrop: View {
         // Only a change of `glideKey` glides: a moving target is followed.
         .animation(glide, value: glideKey)
     }
+}
+
+/// A corner's sliver of the dim, where it is on the screen: never mirrored.
+private struct KozmosBackdropSliver: Shape {
+    let outline: CGPath
+
+    func path(in rect: CGRect) -> Path { Path(outline) }
+
+    @available(iOS 17.0, macOS 14.0, *)
+    var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
 }
 
 /// The dim's outline: the whole box, and the cut-out's rounded rect in it,
