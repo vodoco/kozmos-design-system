@@ -59,3 +59,22 @@ internal fun chartSummary(data: List<KozmosChartPoint>, series: List<KozmosChart
     }
     return (listOf(range) + lines).joinToString(" ")
 }
+
+/** What a map's places have, in the same words: they stand in no order. */
+internal fun placesSummary(rows: List<KozmosMapChartValue>, format: FormatValue): String =
+    rows.mapNotNull { row -> row.value.known?.let { row.label to it } }.let { if (it.isEmpty()) "" else extremes(it, format) }
+
+/**
+ * One step of a map's colours, as its legend writes it: 0–49, 50–99, 400+ when
+ * everything counted is [whole]; <0.5, 0.5–1, 1+ when it is not.
+ */
+internal fun stepRange(from: Double?, to: Double?, format: FormatValue, whole: Boolean): String {
+    if (to == null) return if (from == null) "" else "${format(from)}+"
+    val last = if (whole) to - 1 else to
+    if (from == null) return when {
+        !whole || to <= 0 -> "<${format(to)}"
+        last == 0.0 -> format(0.0)
+        else -> "${format(0.0)}–${format(last)}"
+    }
+    return if (last <= from) format(from) else "${format(from)}–${format(last)}"
+}

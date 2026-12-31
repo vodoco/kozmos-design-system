@@ -32,7 +32,7 @@ internal fun Map<String, Any?>.ink(): SeriesInk = when (words("kind")) {
 }
 
 /** JSON as the fixture is written in. The unit tests' `org.json` is Android's stub. */
-private class JsonReader(private val text: String) {
+internal class JsonReader(private val text: String) {
     private var at = 0
 
     fun read(): Any? = when (val sign = peek()) {

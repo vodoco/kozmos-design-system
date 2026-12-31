@@ -49,6 +49,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -125,20 +126,24 @@ internal fun Modifier.chartReader(
         .focusable()
         // After it: what is before it keeps its own, which is how the focus is asked for.
         .clearAndSetSemantics {
-            contentDescription = said
-            stateDescription = words(at)
-            if (count > 1) {
-                progressBarRangeInfo = ProgressBarRangeInfo(at.toFloat(), 0f..(count - 1).toFloat(), count - 2)
-                // A step at least, whichever way: TalkBack asks for a twentieth of a range it is given no stops in.
-                setProgress { target ->
-                    val asked = target.roundToInt().let { if (target > at) it.coerceAtLeast(at + 1) else if (target < at) it.coerceAtMost(at - 1) else it }
-                    val next = asked.coerceIn(0, count - 1)
-                    (next != at).also { if (it) reading.step = next }
-                }
-            }
+            steps(said, count, at, words) { reading.step = it }
         }
         .pointerInput(reading, across) { press(reading, across) { found(it, size, true) } }
         .pointerInput(reading) { point(reading) { found(it, size, false) } }
+}
+
+/** To TalkBack, one value that goes up and down a step at a time and says each step's words. */
+internal fun SemanticsPropertyReceiver.steps(said: String, count: Int, at: Int, words: (Int) -> String, onStep: (Int) -> Unit) {
+    contentDescription = said
+    stateDescription = words(at)
+    if (count < 2) return
+    progressBarRangeInfo = ProgressBarRangeInfo(at.toFloat(), 0f..(count - 1).toFloat(), count - 2)
+    // A step at least, whichever way: TalkBack asks for a twentieth of a range it is given no stops in.
+    setProgress { target ->
+        val asked = target.roundToInt().let { if (target > at) it.coerceAtLeast(at + 1) else if (target < at) it.coerceAtMost(at - 1) else it }
+        val next = asked.coerceIn(0, count - 1)
+        (next != at).also { if (it) onStep(next) }
+    }
 }
 
 private fun ChartReading.key(event: KeyEvent, at: Int, count: Int, along: StepDirection, rtl: Boolean): Boolean {
