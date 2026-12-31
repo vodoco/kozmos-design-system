@@ -85,11 +85,12 @@ export function drawerContentClasses(
  * (decision 245, GAP-360) are this one close, each placing it on its title.
  */
 export const MODAL_CLOSE_CLASS =
-  "inline-flex h-icon-control w-icon-control items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-hover-fill hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none";
+  "inline-flex h-icon-control w-icon-control items-center justify-center rounded-icon-control text-muted-foreground transition-colors hover:bg-hover-fill hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none";
 
 /**
  * The close, in the panel's corner (decision 313): 8 from its top and its end
- * at 44, and 14 at 32, on the same middle (decision 82), level with the title.
+ * at 44, and 12 at 32, whose own corner is 12 (decision 333), level with the
+ * title.
  */
 export const DRAWER_CLOSE_CLASS = `kozmos-drawer-close kozmos-corner-close ${MODAL_CLOSE_CLASS}`;
 /** The close's glyph, and the words that name it to a reader. */

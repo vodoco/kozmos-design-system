@@ -270,6 +270,23 @@ module.exports = {
         container: "calc(var(--semantics-radius-container) * 1px)",
         panel: "calc(var(--semantics-radius-panel) * 1px)",
         pill: "calc(var(--semantics-radius-pill) * 1px)",
+        // A button's corner follows its size in compact (decision 333): the
+        // density's share of the control role, 1 in touch. Named as the
+        // heights are: `rounded-control-sm` goes with `h-control-sm`, and a
+        // Button's 48 keeps `rounded-control`. `xs` is a 20 or 24 mark's.
+        ...Object.fromEntries(
+          [
+            ["control-sm", "control-radius-share-sm"],
+            ["control-md", "control-radius-share-md"],
+            ["icon-control-xs", "icon-control-radius-share-xs"],
+            ["icon-control-sm", "icon-control-radius-share-sm"],
+            ["icon-control", "icon-control-radius-share-md"],
+            ["icon-control-lg", "icon-control-radius-share-lg"],
+          ].map(([role, share]) => [
+            role,
+            `calc(var(--semantics-radius-control) * var(--density-${share}, 1) * 1px)`,
+          ]),
+        ),
       },
       opacity: {
         0: "var(--primitives-opacity-0)",

@@ -2719,16 +2719,18 @@
      label with no room for one line wraps inside the button, its lines
      centred, as SwiftUI's and Compose's do. It ran past both ends in the
      button's own ink until 2026-12-24. `fit-content`, not `auto`, so a row
-     taller than the button still does not stretch it. */
+     taller than the button still does not stretch it. The corner is the
+     size's too (decision 333): 16 in touch, and in compact the share of it
+     that 16 is of 44: 12 on 32, 14 on 40, and 16 on 48. */
   .kozmos-button-size-default {
-    @apply py-2;
+    @apply rounded-control-md py-2;
     padding-inline: calc(1rem - var(--kz-button-edge, 0px))
       calc(1rem - var(--kz-button-edge-end, var(--kz-button-edge, 0px)));
     height: fit-content;
     min-height: var(--density-control-height-md, 2.75rem);
   }
   .kozmos-button-size-sm {
-    @apply rounded-control py-1;
+    @apply rounded-control-sm py-1;
     padding-inline: calc(0.75rem - var(--kz-button-edge, 0px))
       calc(0.75rem - var(--kz-button-edge-end, var(--kz-button-edge, 0px)));
     height: fit-content;
@@ -2768,7 +2770,7 @@
     flex-shrink: 0;
   }
   .kozmos-button-size-icon {
-    @apply h-icon-control w-icon-control;
+    @apply h-icon-control w-icon-control rounded-icon-control;
   }
   /* The subtle variant (GAP-200, decision 135) is its tier's themed emotion
      until an emotion's own properties, set inline, replace these: its pale
@@ -4303,7 +4305,7 @@
      holds over the outline's hover; a caller's aria-pressed: or
      data-[state=on]: utility outweighs it, as a plain one does the rest. */
   .kozmos-toggle-button {
-    @apply inline-flex items-center justify-center gap-2 rounded-control bg-muted text-sm font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center gap-2 bg-muted text-sm font-medium text-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none;
   }
   .kozmos-toggle-button.kozmos-toggle-button-outline {
     @apply border border-border bg-background hover:bg-accent hover:text-accent-foreground;

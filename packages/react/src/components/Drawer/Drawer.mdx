@@ -87,7 +87,8 @@ whichever `side` the drawer is on. `closeLabel` names the close, "Close drawer" 
 platform, as Dialog's does. Drawer's close and Dialog's are one on every platform: Figma's 16
 `x-close` in muted grey, in a 44 target on the web and SwiftUI and a 48 one on Compose, its minimum
 touch target (decisions 251 and 253). The close follows the drawer's corner (decision
-313): 8 from the top and the side, the title level with it, and the drawer's contents 16 in.
+313): 8 from the top and the side, the title level with it, and the drawer's contents 16 in. At
+compact density the close is 32 with a corner of 12, and 12 from both (decision 333).
 
 <Canvas of={DrawerStories.Inline} />
 

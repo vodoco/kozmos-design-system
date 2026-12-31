@@ -78,21 +78,36 @@ const postcss = require("postcss");
 const unscoped = postcss.parse(css);
 unscoped.walkAtRules("scope", (rule) => rule.remove());
 
-// [touch, compact] for each measured part: height, and width where square.
+// [touch, compact] for each measured part: height, width where square, and the
+// corner of a button, which follows its size in compact (decision 333;
+// scripts/check-part-geometry.mjs reads every part's, in both frameworks).
 const EXPECTED = {
-  "button-sm": { owned: true, height: [44, 32] },
-  button: { owned: true, height: [44, 40] },
-  "button-lg": { owned: true, height: [44, 48] },
-  "button-icon": { owned: true, height: [44, 32], width: [44, 32] },
+  "button-sm": { owned: true, height: [44, 32], radius: [16, 12] },
+  button: { owned: true, height: [44, 40], radius: [16, 14] },
+  "button-lg": { owned: true, height: [44, 48], radius: [16, 16] },
+  "button-icon": {
+    owned: true,
+    height: [44, 32],
+    width: [44, 32],
+    radius: [16, 12],
+  },
   // Badge on Chip's scale (decision 93, GAP-147): 28, 32 and 36 at touch,
   // 20, 24 and 28 compact; the icon Badge the default height, square.
   "badge-sm": { height: [28, 20] },
   badge: { height: [32, 24] },
   "badge-lg": { height: [36, 28] },
   "badge-icon": { height: [32, 24], width: [32, 24] },
-  "icon-button-sm": { height: [44, 28], width: [44, 28] },
-  "icon-button": { height: [44, 32], width: [44, 32] },
-  "icon-button-lg": { height: [48, 40], width: [48, 40] },
+  "icon-button-sm": {
+    height: [44, 28],
+    width: [44, 28],
+    radius: [16, 10],
+  },
+  "icon-button": { height: [44, 32], width: [44, 32], radius: [16, 12] },
+  "icon-button-lg": {
+    height: [48, 40],
+    width: [48, 40],
+    radius: [16, 14],
+  },
   input: { owned: true, height: [44, 40] },
   select: { height: [44, 40] },
   "combobox field": { owned: true, height: [44, 40] },
@@ -181,14 +196,19 @@ const EXPECTED = {
   // MultiSelect's input is a chip's height, whatever the field's (decision
   // 318): a row is 28 with a chip in it or without.
   "multi-select input": { owned: true, height: [28, 28] },
-  "dialog close": { height: [44, 32], width: [44, 32], overlay: "dialog" },
+  "dialog close": {
+    height: [44, 32],
+    width: [44, 32],
+    radius: [16, 12],
+    overlay: "dialog",
+  },
   // Room for the close in the panel's corner, and 12 before it, from the
-  // contents' 16 (decision 313). Its 8 is the panel's corner less the
-  // close's, which no root scales, as no corner is.
+  // contents' 16 (decision 313). Its 8, or 12 in compact, is the panel's
+  // corner less the close's, which no root scales, as no corner is.
   "dialog title": {
     owned: true,
-    padEnd: [48, 42],
-    unscaled: 8,
+    padEnd: [48, 40],
+    unscaled: [8, 12],
     overlay: "dialog",
   },
   "dialog footer button": { owned: true, height: [44, 40], overlay: "dialog" },
@@ -207,11 +227,16 @@ const EXPECTED = {
     height: [44, 32],
     overlay: "dialog",
   },
-  "drawer close": { height: [44, 32], width: [44, 32], overlay: "drawer" },
+  "drawer close": {
+    height: [44, 32],
+    width: [44, 32],
+    radius: [16, 12],
+    overlay: "drawer",
+  },
   "drawer header": {
     owned: true,
-    padEnd: [48, 42],
-    unscaled: 8,
+    padEnd: [48, 40],
+    unscaled: [8, 12],
     overlay: "drawer",
   },
 };
@@ -229,8 +254,8 @@ const BOARDS = {
   "provider-in-sdk": { column: 0, overlays: [] },
   "sdk-portal": { column: 0, overlays: [] },
 };
-// A close sits on its title as touch places it: the same distance between
-// their centres in every board.
+// A close is level with its title's first line: the same distance between
+// their centres in every board as in touch.
 const ALIGNED = ["dialog close offset", "drawer close offset"];
 
 const browser = await launchFixtureBrowser();
@@ -278,14 +303,22 @@ try {
             getComputedStyle(element).paddingInlineStart,
           ),
           padEnd: Number.parseFloat(getComputedStyle(element).paddingInlineEnd),
+          radius: Number.parseFloat(
+            getComputedStyle(element).borderTopLeftRadius,
+          ),
         };
       };
       const centre = (element) => {
         const box = element.getBoundingClientRect();
         return box.top + box.height / 2;
       };
-      const offset = (close, title) =>
-        close && title ? { offset: centre(close) - centre(title) } : null;
+      // To the title's words, not its box: Dialog's is 28 at least.
+      const offset = (close, title) => {
+        if (!close || !title) return null;
+        const words = document.createRange();
+        words.selectNodeContents(title);
+        return { offset: centre(close) - centre(words) };
+      };
       // From an action's inline end to its field's outer inline end.
       const endGap = (action, field) => {
         if (!action || !field) return null;
@@ -532,12 +565,19 @@ try {
           "padStart",
           "padEnd",
           "endGap",
+          "radius",
         ]) {
           if (!expected[axis]) continue;
+          // Outside a provider there is no radius role to take a share of.
+          if (axis === "radius" && outside) continue;
           reads += 1;
           // "border less 1": the field's own border width, which no root
           // scales, less the 1px edge the row lies over.
-          const fixed = expected.unscaled ?? 0;
+          // A corner is no root's to scale either.
+          const fixed =
+            axis === "radius"
+              ? expected.radius[column]
+              : (expected.unscaled?.[column] ?? 0);
           const want =
             expected[axis] === "border less 1"
               ? box.border - 1
@@ -585,5 +625,5 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(
-  `PASS density: ${reads} reads, touch keeps 44 and compact reads 28 to 48 (Badge on Chip's scale: 28, 32 and 36 touch, 20, 24 and 28 compact), in roots, a nested touch root, a portal, right-to-left and a compact DensityScope with its popover, with and without @scope and at a 20px root; outside a provider every density size falls back to touch; the fields on Input's recipe (DatePicker, DateRangePicker, TimePicker, Search, ColorPicker) take the field's height and Pagination's Previous and Next its links'; MultiSelect's clear and open are as tall as the field, which keeps its height, and the open runs over the field's 1px edge to its outer end, as Combobox's does, and ends 1 inside a caller's 2px border, in both directions; a caller's px-4 sets a field's start and Combobox, MultiSelect and PasswordInput keep the room for their actions (in WebKit, which applies no @scope rule to an <input>, the field keeps its own start and the owned room holds); a stacked dialog footer's buttons keep their sizes' heights; dialog and drawer closes sit on their titles as in touch; SDK parts stay 44 in compact, with a provider of their own inside and in their popovers, and only their touch mark holds them`,
+  `PASS density: ${reads} reads, touch keeps 44 and compact reads 28 to 48, a button's corner with its size (Badge on Chip's scale: 28, 32 and 36 touch, 20, 24 and 28 compact), in roots, a nested touch root, a portal, right-to-left and a compact DensityScope with its popover, with and without @scope and at a 20px root; outside a provider every density size falls back to touch; the fields on Input's recipe (DatePicker, DateRangePicker, TimePicker, Search, ColorPicker) take the field's height and Pagination's Previous and Next its links'; MultiSelect's clear and open are as tall as the field, which keeps its height, and the open runs over the field's 1px edge to its outer end, as Combobox's does, and ends 1 inside a caller's 2px border, in both directions; a caller's px-4 sets a field's start and Combobox, MultiSelect and PasswordInput keep the room for their actions (in WebKit, which applies no @scope rule to an <input>, the field keeps its own start and the owned room holds); a stacked dialog footer's buttons keep their sizes' heights; dialog and drawer closes are level with their titles as in touch; SDK parts stay 44 in compact, with a provider of their own inside and in their popovers, and only their touch mark holds them`,
 );
