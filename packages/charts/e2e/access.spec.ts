@@ -62,6 +62,12 @@ for (const framework of FRAMEWORKS)
       }
     });
 
+    test("a chart with no parts says so as a table too", async ({ page }) => {
+      await open(page, framework, { only: "empty-donut", view: "table" });
+      await expect(page.getByRole("figure")).toHaveText("No data");
+      await expect(page.locator("table")).toHaveCount(0);
+    });
+
     test("a table wider than its card scrolls with the arrows", async ({
       page,
     }) => {

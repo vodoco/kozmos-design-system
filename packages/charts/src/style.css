@@ -302,6 +302,9 @@
   background: var(--kozmos-chart-ink);
   forced-color-adjust: none;
 }
+.kozmos-chart-unmarked {
+  background: none;
+}
 .kozmos-chart-mark[data-shape="line"] {
   width: 0.75rem;
   height: 0.1875rem;

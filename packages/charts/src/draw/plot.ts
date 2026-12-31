@@ -17,7 +17,15 @@ import {
   type PlotTotal,
   type SeriesInk,
 } from "../core";
-import { control, frame, legend, mark, type FrameModel } from "./frame";
+import {
+  control,
+  frame,
+  legend,
+  mark,
+  nothing,
+  unmarked,
+  type FrameModel,
+} from "./frame";
 import { amount, px, type Child, type Element } from "./tree";
 
 /** The plot's height, unless the app says. */
@@ -36,7 +44,6 @@ export interface PlotModel extends FrameModel {
   area: boolean;
   domain: readonly [number, number] | undefined;
   stepLabel: string | undefined;
-  emptyLabel: string;
   totalLabel: string;
   format: FormatValue;
   /** The plot's width, 0 until it is measured. */
@@ -100,12 +107,7 @@ export function plotChart(model: PlotModel): Drawn {
   if (empty)
     return {
       children: frame(model, numbers, [
-        {
-          tag: "p",
-          class: "kozmos-chart-empty",
-          style: { "min-height": px(Math.max(height, ROW)) },
-          children: [model.emptyLabel],
-        },
+        nothing(model.emptyLabel, px(Math.max(height, ROW))),
       ]),
       count: 0,
       along: "across",
@@ -415,7 +417,11 @@ function tip(
               ),
           ),
           parts
-            ? value(written(stepTotal(point, series), format), totalLabel)
+            ? value(
+                written(stepTotal(point, series), format),
+                totalLabel,
+                unmarked(inks[0], "box"),
+              )
             : undefined,
         ],
       },

@@ -26,7 +26,6 @@ export interface DonutModel extends Omit<FrameModel, "summary"> {
   stepLabel: string | undefined;
   valueLabel: string;
   shareLabel: string;
-  emptyLabel: string;
   format: FormatValue;
   locale: string;
   at: number;

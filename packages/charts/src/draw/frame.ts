@@ -9,6 +9,8 @@ export interface FrameModel {
   summary: string;
   /** Tells this chart's elements from another's. */
   id: string;
+  /** Said where there is nothing to draw or to list. */
+  emptyLabel: string;
 }
 
 export interface TableModel {
@@ -42,6 +44,13 @@ export function mark(ink: SeriesInk, shape: MarkShape): Element {
       : [],
   };
 }
+
+/** The room of a mark, for a line without one to start where the others do. */
+export const unmarked = (ink: SeriesInk, shape: MarkShape): Element => ({
+  ...mark(ink, shape),
+  class: "kozmos-chart-mark kozmos-chart-unmarked",
+  children: [],
+});
 
 export function legend(
   items: readonly { label: string; ink: SeriesInk }[],
@@ -103,6 +112,14 @@ function table(
   } satisfies Element;
 }
 
+/** What stands in place of a chart, or of its table, with nothing in it. */
+export const nothing = (words: string, height?: string): Element => ({
+  tag: "p",
+  class: "kozmos-chart-empty",
+  style: height ? { "min-height": height } : undefined,
+  children: [words],
+});
+
 export const summaryId = (id: string) => `${id}-summary`;
 
 /**
@@ -115,6 +132,8 @@ export function frame(
   numbers: TableModel,
   drawing: readonly Child[],
 ): Child[] {
+  if (model.view === "table" && !numbers.rows.length)
+    return [nothing(model.emptyLabel)];
   if (model.view === "table")
     return [
       {
@@ -134,11 +153,13 @@ export function frame(
       attrs: { id: summaryId(model.id) },
       children: [model.summary],
     },
-    {
-      tag: "div",
-      class: "kozmos-chart-hidden",
-      children: [table(model, numbers)],
-    },
+    numbers.rows.length
+      ? {
+          tag: "div",
+          class: "kozmos-chart-hidden",
+          children: [table(model, numbers)],
+        }
+      : undefined,
   ];
 }
 
