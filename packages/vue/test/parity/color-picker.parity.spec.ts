@@ -416,22 +416,35 @@ describe(
       );
     /** One of the panel's lists opened by the keyboard, and a row of it chosen. */
     const choose = async (hosts: Hosts, list: string, row: string) => {
-      const steps = async (root: HTMLElement, settled: () => Promise<void>) => {
+      // Each step in an `act` of its own: React 18 draws nothing until the
+      // one it is in ends, the open list neither.
+      const steps = async (
+        root: HTMLElement,
+        settled: (step: () => void) => Promise<void>,
+      ) => {
         const trigger = labelled<HTMLButtonElement>(root, list);
-        trigger.focus();
-        keyOn(trigger, "Enter");
-        await settled();
+        await settled(() => {
+          trigger.focus();
+          keyOn(trigger, "Enter");
+        });
         const rows = [...document.querySelectorAll("[role=option]")];
+        const words = rows.map((option) => option.textContent);
         const chosen = rows.find((option) => option.textContent === row)!;
-        keyOn(chosen, "Enter");
-        await settled();
-        return rows.map((option) => option.textContent);
+        await settled(() => {
+          keyOn(chosen, "Enter");
+        });
+        return words;
       };
-      let react: (string | null)[] = [];
-      await act(async () => {
-        react = await steps(hosts.reactHost, wait);
+      const react = await steps(hosts.reactHost, (step) =>
+        act(async () => {
+          step();
+          await wait();
+        }),
+      );
+      const vue = await steps(hosts.vueHost, async (step) => {
+        step();
+        await wait();
       });
-      const vue = await steps(hosts.vueHost, wait);
       expect(vue).toEqual(react);
       expect(document.querySelector("[role=option]")).toBeNull();
       return react;
