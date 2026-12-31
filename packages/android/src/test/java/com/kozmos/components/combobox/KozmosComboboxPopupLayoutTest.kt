@@ -500,6 +500,19 @@ class KozmosComboboxPopupLayoutTest {
         assertEquals("under the sixth", 12f, panel().bottom - row("Building 5").bottom, 0.5f)
     }
 
+    /** GAP-588: every option is listed then, and the web's list opens with the choice active, whichever arrow opens it. */
+    @Test fun openedOnAChoiceAnArrowGoesInAtIt() {
+        for (code in listOf(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_UP)) paparazzi.live(content = page(count = 20)) {
+            chosen = "9"
+            typed = "Building 9"
+            input().requestFocus!!()
+            frames(10)
+            arrow(code)
+            frames(10)
+            assertEquals(listOf("Building 9"), focusedRows())
+        }
+    }
+
     @Test fun theDownArrowIsThePagesWhereItOpensNothing() {
         // Read only it may have the focus; its button has a press of its own.
         paparazzi.live(content = page(readOnly = true)) {

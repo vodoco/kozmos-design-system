@@ -46,11 +46,13 @@ Local substring filtering remains the default, and both previous Compose overloa
 retain their positional and trailing-lambda signatures. For places, prefer
 RouteLocationField's `filterMode` so identity and readiness guards remain in place.
 
-Opened on a choice, the list on React and Vue has every option, the chosen one marked,
-active and in view: the text is then the choice's name, not a search, and `filterOption`
-is given an empty text. The first change to the text starts a search. The click that
-brings the focus selects that name, as Tab does, so the first letter typed replaces it; a
-second click puts the caret, and text the visitor typed is never selected for them.
+Opened on a choice, the list on every platform has every option, the chosen one marked and
+in view, and active on the web: the text is then the choice's name, not a search, and
+`filterOption` is given an empty text. The first change to the text starts a search. On the
+web the click that brings the focus selects that name, as Tab does, so the first letter
+typed replaces it; a second click puts the caret, and text the visitor typed is never
+selected for them. On a phone a tap puts the caret, as in every other field, and the clear
+button empties the name.
 
 `defaultInputValue` is an initial search draft, not a selected entity. A later selection
 change updates uncontrolled display text. Controlled `inputValue` remains host-owned.
@@ -180,7 +182,7 @@ that leaves the field close it, as Back does on Android. A press outside leaves 
 Android: the list stays closed until the field is pressed or typed in, or its button or an arrow, down or up,
 is pressed. The arrows go through the rows and the commands under them, open or not: one press opens the list
 and goes to the row after or before the one they were last on, or to the first or the last, as it does once
-something is typed. They go round its ends, as on the web; on Android in `Overlay` only, since in the page they go on
+something is typed; on Android, where it was opened on a choice, to that choice. They go round its ends, as on the web; on Android in `Overlay` only, since in the page they go on
 to what follows. On Android, with Alt or without, the focus goes into the rows; on iPhone, from iOS 17, it stays in the field, as on the web, and Return chooses. Opened by the field's button, VoiceOver and TalkBack go into its rows. The natives' Combobox sends no
 analytics, so it takes no `includeValueInAnalytics`.
 

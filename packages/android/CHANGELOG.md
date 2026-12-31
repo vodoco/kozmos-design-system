@@ -31,6 +31,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     row in view. Every row can be chosen and a parent opens by its arrow, 44 by 44; with `leavesOnly` only a row with nothing
     under it can be, and a press on a parent opens it. A path longer than the field is cut at its start. `value` is a node's `id`
     or `""`, and `onValueChange` is given the id and its node.
+- **Opened on a choice, a `KozmosCombobox` lists every option** (GAP-588), the chosen one marked and in view, as the web's. For
+  every app. It was filtered by the choice's own name, so to change a choice the visitor had to empty the field first. The first
+  letter typed starts a search. A choice whose option leaves `options` keeps its name. With
+  `KozmosComboboxPopupLayout.Overlay` a keyboard's arrow goes in at the choice. With `filterLocally = false` the list is yours, as before.
 - **The assistant says what it is doing** (GAP-619). `KozmosAIMessage(activity = "Looking through this building", status = KozmosAIMessageStatus.Streaming)`,
   new: until the reply's first word is here the bubble holds those words, with a light in the assistant's colours passing over them
   from the reading side. They are plain and still with the phone's animations off, and from the first word
