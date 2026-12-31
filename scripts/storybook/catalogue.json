@@ -1055,6 +1055,13 @@
       "exports": ["AnchoredToAControl", "AnchoredToARect", "Default"]
     },
     {
+      "file": "packages/react/src/components/SignalMeter/SignalMeter.stories.tsx",
+      "id": "core-feedback-signalmeter",
+      "title": "Core/Feedback/SignalMeter",
+      "component": "SignalMeter",
+      "exports": ["Default", "Tones", "Walking"]
+    },
+    {
       "file": "packages/react/src/components/TourStep/TourStep.stories.tsx",
       "id": "overlay-tour-step",
       "title": "Core/Overlays/TourStep",

@@ -39,6 +39,7 @@ export * from "./components/BottomNavigation/BottomNavigation";
 export * from "./components/NavigationItem/NavigationItem";
 export * from "./components/Navbar/Navbar";
 export * from "./components/Sidebar/Sidebar";
+export * from "./components/SignalMeter/SignalMeter";
 export * from "./components/Menu/Menu";
 export * from "./components/ContextMenu/ContextMenu";
 export * from "./components/Kbd/Kbd";

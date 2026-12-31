@@ -15928,10 +15928,10 @@
   },
   "components": {
     "summary": {
-      "total": 135,
-      "stories": 135,
-      "tests": 135,
-      "exported": 135,
+      "total": 136,
+      "stories": 136,
+      "tests": 136,
+      "exported": 136,
       "codeConnectFiles": 126,
       "codeConnectScaffolds": 0,
       "codeConnectLinked": 126
@@ -20621,6 +20621,41 @@
           "title",
           "tools",
           "variant"
+        ],
+        "variants": {}
+      },
+      {
+        "name": "SignalMeter",
+        "source": "packages/react/src/components/SignalMeter/SignalMeter.tsx",
+        "story": "packages/react/src/components/SignalMeter/SignalMeter.stories.tsx",
+        "test": "packages/react/src/components/SignalMeter/SignalMeter.test.tsx",
+        "exported": true,
+        "codeConnect": {
+          "file": null,
+          "linked": false,
+          "figmaUrl": null,
+          "needsNodeId": false,
+          "status": "missing",
+          "issues": [],
+          "connectedComponents": [],
+          "mappedProps": [],
+          "unmappedProps": []
+        },
+        "props": [
+          "aria-describedby",
+          "aria-invalid",
+          "aria-label",
+          "children",
+          "description",
+          "id",
+          "label",
+          "reading",
+          "role",
+          "tabIndex",
+          "title",
+          "tone",
+          "value",
+          "valueText"
         ],
         "variants": {}
       },

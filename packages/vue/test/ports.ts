@@ -345,6 +345,18 @@ export const PORTS: Port[] = [
     sample: { shape: "circle", width: 48 },
   },
   {
+    vue: "KozmosSignalMeter",
+    react: "SignalMeter",
+    stories: "components/SignalMeter/SignalMeter.stories.tsx",
+    elsewhere: {
+      Default: "parity/signal-meter.parity.spec.ts",
+      Tones: "parity/signal-meter.parity.spec.ts",
+      Walking: "parity/signal-meter.parity.spec.ts",
+    },
+    drawnIn: "parity/signal-meter.parity.spec.ts",
+    sample: { label: "Signal strength", value: 78 },
+  },
+  {
     vue: "KozmosProgress",
     react: "Progress",
     stories: "components/Progress/Progress.stories.tsx",

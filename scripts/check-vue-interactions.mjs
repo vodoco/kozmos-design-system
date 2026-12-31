@@ -5575,6 +5575,81 @@ const INTERACTIONS = {
   },
 
   /**
+   * SignalMeter (GAP-242): one meter in the accessibility tree, whose value is
+   * the app's words. A press of the app's button moves the reading: the words
+   * and the value change, the bar fills to it from the line's start, at once
+   * with motion reduced, and nothing tells a screen reader.
+   */
+  async "signal-meter"(page) {
+    const meter = page.getByRole("meter");
+    assert.equal(await meter.count(), 1, "one meter");
+    const read = () =>
+      meter.evaluate((el) => {
+        const track = el.querySelector(".kozmos-progress-bar");
+        const bar = track.firstElementChild;
+        const rtl = getComputedStyle(el).direction === "rtl";
+        const [a, b] = [track, bar].map((box) => box.getBoundingClientRect());
+        return {
+          now: Number(el.getAttribute("aria-valuenow")),
+          says: el.getAttribute("aria-valuetext"),
+          fills: Math.round((b.width / a.width) * 100),
+          atStart: Math.abs(rtl ? a.right - b.right : a.left - b.left) < 0.6,
+          moves: getComputedStyle(bar).transitionProperty !== "none",
+        };
+      });
+    const reduced = await page.evaluate(
+      () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+    );
+    const said = await page.evaluate(() => {
+      window.__kozmosSaid = 0;
+      new MutationObserver((changes) => {
+        for (const { target } of changes)
+          if (
+            (target.closest ? target : target.parentElement)?.closest(
+              "[aria-live], [role=status], [role=alert]",
+            )
+          )
+            window.__kozmosSaid++;
+      }).observe(document.body, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+      return window.__kozmosSaid;
+    });
+    assert.equal(said, 0);
+    const seen = [];
+    for (const [now, says] of [
+      [12, "Weak"],
+      [41, "Fair"],
+      [78, "Strong"],
+    ]) {
+      if (seen.length) await press(controls(page, "button").first());
+      await page.waitForFunction(
+        (now) =>
+          document
+            .querySelector("[role=meter]")
+            .getAttribute("aria-valuenow") === String(now),
+        now,
+      );
+      if (!reduced) await settle(page);
+      const drawn = await read();
+      assert.deepEqual(
+        drawn,
+        { now, says, fills: now, atStart: true, moves: !reduced },
+        `the meter at ${now}`,
+      );
+      seen.push(now);
+    }
+    assert.equal(
+      await page.evaluate(() => window.__kozmosSaid),
+      0,
+      "no live region changed",
+    );
+    return `one meter, ${seen.join(", then ")}, its bar and its words with it, told to nobody`;
+  },
+
+  /**
    * Each slider of the story: Tab reaches each thumb in turn, and draws a
    * focus; ArrowRight moves it a step up and ArrowLeft back. A click near
    * the track's end moves the nearest thumb there; Home sends the first

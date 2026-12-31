@@ -22,7 +22,7 @@ This report does **not** prove visual fidelity, accessibility conformance, behav
 
 | Lane                   | Components | Web   | Web Tests | Web CCL | iOS   | iOS CCL | Android | Android CCL |
 | ---------------------- | ---------- | ----- | --------- | ------- | ----- | ------- | ------- | ----------- |
-| Core                   | 87         | 87/87 | 87/87     | 83/87   | 84/87 | 83/87   | 84/87   | 83/87       |
+| Core                   | 88         | 88/88 | 88/88     | 83/88   | 84/88 | 83/88   | 84/88   | 83/88       |
 | Code-Only / Utility    | 4          | 4/4   | 4/4       | —       | 4/4   | —       | 4/4     | —           |
 | Product / SDK          | 42         | 42/42 | 42/42     | 41/41   | 42/42 | 41/41   | 42/42   | 41/41       |
 | Platform / Form-Factor | 2          | 2/2   | 2/2       | 2/2     | 2/2   | 2/2     | 2/2     | 2/2         |
@@ -99,6 +99,7 @@ Domain-neutral design-system components expected to reach Figma, Code Connect, a
 | Separator            | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | SettingsRow          | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Sidebar              | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
+| SignalMeter          | ✅         | ✅          | ✅         | ❌                      | ❌                        | ✅           | ✅           | ❌         | ❌                      | ❌                        | ❌             | ❌                          | ❌                            |
 | Skeleton             | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Slider               | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Spinner              | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
@@ -218,18 +219,18 @@ Vue has BrandLoader, ImageField, KeyValueList, MapEditToolbar, OpeningHoursEdito
 
 ## Summary
 
-- Web components: 143/143
-- Web stories: 143/143
-- Web tests: 143/143
-- Web Code Connect files: 134/138
-- Web Code Connect scaffolds: 0/138
-- Web Code Connect linked: 134/138
-- iOS components: 132/143
-- iOS Code Connect files: 126/138
-- iOS Code Connect scaffolds: 0/138
-- iOS Code Connect linked: 126/138
-- Android components: 132/143
-- Android Code Connect files: 126/138
-- Android Code Connect scaffolds: 0/138
-- Android Code Connect linked: 126/138
-- Code Connect not applicable: 5/143
+- Web components: 144/144
+- Web stories: 144/144
+- Web tests: 144/144
+- Web Code Connect files: 134/139
+- Web Code Connect scaffolds: 0/139
+- Web Code Connect linked: 134/139
+- iOS components: 132/144
+- iOS Code Connect files: 126/139
+- iOS Code Connect scaffolds: 0/139
+- iOS Code Connect linked: 126/139
+- Android components: 132/144
+- Android Code Connect files: 126/139
+- Android Code Connect scaffolds: 0/139
+- Android Code Connect linked: 126/139
+- Code Connect not applicable: 5/144

@@ -141,6 +141,7 @@ export * from "./select";
 export * from "./separator";
 export * from "./settings-row";
 export * from "./sidebar";
+export * from "./signal-meter";
 export * from "./skeleton";
 export * from "./slider";
 export * from "./spinner";

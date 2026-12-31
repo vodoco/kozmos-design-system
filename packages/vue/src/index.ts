@@ -450,6 +450,7 @@ export type {
   KozmosNavigationItemState,
 } from "./components/NavigationItem/types";
 export { KozmosSidebar } from "./components/Sidebar/Sidebar";
+export { KozmosSignalMeter } from "./components/SignalMeter/SignalMeter";
 export { KozmosNavbar } from "./components/Navbar/Navbar";
 export { KozmosBottomNavigation } from "./components/BottomNavigation/BottomNavigation";
 export {

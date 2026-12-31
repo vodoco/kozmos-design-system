@@ -10,11 +10,14 @@ export interface ProgressBarProps extends React.ComponentPropsWithoutRef<
   percentage?: number;
   placement?: "inline" | "top";
   label?: React.ReactNode;
+  /** What a part puts on the fill: SignalMeter's tone, and its stillness
+   *  with motion reduced. */
+  fill?: { className: string; style: React.CSSProperties };
 }
 
 /**
- * Progress's bar, internal: Progress draws it, and so does TourStep, which
- * has no ring to carry.
+ * Progress's bar, internal: Progress draws it, and so do TourStep and
+ * SignalMeter, which have no ring to carry.
  *
  * With a value it fills from the inline start, as far as `percentage` (right
  * to left from the right, as SwiftUI's and Compose's do). With none at all,
@@ -43,6 +46,7 @@ export const ProgressBar = React.forwardRef<
       percentage = 0,
       placement,
       label,
+      fill,
       "aria-label": ariaLabel,
       "aria-labelledby": labelledBy,
       ...props
@@ -97,8 +101,10 @@ export const ProgressBar = React.forwardRef<
           {...props}
         >
           <ProgressPrimitive.Indicator
-            className={indicatorClassName}
-            style={waiting ? undefined : { width: `${percentage}%` }}
+            className={cn(indicatorClassName, fill?.className)}
+            style={
+              waiting ? undefined : { width: `${percentage}%`, ...fill?.style }
+            }
           />
         </ProgressPrimitive.Root>
         {waiting && (

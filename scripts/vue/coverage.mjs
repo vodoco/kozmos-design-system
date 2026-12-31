@@ -383,6 +383,21 @@ export const VUE_STORIES = {
         "Skeleton is a placeholder: nothing to focus or press, so there is no interaction; axe scans it",
     },
   },
+  "vue-core-feedback-signalmeter--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "SignalMeter is a meter: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-feedback-signalmeter--tones": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "SignalMeter is a meter: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-feedback-signalmeter--walking": { interaction: "signal-meter" },
   "vue-core-feedback-progress--default": {
     interaction: null,
     exempt: {
