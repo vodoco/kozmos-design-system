@@ -128,11 +128,14 @@ export function resolveAdaptiveMapLayout(
       presentation: "separated",
     };
   }
-  // Leave at least 128px of panel height after the two 16px gutters.
+  // Beside the map from 720 wide, and from 600 on a phone on its side, where a
+  // sheet would leave the map a strip. At least 128px of panel height is left
+  // after the two 16px gutters.
   const side =
     input.panelPresentation === "side" ||
     (input.panelPresentation !== "bottom" &&
-      mapBounds.width >= 720 &&
+      mapBounds.width >=
+        (resolveMapScreen(width, height) === "phone" ? 600 : 720) &&
       mapBounds.height >= 160);
   const presentation = side ? "side" : "bottom";
   if (!input.hasPanel || !mapBounds.width || !mapBounds.height)
@@ -153,9 +156,14 @@ export function resolveAdaptiveMapLayout(
       ),
     });
     const gap = Math.min(16, safeMap.width / 4, safeMap.height / 4);
+    // 42 % of the map, no narrower than 312 while the map keeps half of it,
+    // and 416 at most.
     const panelWidth = Math.min(
       416,
-      safeMap.width * 0.42,
+      Math.max(
+        safeMap.width * 0.42,
+        Math.min(312, Math.max(0, safeMap.width / 2 - gap)),
+      ),
       Math.max(0, safeMap.width - 2 * gap),
     );
     return {

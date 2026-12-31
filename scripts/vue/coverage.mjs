@@ -2282,6 +2282,12 @@ export const VUE_STORIES = {
   "vue-examples-navigation-guidance--phone-english-notice": {
     interaction: "guidance-phone",
   },
+  "vue-examples-navigation-guidance--on-a-phone-on-its-side": {
+    interaction: "guidance-phone",
+  },
+  "vue-examples-navigation-guidance--on-a-tablet-upright": {
+    interaction: "guidance-phone",
+  },
   "vue-examples-navigation-guidance--phone-german": {
     interaction: "guidance-phone",
   },

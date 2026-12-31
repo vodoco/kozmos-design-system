@@ -11,8 +11,11 @@ Map-engine-neutral layout driven by its **container**, not the browser viewport.
 Give the shell a definite height (or a bounded parent for its default `height: 100%`).
 The old 448px minimum has been removed so a short landscape host can constrain it.
 
-Auto presentation uses a side panel in a local region at least 720×160px, otherwise
-a bottom panel. Override with `panelPresentation`; a bottom sheet rests at one of its `panelDetents` — collapsed (a fifth of the shell, or
+Auto presentation uses a side panel in a local region at least 720×160px, or at least 600×160px on
+a phone on its side, otherwise
+a bottom panel. A side panel is 42% of the region's width, 416 at most, and at least 312 while the map
+keeps half of it. Leave a route's setup, its preview and the summary while walking to it too, as you do
+browse and a place's details: each stands beside a wide map and is a sheet on a phone. Override with `panelPresentation`; a bottom sheet rests at one of its `panelDetents` — collapsed (a fifth of the shell, or
 the content's peek anchor, marked with `panelPeekAnchorProps`), medium (54 %) and large
 (94 %) by default, resting at medium — dragged anywhere on it and snapping to the nearest;
 its content scrolls only at the largest detent. There a drag down scrolls back what is under the
@@ -583,9 +586,9 @@ draws both. `<MapAttribution showCredits credits={credits} />` is the way out fo
 Information panel: the credits sit under the logo, whole, and with no room for both they give way
 together, as the logo alone does. Credits drawn alone, with `showBrand={false}`, keep decision
 58's guarantee, and with no brand drawn an unset `showCredits` shows them on a phone too, as
-before: they are the only attribution there is. Beside a side panel the credits show
-unless turned off, and decision 58 holds as above: a tablet's, a desktop's, and a phone's in
-landscape, which this shell lays out beside a side panel from 720 wide. SwiftUI's and Compose's
+before: they are the only attribution there is. Beside a side panel on a tablet or a desktop the
+credits show unless turned off, and decision 58 holds as above. A phone on its side has its panel beside
+the map and is still a phone (`screen`, above), so its logo stands alone. SwiftUI's and Compose's
 shells tell their attribution their own layout the same way, a side panel in a regular horizontal
 size class and from 600dp wide.
 

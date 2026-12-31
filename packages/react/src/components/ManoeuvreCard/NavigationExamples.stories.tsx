@@ -61,7 +61,6 @@ function NavigationExample() {
         mapLabel="Example map"
         map={<div className="h-full w-full bg-muted/40" />}
         panelLabel="Directions"
-        panelPresentation="bottom"
         panelSizing="content"
         panelSurface="glass"
         topBar={
@@ -173,19 +172,25 @@ function NavigationExample() {
 }
 
 /**
- * The navigation screen on a 390 phone, in the visitor's language: the card
- * in the shell's top slot, grown to the whole instruction, over the
- * summary in the sheet.
+ * The navigation screen, on a 390 phone unless told, in the visitor's
+ * language: the card in the shell's top slot, grown to the whole instruction,
+ * over the summary, which is in a sheet on an upright phone and beside the map
+ * where there is room.
  */
 function PhoneNavigation({
   route: phone,
   initiallyExpanded = false,
   notice,
+  width = 390,
+  height = 844,
 }: {
   route: PhoneRoute;
   initiallyExpanded?: boolean;
   /** A route notice in the status slot, between the corners (GAP-338). */
   notice?: string;
+  /** The screen's size. */
+  width?: number;
+  height?: number;
 }) {
   const [expanded, setExpanded] = React.useState(initiallyExpanded);
   const step = phone.steps[phone.current];
@@ -193,7 +198,7 @@ function PhoneNavigation({
   return (
     <div lang={phone.lang}>
       <AdaptiveMapShell
-        style={{ width: 390, height: 844, maxWidth: "100%" }}
+        style={{ width, height, maxWidth: "100%" }}
         {...(notice
           ? {
               // While navigating the bottom-start corner is step-free alone,
@@ -219,7 +224,6 @@ function PhoneNavigation({
         mapLabel={labels.map}
         map={<div className="h-full w-full bg-muted/40" />}
         panelLabel={labels.panel}
-        panelPresentation="bottom"
         panelSizing="content"
         panelSurface="glass"
         topBar={
@@ -336,6 +340,35 @@ export const PhoneEnglishNotice: Story = {
     <PhoneNavigation
       route={english}
       notice="Phone Pod 2.14 might be unavailable now. You can keep going."
+    />
+  ),
+};
+
+/**
+ * The same walk on a phone on its side, 874 by 402: the summary stands beside
+ * the map at the start, and the map keeps more than half of the width.
+ */
+export const OnAPhoneOnItsSide: Story = {
+  name: "Phone on its side: a route notice",
+  render: () => (
+    <PhoneNavigation
+      route={english}
+      notice="Phone Pod 2.14 might be unavailable now. You can keep going."
+      width={874}
+      height={402}
+    />
+  ),
+};
+
+/** And on an upright tablet, 834 by 1210: the notice is one line. */
+export const OnATabletUpright: Story = {
+  name: "Tablet, upright: a route notice",
+  render: () => (
+    <PhoneNavigation
+      route={english}
+      notice="Phone Pod 2.14 might be unavailable now. You can keep going."
+      width={834}
+      height={1210}
     />
   ),
 };

@@ -104,8 +104,12 @@ a screen yet.
 
 ## Current React policy
 
-`panelPresentation="auto"` uses a side panel when the chosen local region is at least 720×160px;
-otherwise it uses a docked bottom panel. Width is capped at 416px and 42% of the local region.
+`panelPresentation="auto"` uses a side panel when the chosen local region is at least 720×160px, or
+at least 600×160px on a phone on its side (`screen`, above), where a sheet would leave the map a
+strip; otherwise it uses a docked bottom panel. The side panel is 42% of the region's width: 416px at
+most, and at least 312px while the map keeps half of the region. Browse, a place's details, a route's
+setup, its preview and the summary while walking all take the panel's place, so none of them asks for
+`"bottom"` itself.
 These are implementation thresholds, not names for device models or universal native breakpoints.
 The host can request `"side"` or `"bottom"` explicitly.
 

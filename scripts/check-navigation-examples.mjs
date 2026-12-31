@@ -812,8 +812,8 @@ for (const theme of ["light", "dark"]) {
         },
       );
 
-      // 5. The composition on the shell: the card in the top slot, the sheet
-      //    with the summary; stepping moves the rail and the current step.
+      // 5. The composition on the shell: the card in the top slot, the panel
+      //    with the summary, beside a wide map and a sheet on a phone; stepping moves the rail and the current step.
       await finish(
         await open("examples-navigation--directions"),
         "directions",
@@ -854,6 +854,21 @@ for (const theme of ["light", "dark"]) {
             "fixture controls must stay outside product chrome",
           );
           const sheetBox = await box(sheet);
+          // Beside the map where the shell has room, 16 from its edges, as a
+          // place's details are; the map's width under it is a phone's.
+          const shellBox = await box(page.locator("[data-map-status]"));
+          const beside = viewport.width >= 720;
+          assert.deepEqual(
+            [
+              Math.round(sheetBox.x - shellBox.x),
+              Math.round(sheetBox.width),
+              beside
+                ? Math.round(sheetBox.y - shellBox.y)
+                : Math.round(shellBox.bottom - sheetBox.bottom),
+            ],
+            beside ? [16, 416, 16] : [0, viewport.width, 0],
+            "the summary's panel is not where the shell's room puts it",
+          );
           const contentHeight = await sheet
             .locator("> div")
             .first()

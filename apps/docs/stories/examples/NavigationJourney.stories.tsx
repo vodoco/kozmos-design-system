@@ -276,7 +276,6 @@ function NavigationJourney({
         className="h-[720px]"
         mapLabel="Host map placeholder"
         panelLabel="Journey"
-        panelPresentation="bottom"
         panelSizing="content"
         map={
           <EmptyState
