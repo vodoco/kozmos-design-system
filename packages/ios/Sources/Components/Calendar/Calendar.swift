@@ -95,6 +95,7 @@ public struct KozmosCalendar: View {
     @Environment(\.kozmosRingOnOpen) private var ringOnOpen
     @Environment(\.kozmosPanelScroller) private var panelScroller
     @Environment(\.locale) private var environmentLocale
+    @Environment(\.kozmosAnalytics) private var trackEvent
     @Environment(\.timeZone) private var timeZone
     @Environment(\.layoutDirection) private var layoutDirection
     /// React's rem: 16 at the default text size, scaled with it.
@@ -376,6 +377,7 @@ public struct KozmosCalendar: View {
         switch value {
         case let .single(selection, onValueChange):
             let date = KozmosCalendarDays.date(of: choice.start, keeping: selection.wrappedValue ?? keptTime, in: calendar)
+            trackEvent(KozmosAnalyticsEvent(eventName: "date_selected", component: "Calendar", properties: ["value": KozmosCalendarDays.iso(choice.start)]))
             selection.wrappedValue = date
             onValueChange?(date)
         case let .range(range, onValueChange):
@@ -384,6 +386,9 @@ public struct KozmosCalendar: View {
                 start: KozmosCalendarDays.date(of: choice.start, keeping: held.start ?? keptTime, in: calendar),
                 end: choice.end.map { KozmosCalendarDays.date(of: $0, keeping: held.end ?? held.start ?? keptTime, in: calendar) }
             )
+            var days = ["start": KozmosCalendarDays.iso(choice.start)]
+            days["end"] = choice.end.map(KozmosCalendarDays.iso)
+            trackEvent(KozmosAnalyticsEvent(eventName: "date_range_changed", component: "Calendar", properties: days))
             range.wrappedValue = next
             onValueChange?(next)
         }

@@ -35,6 +35,13 @@ enum KozmosCalendarDays {
         return (yoe + era * 400 + (m <= 2 ? 1 : 0), m, d)
     }
 
+    /// A day as React writes it, `2026-05-14`: in Latin digits, whatever the
+    /// reader's are.
+    static func iso(_ day: Int) -> String {
+        let date = civil(day)
+        return String(format: "%04d-%02d-%02d", date.year, date.month, date.day)
+    }
+
     /// A month as one number, year × 12 + its index.
     static func monthOf(_ day: Int) -> Int {
         let date = civil(day)

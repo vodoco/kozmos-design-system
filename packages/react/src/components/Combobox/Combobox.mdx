@@ -64,10 +64,10 @@ The Clear button empties typed text and a draft too, and the text it leaves is t
 
 Web's existing generic `option_selected` analytics includes the value by default for
 compatibility. Set `includeValueInAnalytics={false}` for sensitive values. RouteLocationField
-does this automatically, so place IDs and search text are not sent in that event. Compose's
-Combobox sends the value too, and its RouteLocationField leaves it out; it has no
+does this automatically, so place IDs and search text are not sent in that event. SwiftUI's
+and Compose's Combobox send the value too, and their RouteLocationField leaves it out; they have no
 `includeValueInAnalytics`, so an app with sensitive values drops the property in the tracker it
-gives `LocalKozmosAnalytics` or in its `onDispatch`. SwiftUI's Combobox sends no analytics.
+gives `\.kozmosAnalytics` or `LocalKozmosAnalytics`, or in its `onDispatch`.
 
 ## Media and trailing words
 

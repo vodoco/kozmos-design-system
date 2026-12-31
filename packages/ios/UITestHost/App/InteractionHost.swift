@@ -343,12 +343,32 @@ private struct InteractionFixture: View {
     var body: some View {
         VStack(spacing: 16) {
             fixture
+                .transformEnvironment(\.kozmosAnalytics) { tracker in
+                    if tellsAnalytics { tracker = { events.append(Self.line($0)) } }
+                }
             // Observable callback evidence, not a second implementation of the control.
             Text(events.isEmpty ? "none" : events.joined(separator: "|"))
                 .accessibilityIdentifier("received-events")
             Spacer(minLength: 0)
         }
         .padding(16)
+    }
+
+    /// "-analytics" after any scenario: each event its parts send is in the
+    /// list with the callbacks, `<component> <name> <property>=<value>`.
+    private let tellsAnalytics = ProcessInfo.processInfo.arguments.contains("-analytics")
+
+    private static func line(_ event: KozmosAnalyticsEvent) -> String {
+        let properties = (event.properties ?? [:]).sorted { $0.key < $1.key }.map { name, value in
+            switch value {
+            case .string(let words): return "\(name)=\(words)"
+            case .int(let number): return "\(name)=\(number)"
+            case .double(let number): return "\(name)=\(number)"
+            case .bool(let yes): return "\(name)=\(yes)"
+            case .null: return "\(name)=null"
+            }
+        }
+        return ([event.component, event.eventName] + properties).joined(separator: " ")
     }
 
     /// The OTP scenarios' analytics: each `OTPInput` event as `<name> <length>`.
@@ -1349,6 +1369,14 @@ private struct InteractionFixture: View {
             } else {
                 Text("Gate A12").padding(24).kozmosContextMenu(content) { events.append($0.text) }
             }
+        case "menu-submenu":
+            KozmosMenu(title: "Options", content: KozmosMenuContent(items: [
+                KozmosMenuItem(text: "Move to", submenuItems: ["Level 1"]), KozmosMenuItem(text: "Delete"),
+            ], contentType: .submenu)) { events.append($0.text) }
+        case "split-button":
+            KozmosSplitButton(label: "Save", mainAction: { events.append("save") }, items: [
+                .action("Save a copy") { events.append("copy") }, .action("Export", disabled: true) { events.append("export") },
+            ])
         case "menus-off":
             // A menu that cannot be opened, and a view whose context menu is
             // off until the app turns it on; the button in it still works.

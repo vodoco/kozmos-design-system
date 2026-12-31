@@ -43,6 +43,7 @@ public struct KozmosFileUploadFile: Hashable, Sendable {
 public struct KozmosFileUpload: View {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.kozmosAnalytics) private var trackEvent
     @State private var isImporting = false
     @State private var picked: [KozmosFileUploadFile]
     /// Each held file's size in bytes, read as it is picked, or once it is
@@ -389,6 +390,8 @@ public struct KozmosFileUpload: View {
         }
         onFilesChange?(files)
         onFileSelected?(files[0])
+        // React's `names` stay with the app: a file's name is its owner's.
+        trackEvent(KozmosAnalyticsEvent(eventName: "files_selected", component: "FileUpload", properties: ["count": files.count]))
     }
 
     private func remove(_ removed: URL) {
@@ -400,6 +403,7 @@ public struct KozmosFileUpload: View {
         refusal = nil
         onFilesChange?(left.map(\.url))
         onFileRemoved?(removed)
+        trackEvent(KozmosAnalyticsEvent(eventName: "file_removed", component: "FileUpload"))
     }
 
     /// The name shown for a file, the app's or its own.

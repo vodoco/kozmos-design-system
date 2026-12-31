@@ -57,6 +57,7 @@ public struct KozmosMultiSelect: View {
     @FocusState private var fieldFocused: Bool
     @AccessibilityFocusState private var fieldAccessibilityFocused: Bool
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.kozmosAnalytics) private var trackEvent
 
     /// Drawn disabled: by its own argument, or from outside it.
     private var drawsDisabled: Bool { disabled || !isEnabled }
@@ -210,9 +211,14 @@ public struct KozmosMultiSelect: View {
                         multiple: true,
                         disabled: disabled || readOnly,
                         maxHeight: 256
-                    ) { _, _ in
+                    ) { values, option in
                         searchValue = ""
                         internalOpen = true
+                        if values.contains(option.value) {
+                            trackEvent(KozmosAnalyticsEvent(eventName: "option_selected", component: "MultiSelect", properties: ["value": option.value]))
+                        } else {
+                            tellRemoved(option.value)
+                        }
                     }
                     .openedByField()
                 }
@@ -346,12 +352,18 @@ public struct KozmosMultiSelect: View {
 
     private func remove(_ value: String) {
         selectedValues.removeAll { $0 == value }
+        tellRemoved(value)
+    }
+
+    private func tellRemoved(_ value: String) {
+        trackEvent(KozmosAnalyticsEvent(eventName: "option_removed", component: "MultiSelect", properties: ["value": value]))
     }
 
     private func clearSelection() {
         selectedValues = []
         searchValue = ""
         internalOpen = false
+        trackEvent(KozmosAnalyticsEvent(eventName: "selection_cleared", component: "MultiSelect", properties: [:]))
     }
 
     /// A press anywhere in the field's box opens the list, with the keyboard.

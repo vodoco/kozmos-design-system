@@ -62,6 +62,7 @@ public struct KozmosSegmentedControl: View {
     private let resetMixedLabel: String
     @AccessibilityFocusState private var chosenFocused: Bool
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.kozmosAnalytics) private var trackEvent
 
     public init(
         selection: Binding<Int>,
@@ -200,6 +201,10 @@ public struct KozmosSegmentedControl: View {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 Button {
                     guard !drawsDisabled, !item.disabled else { return }
+                    // The one it has is no choice made, as on the web.
+                    if mixed || index != selection {
+                        trackEvent(KozmosAnalyticsEvent(eventName: "segmented_control_toggled", component: "SegmentedControl", properties: ["value": item.value]))
+                    }
                     selection = index
                 } label: {
                     Text(item.label)

@@ -10,7 +10,7 @@
     "bottom_nav_item_clicked": {
       "components": ["BottomNavigation"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's BottomNavigation sends no bottom_nav_item_clicked; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     },
     "button_clicked": {
@@ -46,13 +46,13 @@
     "date_range_changed": {
       "components": ["Calendar", "DateRangePicker"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's Calendar and DateRangePicker send no date_range_changed; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     },
     "date_selected": {
       "components": ["Calendar", "DatePicker"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's Calendar and DatePicker send no date_selected; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     },
     "entry_added": {
@@ -76,13 +76,13 @@
     "file_removed": {
       "components": ["FileUpload"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's FileUpload sends no file_removed; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     },
     "files_selected": {
       "components": ["FileUpload"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's FileUpload sends no files_selected; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     },
     "floor_selected": {
@@ -118,7 +118,7 @@
     "menu_item_selected": {
       "components": ["ContextMenu", "Menu"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's ContextMenu and Menu send no menu_item_selected; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     },
     "my_location_triggered": {
@@ -130,13 +130,13 @@
     "navigation_announced": {
       "components": ["A11y"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's A11y sends no navigation_announced; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     },
     "option_removed": {
       "components": ["MultiSelect"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's MultiSelect sends no option_removed; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     },
     "option_selected": {
@@ -208,7 +208,7 @@
     "rating_changed": {
       "components": ["Rating"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's Rating sends no rating_changed; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     },
     "route_requested": {
@@ -238,7 +238,7 @@
     "segmented_control_toggled": {
       "components": ["SegmentedControl"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's SegmentedControl sends no segmented_control_toggled; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     },
     "select_value_changed": {
@@ -250,7 +250,7 @@
     "selection_cleared": {
       "components": ["Combobox", "MultiSelect"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's Combobox and MultiSelect send no selection_cleared; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     },
     "slider_value_changed": {
@@ -262,13 +262,13 @@
     "split_button_main_clicked": {
       "components": ["SplitButton"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's SplitButton sends no split_button_main_clicked; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     },
     "split_button_menu_item_clicked": {
       "components": ["SplitButton"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's SplitButton sends no split_button_menu_item_clicked; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     },
     "step_free_toggled": {
@@ -292,13 +292,13 @@
     "tag_removed": {
       "components": ["Tag"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's Tag sends no tag_removed; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     },
     "time_selected": {
       "components": ["TimePicker"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's TimePicker sends no time_selected; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     },
     "toast_shown": {

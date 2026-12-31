@@ -74,10 +74,13 @@ public struct KozmosCombobox: View {
     private let expanded: Binding<Bool>?
     /// Internal: set by `labelledByPart()`.
     private var drawsLabel = true
+    /// Internal: set by `keepingTheChoiceFromAnalytics()`.
+    private var tellsValue = true
 
     @State private var internalOpen: Bool
     @FocusState private var inputFocused: Bool
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.kozmosAnalytics) private var trackEvent
 
     /// Drawn disabled: by its own argument, or from outside it.
     private var drawsDisabled: Bool { disabled || !isEnabled }
@@ -170,6 +173,15 @@ public struct KozmosCombobox: View {
     func labelledByPart() -> Self {
         var field = self
         field.drawsLabel = false
+        return field
+    }
+
+    /// The field whose choice analytics hears of and not which it was, as
+    /// React's `includeValueInAnalytics={false}`: a route's end is where
+    /// someone is or goes.
+    func keepingTheChoiceFromAnalytics() -> Self {
+        var field = self
+        field.tellsValue = false
         return field
     }
 
@@ -433,12 +445,15 @@ public struct KozmosCombobox: View {
         })
     }
 
+    /// What the list shows chosen, and takes a choice into: a press of a row
+    /// and the keyboard's Return both come here, the choice it has included.
     private var listboxSelection: Binding<[String]> {
         // Mixed, no option is the choice: none is checked.
         Binding(get: { mixed || value.isEmpty ? [] : [value] }, set: {
-            guard !disabled, !readOnly else { return }
+            guard !disabled, !readOnly, let chosen = $0.first else { return }
             setOpen(false)
-            value = $0.first ?? ""
+            trackEvent(KozmosAnalyticsEvent(eventName: "option_selected", component: "Combobox", properties: tellsValue ? ["value": chosen] : nil))
+            value = chosen
         })
     }
 
@@ -515,7 +530,10 @@ public struct KozmosCombobox: View {
         // Mixed, there is no choice to clear, only the query: an empty choice
         // would read as an edit that empties the property across the
         // selection (GAP-153).
-        if !mixed { value = "" }
+        if !mixed {
+            trackEvent(KozmosAnalyticsEvent(eventName: "selection_cleared", component: "Combobox", properties: [:]))
+            value = ""
+        }
         inputValue = ""
         typedByVisitor = false
         setOpen(false)
