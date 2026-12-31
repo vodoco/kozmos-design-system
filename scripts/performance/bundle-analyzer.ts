@@ -168,7 +168,13 @@ const MAX_BUTTON_GZIP_KB = 2;
 // Twenty small faults on the web and a thin edge for a split button without a fill
 // (decision 327, #746) measured 139.41 KB in CI's bundle job, 0.89 over main's 138.52,
 // so 139.91.
-const MAX_TOTAL_GZIP_KB = 139.91;
+// SDK S6, S7 and S8 and the Dashboard in Vue (the routing, guidance, assistant and
+// Dashboard parts drawn from recipes Vue's ports share, #753) measured 141.00 KB in CI's
+// bundle job, 1.30 over #750's 139.70, so 141.50.
+// The colour picker under a finger, the assistant's header, density and `ai` colours, a list
+// of words and the last small faults on the web (#754) come to 142.62 KB: 142.07 on a Mac,
+// which reads 0.55 under CI's bundle job. 1.62 over #753's 141.00, so 143.12.
+const MAX_TOTAL_GZIP_KB = 143.12;
 // Olcay approved 30.5 KB on 2026-10-02 for the SDK result presentation.
 // The candidate measured 30.12 KB CSS gzip; a lossless selector simplification
 // saved only 14 bytes. JavaScript total/per-export/Button limits stay unchanged.
@@ -265,7 +271,11 @@ const MIN_ESM_MODULES = 50;
 // measured 159.80 KB in CI's job, against main's 156.84, so 160.30.
 // The twenty small faults and the split button's edge (the same recipes as React's, #746)
 // measured 160.85 KB in CI's job, against main's 159.80, so 161.35.
-const MAX_VUE_GZIP_KB = 161.35;
+// SDK S6, S7 and S8 (the last eighteen parts: routing, guidance and the assistant,
+// native, #753) measured 175.45 KB in CI's job, against #750's 161.07, so 175.95.
+// The same additions and faults in Vue (#754) come to 177.09 KB: 176.61 on a Mac, which
+// reads 0.48 under CI's job. 1.64 over #753's 175.45, so 177.59.
+const MAX_VUE_GZIP_KB = 177.59;
 // KozmosButton alone, the canary for Vue's per-module output, as Button is
 // React's (MAX_BUTTON_GZIP_KB). While Vue's ES build was one file, with no
 // sideEffects declared and its top-level calls unmarked, every export alone
@@ -303,7 +313,9 @@ const MAX_VUE_BUTTON_GZIP_KB = 2;
 // #727): 6.18 KB in CI's job, so 6.68. Eight are left after S9 (#728): 5.86 KB
 // in CI's job, so 6.36.
 // Seven are left after S5 (#740): 5.81 KB in CI's job, so 6.31.
-const MAX_VUE_BRIDGE_GZIP_KB = 6.31;
+// None is left after S6 to S8 (#753), and what stays mounts a React part of an app's
+// own: 5.21 KB in CI's job, so 5.71.
+const MAX_VUE_BRIDGE_GZIP_KB = 5.71;
 // @kozmos-ds/vue/dashboard, on a line of its own as React's is (decision 183):
 // Pointr Cloud's Dashboard modules for Vue, which the main entry must not
 // reach (checked below). Everything the entry exports at once, its own code

@@ -163,7 +163,8 @@ It forwards its ref to `HTMLDivElement`. Its props are `AICompanionPanelProps`, 
   At the header's end, before the close (GAP-501), as CardHeader has it:
   one or two ghost IconButtons or small Buttons, New conversation say.
   They are the panel's size, and focus reaches them before the close. A
-  long title is cut short before them.
+  long title is cut short before them; with text large for the panel they
+  stand under it.
 
 - `onClose`: `() => void`, optional.
 - `closeLabel`: `string`, optional, default `"Close assistant"`.

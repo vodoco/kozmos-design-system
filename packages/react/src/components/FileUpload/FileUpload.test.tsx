@@ -116,6 +116,28 @@ describe("FileUpload", () => {
     expect(screen.getByText("plan.pdf")).toBeInTheDocument();
   });
 
+  it("gives focus to the next held file as one is removed, and to the drop area after the last (GAP-629)", async () => {
+    const user = userEvent.setup();
+    const file = (name: string) =>
+      new File(["hello"], name, { type: "application/pdf" });
+    render(
+      <FileUpload
+        multiple
+        label="Plans"
+        defaultFiles={[file("a.pdf"), file("b.pdf"), file("c.pdf")]}
+      />,
+    );
+    const remove = (name: string) =>
+      screen.getByRole("button", { name: `Remove file: ${name}` });
+    await user.click(remove("b.pdf"));
+    expect(remove("c.pdf")).toHaveFocus();
+    // The last in the list gives it to the one before.
+    await user.keyboard("{Enter}");
+    expect(remove("a.pdf")).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("button", { name: /Plans$/ })).toHaveFocus();
+  });
+
   it("leaves the input empty after a drop, and the dropped files reach the host", () => {
     const handleFilesChange = vi.fn();
     const { container } = render(

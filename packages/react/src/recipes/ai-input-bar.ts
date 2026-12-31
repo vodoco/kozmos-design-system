@@ -16,10 +16,12 @@ import {
 /**
  * The form at each density, before a caller's class (GAP-500): 12 above and
  * below its 44 controls on touch, 8 above and below 40 on a compact page.
+ * `min-w-0`: in a row or a grid it may be narrower than the twenty characters
+ * its field asks for.
  */
 export const AI_INPUT_BAR_CLASS = {
-  touch: "flex items-center gap-2 border-t border-border px-4 py-3",
-  compact: "flex items-center gap-2 border-t border-border px-4 py-2",
+  touch: "flex min-w-0 items-center gap-2 border-t border-border px-4 py-3",
+  compact: "flex min-w-0 items-center gap-2 border-t border-border px-4 py-2",
 } as const;
 
 /**

@@ -190,61 +190,6 @@ fun AssistantItem(unread: Int) {
     `}
 />
 
-### The assistant's place
-
-`variant="ai"` (GAP-529) marks the assistant's own item. Its icon, and the bar of a selected rail
-item, wear AISearchButton's six colours, still; in a list or a top bar there is no bar, so its icon
-alone. The label, the badge and every state are an item's, and disabled it is the grey.
-
-<Canvas>
-  <Story of={NavigationItemStories.AI} />
-</Canvas>
-
-Give it any icon and draw nothing yourself: what the icon draws in `currentColor`, its lines or its
-fills, takes the colours, as in a Button of the same variant. An icon with colours of its own, and
-an `<img>`, keep them. Every colour along the icon and the bar reads 3:1 or more on the item's
-grounds, in both themes. On paper and in forced colours the item is drawn as any other. It is
-React's and Vue's alone so far.
-
-<PlatformSnippets
-    react={`
-import { Stars01 } from "@kozmos-ds/icons";
-import { NavigationItem } from "@kozmos-ds/react";
-export function Example({ selected }: { selected: boolean }) {
-  return (
-    <NavigationItem
-      href="/assistant"
-      icon={<Stars01 />}
-      placement="rail"
-      selected={selected}
-      variant="ai"
-    >
-      AI Assistant
-    </NavigationItem>
-  );
-}
-    `}
-    vue={`
-<script setup lang="ts">
-import { Stars01 } from '@kozmos-ds/icons/vue';
-import { KozmosNavigationItem } from '@kozmos-ds/vue';
-defineProps<{ selected: boolean }>();
-</script>
-
-<template>
-  <KozmosNavigationItem
-    href="/assistant"
-    placement="rail"
-    :selected="selected"
-    variant="ai"
-  >
-    <template #icon><Stars01 /></template>
-    AI Assistant
-  </KozmosNavigationItem>
-</template>
-    `}
-/>
-
 ### Long labels
 
 These nine labels, a web dashboard's, are the longest a rail has been asked to hold. In the 96px rail

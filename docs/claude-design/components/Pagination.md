@@ -99,10 +99,8 @@ It also takes the attributes React's DOM types give it (`className`, `style`, `i
 
 ## PaginationPrevious
 
-Its props are `PaginationPreviousProps`, which is `React.ComponentProps<typeof PaginationLink> & { label?: string; "aria-label"?: string }`.
+Its props are `PaginationPreviousProps`, which is `Omit<React.ComponentProps<typeof PaginationLink>, "size"> & { label?: string; "aria-label"?: string }`.
 
-- `isActive`: `boolean`, optional.
-- `size`: `"sm" | "lg" | "default" | "icon" | null`, optional.
 - `aria-label`: `string`, optional, default `"Go to previous page"`.
 
   Defines a string value that labels the current element.
@@ -110,6 +108,7 @@ Its props are `PaginationPreviousProps`, which is `React.ComponentProps<typeof P
   `label`. "Go to previous page" by default; a product that translates
   passes its own, one that contains `label`'s word.
 
+- `isActive`: `boolean`, optional.
 - `label`: `string`, optional, default `"Previous"`.
 
   The word drawn beside the chevron. "Previous" by default; a product that
@@ -121,10 +120,8 @@ It also takes the attributes React's DOM types give it (`className`, `style`, `i
 
 ## PaginationNext
 
-Its props are `PaginationNextProps`, which is `React.ComponentProps<typeof PaginationLink> & { label?: string; "aria-label"?: string }`.
+Its props are `PaginationNextProps`, which is `Omit<React.ComponentProps<typeof PaginationLink>, "size"> & { label?: string; "aria-label"?: string }`.
 
-- `isActive`: `boolean`, optional.
-- `size`: `"sm" | "lg" | "default" | "icon" | null`, optional.
 - `aria-label`: `string`, optional, default `"Go to next page"`.
 
   Defines a string value that labels the current element.
@@ -132,6 +129,7 @@ Its props are `PaginationNextProps`, which is `React.ComponentProps<typeof Pagin
   `label`. "Go to next page" by default; a product that translates passes
   its own, one that contains `label`'s word.
 
+- `isActive`: `boolean`, optional.
 - `label`: `string`, optional, default `"Next"`.
 
   The word drawn beside the chevron. "Next" by default; a product that

@@ -3756,14 +3756,6 @@
       "why": "An item navigates in the caller's `onClick`: an app moves between its own screens, with no URL to open."
     },
     {
-      "part": "NavigationItem",
-      "prop": "variant",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-529",
-      "why": "React's `variant=\"ai\"` draws the assistant's icon, and its selected bar on a rail, in AISearchButton's colours (GAP-529). Each native's NavigationItem draws its icon in the item's one ink."
-    },
-    {
       "part": "Notice",
       "prop": "expanded",
       "platform": "ios",
@@ -4014,14 +4006,6 @@
       "why": "GAP-444 leaves it to the web: React's PaginationNext has it only because it spreads PaginationLink's props, and the next page is never the current one, so there is nothing for a native to draw."
     },
     {
-      "part": "PaginationNext",
-      "prop": "size",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-488",
-      "why": "Both natives draw Next at the one size Pagination's steps take. React's PaginationNext takes `size` only because it shares PaginationLink's props, and a caller's size overrides the step size React sets, the defect this row records: fixed, the prop goes from React and this entry with it."
-    },
-    {
       "part": "PaginationPrevious",
       "prop": "aria-label",
       "platform": ["ios", "android"],
@@ -4036,14 +4020,6 @@
       "kind": "decided",
       "row": "GAP-444",
       "why": "GAP-444 leaves it to the web: React's PaginationPrevious has it only because it spreads PaginationLink's props, and the previous page is never the current one, so there is nothing for a native to draw."
-    },
-    {
-      "part": "PaginationPrevious",
-      "prop": "size",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-488",
-      "why": "Both natives draw Previous at the one size Pagination's steps take. React's PaginationPrevious takes `size` only because it shares PaginationLink's props, and a caller's size overrides the step size React sets, the defect this row records: fixed, the prop goes from React and this entry with it."
     },
     {
       "part": "PasswordInput",

@@ -477,6 +477,7 @@
       "exports": [
         "Default",
         "Multiple",
+        "HeldFiles",
         "Error",
         "ImagePreview",
         "ImagePreviewEmpty"
@@ -868,8 +869,7 @@
         "Rail",
         "RailRightToLeft",
         "DashboardRail",
-        "RailBadges",
-        "AI"
+        "RailBadges"
       ]
     },
     {

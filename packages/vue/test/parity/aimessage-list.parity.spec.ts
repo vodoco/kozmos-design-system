@@ -553,12 +553,13 @@ describe.each(FRAMEWORKS)("%s's thread", (framework) => {
       expect(box.top, "the question 16 below the top").toBe(1084);
     });
 
-    it("is not sent by older history inserted above: a reader at the top stays there", async () => {
+    it("is not sent by older history inserted above: a reader at the top reads on from the same turn", async () => {
       await open(first);
       const latest = visitor("Is it step free?", 1000);
       await grow([...first, latest, reply("Yes")], 1100);
       expect(box.top, "the send").toBe(700);
       await scrollTo(0);
+      // 300 of older history above: the latest question moves down with it.
       await grow(
         [
           visitor("Where is the pharmacy?", 16),
@@ -569,7 +570,7 @@ describe.each(FRAMEWORKS)("%s's thread", (framework) => {
         ],
         1400,
       );
-      expect(box.top).toBe(0);
+      expect(box.top, "down with what they read (GAP-393)").toBe(300);
     });
 
     it("is not sent by a message mounted again where it was, its key changed", async () => {

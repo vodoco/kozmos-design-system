@@ -253,19 +253,27 @@ export function PhonePopoverFixture() {
  * GAP-575: the assistant's bar on a phone: at rest, with a question typed
  * beside its microphone, and with a control in the field, after the words.
  */
-export function AssistantBarFixture() {
+export function AssistantBarFixture({
+  width = 345,
+  density,
+}: {
+  width?: number;
+  density?: "touch" | "compact";
+}) {
   const [question, setQuestion] = useState("Is it step free?");
   const none = () => undefined;
   return (
     <ThemeProvider theme="light">
-      <div style={{ padding: 24, display: "grid", gap: 24, width: 345 }}>
+      <div style={{ padding: 24, display: "grid", gap: 24, width }}>
         <AIInputBar
+          density={density}
           inputLabel="At rest"
           value=""
           onValueChange={none}
           onSubmit={none}
         />
         <AIInputBar
+          density={density}
           inputLabel="With a question"
           value={question}
           onValueChange={setQuestion}
@@ -273,6 +281,7 @@ export function AssistantBarFixture() {
           onVoiceStart={none}
         />
         <AIInputBar
+          density={density}
           inputLabel="With a control"
           value=""
           onValueChange={none}

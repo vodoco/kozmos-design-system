@@ -1037,7 +1037,6 @@ export const VUE_STORIES = {
   "vue-core-layout-navigationitem--rail-badges": {
     interaction: "navigation-items",
   },
-  "vue-core-layout-navigationitem--ai": { interaction: "navigation-items" },
   "vue-core-layout-sidebar--default": { interaction: "navigation-items" },
   "vue-core-layout-sidebar--rail": { interaction: "navigation-items" },
   "vue-core-layout-sidebar--flush": { interaction: "navigation-items" },
@@ -1131,6 +1130,7 @@ export const VUE_STORIES = {
   "vue-core-data-display-settingsrow--compact": { interaction: "settings-row" },
   "vue-core-inputs-fileupload--default": { interaction: "file-upload" },
   "vue-core-inputs-fileupload--multiple": { interaction: "file-upload" },
+  "vue-core-inputs-fileupload--held-files": { interaction: "file-upload" },
   "vue-core-inputs-fileupload--error": { interaction: "file-upload" },
   "vue-core-inputs-fileupload--image-preview": { interaction: "file-upload" },
   "vue-core-inputs-fileupload--image-preview-empty": {

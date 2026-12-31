@@ -19123,8 +19123,7 @@
           "state",
           "tabIndex",
           "title",
-          "trailing",
-          "variant"
+          "trailing"
         ],
         "variants": {}
       },

@@ -250,7 +250,8 @@ test("a small Button takes a press 44 wide on touch, drawn as it was, and leaves
       "button[] Edit reception",
     ]),
   );
-  expect(targets[0]!.drawn).toEqual([42, 44]);
+  // Outlined, its line inside its padding (GAP-626).
+  expect(targets[0]!.drawn).toEqual([40, 44]);
   // Each takes a press all over its own box, whatever stands beside it, to
   // within the pixel a press is read by (readTargets).
   const taken = await page.evaluate(() =>
@@ -850,6 +851,26 @@ test("a press inside a ColorPicker field's target, outside its box, focuses it (
   }
   expect(failed).toEqual([]);
 });
+
+for (const density of ["touch", "compact"] as const)
+  test(`the assistant's ${density} bar is as narrow as the column it is in`, async ({
+    mount,
+    page,
+  }) => {
+    // A field asks for twenty characters' width, and a grid's column is never
+    // narrower than what is in it asks for: 65 more than it had, in Firefox.
+    await mount(<AssistantBarFixture width={280} density={density} />);
+    for (const name of ["At rest", "With a question", "With a control"]) {
+      const bar = page.locator("form", {
+        has: page.getByRole("textbox", { name }),
+      });
+      expect((await bar.boundingBox())!.width, name).toBe(232);
+      expect(
+        await bar.evaluate((form) => form.scrollWidth - form.clientWidth),
+        name,
+      ).toBe(0);
+    }
+  });
 
 test("a tap above or below the words in the assistant's bar focuses its field (GAP-575)", async ({
   mount,

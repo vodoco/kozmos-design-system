@@ -9,6 +9,7 @@ import {
   AI_COMPANION_PANEL_CLOSE_CLASS,
   AI_COMPANION_PANEL_CLOSE_ICON_SIZE,
   AI_COMPANION_PANEL_CLOSE_LOOK,
+  AI_COMPANION_PANEL_HEAD_CLASS,
   AI_COMPANION_PANEL_HEADER,
   AI_COMPANION_PANEL_MARK_CLASS,
   AI_COMPANION_PANEL_MARK_ICON_CLASS,
@@ -71,7 +72,8 @@ export interface AICompanionPanelProps extends Omit<
    * At the header's end, before the close (GAP-501), as CardHeader has it:
    * one or two ghost IconButtons or small Buttons, New conversation say.
    * They are the panel's size, and focus reaches them before the close. A
-   * long title is cut short before them.
+   * long title is cut short before them; with text large for the panel they
+   * stand under it.
    */
   actions?: React.ReactNode;
   onClose?: () => void;
@@ -252,49 +254,51 @@ const AICompanionPanel = React.forwardRef<
             tabIndex={-1}
             {...props}
           >
-            <div className={header.class}>
-              {headerVariant === "default" && (
-                <span
-                  aria-hidden="true"
-                  className={AI_COMPANION_PANEL_MARK_CLASS}
-                >
-                  <Stars01 className={AI_COMPANION_PANEL_MARK_ICON_CLASS} />
-                </span>
-              )}
-              {/* A heading, so a screen reader moving by headings finds the
-              assistant; it was a <p>. Text, not Heading: the size is the
-              header's, whatever the level. */}
-              <Text
-                as={`h${titleLevel}`}
-                className={AI_COMPANION_PANEL_TITLE_CLASS}
-                id={titleId}
-                truncate
-                {...header.title}
-              >
-                {title}
-              </Text>
-              {actions && (
-                <div
-                  className={AI_COMPANION_PANEL_ACTIONS_CLASS}
-                  data-slot="ai-companion-actions"
-                >
-                  {actions}
-                </div>
-              )}
-              {onClose && (
-                <IconButton
-                  aria-label={closeLabel}
-                  className={AI_COMPANION_PANEL_CLOSE_CLASS}
-                  onClick={onClose}
-                  type="button"
-                  {...AI_COMPANION_PANEL_CLOSE_LOOK}
-                >
-                  <XClose
+            <div className={AI_COMPANION_PANEL_HEAD_CLASS}>
+              <div className={header.class}>
+                {headerVariant === "default" && (
+                  <span
                     aria-hidden="true"
-                    size={AI_COMPANION_PANEL_CLOSE_ICON_SIZE}
-                  />
-                </IconButton>
-              )}
+                    className={AI_COMPANION_PANEL_MARK_CLASS}
+                  >
+                    <Stars01 className={AI_COMPANION_PANEL_MARK_ICON_CLASS} />
+                  </span>
+                )}
+                {/* A heading, so a screen reader moving by headings finds the
+                assistant; it was a <p>. Text, not Heading: the size is the
+                header's, whatever the level. */}
+                <Text
+                  as={`h${titleLevel}`}
+                  className={AI_COMPANION_PANEL_TITLE_CLASS}
+                  id={titleId}
+                  truncate
+                  {...header.title}
+                >
+                  {title}
+                </Text>
+                {actions && (
+                  <div
+                    className={AI_COMPANION_PANEL_ACTIONS_CLASS}
+                    data-slot="ai-companion-actions"
+                  >
+                    {actions}
+                  </div>
+                )}
+                {onClose && (
+                  <IconButton
+                    aria-label={closeLabel}
+                    className={AI_COMPANION_PANEL_CLOSE_CLASS}
+                    onClick={onClose}
+                    type="button"
+                    {...AI_COMPANION_PANEL_CLOSE_LOOK}
+                  >
+                    <XClose
+                      aria-hidden="true"
+                      size={AI_COMPANION_PANEL_CLOSE_ICON_SIZE}
+                    />
+                  </IconButton>
+                )}
+              </div>
             </div>
             {banner && (
               <div

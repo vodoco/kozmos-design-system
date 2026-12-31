@@ -1379,10 +1379,20 @@ final class InteractionTests: XCTestCase {
             app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch.frame
         }
         let go = app.buttons["Go"]
+        /// A jump covers its way in one move, whatever small ones follow it, and
+        /// is not always heard. A machine that stalls draws a movement in few
+        /// moves, and one of them is most of it: as much as the movement goes in
+        /// the time that one had, which at its fastest is 2.6 times its even
+        /// pace over 280 ms.
+        func moved(_ log: [Int], line: UInt = #line) {
+            XCTAssertGreaterThan(log[3], 300, "it jumped, unheard: \(log)", line: line)
+            let share = max(0.7, 2.6 * Double(log[5]) / 280)
+            XCTAssertLessThanOrEqual(Double(log[4]), share * Double(log[3]), "it jumped: \(log)", line: line)
+        }
 
         app.buttons["Choose 40"].tap()
         let down = settled()
-        XCTAssertGreaterThan(down[0], 5, "it jumped: \(down)")
+        moved(down)
         XCTAssertEqual(down[1], 0, "it went back: \(down)")
         XCTAssertTrue(go.exists)
         XCTAssertEqual(list.frame.maxY - go.frame.maxY, 12 + 16, accuracy: 6, "12 under the card, whose button is 16 from its edge")
@@ -1391,7 +1401,7 @@ final class InteractionTests: XCTestCase {
 
         app.buttons["Choose 2"].tap()
         let up = settled()
-        XCTAssertGreaterThan(up[0], 5, "it jumped: \(up)")
+        moved(up)
         XCTAssertEqual(up[1], 0, "it went back: \(up)")
         XCTAssertEqual(row("Pod 2").minY - list.frame.minY, 12, accuracy: 4)
 

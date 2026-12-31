@@ -14,6 +14,10 @@ import XCTest
 final class KozmosColorPickerFormatRowTests: XCTestCase {
     private static let margin: CGFloat = 16
 
+    // Read from the drawing on an iPhone alone: a Mac has no window here to
+    // draw a list in, and macOS 26, CI's, draws neither the format's box nor
+    // the palette's, by which the row is found.
+    #if os(iOS)
     private struct Box: CustomStringConvertible {
         /// Left and right edges, top and bottom, in points.
         let minX: CGFloat, maxX: CGFloat, minY: CGFloat, maxY: CGFloat
@@ -58,16 +62,6 @@ final class KozmosColorPickerFormatRowTests: XCTestCase {
         .environment(\.dynamicTypeSize, textSize)
     }
 
-    #if os(iOS)
-    @MainActor private static func draw<V: View>(_ picker: V, width: CGFloat) async throws -> RenderedPixels {
-        try await RenderedPixels.render(picker.frame(maxHeight: .infinity, alignment: .top), size: CGSize(width: width + 2 * margin, height: 1100))
-    }
-    #else
-    @MainActor private static func draw<V: View>(_ picker: V, width: CGFloat) async throws -> DrawnPixels {
-        try DrawnPixels.draw(picker, scale: 3)
-    }
-    #endif
-
     /// Reads the panel's edges and the format row's boxes off the drawing:
     /// the boxes are the bands of pixel rows, above the palette field, that
     /// cross vertical lines in the boxes' border colour; the panel's own two
@@ -76,7 +70,10 @@ final class KozmosColorPickerFormatRowTests: XCTestCase {
         width: CGFloat, format: KozmosColorPickerFormat = .hsl, rtl: Bool = false,
         textSize: DynamicTypeSize = .large
     ) async throws -> Row {
-        let pixels = try await Self.draw(Self.picker(width: width, format: format, rtl: rtl, textSize: textSize), width: width), scale = pixels.scale
+        let picker = Self.picker(width: width, format: format, rtl: rtl, textSize: textSize)
+        let pixels = try await RenderedPixels.render(
+            picker.frame(maxHeight: .infinity, alignment: .top), size: CGSize(width: width + 2 * Self.margin, height: 1100))
+        let scale = pixels.scale
         let boxLine = pixels.color(at: CGPoint(x: 4, y: 4)), panelLine = pixels.color(at: CGPoint(x: 12, y: 4))
         func matches(_ line: (r: UInt8, g: UInt8, b: UInt8), _ x: Int, _ y: Int) -> Bool {
             let p = pixels.color(at: CGPoint(x: (CGFloat(x) + 0.5) / scale, y: (CGFloat(y) + 0.5) / scale))
@@ -150,6 +147,7 @@ final class KozmosColorPickerFormatRowTests: XCTestCase {
             lines: lines
         )
     }
+    #endif
 
     private static let phoneWidths: [CGFloat] = [320, 343, 359, 390]
 
@@ -177,6 +175,7 @@ final class KozmosColorPickerFormatRowTests: XCTestCase {
         }
     }
 
+    #if os(iOS)
     /// Every box is drawn 12 inside the panel's line, none over another,
     /// in both reading directions. In RGB, #FF0000's channels are 255, 0 and
     /// 0: two boxes say the same, and both are drawn.
@@ -229,7 +228,6 @@ final class KozmosColorPickerFormatRowTests: XCTestCase {
         }
     }
 
-    #if os(iOS)
     /// At the largest text sizes the row still fits the width, and wraps
     /// rather than squeezing a box's text: every box on a line is as tall as
     /// the others, one line of its text. The value boxes used to stop at
@@ -255,12 +253,3 @@ final class KozmosColorPickerFormatRowTests: XCTestCase {
     }
     #endif
 }
-
-#if !os(iOS)
-private extension DrawnPixels {
-    func color(at point: CGPoint) -> (r: UInt8, g: UInt8, b: UInt8) {
-        let found = pixel(at: point)
-        return (found.r, found.g, found.b)
-    }
-}
-#endif

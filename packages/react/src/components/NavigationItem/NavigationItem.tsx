@@ -16,13 +16,6 @@ import {
   navigationItemVariants,
   navigationItemVisualState,
 } from "../../recipes/navigation-item";
-import {
-  AI_MARK_CLASS,
-  aiBarStyle,
-  aiPaintId,
-  aiPaintStyle,
-} from "../../recipes/ai-colors";
-import { AIPaint } from "../../utils/ai-paint";
 
 export type NavigationItemState =
   | "default"
@@ -72,13 +65,6 @@ export interface NavigationItemProps
   selected?: boolean;
   state?: NavigationItemState;
   trailing?: React.ReactNode;
-  /**
-   * `ai` is the assistant's place (GAP-529): its icon, and the bar of a
-   * selected rail item, wear AISearchButton's colours. Give it any icon drawn
-   * in `currentColor`, as Kozmos's are; an image keeps its own. The label,
-   * the badge and every state are as an item's, and disabled it is the grey.
-   */
-  variant?: "default" | "ai";
 }
 
 const NavigationItem = React.forwardRef<HTMLElement, NavigationItemProps>(
@@ -105,7 +91,6 @@ const NavigationItem = React.forwardRef<HTMLElement, NavigationItemProps>(
       state = "default",
       tabIndex,
       trailing,
-      variant = "default",
       ...props
     },
     ref,
@@ -147,7 +132,6 @@ const NavigationItem = React.forwardRef<HTMLElement, NavigationItemProps>(
     // comes from: from a hidden line after the label, which a name from
     // aria-labelledby joins, or in aria-label itself.
     const badgeId = React.useId();
-    const paintId = variant === "ai" && !isDisabled ? aiPaintId(badgeId) : null;
     const badgeInLabel =
       badgeOnIcon &&
       Boolean(ariaLabel) &&
@@ -170,15 +154,8 @@ const NavigationItem = React.forwardRef<HTMLElement, NavigationItemProps>(
             className={cn(
               navigationItemIconClass(isRail),
               badgeOnIcon && "relative",
-              paintId && AI_MARK_CLASS,
             )}
-            style={
-              paintId
-                ? (aiPaintStyle(paintId) as React.CSSProperties)
-                : undefined
-            }
           >
-            {paintId ? <AIPaint id={paintId} /> : null}
             {icon}
             {badgeOnIcon ? (
               <span
@@ -216,7 +193,6 @@ const NavigationItem = React.forwardRef<HTMLElement, NavigationItemProps>(
           <span
             aria-hidden="true"
             className={NAVIGATION_ITEM_INDICATOR_CLASS}
-            style={paintId ? aiBarStyle() : undefined}
             data-slot="navigation-item-indicator"
           />
         ) : null}
@@ -243,7 +219,6 @@ const NavigationItem = React.forwardRef<HTMLElement, NavigationItemProps>(
             density,
             placement,
             state: visualState,
-            variant,
           }),
           className,
         )}

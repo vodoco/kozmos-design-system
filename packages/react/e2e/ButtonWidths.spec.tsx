@@ -32,6 +32,8 @@ for (const size of ["sm", "default", "lg"] as const)
         </Button>
       </ThemeProvider>,
     );
+    // Read once it is drawn: WebKit answers before it is.
+    await expect(page.getByRole("button").last()).toBeVisible();
     const boxes = await page
       .getByRole("button")
       .evaluateAll((buttons) =>
@@ -53,6 +55,7 @@ test("a SplitButton with an outline is as wide as a filled one", async ({
       ))}
     </ThemeProvider>,
   );
+  await expect(page.getByRole("button").last()).toBeVisible();
   const halves = await page
     .getByRole("button")
     .evaluateAll((buttons) =>

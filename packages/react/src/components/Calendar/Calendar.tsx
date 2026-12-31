@@ -198,7 +198,15 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(
 
     const moveFocus = React.useRef(false);
     useLayoutEffect(() => {
-      if (!moveFocus.current) return;
+      // The button that reached the last month is disabled under the focus it
+      // holds, and a disabled button drops it: the day takes it (GAP-332).
+      const held = root.current?.ownerDocument.activeElement;
+      const dropped =
+        !disabled &&
+        held instanceof HTMLButtonElement &&
+        held.disabled &&
+        root.current?.contains(held);
+      if (!moveFocus.current && !dropped) return;
       moveFocus.current = false;
       root.current
         ?.querySelector<HTMLElement>(`[data-day="${toIso(activeDay)}"]`)
@@ -293,7 +301,10 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(
           const grid = monthGrid(month, names.firstDay);
           const titleId = `${id}-${offset}`;
           return (
-            <div key={month} className={CALENDAR_MONTH_CLASS}>
+            // By its place, not its month: keyed by the month, a press drew the
+            // block anew, its button and the focus on it with it, and the
+            // title's live region too, which then said nothing (GAP-332).
+            <div key={offset} className={CALENDAR_MONTH_CLASS}>
               <div className={CALENDAR_HEADER_CLASS}>
                 <div
                   id={titleId}
