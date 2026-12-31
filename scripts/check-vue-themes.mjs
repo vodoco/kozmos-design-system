@@ -87,13 +87,6 @@ const SIZED_OVER_DENSITY = [
     reason:
       "RoutingInputGroup's fields are 40 tall in every density: its owned rule (packages/styles/src/styles/owned-native-fields.css, `.kozmos-input.kozmos-routing-input`) sets h-10 over the field's --density-field-height-md, inside the group's touch DensityScope (decision 89), as React's RoutingInputGroup draws them",
   },
-  {
-    selector: ".kozmos-input.kozmos-otp-cell",
-    property: "height",
-    px: 44,
-    reason:
-      "OTPInput's cells are a 44 square in every density: its owned rule (packages/styles/src/styles/owned-native-fields.css, `.kozmos-input.kozmos-otp-cell`) sets h-11 w-11 over the field's --density-field-height-md, as React's OTPInput draws them",
-  },
 ];
 
 SIZED_OVER_DENSITY.push({
