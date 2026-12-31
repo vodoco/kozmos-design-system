@@ -2748,10 +2748,9 @@
       "part": "MapControlButton",
       "prop": "emotion",
       "platform": ["ios", "android"],
-      "kind": "gap",
+      "kind": "decided",
       "row": "GAP-435",
-      "why": "Neither native takes an emotion: a control's tones are its state's.",
-      "uncertain": "Inherited from ButtonProps: MapControlButtonProps omits only aria-label and children, and the SDK's look is set by presentation and emphasis, so React may mean to omit it rather than the natives to build it."
+      "why": "The owner's ruling of 31 Dec: the phones keep the SDK's one look. A control's tones are its state's."
     },
     {
       "part": "MapControlButton",
@@ -2781,19 +2780,17 @@
       "part": "MapControlButton",
       "prop": "size",
       "platform": ["ios", "android"],
-      "kind": "gap",
+      "kind": "decided",
       "row": "GAP-435",
-      "why": "Both natives draw the SDK's one control size; React passes a Button size through to the control.",
-      "uncertain": "Inherited from ButtonProps: MapControlButtonProps omits only aria-label and children, and the SDK's look is set by presentation and emphasis, so React may mean to omit it rather than the natives to build it."
+      "why": "The owner's ruling of 31 Dec: the phones keep the SDK's one control size. React passes a Button's size through."
     },
     {
       "part": "MapControlButton",
       "prop": "variant",
       "platform": ["ios", "android"],
-      "kind": "gap",
+      "kind": "decided",
       "row": "GAP-435",
-      "why": "Both natives draw the tier from `emphasis` and `pressed`; React's caller can replace it with any Button variant.",
-      "uncertain": "Inherited from ButtonProps: MapControlButtonProps omits only aria-label and children, and the SDK's look is set by presentation and emphasis, so React may mean to omit it rather than the natives to build it."
+      "why": "The owner's ruling of 31 Dec: the phones keep the SDK's one look, drawn from `emphasis` and `pressed`. React's caller can replace it with any Button variant."
     },
     {
       "part": "MapInfo",
@@ -4280,19 +4277,17 @@
       "part": "ScrollArea",
       "prop": "hideScrollbar",
       "platform": "android",
-      "kind": "gap",
+      "kind": "decided",
       "row": "GAP-447",
-      "why": "Compose's scroll draws no scrollbar, so a ScrollArea is always as React's with hideScrollbar: it cannot show one.",
-      "uncertain": "Hiding is what Compose always does; the difference is React's default, a visible scrollbar. Maybe decided rather than a gap."
+      "why": "The owner's ruling of 31 Dec: Android keeps its own way. Compose's scroll draws no scrollbar, so a ScrollArea is always as React's with hideScrollbar."
     },
     {
       "part": "ScrollArea",
       "prop": "snap",
       "platform": ["ios", "android"],
-      "kind": "gap",
+      "kind": "decided",
       "row": "GAP-447",
-      "why": "Neither native snaps its scrolling to the content.",
-      "uncertain": "components:variant:check rules it out for native reasons (Compose needs a lazy list with a snap fling; SwiftUI's paging is iOS 17 while the package targets iOS 16), with no numbered decision."
+      "why": "Left to each phone's own scrolling, with the rest of GAP-447 (31 Dec). Compose snaps a lazy list alone, by its own fling; SwiftUI's paging is iOS 17's and the package's floor is iOS 16."
     },
     {
       "part": "Search",
@@ -4936,10 +4931,9 @@
       "part": "Slider",
       "prop": "orientation",
       "platform": "android",
-      "kind": "gap",
+      "kind": "decided",
       "row": "GAP-454",
-      "why": "Both natives draw a horizontal slider only. Not built: React passes Radix's orientation, but its own classes draw a horizontal track alone (`SLIDER_TRACK_CLASS` is `h-2 w-full`), so there is no vertical slider to match.",
-      "uncertain": "This may be web plumbing or a React defect rather than a native gap: a vertical React Slider is not drawn as one."
+      "why": "The owner's ruling of 31 Dec: no upright slider on the phones. React's own classes draw a horizontal track alone (`SLIDER_TRACK_CLASS` is `h-2 w-full`), so there is no look to follow."
     },
     {
       "part": "Slider",
