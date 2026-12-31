@@ -53,6 +53,17 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - `KozmosCombobox` sends `option_selected` with the option's `value`, as React's does unless it is told not to, and `selection_cleared`. If
     your values are sensitive, drop the property in your tracker. `KozmosRouteLocationField`'s choice is sent without its place.
   - `KozmosMultiSelect` sends `option_selected` and `option_removed` with the `value`, a chip's remove too, and `selection_cleared`.
+  - `KozmosCalendar` sends `date_selected` or `date_range_changed` with its days, as `2026-05-14`. `KozmosDatePicker` and
+    `KozmosDateRangePicker` send their calendar's and then their own, so a day chosen there is two events, as on the web: count by the
+    component. `KozmosTimePicker` sends `time_selected` as `09:30`. A day or a time chosen again that the field has already is no change of the field's.
+  - `KozmosFileUpload` sends `files_selected` with their count and names, and `file_removed` with the name. A file's name can be personal: drop it
+    in your tracker if you need to. The first waits for the names its provider gives, and a file with none is told as an empty name.
+  - `KozmosMenu` and `KozmosContextMenuArea` send `menu_item_selected`, not for a ticked row or one that opens a submenu. `KozmosSplitButton`
+    sends `split_button_main_clicked`, and for an item its menu's event and then `split_button_menu_item_clicked` with the `label`.
+  - `KozmosBottomNavigation` sends `bottom_nav_item_clicked` with the `label`; `KozmosRating` `rating_changed` with `value`, `max` and `variant`, in
+    `KozmosFeedbackCard` too; `KozmosSegmentedControl` `segmented_control_toggled` with the item's `value`, or its words where it has none;
+    `KozmosTag` `tag_removed` with the `label`; `KozmosWayfindingCard` `wayfinding_card_closed`; and `KozmosNavigationAnnouncer`
+    `navigation_announced` with the `message`, once for each message it speaks.
 - **Opened on a choice, a `KozmosCombobox` lists every option** (GAP-588), the chosen one marked and in view, as the web's. For
   every app. It was filtered by the choice's own name, so to change a choice the visitor had to empty the field first. The first
   letter typed starts a search. A choice whose option leaves `options` keeps its name. With

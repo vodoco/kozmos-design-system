@@ -57,6 +57,8 @@ import com.kozmos.components.menu.KozmosMenuSeparator
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
+import com.kozmos.providers.KozmosAnalyticsEvent
+import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosThemeTokens
 
 /** An entry in a split button's menu (GAP-168): an item or a separator. */
@@ -92,11 +94,15 @@ internal fun ColumnScope.KozmosSplitButtonMenuRows(
     close: () -> Unit,
     menuContent: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null
 ) {
+    val trackEvent = LocalKozmosAnalytics.current
     menuItems.forEach { entry ->
         when (entry) {
             is KozmosSplitContextMenuItem -> KozmosMenuRow(
                 text = entry.label,
                 onClick = {
+                    // Its menu's item, then its own, as React's.
+                    trackEvent(KozmosAnalyticsEvent(component = "Menu", eventName = "menu_item_selected"))
+                    trackEvent(KozmosAnalyticsEvent(component = "SplitButton", eventName = "split_button_menu_item_clicked", properties = mapOf("label" to entry.label)))
                     entry.onClick()
                     close()
                 },
@@ -147,6 +153,7 @@ fun KozmosSplitButton(
      */
     menuContent: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null
 ) {
+    val trackEvent = LocalKozmosAnalytics.current
     var expanded by remember { mutableStateOf(false) }
     val mainSource = mainInteractionSource ?: remember { MutableInteractionSource() }
     val menuSource = menuInteractionSource ?: remember { MutableInteractionSource() }
@@ -168,7 +175,10 @@ fun KozmosSplitButton(
         SplitHalf(
             variant = variant,
             main = true,
-            onClick = onMainClick,
+            onClick = {
+                trackEvent(KozmosAnalyticsEvent(component = "SplitButton", eventName = "split_button_main_clicked"))
+                onMainClick()
+            },
             enabled = enabled,
             shape = RoundedCornerShape(topStart = corner, bottomStart = corner, topEnd = square, bottomEnd = square),
             source = mainSource

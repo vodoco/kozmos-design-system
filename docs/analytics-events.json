@@ -11,7 +11,7 @@
       "components": ["BottomNavigation"],
       "react": "sent",
       "swiftui": "Not sent yet: SwiftUI's BottomNavigation sends no bottom_nav_item_clicked; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's BottomNavigation sends no bottom_nav_item_clicked; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "button_clicked": {
       "components": ["Button"],
@@ -47,13 +47,13 @@
       "components": ["Calendar", "DateRangePicker"],
       "react": "sent",
       "swiftui": "Not sent yet: SwiftUI's Calendar and DateRangePicker send no date_range_changed; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's Calendar and DateRangePicker send no date_range_changed; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "date_selected": {
       "components": ["Calendar", "DatePicker"],
       "react": "sent",
       "swiftui": "Not sent yet: SwiftUI's Calendar and DatePicker send no date_selected; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's Calendar and DatePicker send no date_selected; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "entry_added": {
       "components": ["ChipInput"],
@@ -77,13 +77,13 @@
       "components": ["FileUpload"],
       "react": "sent",
       "swiftui": "Not sent yet: SwiftUI's FileUpload sends no file_removed; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's FileUpload sends no file_removed; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "files_selected": {
       "components": ["FileUpload"],
       "react": "sent",
       "swiftui": "Not sent yet: SwiftUI's FileUpload sends no files_selected; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's FileUpload sends no files_selected; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "floor_selected": {
       "components": ["FloorSelector"],
@@ -107,19 +107,19 @@
       "components": ["LocationPin"],
       "react": "sent",
       "swiftui": "sent",
-      "compose": "Not sent yet: Compose's LocationPin sends no location_pin_clicked; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "location_pin_opened": {
       "components": ["LocationPin"],
       "react": "sent",
       "swiftui": "sent",
-      "compose": "Not sent yet: Compose's LocationPin sends no location_pin_opened; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "menu_item_selected": {
       "components": ["ContextMenu", "Menu"],
       "react": "sent",
       "swiftui": "Not sent yet: SwiftUI's ContextMenu and Menu send no menu_item_selected; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's ContextMenu and Menu send no menu_item_selected; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "my_location_triggered": {
       "components": ["MapControls", "MapControlsGroup"],
@@ -131,7 +131,7 @@
       "components": ["A11y"],
       "react": "sent",
       "swiftui": "Not sent yet: SwiftUI's A11y sends no navigation_announced; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's A11y sends no navigation_announced; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "option_removed": {
       "components": ["MultiSelect"],
@@ -209,7 +209,7 @@
       "components": ["Rating"],
       "react": "sent",
       "swiftui": "Not sent yet: SwiftUI's Rating sends no rating_changed; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's Rating sends no rating_changed; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "route_requested": {
       "components": ["SaveLocationCard"],
@@ -239,7 +239,7 @@
       "components": ["SegmentedControl"],
       "react": "sent",
       "swiftui": "Not sent yet: SwiftUI's SegmentedControl sends no segmented_control_toggled; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's SegmentedControl sends no segmented_control_toggled; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "select_value_changed": {
       "components": ["Select"],
@@ -263,13 +263,13 @@
       "components": ["SplitButton"],
       "react": "sent",
       "swiftui": "Not sent yet: SwiftUI's SplitButton sends no split_button_main_clicked; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's SplitButton sends no split_button_main_clicked; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "split_button_menu_item_clicked": {
       "components": ["SplitButton"],
       "react": "sent",
       "swiftui": "Not sent yet: SwiftUI's SplitButton sends no split_button_menu_item_clicked; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's SplitButton sends no split_button_menu_item_clicked; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "step_free_toggled": {
       "components": ["MapControls", "MapControlsGroup"],
@@ -293,19 +293,19 @@
       "components": ["Tag"],
       "react": "sent",
       "swiftui": "Not sent yet: SwiftUI's Tag sends no tag_removed; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's Tag sends no tag_removed; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "time_selected": {
       "components": ["TimePicker"],
       "react": "sent",
       "swiftui": "Not sent yet: SwiftUI's TimePicker sends no time_selected; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's TimePicker sends no time_selected; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "toast_shown": {
       "components": ["Toast"],
       "react": "sent",
       "swiftui": "Not sent yet: SwiftUI's Toast sends no toast_shown; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's Toast sends no toast_shown; a follow-up of GAP-234."
+      "compose": "Never sent: the app shows a toast, not the visitor. The web's own never sends it either: Radix's onOpenChange only tells of a toast closing."
     },
     "toggle_pressed": {
       "components": ["ToggleButton"],
@@ -317,7 +317,7 @@
       "components": ["WayfindingCard"],
       "react": "sent",
       "swiftui": "Not sent yet: SwiftUI's WayfindingCard sends no wayfinding_card_closed; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's WayfindingCard sends no wayfinding_card_closed; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "wayfinding_route_swapped": {
       "components": ["WayfindingInputRow"],

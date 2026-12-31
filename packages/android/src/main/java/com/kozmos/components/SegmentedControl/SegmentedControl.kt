@@ -63,6 +63,8 @@ import kotlin.math.roundToInt
 import kotlin.math.sign
 import androidx.compose.ui.tooling.preview.Preview
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
+import com.kozmos.providers.KozmosAnalyticsEvent
+import com.kozmos.providers.LocalKozmosAnalytics
 
 enum class KozmosSegmentedControlSize {
     Sm, Default, Lg
@@ -122,7 +124,7 @@ fun KozmosSegmentedControl(
     onResetMixed: (() -> Unit)? = null,
     resetMixedLabel: String = KozmosMixedValue.RESET_LABEL
 ) = SegmentedControl(
-    options, emptySet(), selectedIndex, onOptionSelected, modifier, size, enabled, fullWidth, label, error, errorMessage,
+    options, options, emptySet(), selectedIndex, onOptionSelected, modifier, size, enabled, fullWidth, label, error, errorMessage,
     mixed, mixedLabel, onResetMixed, resetMixedLabel
 )
 
@@ -160,7 +162,7 @@ fun KozmosSegmentedControl(
     onResetMixed: (() -> Unit)? = null,
     resetMixedLabel: String = KozmosMixedValue.RESET_LABEL
 ) = SegmentedControl(
-    items.map { it.label }, items.indices.filterTo(mutableSetOf()) { items[it].disabled },
+    items.map { it.label }, items.map { it.value }, items.indices.filterTo(mutableSetOf()) { items[it].disabled },
     items.indexOfFirst { it.value == value }, { onValueChange(items[it].value) }, modifier, size, enabled, fullWidth,
     label, error, errorMessage, mixed, mixedLabel, onResetMixed, resetMixedLabel
 )
@@ -168,6 +170,8 @@ fun KozmosSegmentedControl(
 @Composable
 private fun SegmentedControl(
     options: List<String>,
+    /** What each is told as: its value, or its words where it has none. */
+    values: List<String>,
     /** The options that cannot be chosen now, by their place. */
     disabled: Set<Int>,
     selectedIndex: Int,
@@ -185,6 +189,14 @@ private fun SegmentedControl(
     resetMixedLabel: String
 ) {
     val showsReset = KozmosMixedValue.showsReset(mixed, onResetMixed, enabled)
+    val trackEvent = LocalKozmosAnalytics.current
+    val choose = { index: Int ->
+        // The option it has is no change of it: React sends none for that press.
+        if (mixed || index != selectedIndex) {
+            trackEvent(KozmosAnalyticsEvent(component = "SegmentedControl", eventName = "segmented_control_toggled", properties = mapOf("value" to values[index])))
+        }
+        onOptionSelected(index)
+    }
     val optionFocus = remember { FocusRequester() }
     val inError = kozmosInError(error, errorMessage)
     val shownLabel = label?.takeIf { it.isNotBlank() }
@@ -226,7 +238,7 @@ private fun SegmentedControl(
         }
     ) {
         KozmosSegmentedTrack(
-            options, disabled, selectedIndex, onOptionSelected, parts.semantics, size, enabled, fullWidth, mixed, optionFocus,
+            options, disabled, selectedIndex, choose, parts.semantics, size, enabled, fullWidth, mixed, optionFocus,
             inError, errorMessage
         )
     }

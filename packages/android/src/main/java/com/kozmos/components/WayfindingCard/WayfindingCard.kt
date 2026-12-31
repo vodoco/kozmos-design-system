@@ -56,6 +56,7 @@ import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.providers.KozmosAnalyticsEvent
 
 @Composable
 fun KozmosWayfindingCard(
@@ -71,6 +72,7 @@ fun KozmosWayfindingCard(
     closeLabel: String = "Close navigation",
     content: @Composable () -> Unit
 ) {
+    val trackEvent = LocalKozmosAnalytics.current
     // The panel's corner, 24, as React's: its close stands in it (decision 313).
     val shape = RoundedCornerShape(KozmosCorner.Radius)
     Card(
@@ -95,7 +97,10 @@ fun KozmosWayfindingCard(
                 )
                 if (onClose != null) {
                     // As a place's card's: black in the subtle edge, its x-close 20 (decision 319).
-                    KozmosPlaceIconButton(KozmosPointrIcons.XClose, closeLabel, onClose, Modifier.kozmosCornerEnd())
+                    KozmosPlaceIconButton(KozmosPointrIcons.XClose, closeLabel, {
+                        trackEvent(KozmosAnalyticsEvent(component = "WayfindingCard", eventName = "wayfinding_card_closed"))
+                        onClose()
+                    }, Modifier.kozmosCornerEnd())
                 }
             }
             Spacer(modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing100))

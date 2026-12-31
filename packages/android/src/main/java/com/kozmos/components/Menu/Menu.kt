@@ -20,6 +20,8 @@ import com.kozmos.components.icon.KozmosPartMarks
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.providers.KozmosAnalyticsEvent
+import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.kozmosTextStyle
 
 enum class KozmosMenuContentType {
@@ -105,14 +107,17 @@ fun KozmosMenu(
 /**
  * A menu's label and items, as [KozmosMenu] and `KozmosContextMenuArea` both
  * draw them inside a [KozmosMenuPopup]. Picking an item calls [onItemClick],
- * then [onDismissRequest].
+ * then [onDismissRequest]. [component] is the menu analytics is told of; a row
+ * that is ticked, or that opens a submenu, is not told, as React's are not.
  */
 @Composable
 internal fun ColumnScope.KozmosMenuItems(
     content: KozmosMenuContent,
     onItemClick: (KozmosMenuItem) -> Unit,
-    onDismissRequest: () -> Unit
+    onDismissRequest: () -> Unit,
+    component: String = "Menu"
 ) {
+    val trackEvent = LocalKozmosAnalytics.current
     content.label?.let { label ->
         KozmosMenuLabel(label, inset = content.labelInset)
         KozmosMenuSeparator()
@@ -123,6 +128,8 @@ internal fun ColumnScope.KozmosMenuItems(
         KozmosMenuRow(
             text = item.text,
             onClick = {
+                val ticked = content.contentType == KozmosMenuContentType.Checkbox || content.contentType == KozmosMenuContentType.Radio
+                if (!ticked && !submenu) trackEvent(KozmosAnalyticsEvent(component = component, eventName = "menu_item_selected"))
                 onItemClick(item)
                 onDismissRequest()
             },
