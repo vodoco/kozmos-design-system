@@ -153,5 +153,100 @@ final class KozmosAICompanionPanelHeaderTests: XCTestCase {
         let last = try await parts(of: Panel(title: "Assistant", closes: false), width: 375)
         XCTAssertEqual(try part("Start again", in: last).end, 359, accuracy: 0.5)
     }
+
+    // MARK: headerVariant
+
+    private struct Beside: View {
+        let product: Bool
+        var title = "Assets"
+
+        var body: some View {
+            if product {
+                KozmosContainer(inset: .panel, block: .init(start: .sm)) {
+                    HStack(spacing: 8) {
+                        KozmosHeading(title, level: .h5).frame(maxWidth: .infinity, alignment: .leading)
+                        KozmosIconButton(iconName: "plus") {}.accessibilityLabel("Add")
+                        KozmosIconButton(iconName: "x-close", variant: .outline) {}.accessibilityLabel("Collapse")
+                    }
+                }
+                .frame(maxHeight: .infinity, alignment: .top)
+            } else {
+                KozmosAICompanionPanel(title: title, onClose: {}, closeLabel: "Collapse", onOpenAutoFocus: { true }, headerVariant: .panel) {
+                    Color.clear
+                } actions: {
+                    KozmosIconButton(iconName: "plus") {}.accessibilityLabel("Add")
+                }
+            }
+        }
+    }
+
+    /// Beside a product's side panel of the same width the title, its type, the
+    /// action and the close are where they are in it.
+    @MainActor func testAPanelsHeaderStandsWhereAProductPanelsStands() async throws {
+        for width in [CGFloat(320), 375] {
+            for rtl in [false, true] {
+                let say = "\(width), \(rtl ? "RTL" : "LTR")"
+                let direction = rtl ? LayoutDirection.rightToLeft : .leftToRight
+                func title(_ product: Bool) throws -> DrawnText {
+                    let texts = DrawnTexts.read(Beside(product: product).environment(\.layoutDirection, direction), width: width)
+                    return try XCTUnwrap(texts.first { $0.words == "Assets" }, "\(texts)")
+                }
+                let theirs = try title(true), ours = try title(false)
+                XCTAssertEqual(theirs.size, 18, say); XCTAssertEqual(theirs.weight, 700, say)
+                XCTAssertEqual([ours.size, CGFloat(ours.weight)], [theirs.size, CGFloat(theirs.weight)], say)
+                XCTAssertEqual(ours.x, theirs.x, accuracy: 0.5, say)
+                XCTAssertEqual(ours.baselines[0], theirs.baselines[0], accuracy: 0.5, say)
+                let product = try await parts(of: Beside(product: true), width: width, rtl: rtl)
+                let assistant = try await parts(of: Beside(product: false), width: width, rtl: rtl)
+                for name in ["Add", "Collapse"] {
+                    let one = try part(name, in: assistant).frame, other = try part(name, in: product).frame
+                    XCTAssertEqual(one.minX, other.minX, accuracy: 0.5, "\(say): \(name)")
+                    XCTAssertEqual(one.minY, other.minY, accuracy: 0.5, "\(say): \(name)")
+                }
+            }
+        }
+    }
+
+    /// No mark, no line: under and before the title there is only the ground.
+    @MainActor func testAPanelsHeaderHasNoMarkAndNoLine() throws {
+        for scheme in [ColorScheme.light, .dark] {
+            func draw(_ variant: KozmosAICompanionPanelHeaderVariant) throws -> DrawnPixels {
+                try DrawnPixels.draw(KozmosAICompanionPanel(title: " ", headerVariant: variant) { Color.clear }
+                    .frame(width: 320, height: 200).environment(\.colorScheme, scheme))
+            }
+            let ground = try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground0, in: scheme)
+            let isGround = DrawnPixels.matches(ground, tolerance: 2)
+            let panel = try draw(.panel), was = try draw(.default)
+            XCTAssertNil(panel.boundingBox { !isGround($0, $1, $2, $3) }, "something is drawn in the header, \(scheme)")
+            XCTAssertNotNil(was.boundingBox { !isGround($0, $1, $2, $3) }, "the assistant's header has lost its mark, \(scheme)")
+        }
+    }
+
+    /// The title is a heading at the level it is given, whatever its type, and
+    /// names the panel.
+    @MainActor func testAPanelsTitleKeepsItsLevel() async throws {
+        try await inspectAccessibility(KozmosAICompanionPanel(titleLevel: .h3, onOpenAutoFocus: { true }, headerVariant: .panel) { Color.clear }) { window in
+            XCTAssertEqual(self.accessibilityHeadings(window), ["Assistant h3"])
+        }
+    }
+
+    /// In a map shell's panel it tops 16 up to what the shell leaves, as the
+    /// default tops 12.
+    func testAPanelsHeaderTopsUpWhatTheShellLeavesToSixteen() {
+        typealias P = KozmosAICompanionPanel<EmptyView, EmptyView>
+        XCTAssertEqual(P.headerTop(insetTop: 0, clearanceTop: 0, variant: .panel), 16)
+        XCTAssertEqual(P.headerTop(insetTop: 8, clearanceTop: 0, variant: .panel), 8)
+        XCTAssertEqual(P.headerTop(insetTop: 16, clearanceTop: 0, variant: .panel), 0)
+        XCTAssertEqual(P.headerTop(insetTop: 16, clearanceTop: 20, variant: .panel), 20)
+        XCTAssertEqual(P.headerTop(insetTop: 0, clearanceTop: 0), 12, "the default has moved")
+    }
+
+    /// Left out, or `.default`, the header is what it was.
+    @MainActor func testTheDefaultHeaderIsAsItWas() throws {
+        func draw(_ panel: some View) throws -> DrawnPixels { try DrawnPixels.draw(panel.frame(width: 360, height: 200)) }
+        try assertDrawnAlike(draw(KozmosAICompanionPanel(onClose: {}, headerVariant: .default) { Color.clear }),
+                             draw(KozmosAICompanionPanel(onClose: {}) { Color.clear }))
+        XCTAssertEqual(KozmosAICompanionPanel { EmptyView() }.headerVariant, .default)
+    }
 }
 #endif

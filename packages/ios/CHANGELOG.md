@@ -20,6 +20,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     of yours in the header, before the close and reached before it: New conversation, say. A long title is cut short
     before them, and too many for the panel wrap at the header's end. At the accessibility text sizes they have a line of
     their own under the title.
+  - **`KozmosAICompanionPanel(headerVariant: .panel)`** (GAP-506), and `.kozmosAICompanionPanel(open:headerVariant:)`,
+    head the assistant as one of your own side panels: no mark and no line under the header, and its title and its close
+    where a panel made of `KozmosContainer(inset: .panel, block: .init(start: .sm))` has its own.
 
 - **`KozmosSelect` tells a choice only when it is one** (GAP-617). The option already chosen, chosen again, closes the
   menu: your binding is not written and `select_value_changed` is not sent. In a `mixed` Select every option is told, the

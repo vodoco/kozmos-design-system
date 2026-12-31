@@ -3,6 +3,27 @@ import SwiftUI
 import UIKit
 #endif
 
+/// How the assistant's panel is headed, as React's `headerVariant` (GAP-506).
+public enum KozmosAICompanionPanelHeaderVariant: Sendable, Hashable, CaseIterable {
+    /// The assistant's mark before the title, and a line under the two.
+    case `default`
+    /// As a product's own side panel: no mark and no line, the title in a
+    /// level 5 heading's type, 16 from the panel's top and side, so it and the
+    /// close stand where they stand in a panel composed from a
+    /// `KozmosContainer(inset: .panel, block: .init(start: .sm))`.
+    case panel
+
+    /// The title's type.
+    var titleStep: KozmosTextStep { self == .panel ? KozmosHeadingLevel.h5.step : .body }
+    var titleWeight: Font.Weight { self == .panel ? .bold : .semibold }
+    /// Over the header, outside a map shell.
+    var top: CGFloat {
+        self == .panel ? KozmosDimensions.primitivesLayoutSpacing200 : KozmosDimensions.primitivesLayoutSpacing150
+    }
+    /// Whether it says it is the assistant: the mark, and the line.
+    var isTheAssistants: Bool { self == .default }
+}
+
 /// The assistant's panel, as React's AICompanionPanel (decision 70,
 /// GAP-141): a header with the assistant's mark, its `title`, the product's
 /// `actions` and, given `onClose`, the details card's close (decision 73); a `banner` under it if
@@ -41,6 +62,7 @@ public struct KozmosAICompanionPanel<Banner: View, Content: View>: View {
     let closeLabel: String
     let onOpenAutoFocus: (() -> Bool)?
     let onCloseAutoFocus: (() -> Bool)?
+    let headerVariant: KozmosAICompanionPanelHeaderVariant
     /// The product's buttons in the header, or nil where it gave none.
     let actions: AnyView?
     let banner: Banner
@@ -68,6 +90,10 @@ public struct KozmosAICompanionPanel<Banner: View, Content: View>: View {
     ///   - onCloseAutoFocus: Called as the panel closes with focus in it,
     ///     before focus goes back. Return true when the product has moved
     ///     focus itself.
+    ///   - headerVariant: `.panel` heads it as a product's own side panel, for
+    ///     an assistant that takes its turn with others beside a map or a
+    ///     page. Keep the default over a map, and wherever nothing else says
+    ///     this is the assistant: its mark does.
     ///   - banner: Above the thread: a `KozmosNotice` that answers can be
     ///     wrong, an offline empty state.
     ///   - content: The thread and its input, in that order.
@@ -79,11 +105,12 @@ public struct KozmosAICompanionPanel<Banner: View, Content: View>: View {
         closeLabel: String = "Close assistant",
         onOpenAutoFocus: (() -> Bool)? = nil,
         onCloseAutoFocus: (() -> Bool)? = nil,
+        headerVariant: KozmosAICompanionPanelHeaderVariant = .default,
         @ViewBuilder banner: () -> Banner,
         @ViewBuilder content: () -> Content
     ) {
         self.init(open: open, title: title, titleLevel: titleLevel, onClose: onClose, closeLabel: closeLabel,
-                  onOpenAutoFocus: onOpenAutoFocus, onCloseAutoFocus: onCloseAutoFocus,
+                  onOpenAutoFocus: onOpenAutoFocus, onCloseAutoFocus: onCloseAutoFocus, headerVariant: headerVariant,
                   headerActions: nil, banner: banner(), content: content())
     }
 
@@ -103,12 +130,13 @@ public struct KozmosAICompanionPanel<Banner: View, Content: View>: View {
         closeLabel: String = "Close assistant",
         onOpenAutoFocus: (() -> Bool)? = nil,
         onCloseAutoFocus: (() -> Bool)? = nil,
+        headerVariant: KozmosAICompanionPanelHeaderVariant = .default,
         @ViewBuilder banner: () -> Banner,
         @ViewBuilder content: () -> Content,
         @ViewBuilder actions: () -> Actions
     ) {
         self.init(open: open, title: title, titleLevel: titleLevel, onClose: onClose, closeLabel: closeLabel,
-                  onOpenAutoFocus: onOpenAutoFocus, onCloseAutoFocus: onCloseAutoFocus,
+                  onOpenAutoFocus: onOpenAutoFocus, onCloseAutoFocus: onCloseAutoFocus, headerVariant: headerVariant,
                   headerActions: AnyView(actions()), banner: banner(), content: content())
     }
 
@@ -120,6 +148,7 @@ public struct KozmosAICompanionPanel<Banner: View, Content: View>: View {
         closeLabel: String,
         onOpenAutoFocus: (() -> Bool)?,
         onCloseAutoFocus: (() -> Bool)?,
+        headerVariant: KozmosAICompanionPanelHeaderVariant,
         headerActions: AnyView?,
         banner: Banner,
         content: Content
@@ -131,6 +160,7 @@ public struct KozmosAICompanionPanel<Banner: View, Content: View>: View {
         self.closeLabel = closeLabel
         self.onOpenAutoFocus = onOpenAutoFocus
         self.onCloseAutoFocus = onCloseAutoFocus
+        self.headerVariant = headerVariant
         self.actions = headerActions
         self.banner = banner
         self.content = content
@@ -139,10 +169,13 @@ public struct KozmosAICompanionPanel<Banner: View, Content: View>: View {
     private var isOpen: Bool { open?.wrappedValue ?? true }
 
     /// The header's top: what the shell's panel leaves above it topped up to
-    /// 12, and never less than the grabber's clearance, as React's owned CSS
-    /// `max(clearance, 12 - inset)`. 12 outside a shell.
-    static func headerTop(insetTop: CGFloat, clearanceTop: CGFloat) -> CGFloat {
-        max(clearanceTop, KozmosDimensions.primitivesLayoutSpacing150 - insetTop)
+    /// 12, or to a side panel's 16, and never less than the grabber's
+    /// clearance, as React's owned CSS `max(clearance, 12 - inset)`. The whole
+    /// of it outside a shell.
+    static func headerTop(
+        insetTop: CGFloat, clearanceTop: CGFloat, variant: KozmosAICompanionPanelHeaderVariant = .default
+    ) -> CGFloat {
+        max(clearanceTop, variant.top - insetTop)
     }
 
     public var body: some View {
@@ -204,10 +237,13 @@ public struct KozmosAICompanionPanel<Banner: View, Content: View>: View {
     private var header: some View {
         headerRow
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
-            .padding(.top, Self.headerTop(insetTop: panelInsetTop, clearanceTop: panelClearanceTop))
-            .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing150 + 1)
+            .padding(.top, Self.headerTop(insetTop: panelInsetTop, clearanceTop: panelClearanceTop, variant: headerVariant))
+            // The line is under the 12, not in it.
+            .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing150 + (headerVariant.isTheAssistants ? 1 : 0))
             .frame(maxWidth: .infinity)
-            .overlay(alignment: .bottom) { KozmosHairline() }
+            .overlay(alignment: .bottom) {
+                if headerVariant.isTheAssistants { KozmosHairline() }
+            }
     }
 
     @ViewBuilder private var headerRow: some View {
@@ -232,16 +268,18 @@ public struct KozmosAICompanionPanel<Banner: View, Content: View>: View {
         }
     }
 
-    private var mark: some View {
-        KozmosIcon("stars-01", size: .sm, color: .primary)
-            .frame(width: 32, height: 32)
-            .overlay(Circle().strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
-            .accessibilityHidden(true)
+    @ViewBuilder private var mark: some View {
+        if headerVariant.isTheAssistants {
+            KozmosIcon("stars-01", size: .sm, color: .primary)
+                .frame(width: 32, height: 32)
+                .overlay(Circle().strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
+                .accessibilityHidden(true)
+        }
     }
 
     private var titleWords: some View {
         Text(title)
-            .kozmosFont(.body, weight: .semibold)
+            .kozmosFont(headerVariant.titleStep, weight: headerVariant.titleWeight)
             .kozmosLines()
             .truncationMode(.tail)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -375,10 +413,11 @@ public extension KozmosAICompanionPanel where Banner == EmptyView {
         closeLabel: String = "Close assistant",
         onOpenAutoFocus: (() -> Bool)? = nil,
         onCloseAutoFocus: (() -> Bool)? = nil,
+        headerVariant: KozmosAICompanionPanelHeaderVariant = .default,
         @ViewBuilder content: () -> Content
     ) {
         self.init(open: open, title: title, titleLevel: titleLevel, onClose: onClose, closeLabel: closeLabel,
-                  onOpenAutoFocus: onOpenAutoFocus, onCloseAutoFocus: onCloseAutoFocus,
+                  onOpenAutoFocus: onOpenAutoFocus, onCloseAutoFocus: onCloseAutoFocus, headerVariant: headerVariant,
                   banner: { EmptyView() }, content: content)
     }
 
@@ -391,11 +430,12 @@ public extension KozmosAICompanionPanel where Banner == EmptyView {
         closeLabel: String = "Close assistant",
         onOpenAutoFocus: (() -> Bool)? = nil,
         onCloseAutoFocus: (() -> Bool)? = nil,
+        headerVariant: KozmosAICompanionPanelHeaderVariant = .default,
         @ViewBuilder content: () -> Content,
         @ViewBuilder actions: () -> Actions
     ) {
         self.init(open: open, title: title, titleLevel: titleLevel, onClose: onClose, closeLabel: closeLabel,
-                  onOpenAutoFocus: onOpenAutoFocus, onCloseAutoFocus: onCloseAutoFocus,
+                  onOpenAutoFocus: onOpenAutoFocus, onCloseAutoFocus: onCloseAutoFocus, headerVariant: headerVariant,
                   banner: { EmptyView() }, content: content, actions: actions)
     }
 }
@@ -414,12 +454,13 @@ public extension View {
         closeLabel: String = "Close assistant",
         onOpenAutoFocus: (() -> Bool)? = nil,
         onCloseAutoFocus: (() -> Bool)? = nil,
+        headerVariant: KozmosAICompanionPanelHeaderVariant = .default,
         @ViewBuilder banner: () -> Banner,
         @ViewBuilder content: () -> Content
     ) -> some View {
         let panel = KozmosAICompanionPanel(
             open: open, title: title, titleLevel: titleLevel, onClose: onClose, closeLabel: closeLabel,
-            onOpenAutoFocus: onOpenAutoFocus, onCloseAutoFocus: onCloseAutoFocus, banner: banner, content: content)
+            onOpenAutoFocus: onOpenAutoFocus, onCloseAutoFocus: onCloseAutoFocus, headerVariant: headerVariant, banner: banner, content: content)
         return modifier(KozmosAICompanionCovering(open: open.wrappedValue, panel: panel))
     }
 
@@ -433,11 +474,12 @@ public extension View {
         closeLabel: String = "Close assistant",
         onOpenAutoFocus: (() -> Bool)? = nil,
         onCloseAutoFocus: (() -> Bool)? = nil,
+        headerVariant: KozmosAICompanionPanelHeaderVariant = .default,
         @ViewBuilder content: () -> Content
     ) -> some View {
         kozmosAICompanionPanel(
             open: open, title: title, titleLevel: titleLevel, onClose: onClose, closeLabel: closeLabel,
-            onOpenAutoFocus: onOpenAutoFocus, onCloseAutoFocus: onCloseAutoFocus,
+            onOpenAutoFocus: onOpenAutoFocus, onCloseAutoFocus: onCloseAutoFocus, headerVariant: headerVariant,
             banner: { EmptyView() }, content: content)
     }
 
@@ -451,13 +493,14 @@ public extension View {
         closeLabel: String = "Close assistant",
         onOpenAutoFocus: (() -> Bool)? = nil,
         onCloseAutoFocus: (() -> Bool)? = nil,
+        headerVariant: KozmosAICompanionPanelHeaderVariant = .default,
         @ViewBuilder banner: () -> Banner,
         @ViewBuilder content: () -> Content,
         @ViewBuilder actions: () -> Actions
     ) -> some View {
         let panel = KozmosAICompanionPanel(
             open: open, title: title, titleLevel: titleLevel, onClose: onClose, closeLabel: closeLabel,
-            onOpenAutoFocus: onOpenAutoFocus, onCloseAutoFocus: onCloseAutoFocus,
+            onOpenAutoFocus: onOpenAutoFocus, onCloseAutoFocus: onCloseAutoFocus, headerVariant: headerVariant,
             banner: banner, content: content, actions: actions)
         return modifier(KozmosAICompanionCovering(open: open.wrappedValue, panel: panel))
     }
@@ -472,12 +515,13 @@ public extension View {
         closeLabel: String = "Close assistant",
         onOpenAutoFocus: (() -> Bool)? = nil,
         onCloseAutoFocus: (() -> Bool)? = nil,
+        headerVariant: KozmosAICompanionPanelHeaderVariant = .default,
         @ViewBuilder content: () -> Content,
         @ViewBuilder actions: () -> Actions
     ) -> some View {
         kozmosAICompanionPanel(
             open: open, title: title, titleLevel: titleLevel, onClose: onClose, closeLabel: closeLabel,
-            onOpenAutoFocus: onOpenAutoFocus, onCloseAutoFocus: onCloseAutoFocus,
+            onOpenAutoFocus: onOpenAutoFocus, onCloseAutoFocus: onCloseAutoFocus, headerVariant: headerVariant,
             banner: { EmptyView() }, content: content, actions: actions)
     }
 }
