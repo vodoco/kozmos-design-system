@@ -34,6 +34,15 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   let a tap between the hole's rounded corners and its box through to what is under the dim, unreported. It is outside
   now, as on the web: `onTap` or `onInteractOutside` hears it, and what is under the dim does not.
 - **A radio tile's icon stands 4 over its title**, as the web's (GAP-561). It stood 8.
+- **Small faults** (GAP-627):
+  - `kozmosTooltip` stays while a finger holds the view, and goes as it lifts. It closed by itself just under half a
+    second in, the finger still down, so it could not be read on a phone. `onOpenChange` follows it.
+  - `KozmosNavigationItem`'s pill is heard after its name, "Alerts, 12", as a rail's count is. It was drawn and never
+    read. A test of yours that finds the item by its name alone finds it by both.
+  - `KozmosTree` takes `stateLabels`, the words VoiceOver hears of a row's state, for an app in another language.
+  - A `KozmosTree` row that does nothing at a press, a leaf whose check is off, no longer dims under a finger, and a
+    long `meta` beside a name stays in its row at the largest text.
+  - A selected `KozmosChip` with no action of its own, with or without a remove, is said to be selected.
 - **`KozmosNumberInput`'s keyboard can be chosen** (GAP-496): `keyboardType`, `.numbersAndPunctuation` as before,
   `.decimalPad` or `.numberPad`. For every app: a number is read as its region types it, so "3,5" is 3.5 where the
   region writes a comma. It gave no value.

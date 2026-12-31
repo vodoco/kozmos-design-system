@@ -447,7 +447,8 @@ private struct ChipSemantics: ViewModifier {
                 content
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(text)
-                    .accessibilityAddTraits(.isStaticText)
+                    // Selected is said of one that is only shown, too (GAP-627).
+                    .accessibilityAddTraits(selected ? [.isStaticText, .isSelected] : .isStaticText)
             }
         case .container:
             content.accessibilityElement(children: .contain)

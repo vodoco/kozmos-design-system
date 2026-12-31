@@ -1237,14 +1237,18 @@ private struct InteractionFixture: View {
         case "rating-small-thumbs":
             KozmosRating(value: Binding(get: { thumbs }, set: { thumbs = $0; events.append("rating \($0)") }), variant: .thumbs,
                          size: .sm, thumbsUpFirst: true)
-        case "tree-check-off":
+        case "tree-check-off", "tree-state-words":
             // Acme and Initech already have a role: their checks are off, and
             // Acme still opens (GAP-533).
             KozmosTree(nodes: [
                 KozmosTreeNode(id: "acme", value: "Acme", children: [KozmosTreeNode(id: "acme-hq", value: "Acme HQ")], isCheckDisabled: true),
                 KozmosTreeNode(id: "initech", value: "Initech", isCheckDisabled: true),
             ], selection: Binding(get: { treeChecked }, set: { treeChecked = $0; events.append("checked \($0.sorted().joined(separator: ","))") }),
-                checkable: true)
+                checkable: true,
+                // The app's own words for a row's state (GAP-627).
+                stateLabels: scenario == "tree-state-words"
+                    ? KozmosTreeStateLabels(unchecked: "İşaretsiz", checkDisabled: "Değiştirilemez", expanded: "Açık", collapsed: "Kapalı")
+                    : KozmosTreeStateLabels())
                 .frame(height: 180)
         case "sliders":
             SlidersFixture { events.append($0) }

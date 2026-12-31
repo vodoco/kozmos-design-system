@@ -97,6 +97,8 @@ public struct KozmosTooltip: ViewModifier {
     let onOpenChange: ((Bool) -> Void)?
 
     @State private var ownPresented: Bool
+    /// A finger is held on the view.
+    @GestureState private var held = false
     @Environment(\.layoutDirection) private var layoutDirection
 
     /// - Parameters:
@@ -167,11 +169,18 @@ public struct KozmosTooltip: ViewModifier {
                 if isPresented != nil, shown.wrappedValue { KozmosTooltipDismiss { show(false) } }
             }
             .onHover { show($0) }
-            .onLongPressGesture(
-                minimumDuration: 0.45,
-                pressing: { show($0) },
-                perform: { show(true) }
+            // A finger that stays on it, until it lifts; a tap is the view's
+            // own, and opened the bubble only to close it (GAP-627).
+            .simultaneousGesture(
+                LongPressGesture(minimumDuration: 0.45)
+                    .sequenced(before: DragGesture(minimumDistance: 0))
+                    .updating($held) { value, held, _ in
+                        if case .second = value { held = true }
+                    }
+                    .onEnded { _ in show(false) }
             )
+            // Closed here too, where the press is taken away and never ends.
+            .onChange(of: held) { show($0) }
             .simultaneousGesture(TapGesture().onEnded { show(false) })
             .modifier(KozmosTooltipHint(text: text, spoken: spoken, isActive: isAccessibilityHint))
     }
@@ -418,7 +427,7 @@ struct KozmosTooltipTipShape: Shape {
 }
 
 public extension View {
-    /// Shows `text` in a bubble on hover or a long press. Pass
+    /// Shows `text` in a bubble on hover, or while a finger holds the view. Pass
     /// `isAccessibilityHint: false` where the text repeats the view's label,
     /// and `tone: .inverse` for the dark bubble (decision 192).
     ///

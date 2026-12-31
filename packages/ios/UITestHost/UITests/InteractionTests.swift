@@ -2526,8 +2526,9 @@ final class InteractionTests: XCTestCase {
         }
     }
 
-    /// GAP-466: a tooltip tells its app as it opens and closes, once each.
-    /// The finger on it opens it, and lifting closes it: a tap does both.
+    /// GAP-466: a tooltip tells its app as it opens and closes, once each. A
+    /// finger that stays on it opens it, and lifting closes it; a tap is the
+    /// view's own, and opens nothing (GAP-627).
     func testATooltipTellsItsAppAsItOpensAndCloses() {
         launch("tooltip")
         let map = app.buttons["Map"], words = app.staticTexts["Centre map"]
@@ -2535,7 +2536,84 @@ final class InteractionTests: XCTestCase {
         received("opened|closed|map")
         XCTAssertTrue(gone(words))
         map.tap()
-        received("opened|closed|map|opened|closed|map")
+        received("opened|closed|map|map")
+    }
+
+    /// Held, the bubble is there until the finger lifts.
+    func testATooltipStaysWhileAFingerHoldsIt() throws {
+        launch("tooltip")
+        let map = app.buttons["Map"]
+        // The view is 60 tall round its word, and the bubble 4 over it: its
+        // line of words is 54 over the view's middle.
+        let bubble = CGPoint(x: map.frame.midX, y: map.frame.midY - 54)
+        let rest = Self.dark(app.screenshot().image, around: bubble, pointsWide: app.frame.width)
+        let held = try whilePressing(map)
+        XCTAssertGreaterThan(Self.dark(held, around: bubble, pointsWide: app.frame.width), rest + 20, "no words over the view while it was held")
+        received("opened|closed|map")
+    }
+
+    /// GAP-627: a row that does nothing at a press does not dim under it; one
+    /// that opens, or is checked, does.
+    func testATreeRowThatDoesNothingDoesNotDimUnderAFinger() throws {
+        launch("tree-check-off")
+        for (name, dims) in [("Acme", true), ("Initech", false)] {
+            let row = app.buttons[name]
+            XCTAssertTrue(row.waitForExistence(timeout: 3))
+            let frame = row.frame
+            let rest = Self.darkest(app.screenshot().image, in: frame, pointsWide: app.frame.width)
+            let held = Self.darkest(try whilePressing(row), in: frame, pointsWide: app.frame.width)
+            if dims { XCTAssertGreaterThan(held, rest + 20, "\(name): not dimmed, \(rest) to \(held)") }
+            else { XCTAssertEqual(held, rest, accuracy: 6, "\(name): dimmed, \(rest) to \(held)") }
+        }
+    }
+
+    /// GAP-627: a tree says its rows' states in the app's own words.
+    func testATreesStateWordsAreTheApps() {
+        launch("tree-state-words")
+        let acme = app.buttons["Acme"]
+        XCTAssertTrue(acme.waitForExistence(timeout: 3))
+        XCTAssertEqual(acme.value as? String, "İşaretsiz, Değiştirilemez, Kapalı")
+        acme.tap()
+        XCTAssertTrue(app.switches["Acme HQ"].waitForExistence(timeout: 3))
+        XCTAssertEqual(acme.value as? String, "İşaretsiz, Değiştirilemez, Açık")
+        XCTAssertEqual(app.switches["Acme HQ"].value as? String, "İşaretsiz")
+    }
+
+    /// The screen while a finger is on `element`: taken from another thread,
+    /// as `press` returns only once the finger is up.
+    private func whilePressing(_ element: XCUIElement) throws -> UIImage {
+        let taken = expectation(description: "a picture under the finger")
+        var picture: UIImage?
+        DispatchQueue.global().asyncAfter(deadline: .now() + 2) {
+            let screen = XCUIScreen.main.screenshot().image
+            DispatchQueue.main.async { picture = screen; taken.fulfill() }
+        }
+        element.press(forDuration: 4)
+        wait(for: [taken], timeout: 5)
+        return try XCTUnwrap(picture)
+    }
+
+    /// The brightness, 0 to 255, of every pixel of `rect`.
+    private static func brightness(_ image: UIImage, in rect: CGRect, pointsWide: CGFloat) -> [Int] {
+        guard let whole = image.cgImage else { return [] }
+        let scale = CGFloat(whole.width) / pointsWide
+        guard let part = whole.cropping(to: CGRect(x: rect.minX * scale, y: rect.minY * scale, width: rect.width * scale, height: rect.height * scale).integral) else { return [] }
+        var pixels = [UInt8](repeating: 0, count: part.width * part.height)
+        pixels.withUnsafeMutableBytes { bytes in
+            CGContext(data: bytes.baseAddress, width: part.width, height: part.height, bitsPerComponent: 8, bytesPerRow: part.width,
+                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)?
+                .draw(part, in: CGRect(x: 0, y: 0, width: part.width, height: part.height))
+        }
+        return pixels.map(Int.init)
+    }
+
+    private static func darkest(_ image: UIImage, in rect: CGRect, pointsWide: CGFloat) -> Int {
+        brightness(image, in: rect, pointsWide: pointsWide).min() ?? -1
+    }
+
+    /// How many pixels of a line of words, 100 by 24 round `point`, are dark.
+    private static func dark(_ image: UIImage, around point: CGPoint, pointsWide: CGFloat) -> Int {
+        brightness(image, in: CGRect(x: point.x - 50, y: point.y - 12, width: 100, height: 24), pointsWide: pointsWide).filter { $0 < 120 }.count
     }
 
     /// One its app holds: a press anywhere else closes it, once, and is
