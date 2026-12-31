@@ -580,6 +580,27 @@ export const VUE_STORIES = {
         "A list of steps, each its status mark and its name (GAP-357, decision 244): nothing to focus or press, so there is no interaction; axe scans it",
     },
   },
+  "vue-core-data-display-list--numbered": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A list of words (GAP-502): nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-data-display-list--numbered-from": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A list of words (GAP-502): nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-data-display-list--bulleted": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A list of words (GAP-502): nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
   "vue-core-data-display-descriptionlist--default": {
     interaction: null,
     exempt: {
@@ -1807,6 +1828,13 @@ export const VUE_STORIES = {
     },
   },
   "vue-sdk-assistant-aimessage--streaming": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "AIMessage, the assistant's turn, holds content and takes no input of its own: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-sdk-assistant-aimessage--steps": {
     interaction: null,
     exempt: {
       interactions:

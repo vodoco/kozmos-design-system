@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/vue3";
 import { h } from "vue";
-import { KozmosAIMessage } from "../../index";
+import { KozmosAIMessage, KozmosList, KozmosListItem } from "../../index";
 
 /**
  * Vue's AIMessage: the stories React's has, with the same names and args,
@@ -45,3 +45,33 @@ export const Streaming: Story = {
 
 /** Story 10: the ten-second stop, drawn rather than left silent. */
 export const TimedOut: Story = { args: { status: "timedOut" } };
+
+/**
+ * An answer in steps (GAP-502): a KozmosList with a `marker` among the
+ * reply's words. It takes the reply's text style, stands 8 from the words
+ * around it, and is heard as a list of three.
+ */
+export const Steps: Story = {
+  render: () => ({
+    setup: () => {
+      const item = (...children: unknown[]) =>
+        h(KozmosListItem, null, () => children as never);
+      return () =>
+        h(KozmosAIMessage, null, () => [
+          "To book a desk for tomorrow:",
+          h(KozmosList, { marker: "number" }, () => [
+            item("Open the map and choose the second floor."),
+            item(
+              "Press a desk that is free. You can ask for:",
+              h(KozmosList, { marker: "bullet" }, () => [
+                item("a window seat;"),
+                item("two screens."),
+              ]),
+            ),
+            item("Press Book, and choose the hours you need it for."),
+          ]),
+          "The desk is held for fifteen minutes after its start.",
+        ]);
+    },
+  }),
+};

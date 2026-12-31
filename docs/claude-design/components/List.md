@@ -34,6 +34,21 @@ export function ListExample() {
 It forwards its ref to `HTMLUListElement`. Its props are `ListProps`, which extends `React.HTMLAttributes<HTMLUListElement>`.
 
 - `density`: `ListDensity`, optional, default `"default"`.
+
+  How tall a row is. A list of words (`marker`) has no rows.
+
+- `marker`: `ListMarker`, optional.
+
+  A list of words in place of a framed list of rows (GAP-502): `"number"`
+  is an ordered list, an `<ol>`, for steps in order; `"bullet"` is a
+  bulleted one. The marks are the list's own, so a screen reader hears a
+  list of so many and each item's number. Each ListItem holds words, and
+  may hold another List under them.
+
+- `start`: `number`, optional.
+
+  The first item's number, with `marker="number"`: 1 unless given.
+
 - `children`: `ReactNode`, optional.
 
 It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).
@@ -114,6 +129,15 @@ From `@kozmos-ds/react`.
 
 ```ts
 type ListDensity = "default" | "compact";
+```
+
+### ListMarker
+
+From `@kozmos-ds/react`.
+
+```ts
+/** What stands before each item of a list of words (GAP-502). */
+type ListMarker = "number" | "bullet";
 ```
 
 ### ListItemStatusValue

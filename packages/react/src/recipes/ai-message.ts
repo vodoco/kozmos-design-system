@@ -16,7 +16,7 @@ export const AI_MESSAGE_ROW_CLASS = "flex items-start gap-2";
 /** The bubble: muted words where the reply never came. */
 export const aiMessageBubbleClass = (status: AIMessageStatus | undefined) =>
   cn(
-    "max-w-[85%] rounded-container border border-border bg-card px-4 py-3 text-sm text-foreground",
+    "kozmos-ai-message-bubble max-w-[85%] rounded-container border border-border bg-card px-4 py-3 text-sm text-foreground",
     status === "timedOut" && "text-muted-foreground",
   );
 

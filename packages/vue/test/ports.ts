@@ -548,6 +548,10 @@ export const PORTS: Port[] = [
       StepStatus: "parity/list.parity.spec.ts",
       StepStatusFailed: "parity/list.parity.spec.ts",
       AllStatuses: "parity/list.parity.spec.ts",
+      // GAP-502: lists of words.
+      Numbered: "parity/list.parity.spec.ts",
+      NumberedFrom: "parity/list.parity.spec.ts",
+      Bulleted: "parity/list.parity.spec.ts",
     },
     drawnIn: "parity/list.parity.spec.ts",
     sample: { density: "compact", children: "First item" },
@@ -3270,6 +3274,8 @@ export const PORTS: Port[] = [
     vue: "KozmosAIMessage",
     react: "AIMessage",
     stories: "components/AIMessage/AIMessage.stories.tsx",
+    // Its reply holds a List: drawn in both by its own render.
+    elsewhere: { Steps: "parity/aimessage.parity.spec.ts" },
   },
   {
     vue: "KozmosAIMessageList",

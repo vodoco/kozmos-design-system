@@ -38,7 +38,7 @@ token was declined, so this is not a gap to close.
 | Variations that are compositional only    | 57     |
 | Components with variant gaps — iOS        | 6/76   |
 | Components with variant gaps — Android    | 7/76   |
-| Components with variant gaps — Figma      | 29/76  |
+| Components with variant gaps — Figma      | 30/76  |
 | Components with variant gaps — Vue        | 0/76   |
 | Components absent entirely — iOS          | 1/133  |
 | Components absent entirely — Android      | 1/133  |
@@ -90,8 +90,9 @@ Icon
 LanguageSwitcher
   - figma missing axes -> dir (ltr, rtl)
 List
-  - ios missing axes -> density (default, compact)
-  - android missing axes -> density (default, compact)
+  - ios missing axes -> density (default, compact); marker (number, bullet)
+  - android missing axes -> density (default, compact); marker (number, bullet)
+  - figma missing axes -> marker (number, bullet)
 ManoeuvreCard
   - figma missing axes -> surface (solid, glass)
 MapControlButton

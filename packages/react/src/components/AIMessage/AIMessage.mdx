@@ -31,7 +31,17 @@ that names the speaker where everyone can see it. It is there on a streaming
 turn too, before "Assistant is replying": added only once the reply
 completed, it would be announced on its own.
 
+An answer in steps is a `List` with a `marker` among the reply's words
+(GAP-502): `<List marker="number">` for steps in order, `"bullet"` for things in
+no order. It takes the reply's text style, stands 8 from the words before and
+after it, and is heard as a list of so many, where numbers typed into the words
+are heard as words. Let it grow as the reply streams, a ListItem at a time, each
+with a key that stays its own: nothing already there moves, and the thread says
+only what is new. Begin with a few words, "To book a desk:", so the dots have a
+line to stand on.
+
 <Canvas of={Stories.Default} />
+<Canvas of={Stories.Steps} />
 <Canvas of={Stories.Streaming} />
 <Canvas of={Stories.TimedOut} />
 <Controls />

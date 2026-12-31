@@ -102,6 +102,7 @@ export {
 export type {
   KozmosListDensity,
   KozmosListItemStatusValue,
+  KozmosListMarker,
 } from "./components/List/types";
 export {
   KozmosDescriptionList,

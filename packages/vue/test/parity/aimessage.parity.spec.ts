@@ -2,7 +2,14 @@
 import { describe, expect, it } from "vitest";
 import * as KozmosReact from "@kozmos-ds/react";
 import { createCommentVNode, h } from "vue";
-import { KozmosActionCard, KozmosAIMessage } from "../../src/index";
+import {
+  KozmosActionCard,
+  KozmosAIMessage,
+  KozmosList,
+  KozmosListItem,
+} from "../../src/index";
+import * as ReactStories from "../../../react/src/components/AIMessage/AIMessage.stories";
+import * as VueStories from "../../src/components/AIMessage/AIMessage.stories";
 import { FRAMEWORKS, mountIn } from "./in-each";
 import { e, serverBoth, useOverlayPage } from "./overlays";
 
@@ -114,6 +121,15 @@ describe("KozmosAIMessage draws what React's AIMessage draws", () => {
       expect(vue).toBe(react);
     });
 
+  it("Steps: a numbered list in the reply, as React's story draws it (GAP-502)", async () => {
+    const { react, vue } = await serverBoth(
+      e(ReactStories.Steps.render as never),
+      () => h(VueStories.Steps.render!({}, {} as never) as never),
+    );
+    expect(react).toContain('<ol class="kozmos-text-list');
+    expect(vue).toBe(react);
+  });
+
   it("says it timed out for a slot that draws nothing yet, as React's with none", async () => {
     const { react } = await serverBoth(
       reactMessage({ status: "timedOut" }),
@@ -138,6 +154,62 @@ describe("KozmosAIMessage draws what React's AIMessage draws", () => {
 });
 
 describe.each(FRAMEWORKS)("%s's assistant turn", (framework) => {
+  // GAP-502: the thread is a polite log, which says what is added to it. A
+  // step drawn again, or a list made anew, would be said again from its first.
+  it("only adds to a list that arrives line by line", async () => {
+    interface Steps {
+      steps: string[];
+      status: "streaming" | "complete";
+    }
+    const app = await mountIn<Steps>(
+      framework,
+      {
+        react: ({ steps, status }) =>
+          e(
+            KozmosReact.AIMessage,
+            { status },
+            "To book a desk:",
+            e(
+              KozmosReact.List,
+              { marker: "number" },
+              steps.map((step, i) => e(KozmosReact.ListItem, { key: i }, step)),
+            ),
+          ),
+        vue: ({ steps, status }) =>
+          h(KozmosAIMessage, { status }, () => [
+            "To book a desk:",
+            h(KozmosList, { marker: "number" }, () =>
+              steps.map((step, i) => h(KozmosListItem, { key: i }, () => step)),
+            ),
+          ]),
+      },
+      { steps: ["Open"], status: "streaming" },
+    );
+    const list = document.querySelector("ol")!;
+    const first = list.firstElementChild!;
+    const seen: string[] = [];
+    const watch = new MutationObserver((changes) => {
+      for (const { addedNodes, removedNodes, target, type } of changes) {
+        if (type === "characterData") seen.push(`grew: ${target.textContent}`);
+        for (const node of addedNodes) seen.push(`added: ${node.textContent}`);
+        for (const node of removedNodes)
+          seen.push(`removed: ${node.textContent}`);
+      }
+    });
+    watch.observe(list, {
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+    await app.set({ steps: ["Open the map."] });
+    await app.set({ steps: ["Open the map.", "Choose a desk."] });
+    await app.set({ status: "complete" });
+    watch.disconnect();
+    expect(seen).toEqual(["grew: Open the map.", "added: Choose a desk."]);
+    expect(document.querySelector("ol")).toBe(list);
+    expect(list.firstElementChild).toBe(first);
+  });
+
   it("names the speaker first, on every turn, and keeps its bubble through every state", async () => {
     const app = await mountIn<Props>(
       framework,

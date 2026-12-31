@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import * as React from "react";
 import { createCommentVNode, defineComponent, h } from "vue";
@@ -14,6 +15,9 @@ import {
 } from "../../src/index";
 import { renderBoth, type Drawn } from "./render";
 import { element, slotted } from "./slotted";
+import { serverBoth } from "./overlays";
+import * as ReactStories from "../../../react/src/components/List/List.stories";
+import * as VueStories from "../../src/components/List/List.stories";
 
 /**
  * React's List stories draw their rows with their own render, so the
@@ -80,6 +84,35 @@ describe("KozmosList draws what React's List draws", () => {
     );
     expect(react).toContain('data-density="compact"');
     expect(vue).toBe(react);
+  });
+
+  // GAP-502: lists of words, drawn by React's stories and by Vue's own.
+  it.each(["Numbered", "NumberedFrom", "Bulleted"] as const)(
+    "%s: Vue's story draws what React's draws",
+    async (name) => {
+      const story = VueStories[name].render!({}, {} as never);
+      const { react, vue } = await serverBoth(
+        React.createElement(ReactStories[name].render as React.FC),
+        () => h(story as never),
+      );
+      expect(react).toContain(
+        name === "Bulleted" ? '<ul class="kozmos-text-list' : "<ol",
+      );
+      expect(react).not.toContain("data-density");
+      expect(vue).toBe(react);
+    },
+  );
+
+  it("a start with no numbers, and a list of words with a class and a density, say what React's say", async () => {
+    for (const props of [
+      { start: 4 },
+      { marker: "bullet", start: 4 },
+      { marker: "number", start: 0, density: "compact", className: "w-full" },
+    ]) {
+      const { react, vue } = await both(list(props, items("One", "Two")));
+      expect(react.includes('start="')).toBe(props.marker === "number");
+      expect(vue).toBe(react);
+    }
   });
 
   it("Checklist: draws what React's story draws", async () => {
