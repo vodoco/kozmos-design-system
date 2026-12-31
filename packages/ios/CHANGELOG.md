@@ -66,6 +66,34 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     what is chosen tells nothing.
   - VoiceOver hears the hue as its number, "220", where it said how far along the track that is, and each value box by its
     name, "Hue value".
+  - `color_changed` tells the colour that was chosen. A hue or a preset could tell the one before it. A drag of the hue sends
+    it once, as it ends, and only if the colour is another (GAP-625); it was sent at each step. `value` follows all along.
+
+- **`KozmosColorPicker`'s square and its value boxes work** (GAP-615). They showed the colour and took nothing. It looks as
+  it did until it is touched. **What an app sees without changing anything:**
+  - A finger on the square chooses the saturation and the lightness, from where it comes down to where it lifts. What
+    scrolls round it stays, and so does a sheet. `value` is set as it moves and `color_changed` is sent once, as it lifts.
+    A hardware keyboard's arrows move it by 1, and by 10 with Shift. It is not turned round right to left.
+  - VoiceOver has it as one adjustable element, "Choose saturation and lightness", where it was "Saturation and lightness"
+    and only read. A swipe up or down moves the saturation by ten, and its actions are Lighter, Darker, More saturated and
+    Less saturated.
+  - Each value is a text field: a number brings the number pad, with Done over it, and a hex the letters in capitals. What
+    is typed counts with each key, held to the value's ends; an emptied field waits for a number, and the colour with it.
+    What was typed stays as it was typed until the field is left, or your app sets another colour. A hardware keyboard's
+    up and down arrows step a number by 1 (iOS 17 and later). An app's own UI tests find them in `app.textFields`, where
+    they were static texts.
+  - In a scroll view the field that is typed in is brought over the keyboard, as every field is now (GAP-624). Without one
+    there is nothing to bring it by: give a picker that opens low on a screen a `ScrollView`.
+
+- **Every word of `KozmosColorPicker` is yours to give** (GAP-623). `labels`, a `KozmosColorPickerLabels`, holds the picker's
+  own words, "Hue" and "Opacity" and all that VoiceOver alone is told, with Done over the number pad; one left out stays
+  English. **One that VoiceOver is told changed for every app:** the hint on the field is "Show color picker" and "Hide color
+  picker", the web's words, where it was "Opens the color picker" and "Closes the color picker".
+
+- **A field that is typed in stands clear of the keyboard, all of it** (GAP-624). In a scroll view its box ends 8 over the
+  keyboard, or over your own bar on it, in the one move the system makes. The system brings the words' line there alone:
+  the foot of the box was 13 under the keyboard, and in a sheet, with a bar, 47 under the bar, words and all (iOS 26.5).
+  Every typed field has it, with nothing to pass. What does not scroll is not moved.
 
 - **`KozmosThemeProvider` takes the theme and the design settings from your app** (GAP-462). Given its content alone it
   is as it was: the phone's theme, until something inside sets another, which is remembered under `"selectedTheme"`. New:

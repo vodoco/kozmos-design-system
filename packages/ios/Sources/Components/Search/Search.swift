@@ -177,6 +177,7 @@ public struct KozmosSearch: View {
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                 .strokeBorder(edgeColor, lineWidth: 1)
         )
+        .kozmosOverKeyboard(focused)
     }
 
     /// Empties the field through its binding, tells the product, and gives

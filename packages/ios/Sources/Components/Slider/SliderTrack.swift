@@ -54,6 +54,7 @@ struct KozmosSliderTrack: View {
     /// What VoiceOver moves it by; nil for the scale's own.
     var spokenStep: Double?
     let commit: ([Double]) -> Void
+    var lifted: () -> Void = {}
 
     @StateObject private var hand = KozmosSliderHand()
     @State private var pointed: Int?
@@ -64,7 +65,7 @@ struct KozmosSliderTrack: View {
     var body: some View {
         GeometryReader { box in
             let lane = KozmosSliderLane(width: box.size.width, fromLeft: (layoutDirection == .leftToRight) != inverted)
-            let grip = KozmosSliderGrip(lane: lane, scale: scale, values: values, commit: commit)
+            let grip = KozmosSliderGrip(lane: lane, scale: scale, values: values, commit: commit, lifted: lifted)
             ZStack(alignment: .topLeading) {
                 track(lane)
                 ForEach(values.wrappedValue.indices, id: \.self) { index in

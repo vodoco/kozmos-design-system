@@ -106,6 +106,7 @@ public struct KozmosOTPInput: View {
             // The cells are the field's drawing: the field is the element.
             .accessibilityRepresentation { EmptyView() }
             .overlay(field)
+            .kozmosOverKeyboard(isFocused)
 
             if let supportingText = supportingText, !supportingText.isEmpty {
                 Text(supportingText)

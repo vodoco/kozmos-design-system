@@ -10,6 +10,8 @@ struct KozmosSliderGrip {
     let values: Binding<[Double]>
     /// Told the values once a move is over, when it changed them.
     let commit: ([Double]) -> Void
+    /// Told after that as a drag ends, whether it changed them or not.
+    var lifted: () -> Void = {}
 
     fileprivate func middle(_ index: Int) -> CGFloat { lane.middle(scale.fraction(values.wrappedValue[index])) }
 
@@ -93,6 +95,7 @@ final class KozmosSliderHand: ObservableObject {
         let start = before, now = grip.values.wrappedValue
         release()
         if let start, now != start { grip.commit(now) }
+        grip.lifted()
     }
 
     /// A press at `x` that was not dragged.

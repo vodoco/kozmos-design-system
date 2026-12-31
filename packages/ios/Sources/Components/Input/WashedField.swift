@@ -59,5 +59,6 @@ struct KozmosWashedField: View {
                 .padding(-3)
                 .opacity(focused ? 1 : 0)
         )
+        .kozmosOverKeyboard(focused)
     }
 }

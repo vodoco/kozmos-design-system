@@ -78,7 +78,8 @@ final class KozmosFieldEdgeTests: XCTestCase {
     }
 
     /// A field added to the package is added here too. OTPInput's cells draw
-    /// their own digits.
+    /// their own digits. A value of the colour picker's is in the middle of
+    /// its box, which `KozmosColorPickerValueFieldTests` reads.
     @MainActor func testEveryTextFieldInThePackageIsReadHere() throws {
         let components = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .appendingPathComponent("../../Sources/Components").standardizedFileURL
@@ -92,7 +93,7 @@ final class KozmosFieldEdgeTests: XCTestCase {
             }
         }
         let read = Set(Self.fields.map(\.file))
-        XCTAssertEqual(files.subtracting(read).sorted(), ["OTPInput/OTPInput.swift"], "text fields whose words' edge no test reads")
+        XCTAssertEqual(files.subtracting(read).sorted(), ["ColorPicker/ColorPickerValueField.swift", "OTPInput/OTPInput.swift"], "text fields whose words' edge no test reads")
     }
 
     // MARK: - Reading

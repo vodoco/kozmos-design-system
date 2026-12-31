@@ -27,6 +27,7 @@ import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.chipinput.KozmosChipInput
 import com.kozmos.components.colorpicker.KozmosColorPicker
 import com.kozmos.components.colorpicker.KozmosColorPickerFormat
+import com.kozmos.components.colorpicker.KozmosColorPickerLabels
 import com.kozmos.components.combobox.KozmosCombobox
 import com.kozmos.components.combobox.KozmosComboboxLabels
 import com.kozmos.components.combobox.KozmosComboboxPopupLayout
@@ -329,6 +330,8 @@ class KozmosNativePropsCallFormsTest {
         KozmosDateRangePicker(KozmosDateRangeValue(), {}, description = "Ask first.", hideFieldLabels = true)
         // Before React's options (GAP-416), by position, and with them.
         KozmosColorPicker("#135BEC", {}, Modifier, 100f, {}, "Brand", null, "Palette", emptyList(), KozmosColorPickerFormat.Hex, null, false, true, false, KozmosInputStatus.Default, false, "Required")
+        KozmosColorPicker("#135BEC", {}, Modifier, 100f, {}, "Brand", null, "Palette", emptyList(), KozmosColorPickerFormat.Hex, null, false, true, false, KozmosInputStatus.Default, false, "Required", "Ask first.", {}, {}, "Pick one", true, "Read only")
+        KozmosColorPicker("#135BEC", {}, labels = KozmosColorPickerLabels(area = "Colour"))
         KozmosColorPicker("", {}, description = "Ask first.", onFormatChange = {}, onOpenChange = {}, placeholder = "Pick one", showPickerPanel = false, readOnlyLabel = "Read only")
         // Before React's files, types and words (GAP-425), by position, and with them.
         KozmosFileUpload(Modifier, null, "Remove file", KozmosFileUploadPreview.None, "Change", null, null, KozmosFileUploadVariant.Dropzone, null, null, null, { "$it" }, { name, _ -> name }, null, null, KozmosInputStatus.Default, false, null, null, true, {})

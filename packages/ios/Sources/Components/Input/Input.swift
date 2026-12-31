@@ -179,6 +179,7 @@ public struct KozmosInput: View {
                     RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                         .strokeBorder(fieldBorderColor, lineWidth: 1)
                 )
+                .kozmosOverKeyboard()
                 .kozmosFont(.small, lineBox: false)
                 .foregroundColor(textColor)
 

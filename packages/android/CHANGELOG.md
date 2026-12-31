@@ -259,8 +259,24 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **For every app: the arrow keys, Page Up, Page Down, Home and End move a slider,** and `slider_value_changed` is sent
     only when the value is not what it was before the drag; it was sent at every touch.
 
-- **For every app: `KozmosColorPicker`'s open panel looks and works as React's does.** No option is new, and a call compiles
-  as it did. Screenshot tests of an open picker change.
+- **For every app: `KozmosColorPicker`'s open panel looks and works as React's does.** One option is new, `labels`, and a call
+  compiles as it did. Screenshot tests of an open picker change.
+  - **The square is chosen from (GAP-615).** It showed the colour and took no press. A press moves the ring there at once and a
+    drag moves it on, held to the edges when the finger leaves; one begun on the square scrolls no page and moves no sheet. The
+    arrow keys move it by 1 and by 10 with Shift, up to lighter and right to more saturated, whichever way the language is
+    read. TalkBack hears one control, "Choose saturation and lightness, 85 percent saturation, 50 percent lightness", whose
+    swipes move the saturation by 10, and whose actions are Lighter, Darker, More saturated and Less saturated.
+  - **Every word is yours to give (GAP-623).** `labels`, a `KozmosColorPickerLabels`, holds the picker's own words, "Hue" and
+    "Opacity" and all that TalkBack alone is told; one left out stays English. **Two that TalkBack is told changed for every app:**
+    the field's button says "Show color picker" and "Hide color picker", as on the web (it was "Open" and "Close"), and a
+    picker with no `label` says "Color" before its value. A test that finds the field by the old words needs the new ones.
+  - **The values are typed in their boxes (GAP-615).** They were words. Each is a field with the name it had: a number brings a
+    number pad and counts as it is typed, one past the end as the end; an emptied box waits for a number, and the colour with
+    it; a hex is three digits or six, with "#" or without, and can be pasted. What was typed stays as it was typed until the
+    box is left, or the colour is moved from elsewhere; then the box shows the colour that stands. A read-only one says so, in
+    `readOnlyLabel`.
+  - **`color_changed` is sent,** with the colour, as on the web and the iPhone: once as a drag of the square or the hue ends, and
+    at each key, preset and typed colour that is a new one. It was never sent.
   - **Its hue and its opacity are painted sliders:** every hue, and clear to the colour. They were filled in the theme's colour.
     Each is told to your app in whole numbers.
   - **The hue is held on a grey and on black (GAP-604),** and comes back with the colour, whichever control moved it. It went to
@@ -272,6 +288,25 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **The square's handle is a ring round the colour itself,** its middle on it (up to 9 off), cut by the square at its edges.
   - The panel is 8 under the field (6) and its contents 13 in (12), and TalkBack hears a preset as "Use #135BEC", and which is
     chosen; it heard a button without a name.
+
+- **For every app: `KozmosDrawer` slides in and out (GAP-620).** As `open` turns true it comes from its edge in 300 ms, and as it
+  turns false it goes in 200, its scrim fading, as the web's; it was there, and gone, at once. An inline one slides too. With
+  the phone's animations off it does not move, and one that is open from the start is there. No call changes. **Three things to
+  look at:**
+  - **`drawerContent` stays composed for the 200 ms it takes to go.** Contents that read what you clear as you close it,
+    `selected!!.name`, can now fail, or show empty as they leave: keep the last one, or clear it later. The overload that
+    takes a `KozmosDrawerContent` keeps its own words.
+  - `if (open) KozmosDrawer(open = true, …)` takes the drawer away with its movement: pass `open` instead.
+  - A UI test that looks for the drawer to be gone right after it closes must wait for it.
+
+  On its way out it is closed already: the page has its touches, its keys and back, TalkBack does not find it, and
+  `onDismissRequest` is not called again.
+
+- **For every app: a `KozmosBottomSheet` is fully open while a keyboard is up (GAP-621).** One taller than half the room went to half
+  open as the keyboard came, even from fully open, and left the field typed in under it. Now one that is fully open does not move,
+  and one that is half open rises with the keyboard. It stays fully open once the keyboard has gone, until it is moved. While the
+  keyboard is up a drag, back or TalkBack's Collapse does not take it to half open; a long drag, the scrim and its close still
+  close it. No call changes.
 
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they

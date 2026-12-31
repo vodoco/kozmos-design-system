@@ -193,6 +193,7 @@ public struct KozmosTextarea: View {
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                     .strokeBorder(edgeColor, lineWidth: 1)
             )
+            .kozmosOverKeyboard()
         }
     }
 }

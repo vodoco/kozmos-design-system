@@ -21,7 +21,99 @@ public enum KozmosColorPickerFormat {
     }
 }
 
+/// The colour picker's own words, in the product's language: those it draws
+/// over its sliders, and those VoiceOver alone is told. English, unless you
+/// pass your own.
+public struct KozmosColorPickerLabels {
+    /// What VoiceOver calls the square.
+    public var area: String
+    /// Where the colour is on it, its saturation and its lightness out of 100.
+    public var areaValue: (_ saturation: Int, _ lightness: Int) -> String
+    /// VoiceOver's actions on the square, each by ten.
+    public var lighter: String
+    public var darker: String
+    public var moreSaturated: String
+    public var lessSaturated: String
+    /// The button over the number pad, which has no Return.
+    public var done: String
+    /// What the field is called where the picker has no `label`.
+    public var field: String
+    /// What a press on the field does, closed and open.
+    public var show: String
+    public var hide: String
+    /// The two sliders'.
+    public var hue: String
+    public var opacity: String
+    /// The two lists'.
+    public var format: String
+    public var palette: String
+    /// The value boxes'.
+    public var hexValue: String
+    public var redValue: String
+    public var greenValue: String
+    public var blueValue: String
+    public var hueValue: String
+    public var saturationValue: String
+    public var lightnessValue: String
+    public var opacityValue: String
+    /// A preset's, given its colour, "#135BEC".
+    public var preset: (_ color: String) -> String
+
+    public init(
+        area: String = "Choose saturation and lightness",
+        areaValue: @escaping (_ saturation: Int, _ lightness: Int) -> String = { "\($0) percent saturation, \($1) percent lightness" },
+        lighter: String = "Lighter",
+        darker: String = "Darker",
+        moreSaturated: String = "More saturated",
+        lessSaturated: String = "Less saturated",
+        done: String = "Done",
+        field: String = "Color",
+        show: String = "Show color picker",
+        hide: String = "Hide color picker",
+        hue: String = "Hue",
+        opacity: String = "Opacity",
+        format: String = "Color format",
+        palette: String = "Color palette",
+        hexValue: String = "Hex value",
+        redValue: String = "Red value",
+        greenValue: String = "Green value",
+        blueValue: String = "Blue value",
+        hueValue: String = "Hue value",
+        saturationValue: String = "Saturation value",
+        lightnessValue: String = "Lightness value",
+        opacityValue: String = "Opacity value",
+        preset: @escaping (_ color: String) -> String = { "Use \($0)" }
+    ) {
+        self.area = area
+        self.areaValue = areaValue
+        self.lighter = lighter
+        self.darker = darker
+        self.moreSaturated = moreSaturated
+        self.lessSaturated = lessSaturated
+        self.done = done
+        self.field = field
+        self.show = show
+        self.hide = hide
+        self.hue = hue
+        self.opacity = opacity
+        self.format = format
+        self.palette = palette
+        self.hexValue = hexValue
+        self.redValue = redValue
+        self.greenValue = greenValue
+        self.blueValue = blueValue
+        self.hueValue = hueValue
+        self.saturationValue = saturationValue
+        self.lightnessValue = lightnessValue
+        self.opacityValue = opacityValue
+        self.preset = preset
+    }
+}
+
 /// A colour, "#135BEC", in a field that opens a panel of ways to choose one.
+///
+/// In the panel the square chooses the saturation and the lightness, two
+/// sliders the hue and the opacity, and each value is a field to type in.
 ///
 /// `format` is what the panel's values are first written in, and the visitor
 /// switches it; `onFormatChange` hears that. With it, a `format` the app
@@ -34,6 +126,8 @@ public enum KozmosColorPickerFormat {
 ///
 /// `placeholder` is what the field shows while `value` is empty; without it an
 /// empty value is drawn as #135BEC.
+///
+/// `labels` are the picker's own words, in your app's language.
 public struct KozmosColorPicker: View {
     @Binding public var value: String
     @Binding public var alpha: Double
@@ -57,6 +151,7 @@ public struct KozmosColorPicker: View {
 
     public let placeholder: String?
     public let showPickerPanel: Bool
+    public let labels: KozmosColorPickerLabels
     private let format: KozmosColorPickerFormat
     private let onFormatChange: ((KozmosColorPickerFormat) -> Void)?
     private let open: Binding<Bool>?
@@ -71,6 +166,10 @@ public struct KozmosColorPicker: View {
     /// hex cannot always keep (GAP-604).
     @State private var heldHsl: HSLColor?
     @FocusState private var hexFocused: Bool
+    /// The value box that is typed in.
+    @FocusState private var typing: KozmosColorBox?
+    /// The colours of a finger that is on the square or on the hue.
+    @State private var press = KozmosColorPress()
     @Environment(\.locale) private var locale
     @Environment(\.kozmosAnalytics) private var trackEvent
     @Environment(\.isEnabled) private var isEnabled
@@ -95,8 +194,10 @@ public struct KozmosColorPicker: View {
         open: Binding<Bool>? = nil,
         onOpenChange: ((Bool) -> Void)? = nil,
         placeholder: String? = nil,
-        showPickerPanel: Bool = true
+        showPickerPanel: Bool = true,
+        labels: KozmosColorPickerLabels = KozmosColorPickerLabels()
     ) {
+        self.labels = labels
         self.description = description
         self.format = format
         self.onFormatChange = onFormatChange
@@ -149,7 +250,7 @@ public struct KozmosColorPicker: View {
                 // button and nothing dimmed.
                 trigger(selectable: true)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(label ?? "Color")
+                    .accessibilityLabel(label ?? labels.field)
                     .accessibilityValue(hint ?? normalizedValue)
                     .accessibilityHint(KozmosFieldState.hint(readOnly: true, readOnlyLabel: readOnlyLabel, inError: false,
                                                              errorMessage: nil, required: required, requiredLabel: requiredLabel))
@@ -163,11 +264,11 @@ public struct KozmosColorPicker: View {
                 // plain style drew those at half again.
                 .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)))
                 .disabled(disabled || readOnly)
-                .accessibilityLabel(label ?? "Color")
+                .accessibilityLabel(label ?? labels.field)
                 .accessibilityValue(hint ?? normalizedValue)
                 // Required (GAP-469), then what a press does.
                 .accessibilityHint(KozmosFieldState.hint(readOnly: false, readOnlyLabel: "", inError: false, errorMessage: nil,
-                                                         leading: [isOpen ? "Closes the color picker" : "Opens the color picker"],
+                                                         leading: [isOpen ? labels.hide : labels.show],
                                                          required: required, requiredLabel: requiredLabel))
             }
 
@@ -232,58 +333,29 @@ public struct KozmosColorPicker: View {
     }
 
     private var saturationLightnessArea: some View {
-        GeometryReader { proxy in
-            // The colour's own point inside the square's line. Near an edge
-            // the square cuts the handle off, as it does on the web.
-            let handleX = 1 + (proxy.size.width - 2) * CGFloat(currentHsl.s / 100)
-            let handleY = 1 + (proxy.size.height - 2) * CGFloat(1 - currentHsl.l / 100)
-
-            ZStack(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: Self.areaCorner)
-                    .fill(
-                        LinearGradient(
-                            colors: [.white, hueColor],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    )
-                    .overlay(
-                        LinearGradient(
-                            colors: [.clear, .black],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                        .clipShape(RoundedRectangle(cornerRadius: Self.areaCorner))
-                    )
-
-                // The web's: a ring of 20, 2 of the page's ground and 1 of the
-                // input's line round it, so that one stands clear of a dark
-                // colour and the other of a light one, and the colour shows in
-                // the middle.
-                Circle()
-                    .strokeBorder(KozmosColors.primitivesColorsBackground0, lineWidth: 2)
-                    .background(Circle().strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1).padding(-1))
-                    .frame(width: Self.handleSize, height: Self.handleSize)
-                    .offset(x: handleX - Self.handleSize / 2, y: handleY - Self.handleSize / 2)
-            }
-        }
-        .frame(maxWidth: .infinity, minHeight: 144, maxHeight: 144)
-        .clipShape(RoundedRectangle(cornerRadius: Self.areaCorner))
-        .overlay(
-            RoundedRectangle(cornerRadius: Self.areaCorner)
-                .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
-        )
-        // The square is drawn physically, as React draws it: white at the
-        // left and the hue at the right in either reading direction. Laid
-        // out right to left, the handle's top-leading alignment and offset
-        // mirrored while the gradient did not, so the handle sat over the
-        // wrong end of it.
-        .environment(\.layoutDirection, .leftToRight)
-        .accessibilityLabel("Saturation and lightness")
-        .accessibilityValue("\(Int(currentHsl.s)) percent saturation, \(Int(currentHsl.l)) percent lightness")
+        KozmosColorSquare(hsl: currentHsl, hue: hueColor, corner: Self.areaCorner, enabled: !drawsDisabled && !readOnly, labels: labels, moved: move)
     }
 
-    private static var handleSize: CGFloat { 20 }
+    private func move(_ move: KozmosColorSquare.Move) {
+        switch move {
+        case let .held(s, l): hold(HSLColor(h: currentHsl.h, s: s, l: l))
+        case .lifted: lift()
+        case let .stepped(s, l): change(to: HSLColor(h: currentHsl.h, s: s, l: l))
+        }
+    }
+
+    /// The square's and the hue's: the app has the colour as a finger moves,
+    /// and the event once it is gone, when it changed the colour. A key's and
+    /// VoiceOver's are told at once.
+    private func hold(_ hsl: HSLColor) {
+        press.hold(Self.hex(hsl), over: normalizedValue)
+        change(to: hsl, tells: false)
+    }
+
+    private func lift() {
+        if let colour = press.end() { tell(colour) }
+        typing = nil
+    }
 
     /// Every hue, from red round to red.
     static let hues = ["#FF0000", "#FFFF00", "#00FF00", "#00FFFF", "#0000FF", "#FF00FF", "#FF0000"].map(colorFromHex)
@@ -291,20 +363,23 @@ public struct KozmosColorPicker: View {
     private var hueSlider: some View {
         let hue = Binding(get: { currentHsl.h }, set: { next in
             let now = currentHsl
-            choose(HSLColor(h: next, s: now.s, l: now.l))
+            hold(HSLColor(h: next, s: now.s, l: now.l))
         })
-        return painted(KozmosSlider(value: hue, range: 0...360, label: "Hue", formatValue: { "\(Int($0))" }, step: 1), Self.hues)
+        var slider = KozmosSlider(value: hue, range: 0...360, label: labels.hue, formatValue: { "\(Int($0))" }, step: 1, onValueCommit: { _ in lift() })
+        slider.lifted = lift
+        return painted(slider, Self.hues)
     }
 
     /// From nothing of the colour to all of it, over the page's ground.
     private var opacitySlider: some View {
-        painted(KozmosSlider(value: $alpha, range: 0...100, label: "Opacity", step: 1), [color.opacity(0), color])
+        painted(KozmosSlider(value: $alpha, range: 0...100, label: labels.opacity, step: 1, onValueCommit: { _ in typing = nil }), [color.opacity(0), color])
     }
 
     /// Hue and Opacity: Kozmos's own slider, its label 6 over its thumb, its
     /// track the scale it chooses from. VoiceOver moves it by a tenth, as it
     /// did. A finger has 18 over it and 6 under, so that what stands under it
-    /// has its own 44.
+    /// has its own 44. Moved, it takes the reader out of a value box, as the
+    /// square and a preset do.
     private func painted(_ slider: KozmosSlider, _ paint: [Color]) -> some View {
         var slider = slider
         slider.paint = paint
@@ -317,31 +392,79 @@ public struct KozmosColorPicker: View {
     private var formatControls: some View {
         KozmosColorValuesLayout(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
             KozmosColorPanelSelect(
-                name: "Color format", chosen: currentFormat.label, options: KozmosColorPickerFormat.listed.map(\.label),
+                name: labels.format, chosen: currentFormat.label, options: KozmosColorPickerFormat.listed.map(\.label),
                 inset: KozmosDimensions.primitivesLayoutSpacing100, drawsDisabled: drawsDisabled, readOnly: readOnly
             ) { label in
                 if let next = KozmosColorPickerFormat.listed.first(where: { $0.label == label }) { chosenFormat.wrappedValue = next }
             }
             .layoutValue(key: KozmosColorValueWidth.self, value: KozmosColorValueWidth(least: 72, grows: false))
 
-            // By place, not by value: two channels can read the same, as
-            // #FF0000's green and blue do.
-            ForEach(Array(channelLabels.enumerated()), id: \.offset) { _, channel in
-                valueBox(channel.words, name: channel.name)
-                    .layoutValue(key: KozmosColorValueWidth.self, value: KozmosColorValueWidth(least: currentFormat == .hex ? 96 : 44))
+            ForEach(channels) { channel in
+                valueBox(channel)
+                    .layoutValue(key: KozmosColorValueWidth.self, value: KozmosColorValueWidth(least: channel.kind == .hex ? 96 : 44))
             }
-            valueBox("\(Int(min(max(alpha, 0), 100).rounded()))", name: "Opacity value")
+            valueBox(Channel(id: .opacity, name: labels.opacityValue, words: "\(Int(min(max(alpha, 0), 100).rounded()))", kind: .number(most: 100)) { alpha = Self.number($0) })
                 .layoutValue(key: KozmosColorValueWidth.self, value: KozmosColorValueWidth(least: 44))
+        }
+        #if os(iOS)
+        .toolbar {
+            if let typing, typing != .hex {
+                KozmosNumberPadDone(words: labels.done) { self.typing = nil }
+            }
+        }
+        #endif
+    }
+
+    /// One of the values. Its name is what VoiceOver says it is.
+    private struct Channel: Identifiable {
+        let id: KozmosColorBox
+        let name: String
+        let words: String
+        let kind: KozmosColorValueKind
+        let take: (String) -> Void
+    }
+
+    private static func number(_ words: String) -> Double { Double(words) ?? 0 }
+
+    /// A value, in a field to type in; read only, words to read.
+    @ViewBuilder private func valueBox(_ channel: Channel) -> some View {
+        if readOnly && !drawsDisabled {
+            boxed(channel.words)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(channel.name)
+                .accessibilityValue(channel.words)
+                .accessibilityAddTraits(.isStaticText)
+        } else {
+            typedBox(channel)
+                // 44 to a finger, all of it the field's.
+                .padding(.vertical, Self.boxReach)
+                .kozmosFieldPress { if !drawsDisabled { typing = channel.id } }
+                .padding(.vertical, -Self.boxReach)
+                .disabled(drawsDisabled)
         }
     }
 
-    /// `name` is what the web's says it is, and VoiceOver with it.
-    private func valueBox(_ words: String, name: String) -> some View {
-        Text(words)
+    /// How far a finger has a box over it and under it: 36 of its 44 are drawn.
+    private static let boxReach: CGFloat = 4
+
+    /// At rest the box's own words are drawn, and not the field's, which stand
+    /// a third of a point to their left.
+    private func typedBox(_ channel: Channel) -> some View {
+        let isTyping = typing == channel.id
+        let field = KozmosColorValueField(box: channel.id, name: channel.name, standing: channel.words, kind: channel.kind, ink: textColor, typing: $typing, take: channel.take)
+        return boxed(channel.words, hidden: isTyping)
+            .accessibilityHidden(true)
+            .overlay { field.padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100) }
+            .kozmosOverKeyboard(isTyping)
+    }
+
+    private func boxed(_ words: String, hidden: Bool = false) -> some View {
+        Text(verbatim: words)
             .monospacedDigit()
             .kozmosFont(.small)
             .foregroundColor(textColor)
             .lineLimit(1)
+            .opacity(hidden ? 0 : 1)
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
             .frame(maxWidth: .infinity, minHeight: 36)
             .background(fieldBackgroundColor)
@@ -350,15 +473,11 @@ public struct KozmosColorPicker: View {
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                     .strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1)
             )
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(name)
-            .accessibilityValue(words)
-            .accessibilityAddTraits(.isStaticText)
     }
 
     /// The palette the presets are of: a list of one, as on the web.
     private var paletteSelector: some View {
-        KozmosColorPanelSelect(name: "Color palette", chosen: paletteLabel, options: [paletteLabel], drawsDisabled: drawsDisabled, readOnly: readOnly)
+        KozmosColorPanelSelect(name: labels.palette, chosen: paletteLabel, options: [paletteLabel], drawsDisabled: drawsDisabled, readOnly: readOnly)
     }
 
     private var presetGrid: some View {
@@ -366,7 +485,10 @@ public struct KozmosColorPicker: View {
         // panel's contents to the other.
         KozmosSwatchGridLayout(swatch: Self.presetSize, target: Self.presetTarget) {
             ForEach(presets.map(normalizedHexColor), id: \.self) { preset in
-                Button(action: { commitValue(preset) }) {
+                Button(action: {
+                    typing = nil
+                    commitValue(preset)
+                }) {
                     Self.swatchShape(Self.presetSize)
                         .fill(colorFromHex(preset))
                         .overlay(Self.swatchShape(Self.presetSize).strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1))
@@ -385,7 +507,7 @@ public struct KozmosColorPicker: View {
                 }
                 .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
                 .disabled(disabled || readOnly)
-                .accessibilityLabel("Use \(preset)")
+                .accessibilityLabel(labels.preset(preset))
                 .accessibilityAddTraits(preset == normalizedValue ? .isSelected : [])
             }
         }
@@ -420,16 +542,31 @@ public struct KozmosColorPicker: View {
         .held(by: normalizedValue, chosen: heldHsl)
     }
 
-    private var channelLabels: [(name: String, words: String)] {
+    private var channels: [Channel] {
         switch currentFormat {
         case .hex:
-            return [("Hex value", normalizedValue)]
+            return [Channel(id: .hex, name: labels.hexValue, words: normalizedValue, kind: .hex) { commitValue($0) }]
         case .rgb:
             let rgb = hexToRgb(normalizedValue)
-            return [("Red value", "\(rgb.r)"), ("Green value", "\(rgb.g)"), ("Blue value", "\(rgb.b)")]
+            func channel(_ id: KozmosColorBox, _ name: String, _ part: WritableKeyPath<RGBColor, Int>) -> Channel {
+                Channel(id: id, name: name, words: "\(rgb[keyPath: part])", kind: .number(most: 255)) { typed in
+                    var next = rgb
+                    next[keyPath: part] = Int(Self.number(typed))
+                    commitValue(rgbToHex(next))
+                }
+            }
+            return [channel(.red, labels.redValue, \.r), channel(.green, labels.greenValue, \.g), channel(.blue, labels.blueValue, \.b)]
         case .hsl:
             let hsl = currentHsl
-            return [("Hue value", "\(Int(hsl.h))"), ("Saturation value", "\(Int(hsl.s))"), ("Lightness value", "\(Int(hsl.l))")]
+            func channel(_ id: KozmosColorBox, _ name: String, _ part: WritableKeyPath<HSLColor, Double>, most: Int) -> Channel {
+                Channel(id: id, name: name, words: "\(Int(hsl[keyPath: part]))", kind: .number(most: most)) { typed in
+                    var next = hsl
+                    next[keyPath: part] = Self.number(typed)
+                    change(to: next)
+                }
+            }
+            return [channel(.hue, labels.hueValue, \.h, most: 360), channel(.saturation, labels.saturationValue, \.s, most: 100),
+                    channel(.lightness, labels.lightnessValue, \.l, most: 100)]
         }
     }
 
@@ -495,7 +632,7 @@ public struct KozmosColorPicker: View {
                 .focused($hexFocused)
                 .foregroundColor(textColor)
                 .disabled(disabled)
-                .accessibilityLabel(label ?? "Color")
+                .accessibilityLabel(label ?? labels.field)
                 // The hint is said as it was given, where it is drawn in
                 // capitals: capitals can be heard letter by letter.
                 .accessibilityValue(Text(verbatim: shown.isEmpty ? placeholder ?? "" : shown))
@@ -508,6 +645,7 @@ public struct KozmosColorPicker: View {
                 .padding(.leading, valueInset)
         }
         .modifier(KozmosColorFieldFrame(fill: fieldBackgroundColor, edge: fieldBorderColor, inset: Self.swatchInset))
+        .kozmosOverKeyboard(hexFocused)
         // The swatch is the field's too.
         .contentShape(Rectangle())
         .onTapGesture { if !drawsDisabled { hexFocused = true } }
@@ -620,21 +758,52 @@ public struct KozmosColorPicker: View {
         openState.wrappedValue.toggle()
     }
 
-    /// - Parameter chosen: What made it, where a slider did.
-    private func commitValue(_ nextValue: String, chosen: HSLColor? = nil) {
+    private func commitValue(_ nextValue: String) {
         let next = normalizedHexColor(nextValue)
         // A grey keeps the hue, whichever control chose it.
-        heldHsl = chosen ?? .held(by: next, chosen: currentHsl)
+        heldHsl = .held(by: next, chosen: currentHsl)
         value = next
-        trackEvent(KozmosAnalyticsEvent(eventName: "color_changed", component: "ColorPicker", properties: ["value": value]))
+        tell(next)
     }
 
-    private func choose(_ hsl: HSLColor) {
-        commitValue(Self.hex(hsl), chosen: hsl)
+    /// A colour of the square's, the hue's or a value box's. On black, white or a grey it
+    /// can be held with no change to the colour, and then nobody is told.
+    private func change(to hsl: HSLColor, tells: Bool = true) {
+        let next = Self.hex(hsl)
+        // An app that is late still shows the colour before the last one it
+        // was given: back to that one is a change too.
+        let isLate = heldHsl.map { $0 != currentHsl } ?? false
+        heldHsl = hsl
+        guard isLate || next != normalizedValue else { return }
+        value = next
+        if tells { tell(next) }
+    }
+
+    private func tell(_ colour: String) {
+        trackEvent(KozmosAnalyticsEvent(eventName: "color_changed", component: "ColorPicker", properties: ["value": colour]))
     }
 
     static func hex(_ hsl: HSLColor) -> String {
         rgbToHex(hslToRgb(h: hsl.h, s: hsl.s, l: hsl.l))
+    }
+}
+
+/// The colour a finger began from, and the last it chose. Not a value of the
+/// view's: a key moves a slider and is done with it in one event, in which a
+/// `State` still reads as it did before.
+final class KozmosColorPress {
+    private var from: String?
+    private var to: String?
+
+    func hold(_ colour: String, over standing: String) {
+        from = from ?? standing
+        to = colour
+    }
+
+    /// The finger is gone: the colour it leaves, if that is another.
+    func end() -> String? {
+        defer { from = nil; to = nil }
+        return from == to ? nil : to
     }
 }
 
@@ -759,15 +928,15 @@ public let KozmosColorPickerDefaultPresets = [
 ]
 
 private struct RGBColor {
-    let r: Int
-    let g: Int
-    let b: Int
+    var r: Int
+    var g: Int
+    var b: Int
 }
 
 struct HSLColor: Equatable {
-    let h: Double
-    let s: Double
-    let l: Double
+    var h: Double
+    var s: Double
+    var l: Double
 
     /// A colour's, as it was last chosen while the colour is still the one
     /// that gives, as React's `colorPickerHeldHsl`. Eight bits a channel hold
@@ -783,7 +952,7 @@ struct HSLColor: Equatable {
     }
 }
 
-private func normalizedHexColor(_ value: String) -> String {
+func normalizedHexColor(_ value: String) -> String {
     let raw = value.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "#", with: "")
     if raw.count == 3, raw.range(of: #"^[0-9a-fA-F]{3}$"#, options: .regularExpression) != nil {
         return "#" + raw.map { "\($0)\($0)" }.joined().uppercased()
