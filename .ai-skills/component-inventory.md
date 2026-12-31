@@ -23,6 +23,12 @@ SwiftUI (`packages/ios`) and Compose (`packages/android`) are used from a
 checkout and are not published.
 There is no React Native package.
 
+Charts are not in the table below. SwiftUI and Compose have `KozmosBarChart`,
+`KozmosLineChart`, `KozmosDonutChart` and, for a chart on a map,
+`KozmosMapChartLegend`. On the web they are in `@kozmos-ds/charts`, which is
+not on npm yet: do not write an app that installs it. Each has its page in
+Storybook under Charts.
+
 ## Components (143)
 
 A row is a directory of `packages/react/src/components`, or of `packages/react/src/dashboard`

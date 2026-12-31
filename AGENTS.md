@@ -23,21 +23,22 @@ Figma library they come from. This file is what a coding agent needs before chan
 
 ## Where things are
 
-| Path                                                     | What                                                                                             |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `packages/{react,styles,tokens,icons,product-contracts}` | the npm packages; tokens start in `packages/tokens/src`, the stylesheet in `packages/styles/src` |
-| `packages/ios`, `packages/android`                       | SwiftUI and Compose                                                                              |
-| `packages/vue`                                           | Kozmos for Vue 3 on Reka UI; unported parts in ./react-bridge; `PORTING.md` ports one            |
-| `apps/docs`                                              | Storybook: stories, docs pages, and `stories/examples/`                                          |
-| `apps/site`                                              | the website; its `GAPS.md` lists what Kozmos cannot do yet                                       |
-| `apps/` (the rest)                                       | playgrounds, the Pointr QA app and a product prototype                                           |
-| `figma/foundations-importer`                             | the Figma plugin that paints the Core Library                                                    |
-| `scripts/`                                               | the checks (tokens, parity, Figma, releases), run by name                                        |
-| `tests/visual`                                           | the visual review's suite and its committed baselines                                            |
-| `docs/`                                                  | the written documentation                                                                        |
-| `docs/claude-design/`                                    | what the Claude Design artifact carries, generated (below)                                       |
-| `.ai-skills/`                                            | the knowledge base for AI assistants, kept true by `skills:check`                                |
-| `.changeset/`, `release/`                                | changes waiting for a release, and the plan a release publishes                                  |
+| Path                                                     | What                                                                                                        |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `packages/{react,styles,tokens,icons,product-contracts}` | the npm packages; tokens start in `packages/tokens/src`, the stylesheet in `packages/styles/src`            |
+| `packages/charts`                                        | charts for React and Vue, and on a MapLibre map; private, not on npm. SwiftUI's and Compose's are in theirs |
+| `packages/ios`, `packages/android`                       | SwiftUI and Compose                                                                                         |
+| `packages/vue`                                           | Kozmos for Vue 3 on Reka UI; unported parts in ./react-bridge; `PORTING.md` ports one                       |
+| `apps/docs`                                              | Storybook: stories, docs pages, and `stories/examples/`                                                     |
+| `apps/site`                                              | the website; its `GAPS.md` lists what Kozmos cannot do yet                                                  |
+| `apps/` (the rest)                                       | playgrounds, the Pointr QA app and a product prototype                                                      |
+| `figma/foundations-importer`                             | the Figma plugin that paints the Core Library                                                               |
+| `scripts/`                                               | the checks (tokens, parity, Figma, releases), run by name                                                   |
+| `tests/visual`                                           | the visual review's suite and its committed baselines                                                       |
+| `docs/`                                                  | the written documentation                                                                                   |
+| `docs/claude-design/`                                    | what the Claude Design artifact carries, generated (below)                                                  |
+| `.ai-skills/`                                            | the knowledge base for AI assistants, kept true by `skills:check`                                           |
+| `.changeset/`, `release/`                                | changes waiting for a release, and the plan a release publishes                                             |
 
 ## Commands
 
