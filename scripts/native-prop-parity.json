@@ -3724,9 +3724,8 @@
       "prop": "variant",
       "platform": ["ios", "android"],
       "kind": "decided",
-      "decision": 329,
       "row": "GAP-529",
-      "why": "Decision 329, the owner's ruling of 31 Dec: the assistant's coloured gradient goes on no more parts, so no native's NavigationItem takes React's `variant=\"ai\"` and each draws its icon in the item's one ink. The entry goes when React's does."
+      "why": "The owner's ruling of 31 Dec: a navigation item does not wear the assistant's coloured gradient, so no native's NavigationItem takes React's `variant=\"ai\"`, and each draws its icon in the item's one ink. The entry goes when React's variant does."
     },
     {
       "part": "Notice",
