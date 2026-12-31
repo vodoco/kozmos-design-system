@@ -14,6 +14,9 @@ final class KozmosPartMotionTests: XCTestCase {
             // `ease-in-out data-[state=open]:duration-300 data-[state=closed]:duration-200`
             ("a drawer that opens", KozmosPartMotion.drawer(opening: true, reduceMotion: false), standard.animation(duration: 0.3)),
             ("a drawer that closes", KozmosPartMotion.drawer(opening: false, reduceMotion: false), standard.animation(duration: 0.2)),
+            // A drawer's, at the foot.
+            ("a bottom sheet that opens", KozmosPartMotion.bottomSheet(opening: true, reduceMotion: false), standard.animation(duration: 0.3)),
+            ("a bottom sheet that closes", KozmosPartMotion.bottomSheet(opening: false, reduceMotion: false), standard.animation(duration: 0.2)),
             // `duration-300`
             ("a dialog", KozmosPartMotion.dialog(reduceMotion: false), ease.animation(duration: 0.3)),
             // `animate-in`, 150 ms

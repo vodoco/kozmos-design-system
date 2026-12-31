@@ -4683,6 +4683,237 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(close.waitForNonExistence(timeout: 3), "the close did not close the sheet")
     }
 
+    // MARK: Kozmos's own bottom sheet (decision 335)
+
+    private var sheetClose: XCUIElement { app.buttons["Close bottom sheet"] }
+
+    /// The sheet's top as its close, 8 under its line, says it.
+    private var sheetTop: CGFloat { sheetClose.frame.minY - 9 }
+
+    private func openSheet(_ kind: String = "own-sheet", file: StaticString = #filePath, line: UInt = #line) {
+        launch(kind)
+        app.buttons["Open sheet"].tap()
+        XCTAssertTrue(sheetClose.waitForExistence(timeout: 5), "no sheet", file: file, line: line)
+        settled(file: file, line: line)
+    }
+
+    /// Waits until the sheet has stopped: XCUI does not wait for a SwiftUI
+    /// animation. At rest it is where it was three tenths of a second before.
+    @discardableResult private func settled(file: StaticString = #filePath, line: UInt = #line) -> CGFloat {
+        var last = sheetClose.frame.minY, since = Date()
+        let still = within(5) {
+            let now = sheetClose.frame.minY
+            if abs(now - last) > 0.2 { last = now; since = Date() }
+            return Date().timeIntervalSince(since) > 0.3
+        }
+        XCTAssertTrue(still, "the sheet never came to rest", file: file, line: line)
+        return sheetTop
+    }
+
+    private var mediumTop: CGFloat { app.windows.firstMatch.frame.height / 2 }
+    /// 16 under the status bar.
+    private var largeTop: CGFloat { statusBar + 16 }
+    private var statusBar: CGFloat { CGFloat(Double(app.staticTexts["safe-top"].label) ?? 0) }
+
+    /// From one height of the screen to another, straight, at the screen's
+    /// middle or `x` from its start, held before the finger lifts unless flung.
+    private func pull(from start: CGFloat, to end: CGFloat, x: CGFloat? = nil, flung: Bool = false) {
+        let screen = app.coordinate(withNormalizedOffset: .zero), x = x ?? app.windows.firstMatch.frame.midX - 80
+        screen.withOffset(CGVector(dx: x, dy: start)).press(
+            forDuration: 0.05, thenDragTo: screen.withOffset(CGVector(dx: x, dy: end)),
+            withVelocity: flung ? 2500 : 600, thenHoldForDuration: flung ? 0 : 0.3)
+    }
+
+    /// It stands from edge to edge on the screen's foot, over the app's tab bar
+    /// and navigation bar, from inside both, and nothing behind it answers.
+    func testTheSheetStandsEdgeToEdgeOverTheAppsBars() {
+        launch("own-sheet")
+        let screen = app.windows.firstMatch.frame, origin = app.coordinate(withNormalizedOffset: .zero)
+        let bar = app.buttons["Bar action"].frame, tab = app.buttons["Saved"].frame
+        app.buttons["Open sheet"].tap()
+        XCTAssertTrue(sheetClose.waitForExistence(timeout: 5), "no sheet")
+        settled()
+        XCTAssertEqual(screen.width - sheetClose.frame.maxX, 8, accuracy: 0.6, "it stands in from the screen's edge")
+        XCTAssertEqual(sheetTop, mediumTop, accuracy: 1, "it is not half the screen")
+        XCTAssertFalse(app.buttons["Open sheet"].exists && app.buttons["Open sheet"].isHittable, "the page is still reached")
+        origin.withOffset(CGVector(dx: tab.midX, dy: tab.midY)).tap()
+        XCTAssertFalse(sheetClose.waitForNonExistence(timeout: 1), "a tap over the tab bar closed the sheet")
+        origin.withOffset(CGVector(dx: bar.midX, dy: bar.midY)).tap()
+        XCTAssertTrue(sheetClose.waitForNonExistence(timeout: 3), "a tap on the scrim did not close it")
+        XCTAssertTrue(within(3) { app.buttons["Open sheet"].isHittable }, "the page did not come back, or its tab changed")
+        XCTAssertFalse(app.staticTexts["page-log"].label.contains("bar"), "the navigation bar took the tap")
+        received("open|closed")
+    }
+
+    /// It follows a finger, comes to rest at the nearest of its heights or at
+    /// the one it is flung to, and pulled down past the smallest it closes.
+    func testADragTakesTheSheetFromHeightToHeightAndClosesIt() {
+        openSheet()
+        let top = sheetTop
+        pull(from: top + 30, to: top - 60)
+        XCTAssertEqual(settled(), mediumTop, accuracy: 1, "a short drag did not go back")
+        pull(from: top + 30, to: top - 260)
+        XCTAssertEqual(settled(), largeTop, accuracy: 1, "a long drag did not take it to the top")
+        pull(from: largeTop + 30, to: largeTop + 320)
+        XCTAssertEqual(settled(), mediumTop, accuracy: 1, "a drag down did not take it back")
+        pull(from: top + 30, to: top - 90, flung: true)
+        XCTAssertEqual(settled(), largeTop, accuracy: 1, "a short fling did not take it to the top")
+        pull(from: largeTop + 30, to: largeTop + 320)
+        settled()
+        pull(from: top + 30, to: app.windows.firstMatch.frame.height - 20)
+        XCTAssertTrue(sheetClose.waitForNonExistence(timeout: 3), "pulled off the screen it did not close")
+        received("open|closed")
+    }
+
+    /// Below the tallest height a drag on what scrolls is the sheet's, and the
+    /// row it began on is not pressed; at the tallest the contents scroll, and
+    /// scroll back before the sheet is pulled.
+    func testAScrollInTheSheetAndTheSheetsDragTakeTurns() {
+        openSheet()
+        let first = app.buttons["Row 1"], foot = app.windows.firstMatch.frame.height - 80
+        let under = first.frame.minY - sheetTop
+        pull(from: foot, to: foot - 300)
+        XCTAssertEqual(settled(), largeTop, accuracy: 1, "a drag on the rows did not grow the sheet")
+        XCTAssertEqual(first.frame.minY - sheetTop, under, accuracy: 1, "the drag that grew the sheet scrolled it too")
+        XCTAssertEqual(app.staticTexts["sheet-log"].label, "none", "the row the drag began on was pressed")
+        pull(from: foot, to: foot - 300)
+        XCTAssertEqual(settled(), largeTop, accuracy: 1)
+        XCTAssertLessThan(first.exists ? first.frame.minY - sheetTop : -1000, under - 100, "at the top it did not scroll")
+        pull(from: foot - 400, to: foot - 300)
+        XCTAssertEqual(settled(), largeTop, accuracy: 1, "with rows to scroll back a drag down pulled the sheet")
+        for _ in 0..<4 where !(first.exists && abs(first.frame.minY - sheetTop - under) < 1) {
+            pull(from: foot - 400, to: foot - 100)
+            settled()
+        }
+        XCTAssertEqual(sheetTop, largeTop, accuracy: 1)
+        XCTAssertEqual(first.frame.minY - sheetTop, under, accuracy: 1, "it did not scroll back")
+        pull(from: foot - 400, to: foot - 80)
+        XCTAssertEqual(settled(), mediumTop, accuracy: 1, "with nothing to scroll back a drag down did not pull the sheet")
+        app.buttons["Row 2"].tap()
+        XCTAssertTrue(within(3) { app.staticTexts["sheet-log"].label == "row 2" }, "a tap on row 2 said \(app.staticTexts["sheet-log"].label)")
+    }
+
+    /// One that refuses to be closed gives a little and comes back, from a drag
+    /// and from a fling, and its close still closes it.
+    func testASheetThatRefusesToCloseComesBack() {
+        openSheet("own-sheet-refused")
+        let screen = app.windows.firstMatch.frame.height
+        for flung in [false, true] {
+            pull(from: mediumTop + 30, to: screen - 20, flung: flung)
+            XCTAssertEqual(settled(), mediumTop, accuracy: 1, "flung \(flung)")
+        }
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 60, dy: mediumTop - 150)).tap()
+        XCTAssertFalse(sheetClose.waitForNonExistence(timeout: 1), "a tap on the scrim closed it")
+        sheetClose.tap()
+        XCTAssertTrue(sheetClose.waitForNonExistence(timeout: 3))
+        received("open|closed")
+    }
+
+    /// What takes drags of its own in the sheet keeps them, and the sheet stays.
+    func testWhatIsDraggedInTheSheetKeepsItsDrag() {
+        openSheet("own-sheet-drags")
+        let pad = app.descendants(matching: .any)["Pad"].firstMatch.frame
+        pull(from: pad.midY - 30, to: pad.midY + 30)
+        XCTAssertEqual(settled(), mediumTop, accuracy: 1, "a drag on the pad moved the sheet")
+        XCTAssertEqual(app.staticTexts["pad-log"].label, "Pad 0 60")
+        let slider = app.sliders["Volume"].frame
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: slider.midX, dy: slider.midY)).press(
+            forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: slider.maxX - 10, dy: slider.midY + 40)),
+            withVelocity: 600, thenHoldForDuration: 0.3)
+        XCTAssertEqual(settled(), mediumTop, accuracy: 1, "a drag on the slider moved the sheet")
+        XCTAssertGreaterThan(Int(app.staticTexts["volume-log"].label.dropFirst(7)) ?? 0, 80)
+    }
+
+    /// A field at the foot of what it holds is over the keyboard, which lifts
+    /// the sheet and lets it down again.
+    func testTheKeyboardLiftsTheSheetAndLetsItDown() {
+        openSheet("own-sheet-field")
+        let field = app.textFields["Note"]
+        for _ in 0..<3 where !field.isHittable { pull(from: app.windows.firstMatch.frame.height - 80, to: 300); settled() }
+        let rest = sheetTop
+        field.tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "no keyboard")
+        XCTAssertTrue(within(3) { field.isHittable && field.frame.maxY <= keyboard.frame.minY }, "the field is under the keyboard: \(field.frame), \(keyboard.frame)")
+        field.typeText("Lift")
+        XCTAssertEqual(field.value as? String, "Lift")
+        XCTAssertGreaterThanOrEqual(settled(), largeTop - 1, "it stands over the status bar")
+        field.typeText("\n")
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(settled(), rest, accuracy: 1, "it did not go back")
+    }
+
+    /// Its grip is a control: a press takes the sheet to its next height, which
+    /// is its value.
+    func testTheSheetsGripChangesItsHeight() {
+        openSheet()
+        let grip = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Sheet height'")).firstMatch
+        XCTAssertTrue(grip.exists, "the grip is not heard")
+        XCTAssertEqual(grip.value as? String, "Half height")
+        assertTouchTarget(grip)
+        grip.tap()
+        XCTAssertEqual(settled(), largeTop, accuracy: 1)
+        XCTAssertEqual(grip.value as? String, "Expanded")
+        grip.tap()
+        XCTAssertEqual(settled(), mediumTop, accuracy: 1)
+    }
+
+    /// From inside the sheet: another sheet, a menu, a dialog and a select
+    /// open over it and leave it as it was, and `dismiss` closes it.
+    func testWhatOpensFromInsideTheSheetStandsOverIt() {
+        openSheet("own-sheet-over")
+        app.buttons["Open another"].tap()
+        let another = app.buttons["Close another"]
+        XCTAssertTrue(another.waitForExistence(timeout: 3), "no sheet over the sheet")
+        XCTAssertTrue(within(3) { another.isHittable })
+        XCTAssertFalse(app.buttons["Ask"].isHittable, "the first sheet is still reached")
+        another.tap()
+        XCTAssertTrue(another.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(within(3) { app.buttons["Ask"].isHittable }, "the first sheet did not come back")
+        app.buttons["More"].tap()
+        XCTAssertTrue(app.buttons["Share"].waitForExistence(timeout: 3), "no menu")
+        app.buttons["Share"].tap()
+        XCTAssertTrue(within(3) { app.staticTexts["sheet-log"].label == "Share" })
+        app.buttons["Ask"].tap()
+        XCTAssertTrue(app.buttons["Close dialog"].waitForExistence(timeout: 3), "no dialog")
+        app.buttons["Close dialog"].tap()
+        XCTAssertTrue(app.buttons["Close dialog"].waitForNonExistence(timeout: 3))
+        app.buttons["Colour"].tap()
+        XCTAssertTrue(app.buttons["Blue"].waitForExistence(timeout: 3), "no list of colours")
+        app.buttons["Blue"].tap()
+        XCTAssertTrue(within(3) { app.buttons["Colour"].value as? String == "Blue" }, "the select kept nothing")
+        app.buttons["Leave by dismiss"].tap()
+        XCTAssertTrue(sheetClose.waitForNonExistence(timeout: 3), "`dismiss` did not close it")
+        received("open|closed")
+    }
+
+    /// A field's own list and a date's month open over the sheet and give it
+    /// what is chosen.
+    func testAFieldsListAndACalendarOpenInTheSheet() {
+        openSheet("own-sheet-pickers")
+        let field = app.textFields["From"]
+        field.tap()
+        field.typeText("sec")
+        let row = app.buttons["Security"]
+        XCTAssertTrue(row.waitForExistence(timeout: 3), "no list")
+        XCTAssertTrue(within(3) { row.isHittable }, "the list is under something")
+        row.tap()
+        XCTAssertTrue(within(3) { app.staticTexts["sheet-log"].label == "security" }, app.staticTexts["sheet-log"].label)
+        app.buttons["Visit date"].tap()
+        let day = app.buttons["Monday, May 25, 2026"]
+        XCTAssertTrue(day.waitForExistence(timeout: 3), "no month")
+        XCTAssertTrue(within(3) { day.isHittable }, "the month is under something")
+        day.tap()
+        XCTAssertTrue(within(3) { app.staticTexts["sheet-log"].label == "security|dated" }, app.staticTexts["sheet-log"].label)
+        XCTAssertTrue(sheetClose.exists, "the sheet went with it")
+        received("open")
+    }
+
+    /// Escape in a Search in it that holds words clears it; the next closes it.
+    func testEscapeInOurSheetsSearchClearsItAndKeepsTheSheet() {
+        escapeInPresentation("search-escape-own-sheet")
+    }
+
     /// GAP-453: a collapsible sidebar's width moves between its two; any other
     /// sidebar's jumps, as it did, and so does this one's under Reduce Motion.
     func testACollapsibleSidebarsWidthMoves() {

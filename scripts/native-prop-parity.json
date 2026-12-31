@@ -182,7 +182,7 @@
   },
   "notCompared": {
     "ios": {
-      "BottomSheetClose": "React's closer, Radix's wrapper round the caller's own control: KozmosBottomSheet closes from `isPresented`, which the caller's own control sets, or by the system's drag",
+      "BottomSheetClose": "React's closer, Radix's wrapper round the caller's own control: KozmosBottomSheet closes from `isPresented`, which the caller's own control sets, or by its close or a pull down",
       "BottomSheetTrigger": "React's opener, Radix's wrapper round the caller's own control: KozmosBottomSheet opens from `isPresented`, which the caller's own control sets, and that control takes its own `.disabled()`",
       "BrandLoader": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "ContextMenuPortal": "Radix's portal, which renders its content into another DOM node (`container`); a native presents its own window or overlay",
@@ -532,7 +532,7 @@
       "kind": "decided",
       "decision": 263,
       "row": "GAP-478",
-      "why": "Decision 263, the owner's ruling of 19 Dec: on the natives this is the platform's own behaviour. Both natives always present the sheet modally, the system's sheet on SwiftUI and ModalBottomSheet on Compose: React's modal={false}, with the page behind still usable, has no native form."
+      "why": "Decision 263, the owner's ruling of 19 Dec: on the natives this is the platform's own behaviour. Both natives always present the sheet modally, in Kozmos's own cover on SwiftUI (decision 335) and ModalBottomSheet on Compose: React's modal={false}, with the page behind still usable, has no native form."
     },
     {
       "part": "BottomSheet",
@@ -572,7 +572,7 @@
       "platform": "ios",
       "kind": "idiom",
       "via": "KozmosDrawer.placement",
-      "why": "SwiftUI's KozmosBottomSheet is the system's sheet, over the whole window: a sheet drawn in the page is `KozmosDrawer(side: .bottom, placement: .inline)`."
+      "why": "SwiftUI's KozmosBottomSheet is Kozmos's own, over the whole app and its bars (decision 335): a sheet drawn in the page is `KozmosDrawer(side: .bottom, placement: .inline)`."
     },
     {
       "part": "BottomSheet",
@@ -637,7 +637,7 @@
       "platform": "ios",
       "kind": "idiom",
       "alias": "showsCloseButton",
-      "why": "SwiftUI's word for it, as KozmosDialog's and KozmosDrawer's. False unless it is asked for, where React's is true: a swipe down closes the system's sheet."
+      "why": "SwiftUI's word for it, as KozmosDialog's and KozmosDrawer's. False unless it is asked for, where React's is true: a sheet on a phone is pulled away."
     },
     {
       "part": "BottomSheetContent",
@@ -653,7 +653,7 @@
       "platform": "ios",
       "kind": "idiom",
       "via": "KozmosDrawer.side",
-      "why": "SwiftUI's KozmosBottomSheet is the system's sheet, which rises from the bottom alone: a panel from another side is KozmosDrawer's `side`."
+      "why": "SwiftUI's KozmosBottomSheet rises from the bottom alone (decision 335): a panel from another side is KozmosDrawer's `side`."
     },
     {
       "part": "BottomSheetContent",

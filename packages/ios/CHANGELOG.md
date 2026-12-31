@@ -41,6 +41,22 @@ building")`, new: until the reply's first word is here the bubble holds those wo
     in the icon's colours. **A `switch` of yours over every case of `KozmosButtonVariant` or of `KozmosIconButtonVariant`
     stops compiling until it has one for `.ai`;** one with a `default` still compiles, and `.ai` takes that branch.
 
+- **Changed look: the bottom sheet is Kozmos's own (decision 335).** `KozmosBottomSheet` and `.kozmosBottomSheet` draw the
+  web's panel on an iPhone and an iPad, where they were the system's sheet: from edge to edge and square at the foot, its
+  top corners 24, a line along its top, the web's scrim and its 48 by 5 grip. On iOS 26 the system's floats 8 in from the
+  edges, with the display's corners and a paler scrim. On a Mac it is the system's sheet still.
+  - **Your calls compile as they are**, and it still covers your app's tab bar and navigation bar from wherever you ask for
+    it, keeps your environment and closes on `dismiss`. It reads the way your app does where you ask for it: a
+    `layoutDirection` you set yourself did not reach the system's.
+  - **`detents` is a `KozmosBottomSheetDetent`:** `.medium`, `.large`, `.fraction(_:)`, `.height(_:)` and, new, `.content`,
+    as tall as what it holds, as the web's and Compose's. It opens at the smallest, `.medium` by default. A
+    `Set<PresentationDetent>` your code has already typed still compiles, deprecated: `.medium`, `.large`, whole per cents
+    and whole points stand as they did, and a `.custom` one stands at medium.
+  - **Medium is half the screen and large ends 16 under the status bar.** The system's were 460 and 813 on an 874-point
+    iPhone; ours are 437 and 796.
+  - **On an iPad it is as wide as the screen, as the web's**, where the system's was a card in the middle.
+  - Its grip is a control for VoiceOver, "Sheet height": give `handleLabel`, `handleHint` and `detentLabel` in your
+    product's language. The system's was in the phone's.
 - **Fixed: a fling that began near the top of `KozmosAdaptiveMapShell`'s sheet could be lost.** By the time it was known for a
   drag the finger was over the sheet's edge, and it was taken for one on the map; a phone that was busy lost slower ones
   too. A drag is the sheet's by where the finger came down.

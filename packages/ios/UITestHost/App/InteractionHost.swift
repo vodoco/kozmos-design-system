@@ -774,7 +774,7 @@ private struct InteractionFixture: View {
                     if event.component == "Search" { events.append(event.eventName) }
                 }
             Text(searchQuery.isEmpty ? "empty" : searchQuery).accessibilityIdentifier("search-query")
-        case "search-escape", "search-escape-sheet", "search-escape-popover":
+        case "search-escape", "search-escape-sheet", "search-escape-own-sheet", "search-escape-popover":
             SearchEscapeFixture(mode: scenario) { events.append($0) }
         case "ai-input-bar", "ai-input-bar-unavailable":
             // The assistant's input bar with a microphone, idle or
@@ -1346,6 +1346,8 @@ private struct InteractionFixture: View {
                         VStack(alignment: .leading) { ForEach(1..<30) { KozmosText("Desk \($0)") } }.padding()
                     }
                 }
+        case "own-sheet", "own-sheet-refused", "own-sheet-field", "own-sheet-drags", "own-sheet-over", "own-sheet-pickers":
+            OwnSheetFixture(kind: scenario) { events.append($0) }
         case "sidebar-collapsible", "sidebar-still", "sidebar-reduced":
             SidebarMotionFixture(collapsible: scenario != "sidebar-still", reduced: scenario == "sidebar-reduced")
         case "table-sorting":
@@ -1910,6 +1912,14 @@ private struct SearchEscapeFixture: View {
                 Text(logText).accessibilityIdentifier("presenter-events")
             }
             .sheet(isPresented: $presented, onDismiss: { note("dismissed") }) { fields }
+            .onAppear { KeyEventLog.shared.install() }
+        case "search-escape-own-sheet":
+            VStack {
+                Button("Open") { presented = true }
+                Text(logText).accessibilityIdentifier("presenter-events")
+            }
+            .kozmosBottomSheet(isPresented: $presented, title: "Search") { fields }
+            .onChange(of: presented) { if !$0 { note("dismissed") } }
             .onAppear { KeyEventLog.shared.install() }
         case "search-escape-popover":
             VStack {
@@ -2938,4 +2948,113 @@ private struct TypedFieldPage: View {
         default: KozmosInput(text: $text)
         }
     }
+}
+
+/// Decision 335: Kozmos's own bottom sheet, opened from inside a stack inside
+/// tabs, whose bars it covers. What it holds says what reached it.
+private struct OwnSheetFixture: View {
+    let kind: String
+    let event: (String) -> Void
+    @State private var shown = false
+    @State private var second = false
+    @State private var asked = false
+    @State private var log: [String] = []
+    @State private var note = ""
+    @State private var volume = 50.0
+    @State private var colour = ""
+    @State private var drawn: CGSize = .zero
+    @State private var crop: KozmosImageCrop?
+    @State private var date = Date(timeIntervalSince1970: 1_779_451_200)
+    @State private var query = ""
+
+    private var statusBar: CGFloat {
+        UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows.first?.safeAreaInsets.top }.max() ?? 0
+    }
+
+    private var logText: String { log.isEmpty ? "none" : log.joined(separator: "|") }
+
+    var body: some View {
+        TabView {
+            NavigationStack {
+                VStack(spacing: 24) {
+                    Button("Open sheet") { shown = true }
+                    Text(logText).accessibilityIdentifier("page-log")
+                    Spacer()
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 24)
+                .navigationTitle("Levels")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("Bar action") { log.append("bar") } } }
+                .kozmosBottomSheet(isPresented: $shown, dismissible: kind != "own-sheet-refused", title: "Places",
+                                   showsCloseButton: true) { contents }
+            }
+            .tabItem { Label("Map", systemImage: "map") }
+            Text("Saved places").tabItem { Label("Saved", systemImage: "star") }
+        }
+        .onChange(of: shown) { event($0 ? "open" : "closed") }
+    }
+
+    @ViewBuilder private var contents: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(logText).accessibilityIdentifier("sheet-log")
+                Text("\(Int(statusBar))").accessibilityIdentifier("safe-top")
+            }
+            switch kind {
+            case "own-sheet-field":
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        ForEach(1..<9) { Text("Desk \($0)").frame(height: 32) }
+                        KozmosInput(text: $note, label: "Note")
+                    }
+                }
+            case "own-sheet-drags":
+                Text("Pad \(Int(drawn.width)) \(Int(drawn.height))").accessibilityIdentifier("pad-log")
+                Color.yellow.frame(height: 90)
+                    .accessibilityElement().accessibilityLabel("Pad")
+                    .gesture(DragGesture(minimumDistance: 0).onChanged { drawn = $0.translation })
+                KozmosSlider(value: $volume, range: 0...100, label: "Volume")
+                Text("Volume \(Int(volume))").accessibilityIdentifier("volume-log")
+                KozmosImageCropper(image: Image(systemName: "photo"), imageSize: CGSize(width: 400, height: 1200), crop: $crop, showZoomControls: false)
+                    .frame(width: 160)
+                Text("Crop \(Int(crop?.y ?? 0))").accessibilityIdentifier("crop-log")
+            case "own-sheet-pickers":
+                KozmosCombobox(value: Binding(get: { "" }, set: { log.append($0) }), inputValue: $query,
+                               options: ["Lobby", "Security", "Gate 12"].map { .init(value: $0.lowercased(), label: $0) },
+                               label: "From", clearable: false, popupLayout: .overlay)
+                KozmosDatePicker(selection: $date, label: "Visit date", today: Date(timeIntervalSince1970: 1_779_451_200),
+                                 onValueChange: { _ in log.append("dated") })
+                    .environment(\.timeZone, TimeZone(identifier: "UTC")!)
+                    .environment(\.locale, Locale(identifier: "en_US"))
+            case "own-sheet-over":
+                SheetDismissButton()
+                Button("Open another") { second = true }
+                    .kozmosBottomSheet(isPresented: $second, detents: [.medium], title: "Another", showsCloseButton: true,
+                                       closeLabel: "Close another") { Text("On top") }
+                KozmosMenu(title: "More", content: KozmosMenuContent(items: [KozmosMenuItem(text: "Share")]),
+                           onItemSelect: { log.append($0.text) })
+                Button("Ask") { asked = true }
+                KozmosSelect(value: colour.isEmpty ? nil : colour, placeholder: "Choose a colour", label: "Colour") {
+                    KozmosSelectItem(value: "Red", label: "Red", selection: $colour)
+                    KozmosSelectItem(value: "Blue", label: "Blue", selection: $colour)
+                }
+            default:
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(1..<41) { row in
+                            Button("Row \(row)") { log.append("row \(row)") }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(16)
+        .overlay { if kind == "own-sheet-over" { KozmosDialog(isPresented: $asked, title: "Leave it?") } }
+    }
+}
+
+private struct SheetDismissButton: View {
+    @Environment(\.dismiss) private var dismiss
+    var body: some View { Button("Leave by dismiss") { dismiss() } }
 }

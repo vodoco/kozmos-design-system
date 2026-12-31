@@ -41,6 +41,10 @@ enum KozmosVoiceOver {
     static var windows: () -> [UIWindow] = {
         UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).filter { !$0.isHidden }
     }
+    /// What it is on.
+    static var focused: () -> Any? = { UIAccessibility.focusedElement(using: nil) }
+    /// Takes it to a part of a screen that has changed; nil, to the first.
+    static var go: (_ element: Any?) -> Void = { UIAccessibility.post(notification: .screenChanged, argument: $0) }
     /// Says words, at once or after what is being said.
     static var say: (_ words: String, _ queued: Bool) -> Void = { words, queued in
         UIAccessibility.post(notification: .announcement,

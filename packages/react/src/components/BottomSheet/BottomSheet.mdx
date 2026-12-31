@@ -34,11 +34,23 @@ the keyboard has gone, until it is moved. Contents taller than what the keyboard
 
 ## On SwiftUI
 
-`KozmosBottomSheet` and `.kozmosBottomSheet` are the system's sheet on Kozmos's surface. `title` is drawn at its top,
-beside the grip, as BottomSheetTitle is, and is its name to VoiceOver; `label` is the name alone, as React's `title`, for
-contents that draw their own. `showsCloseButton` draws the close, which React does unless it is told not to, and
-`closeLabel` names it. The contents start where the title ends and the room round them is yours: 16 stands them as the
-web's. For a sheet from another side, or one in the page, use `KozmosDrawer`.
+`KozmosBottomSheet` and `.kozmosBottomSheet` draw the web's panel, scrim and handle, from edge to edge on the screen's foot
+(decision 335): not the system's sheet, which floats in from the edges on iOS 26. It stands over the whole app, its tab bar and
+navigation bar too, from wherever in the tree you ask for it. On a Mac it is the system's sheet.
+
+`detents` is how tall it may stand, and it opens at the smallest: `.medium`, half the screen; `.large`, all of it but 16 under the
+status bar; `.fraction(0.4)`; `.height(320)`, that much room over the home indicator; and `.content`, as tall as what it holds, as
+the web's and Compose's. `[.medium, .large]` is the default. The whole sheet is dragged between them, and past the smallest it closes;
+below the largest a drag on what scrolls is the sheet's, and at the largest it scrolls. A `Set<PresentationDetent>` from your own code
+still compiles, deprecated: a `.custom` one stands at medium.
+
+`title` is drawn at its top, beside the grip, as BottomSheetTitle is, and is its name to VoiceOver; `label` is the name alone, as
+React's `title`, for contents that draw their own. `showsCloseButton` draws the close, which React does unless it is told not to, and
+`closeLabel` names it. The contents start where the title ends, or at the sheet's top with none, beside the grip, and the room round
+them is yours: 16 stands them as the web's. For a sheet from another side, or one in the page, use `KozmosDrawer`.
+
+VoiceOver changes its height on the grip, by swiping up or down: `handleLabel`, `handleHint` and `detentLabel` are its words, in English
+until you give them. While a keyboard is up the sheet stands on it, as tall as it was while there is room. Under Reduce Motion it fades.
 
 ## Implementation
 
@@ -100,9 +112,9 @@ import {
 import SwiftUI
 import Kozmos
 
-// The system's sheet, with its drag indicator, at the medium and large
-// detents; a swipe down or its close closes it. Its title is drawn and is its
-// name to VoiceOver; the content under it pads itself.
+// The sheet opens at half the screen and is dragged, or its grip pressed, to
+// all of it; a pull down, a tap outside or its close closes it. Its title is
+// drawn and is its name to VoiceOver; the content under it pads itself.
 struct LocationDetailsSheet: View {
     @State private var isPresented = false
 
