@@ -105,6 +105,14 @@ import { KozmosDynamicIsland, KozmosIcon } from "@kozmos-ds/vue"
     `}
 />
 
+## Said to TalkBack
+
+The island stands at the top of the window, away from focus. On Compose, as its state changes, TalkBack
+says the words that come in, politely and once: "Turn right on Main St" as a compact arrow grows
+(GAP-333). They are read from what you put in the island. Words that change in place, a distance
+counting down, are not said, nor what the island first shows. An app that says its turns with
+`KozmosNavigationAnnouncer` passes `live = false`, so nothing is said twice.
+
 ## Motion
 
 The island's width, height and corner move in the standard duration on the emphasised

@@ -98,6 +98,8 @@ import com.kozmos.components.drawer.KozmosDrawerPlacement
 import com.kozmos.components.drawer.KozmosDrawerSide
 import com.kozmos.components.fieldwrapper.KozmosFieldWrapper
 import com.kozmos.components.fieldwrapper.KozmosFormField
+import com.kozmos.components.dynamicisland.KozmosDynamicIsland
+import com.kozmos.components.dynamicisland.KozmosDynamicIslandState
 import com.kozmos.components.input.KozmosInput
 import com.kozmos.components.input.KozmosInputAction
 import com.kozmos.components.fileupload.KozmosFileUpload
@@ -440,6 +442,8 @@ class KozmosNativePropsCallFormsTest {
             emptyMap(), null, "More", "Less", "Tags", "Loading", emptyMap(), null, "Actions du lieu", { Text("More") }
         )
         KozmosPOIDetailPanel(poi, emptyMap(), { _, _ -> }) { Text("More") }
+        KozmosDynamicIsland(Modifier, KozmosDynamicIslandState.Compact, {}, {}, {}, {}, null, null, null, null, null)
+        KozmosDynamicIsland(state = KozmosDynamicIslandState.Expanded) { Text("Then the lifts") }
         KozmosToaster(Modifier, "", kotlin.time.Duration.INFINITE, 3, "Dismiss")
         KozmosMapControlsGroup(Modifier, 0f, {}, {})
         // The new ones.
