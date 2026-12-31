@@ -217,7 +217,7 @@ public struct KozmosCombobox: View {
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
+                    .buttonStyle(KozmosFieldAction.style)
                     .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled))
                     .accessibilityLabel(clearLabel)
                 }
@@ -228,7 +228,7 @@ public struct KozmosCombobox: View {
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
+                .buttonStyle(KozmosFieldAction.style)
                 .disabled(disabled || readOnly)
                 .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled || readOnly))
                 .accessibilityLabel(isOpen ? closeLabel : openLabel)

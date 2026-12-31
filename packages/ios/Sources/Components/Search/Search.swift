@@ -159,7 +159,7 @@ public struct KozmosSearch: View {
                         .frame(width: Self.clearHitArea, height: Self.clearHitArea)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
+                .buttonStyle(KozmosFieldAction.style)
                 .foregroundColor(KozmosFieldLook.muted(disabled: !isEnabled))
                 .accessibilityLabel(clearLabel)
                 // The button is the field's height and sits on its trailing

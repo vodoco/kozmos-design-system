@@ -158,7 +158,7 @@ public struct KozmosMultiSelect: View {
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
+                    .buttonStyle(KozmosFieldAction.style)
                     .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled))
                     .accessibilityLabel("Clear selected options")
                 }
@@ -169,7 +169,7 @@ public struct KozmosMultiSelect: View {
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
+                .buttonStyle(KozmosFieldAction.style)
                 .disabled(disabled || readOnly)
                 .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled || readOnly))
                 .accessibilityLabel(isOpen ? "Close options" : "Open options")

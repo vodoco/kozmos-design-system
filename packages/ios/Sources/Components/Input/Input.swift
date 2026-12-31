@@ -53,8 +53,18 @@ enum KozmosFieldAction {
     static let copiedDuration: TimeInterval = 2
     /// The plain style's press, and nothing for a disabled action, which is
     /// drawn in the disabled colours: the plain style drew those at half again.
-    static var style: KozmosPlainPressButtonStyle<RoundedRectangle> {
-        KozmosPlainPressButtonStyle(hoverShape: RoundedRectangle(cornerRadius: fillCornerRadius))
+    static var style: KozmosPlainPressButtonStyle<KozmosFieldEndShape> {
+        KozmosPlainPressButtonStyle(hoverShape: KozmosFieldEndShape())
+    }
+}
+
+/// What a pointer over a button at a field's end fills (GAP-227): decision
+/// 164's shape, 4 in from the button, so the field's own edge, which the button
+/// lies over, stays whole.
+struct KozmosFieldEndShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        RoundedRectangle(cornerRadius: KozmosFieldAction.fillCornerRadius)
+            .path(in: rect.insetBy(dx: KozmosFieldAction.inset, dy: KozmosFieldAction.inset))
     }
 }
 
