@@ -3724,9 +3724,8 @@
       "prop": "variant",
       "platform": ["ios", "android"],
       "kind": "decided",
-      "decision": 329,
       "row": "GAP-529",
-      "why": "Decision 329, the owner's ruling of 31 Dec: a navigation item takes no coloured gradient. Each native's NavigationItem draws its icon and its selected bar in the item's one ink, the assistant's place too."
+      "why": "The owner's ruling of 31 Dec, which closes GAP-529: a navigation item takes no coloured gradient. Each native's NavigationItem draws its icon and its selected bar in the item's one ink, the assistant's place too."
     },
     {
       "part": "Notice",
