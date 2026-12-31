@@ -22,6 +22,14 @@ keeps with `event.preventDefault()`, or one a part inside has used to dismiss
 something of its own, a field clearing itself or a list of suggestions
 closing, and marked the same way.
 
+`actions` stand at the header's end, before the close, and focus reaches them
+before it (GAP-501): New conversation, as a ghost `IconButton`, or one small
+ghost `Button` with words. They take the panel's size. The title gives way to
+them, cut short with an ellipsis; in a panel too narrow for them all they wrap
+at the header's end, so keep them to one or two.
+
+<Canvas of={Stories.HeaderActions} />
+
 Put the thread and its input inside, in that order. `banner` sits above the
 thread, for a `Notice` or an offline `EmptyState`.
 
@@ -31,8 +39,8 @@ thread, for a `Notice` or an offline `EmptyState`.
 
 ## Implementation
 
-On Vue the thread and its input are the default slot, and `#title` and
-`#banner` the panel's other two. Listening for `close` draws the close button
+On Vue the thread and its input are the default slot, and `#title`, `#actions`
+and `#banner` the panel's others. Listening for `close` draws the close button
 and closes on Escape, as passing `onClose` does on React. `open-auto-focus` and
 `close-auto-focus` are events, each told first, and `event.preventDefault()`
 leaves focus to the product. Inside a `<Transition>` the panel hands focus back

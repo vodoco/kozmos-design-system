@@ -824,6 +824,47 @@ describe("AICompanionPanel", () => {
     expect(close).not.toHaveClass("rounded-pill");
   });
 
+  // GAP-501: New conversation stood on a line of its own under the header,
+  // which held only the title and the close.
+  it("draws its actions at the header's end, before the close, in the order they are given", () => {
+    const { rerender } = render(
+      <AICompanionPanel
+        actions={
+          <>
+            <button type="button">New conversation</button>
+            <button type="button">History</button>
+          </>
+        }
+        onClose={vi.fn()}
+      >
+        thread
+      </AICompanionPanel>,
+    );
+    const names = () =>
+      screen
+        .getAllByRole("button")
+        .map((button) => button.ariaLabel ?? button.textContent);
+    expect(names()).toEqual(["New conversation", "History", "Close assistant"]);
+    const heading = screen.getByRole("heading", { name: "Assistant" });
+    const slot = document.querySelector('[data-slot="ai-companion-actions"]')!;
+    // Beside the title, not in it: the region's name stays the title's.
+    expect(slot.previousElementSibling).toBe(heading);
+    expect(slot.nextElementSibling).toBe(
+      screen.getByRole("button", { name: "Close assistant" }),
+    );
+    expect(
+      screen.getByRole("region", { name: "Assistant" }),
+    ).toBeInTheDocument();
+
+    // None, or something that draws nothing: no box, and the header as it was.
+    for (const actions of [undefined, null, false]) {
+      rerender(<AICompanionPanel actions={actions} onClose={vi.fn()} />);
+      expect(
+        document.querySelector('[data-slot="ai-companion-actions"]'),
+      ).toBeNull();
+    }
+  });
+
   it("leaves space and a divider under its banner (GAP-063)", () => {
     const { container } = render(
       <AICompanionPanel banner={<p>AI results may be incomplete.</p>} />,

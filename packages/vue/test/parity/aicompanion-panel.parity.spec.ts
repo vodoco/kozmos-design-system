@@ -31,6 +31,8 @@ interface Props {
   titleLevel?: 2 | 3 | 4 | 5 | 6;
   closeLabel?: string;
   banner?: string;
+  /** A button by this name in the header's actions. */
+  action?: string;
   onClose?: () => void;
   onKeyDown?: (event: KeyboardEvent) => void;
   onOpenAutoFocus?: (event: Event) => void;
@@ -41,12 +43,13 @@ interface Props {
   style?: Record<string, string | number>;
   [attribute: string]: unknown;
 }
-const reactPanel = ({ banner, field = "still", ...props }: Props) =>
+const reactPanel = ({ banner, action, field = "still", ...props }: Props) =>
   e(
     KozmosReact.AICompanionPanel,
     {
       ...(props as object),
       ...(banner ? { banner: e("p", null, banner) } : {}),
+      ...(action ? { actions: e("button", null, action) } : {}),
     },
     e("p", { key: "thread" }, "thread"),
     e("input", {
@@ -72,6 +75,7 @@ const TakesFocus = {
 };
 const vuePanel = ({
   banner,
+  action,
   title,
   className,
   onKeyDown,
@@ -103,6 +107,7 @@ const vuePanel = ({
       ],
       ...(title ? { title: () => title } : {}),
       ...(banner ? { banner: () => h("p", banner) } : {}),
+      ...(action ? { actions: () => h("button", action) } : {}),
     } as never,
   );
 
@@ -150,6 +155,14 @@ describe("KozmosAICompanionPanel draws what React's AICompanionPanel draws", () 
       // the second.
       'id="id-2"',
     ],
+    "an action before its close (GAP-501)": [
+      { onClose: noop, action: "New conversation" },
+      'data-slot="ai-companion-actions"',
+    ],
+    "an action with nothing to close it": [
+      { action: "New conversation" },
+      'data-slot="ai-companion-actions"',
+    ],
     "its class, style and attributes, the region's": [
       {
         className: "absolute inset-0",
@@ -183,7 +196,11 @@ describe("KozmosAICompanionPanel draws what React's AICompanionPanel draws", () 
     );
     const nothing = () => [createCommentVNode("v-if")];
     const { vue } = await serverBoth(e("i"), () =>
-      h(KozmosAICompanionPanel, null, { title: nothing, banner: nothing }),
+      h(KozmosAICompanionPanel, null, {
+        title: nothing,
+        banner: nothing,
+        actions: nothing,
+      }),
     );
     expect(react).toContain("Assistant");
     expect(vue).toBe(react);

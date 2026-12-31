@@ -57,6 +57,7 @@
         "Streaming",
         "OpenAndClose",
         "VoiceConversation",
+        "HeaderActions",
         "TimedOut"
       ]
     },

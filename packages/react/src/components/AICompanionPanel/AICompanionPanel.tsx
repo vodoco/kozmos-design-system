@@ -3,6 +3,7 @@ import { IconButton } from "../IconButton/IconButton";
 import { Stars01, XClose } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import {
+  AI_COMPANION_PANEL_ACTIONS_CLASS,
   AI_COMPANION_PANEL_BANNER_CLASS,
   AI_COMPANION_PANEL_CLASS,
   AI_COMPANION_PANEL_CLOSE_CLASS,
@@ -46,6 +47,13 @@ export interface AICompanionPanelProps extends Omit<
    * level — the level is the document's, not the type's.
    */
   titleLevel?: 2 | 3 | 4 | 5 | 6;
+  /**
+   * At the header's end, before the close (GAP-501), as CardHeader has it:
+   * one or two ghost IconButtons or small Buttons, New conversation say.
+   * They are the panel's size, and focus reaches them before the close. A
+   * long title is cut short before them.
+   */
+  actions?: React.ReactNode;
   onClose?: () => void;
   closeLabel?: string;
   /** The thread and its input, in that order. */
@@ -107,6 +115,7 @@ const AICompanionPanel = React.forwardRef<
       open: openProp,
       title = "Assistant",
       titleLevel = 2,
+      actions,
       onClose,
       closeLabel = "Close assistant",
       banner,
@@ -232,6 +241,14 @@ const AICompanionPanel = React.forwardRef<
             >
               {title}
             </Text>
+            {actions && (
+              <div
+                className={AI_COMPANION_PANEL_ACTIONS_CLASS}
+                data-slot="ai-companion-actions"
+              >
+                {actions}
+              </div>
+            )}
             {onClose && (
               <IconButton
                 aria-label={closeLabel}

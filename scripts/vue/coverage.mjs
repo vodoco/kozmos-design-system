@@ -1902,6 +1902,9 @@ export const VUE_STORIES = {
   "vue-sdk-assistant-aicompanionpanel--timed-out": {
     interaction: "assistant-panel",
   },
+  "vue-sdk-assistant-aicompanionpanel--header-actions": {
+    interaction: "assistant-panel",
+  },
   "vue-sdk-assistant-aicompanionpanel--open-and-close": {
     interaction: "assistant-opens",
   },

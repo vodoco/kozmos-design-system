@@ -31,6 +31,14 @@ export const AI_COMPANION_PANEL_MARK_ICON_CLASS = "h-4 w-4";
 export const AI_COMPANION_PANEL_TITLE_CLASS = "min-w-0 flex-1";
 
 /**
+ * The header's actions, before the close (GAP-501): as wide as they are, so
+ * it is the title that gives way; in a panel too narrow for them all they
+ * wrap at its end, and none leaves it.
+ */
+export const AI_COMPANION_PANEL_ACTIONS_CLASS =
+  "flex min-w-0 flex-wrap items-center justify-end gap-2";
+
+/**
  * The close, on its IconButton: a place's (decisions 73 and 319, GAP-145),
  * black in the pale edge, which the header's `kozmos-place-actions` gives it,
  * and 44 square.

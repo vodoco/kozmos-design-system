@@ -1,12 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { fn } from "@storybook/test";
 import { useState } from "react";
+import { MessagePlusSquare } from "@kozmos-ds/icons";
 import { AICompanionPanel } from "./AICompanionPanel";
 import { ActionCard } from "../ActionCard";
 import { AIInputBar } from "../AIInputBar";
 import { AIMessage } from "../AIMessage";
 import { AIMessageList } from "../AIMessageList";
 import { AISearchButton } from "../AISearchButton";
+import { IconButton } from "../IconButton";
 import { UserMessage } from "../UserMessage";
 import { POIResultCard } from "../POIResultCard";
 
@@ -174,6 +176,39 @@ export const VoiceConversation: Story = {
           value=""
           voiceState="speaking"
         />
+      </AICompanionPanel>
+    </Frame>
+  ),
+};
+
+/**
+ * An action in the header (GAP-501): New conversation, before the close and
+ * reached before it. A long title is cut short before the two.
+ */
+export const HeaderActions: Story = {
+  render: () => (
+    <Frame>
+      <AICompanionPanel
+        actions={
+          <IconButton
+            aria-label="New conversation"
+            onClick={fn()}
+            variant="ghost"
+          >
+            <MessagePlusSquare aria-hidden="true" size={20} />
+          </IconButton>
+        }
+        onClose={fn()}
+        open
+        title="Assistant for the northern campus"
+      >
+        <AIMessageList>
+          <AIMessage>
+            Hello! What are you looking for? Describe it in your own words, like
+            &ldquo;somewhere quiet to work.&rdquo;
+          </AIMessage>
+        </AIMessageList>
+        <AIInputBar onSubmit={fn()} onValueChange={fn()} value="" />
       </AICompanionPanel>
     </Frame>
   ),

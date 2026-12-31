@@ -142,6 +142,13 @@ It forwards its ref to `HTMLDivElement`. Its props are `AICompanionPanelProps`, 
   where a product puts it inside a section. It looks the same at every
   level — the level is the document's, not the type's.
 
+- `actions`: `React.ReactNode`, optional.
+
+  At the header's end, before the close (GAP-501), as CardHeader has it:
+  one or two ghost IconButtons or small Buttons, New conversation say.
+  They are the panel's size, and focus reaches them before the close. A
+  long title is cut short before them.
+
 - `onClose`: `() => void`, optional.
 - `closeLabel`: `string`, optional, default `"Close assistant"`.
 - `children`: `React.ReactNode`, optional.

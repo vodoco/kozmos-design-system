@@ -16,6 +16,7 @@ import {
 } from "vue";
 import { Stars01, XClose } from "@kozmos-ds/icons/vue";
 import {
+  AI_COMPANION_PANEL_ACTIONS_CLASS,
   AI_COMPANION_PANEL_BANNER_CLASS,
   AI_COMPANION_PANEL_CLASS,
   AI_COMPANION_PANEL_CLOSE_CLASS,
@@ -46,7 +47,8 @@ import { KozmosText } from "../Text/Text";
  * from the same recipe (`recipes/ai-companion-panel.ts`) under a touch
  * KozmosDensityScope (decision 89). The default slot is the thread and its
  * input; `#banner` stands above them, and `#title` is the title's words,
- * "Assistant" when it draws nothing.
+ * "Assistant" when it draws nothing. `#actions` stands at the header's end,
+ * before the close (GAP-501).
  *
  * Keep it mounted and turn `open` on when the visitor opens it: it takes
  * focus then, unless a part inside already has, and hands it back as it
@@ -89,6 +91,8 @@ export const KozmosAICompanionPanel = defineComponent({
     default?: () => VNode[];
     /** The title's words, as React's `title`. */
     title?: () => VNode[];
+    /** At the header's end, before the close: New conversation, say. */
+    actions?: () => VNode[];
     /** Above the thread: a notice, an offline EmptyState. */
     banner?: () => VNode[];
   }>,
@@ -168,6 +172,7 @@ export const KozmosAICompanionPanel = defineComponent({
       } = attrs;
       return h(KozmosDensityScope, { density: "touch", asChild: true }, () => {
         const banner = slots.banner?.();
+        const actions = slots.actions?.();
         return [
           h(
             "div",
@@ -219,6 +224,16 @@ export const KozmosAICompanionPanel = defineComponent({
                     return drawsSomething(title) ? title : "Assistant";
                   },
                 ),
+                drawsSomething(actions)
+                  ? h(
+                      "div",
+                      {
+                        class: AI_COMPANION_PANEL_ACTIONS_CLASS,
+                        "data-slot": "ai-companion-actions",
+                      },
+                      actions,
+                    )
+                  : null,
                 closes()
                   ? h(
                       KozmosIconButton,

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/vue3";
+import { MessagePlusSquare } from "@kozmos-ds/icons/vue";
 import { h, ref, type VNode } from "vue";
 import {
   KozmosActionCard,
@@ -7,6 +8,7 @@ import {
   KozmosAIMessage,
   KozmosAIMessageList,
   KozmosAISearchButton,
+  KozmosIconButton,
   KozmosPOIResultCard,
   KozmosUserMessage,
 } from "../../index";
@@ -53,17 +55,32 @@ const frame = (child: VNode) =>
     [child],
   );
 /** The panel, on screen from the start unless its story opens it. */
-const panel = (props: Args, turns: () => VNode[], input: Args = {}) =>
+const panel = (
+  props: Args,
+  turns: () => VNode[],
+  input: Args = {},
+  slots: Record<string, () => VNode | string> = {},
+) =>
   h(
     KozmosAICompanionPanel,
     { onClose: noop, open: true, ...props } as never,
-    () => [
-      h(KozmosAIMessageList, (input.list ?? {}) as never, turns),
-      h(KozmosAIInputBar, {
-        modelValue: "",
-        ...(input.bar as object | undefined),
-      }),
-    ],
+    {
+      ...slots,
+      default: () => [
+        h(KozmosAIMessageList, (input.list ?? {}) as never, turns),
+        h(KozmosAIInputBar, {
+          modelValue: "",
+          ...(input.bar as object | undefined),
+        }),
+      ],
+    } as never,
+  );
+/** An action for the header, as a new conversation is. */
+const newConversation = () =>
+  h(
+    KozmosIconButton,
+    { "aria-label": "New conversation", onClick: noop, variant: "ghost" },
+    () => h(MessagePlusSquare, { "aria-hidden": "true", size: 20 }),
   );
 const assistant = (props: Args, words?: string) =>
   h(KozmosAIMessage, props as never, words ? () => words : undefined);
@@ -197,6 +214,27 @@ export const VoiceConversation: Story = {
               onVoiceStart: noop,
               voiceState: "speaking",
             },
+          },
+        ),
+      ),
+  }),
+};
+
+/**
+ * An action in the header (GAP-501): New conversation, before the close and
+ * reached before it. A long title is cut short before the two.
+ */
+export const HeaderActions: Story = {
+  render: () => ({
+    setup: () => () =>
+      frame(
+        panel(
+          {},
+          () => [assistant({}, GREETING)],
+          {},
+          {
+            actions: newConversation,
+            title: () => "Assistant for the northern campus",
           },
         ),
       ),
