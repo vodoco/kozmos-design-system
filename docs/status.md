@@ -22,7 +22,7 @@ This report does **not** prove visual fidelity, accessibility conformance, behav
 
 | Lane                   | Components | Web   | Web Tests | Web CCL | iOS   | iOS CCL | Android | Android CCL |
 | ---------------------- | ---------- | ----- | --------- | ------- | ----- | ------- | ------- | ----------- |
-| Core                   | 89         | 89/89 | 89/89     | 83/89   | 84/89 | 83/89   | 84/89   | 83/89       |
+| Core                   | 90         | 90/90 | 90/90     | 83/90   | 84/90 | 83/90   | 84/90   | 83/90       |
 | Code-Only / Utility    | 4          | 4/4   | 4/4       | —       | 4/4   | —       | 4/4     | —           |
 | Product / SDK          | 43         | 43/43 | 43/43     | 41/42   | 42/43 | 41/42   | 42/43   | 41/42       |
 | Platform / Form-Factor | 2          | 2/2   | 2/2       | 2/2     | 2/2   | 2/2     | 2/2     | 2/2         |
@@ -93,6 +93,7 @@ Domain-neutral design-system components expected to reach Figma, Code Connect, a
 | Radio                | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Rating               | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | ResizeHandle         | ✅         | ✅          | ✅         | ❌                      | ❌                        | ✅           | ✅           | ❌         | ❌                      | ❌                        | ❌             | ❌                          | ❌                            |
+| ScannerViewfinder    | ✅         | ✅          | ✅         | ❌                      | ❌                        | ✅           | ✅           | ❌         | ❌                      | ❌                        | ❌             | ❌                          | ❌                            |
 | ScrollArea           | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Search               | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | SegmentedControl     | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
@@ -221,18 +222,18 @@ Vue has BrandLoader, ImageField, KeyValueList, MapEditToolbar, OpeningHoursEdito
 
 ## Summary
 
-- Web components: 146/146
-- Web stories: 146/146
-- Web tests: 146/146
-- Web Code Connect files: 134/141
-- Web Code Connect scaffolds: 0/141
-- Web Code Connect linked: 134/141
-- iOS components: 132/146
-- iOS Code Connect files: 126/141
-- iOS Code Connect scaffolds: 0/141
-- iOS Code Connect linked: 126/141
-- Android components: 132/146
-- Android Code Connect files: 126/141
-- Android Code Connect scaffolds: 0/141
-- Android Code Connect linked: 126/141
-- Code Connect not applicable: 5/146
+- Web components: 147/147
+- Web stories: 147/147
+- Web tests: 147/147
+- Web Code Connect files: 134/142
+- Web Code Connect scaffolds: 0/142
+- Web Code Connect linked: 134/142
+- iOS components: 132/147
+- iOS Code Connect files: 126/142
+- iOS Code Connect scaffolds: 0/142
+- iOS Code Connect linked: 126/142
+- Android components: 132/147
+- Android Code Connect files: 126/142
+- Android Code Connect scaffolds: 0/142
+- Android Code Connect linked: 126/142
+- Code Connect not applicable: 5/147

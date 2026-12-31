@@ -1002,6 +1002,12 @@
     width: 2rem;
     height: 2rem;
   }
+  /* The app's camera picture in a viewfinder fills it (decision 278). */
+  .kozmos-viewfinder-feed > * {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
   /* MapHeaderScrim (decision 283): the map under the words at its top, blurred
      for 55% of its height and fading out below, with no tint. Where nothing may show
      through it, by the design config's glass, by the system or in a browser

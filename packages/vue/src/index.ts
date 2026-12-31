@@ -281,6 +281,7 @@ export { KozmosTreeSelect } from "./components/TreeSelect/TreeSelect";
 export { KozmosHotspot } from "./components/Hotspot/Hotspot";
 export type { KozmosHotspotTarget } from "./components/Hotspot/types";
 export { KozmosToggleButton } from "./components/ToggleButton/ToggleButton";
+export { KozmosScannerViewfinder } from "./components/ScannerViewfinder/ScannerViewfinder";
 export { KozmosScrollArea } from "./components/ScrollArea/ScrollArea";
 export type {
   KozmosTourStepAlign,

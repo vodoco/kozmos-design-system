@@ -1406,6 +1406,22 @@ export const PORTS: Port[] = [
     sample: { children: "Cancel" },
   },
   {
+    vue: "KozmosScannerViewfinder",
+    react: "ScannerViewfinder",
+    stories: "components/ScannerViewfinder/ScannerViewfinder.stories.tsx",
+    elsewhere: {
+      Default: "parity/scanner-viewfinder.parity.spec.ts",
+      Detected: "parity/scanner-viewfinder.parity.spec.ts",
+    },
+    drawnIn: "parity/scanner-viewfinder.parity.spec.ts",
+    sample: {
+      title: "Scan a code",
+      closeLabel: "Close",
+      hint: "Point at a code.",
+    },
+    events: { close: "parity/scanner-viewfinder.parity.spec.ts" },
+  },
+  {
     vue: "KozmosPopover",
     react: "Popover",
     stories: "components/Popover/Popover.stories.tsx",

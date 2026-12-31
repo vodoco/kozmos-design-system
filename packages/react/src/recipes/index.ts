@@ -171,4 +171,5 @@ export * from "./tree";
 export * from "./tree-select";
 export * from "./user-location-marker";
 export * from "./user-message";
+export * from "./viewfinder";
 export * from "./wayfinding-card";

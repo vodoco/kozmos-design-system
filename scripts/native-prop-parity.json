@@ -218,6 +218,10 @@
       "PropertyPicker": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "RatingEditor": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "ResizeHandle": "a panel's edge dragged on a wide screen: React and Vue build it first, and whether an iPad's or a tablet's side panel takes one is GAP-530's to say",
+      "ScannerViewfinder": {
+        "why": "what is drawn over a camera while a person scans a code: React and Vue build it first, and the phones' is to come",
+        "row": "GAP-241"
+      },
       "SignalMeter": {
         "why": "how strongly a thing is heard now, a bar with its reading: React and Vue build it first, and the phones' is to come",
         "row": "GAP-242"
@@ -276,6 +280,10 @@
       "PropertyPicker": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "RatingEditor": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "ResizeHandle": "a panel's edge dragged on a wide screen: React and Vue build it first, and whether an iPad's or a tablet's side panel takes one is GAP-530's to say",
+      "ScannerViewfinder": {
+        "why": "what is drawn over a camera while a person scans a code: React and Vue build it first, and the phones' is to come",
+        "row": "GAP-241"
+      },
       "SignalMeter": {
         "why": "how strongly a thing is heard now, a bar with its reading: React and Vue build it first, and the phones' is to come",
         "row": "GAP-242"

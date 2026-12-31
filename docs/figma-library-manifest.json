@@ -15928,10 +15928,10 @@
   },
   "components": {
     "summary": {
-      "total": 138,
-      "stories": 138,
-      "tests": 138,
-      "exported": 138,
+      "total": 139,
+      "stories": 139,
+      "tests": 139,
+      "exported": 139,
       "codeConnectFiles": 126,
       "codeConnectScaffolds": 0,
       "codeConnectLinked": 126
@@ -20338,6 +20338,26 @@
           "tabIndex",
           "title"
         ],
+        "variants": {}
+      },
+      {
+        "name": "ScannerViewfinder",
+        "source": "packages/react/src/components/ScannerViewfinder/ScannerViewfinder.tsx",
+        "story": "packages/react/src/components/ScannerViewfinder/ScannerViewfinder.stories.tsx",
+        "test": "packages/react/src/components/ScannerViewfinder/ScannerViewfinder.test.tsx",
+        "exported": true,
+        "codeConnect": {
+          "file": null,
+          "linked": false,
+          "figmaUrl": null,
+          "needsNodeId": false,
+          "status": "missing",
+          "issues": [],
+          "connectedComponents": [],
+          "mappedProps": [],
+          "unmappedProps": []
+        },
+        "props": ["action", "detected", "titleLevel"],
         "variants": {}
       },
       {

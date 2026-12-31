@@ -33,17 +33,17 @@ token was declined, so this is not a gap to close.
 
 | Measure                                   | Result |
 | ----------------------------------------- | ------ |
-| Components scanned                        | 138    |
+| Components scanned                        | 139    |
 | Declaring at least one React variant axis | 78     |
-| Variations that are compositional only    | 60     |
+| Variations that are compositional only    | 61     |
 | Components with variant gaps — iOS        | 8/78   |
 | Components with variant gaps — Android    | 9/78   |
 | Components with variant gaps — Figma      | 33/78  |
 | Components with variant gaps — Vue        | 0/78   |
-| Components absent entirely — iOS          | 6/138  |
-| Components absent entirely — Android      | 6/138  |
-| Components absent entirely — Figma        | 10/138 |
-| Components absent entirely — Vue          | 0/138  |
+| Components absent entirely — iOS          | 7/139  |
+| Components absent entirely — Android      | 7/139  |
+| Components absent entirely — Figma        | 11/139 |
+| Components absent entirely — Vue          | 0/139  |
 
 <!-- /generated:headline -->
 
@@ -214,19 +214,19 @@ The design-system contract here is the **spacing token**, not the container.
 
 <!-- generated:absent -->
 
-### iOS — 6 of 138
+### iOS — 7 of 139
 
-CompletionBurst, Hotspot, MapHeaderScrim, ResizeHandle, SignalMeter, TreeSelect.
+CompletionBurst, Hotspot, MapHeaderScrim, ResizeHandle, ScannerViewfinder, SignalMeter, TreeSelect.
 
-### Android — 6 of 138
+### Android — 7 of 139
 
-CompletionBurst, Hotspot, MapHeaderScrim, ResizeHandle, SignalMeter, TreeSelect.
+CompletionBurst, Hotspot, MapHeaderScrim, ResizeHandle, ScannerViewfinder, SignalMeter, TreeSelect.
 
-### Figma — 10 of 138
+### Figma — 11 of 139
 
-CompletionBurst, FieldWrapper, Hotspot, Icon, MapHeaderScrim, NavigationAnnouncer, ResizeHandle, SignalMeter, ThemeProvider, TreeSelect.
+CompletionBurst, FieldWrapper, Hotspot, Icon, MapHeaderScrim, NavigationAnnouncer, ResizeHandle, ScannerViewfinder, SignalMeter, ThemeProvider, TreeSelect.
 
-### Vue — 0 of 138
+### Vue — 0 of 139
 
 None.
 

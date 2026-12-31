@@ -5628,6 +5628,76 @@ const INTERACTIONS = {
   },
 
   /**
+   * ScannerViewfinder (GAP-241): a close button, a title, a named square, a
+   * hint and one way on, none meeting another. When the app reads a code the
+   * square's edge turns green round a tick, and the hint says so in the same
+   * status; the square doesn't move and focus stays on the button pressed.
+   */
+  async "scanner-viewfinder"(page) {
+    const square = page.getByRole("img", {
+      name: "Hold the code inside the square",
+    });
+    const read = () =>
+      square.evaluate((el) => {
+        const root = el.closest("[data-detected]");
+        const part = el.parentElement.parentElement;
+        const box = (one) => {
+          const { top, bottom, left, width } = one.getBoundingClientRect();
+          return { top, bottom, left, width };
+        };
+        return {
+          found: !!root,
+          tick: !!el.querySelector("svg"),
+          edge: getComputedStyle(el).outlineColor,
+          square: box(el),
+          header: box(part.querySelector("button")),
+          card: box(part.querySelector(".kozmos-card")),
+          says: part.querySelector("[role=status]").textContent,
+        };
+      });
+    const apart = ({ header, square, card }) => {
+      assert.ok(square.top - 3 > header.bottom, "the square clears the title");
+      assert.ok(card.top > square.bottom + 3, "the card clears the square");
+      assert.ok(square.width > 90, `a square ${square.width} wide`);
+    };
+    const first = await read();
+    apart(first);
+    assert.equal(
+      await page.getByRole("button", { name: "Close the scanner" }).count(),
+      1,
+    );
+    if (!first.found) {
+      assert.equal(first.tick, false);
+      return "a picture dimmed round a clear square, with nothing meeting";
+    }
+    assert.equal(first.tick, true, "a tick where a code is read");
+    assert.equal(first.says, "Code found.");
+    await page.evaluate(() => {
+      window.__kozmosStatus = document.querySelector("[role=status]");
+    });
+    const way = page.locator(".kozmos-card button");
+    await press(way);
+    await page.waitForFunction(
+      () => !document.querySelector("[data-detected]"),
+    );
+    const next = await read();
+    apart(next);
+    assert.equal(next.tick, false, "no tick once it scans again");
+    assert.notEqual(next.edge, first.edge, "the edge is no longer green");
+    assert.deepEqual(next.square, first.square, "the square stays");
+    assert.notEqual(next.says, first.says);
+    assert.ok(
+      await page.evaluate(
+        () =>
+          window.__kozmosStatus.isConnected &&
+          window.__kozmosStatus.textContent.startsWith("Point"),
+      ),
+      "the new hint is in the same status",
+    );
+    return "a read code's green edge and tick, then scanning again, the square in its place";
+  },
+
+  /**
    * SignalMeter (GAP-242): one meter in the accessibility tree, whose value is
    * the app's words. A press of the app's button moves the reading: the words
    * and the value change, the bar fills to it from the line's start, at once

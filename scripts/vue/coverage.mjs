@@ -230,6 +230,12 @@ export const VUE_STORIES = {
         "SpriteIcon is an image of a map type, not a control: nothing to focus or press, so there is no interaction; axe scans it",
     },
   },
+  "vue-core-media-scannerviewfinder--default": {
+    interaction: "scanner-viewfinder",
+  },
+  "vue-core-media-scannerviewfinder--detected": {
+    interaction: "scanner-viewfinder",
+  },
   "vue-core-layout-box--default": {
     interaction: null,
     exempt: {

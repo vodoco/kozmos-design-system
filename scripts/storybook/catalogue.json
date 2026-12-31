@@ -670,6 +670,13 @@
       ]
     },
     {
+      "file": "packages/react/src/components/ScannerViewfinder/ScannerViewfinder.stories.tsx",
+      "id": "core-media-scannerviewfinder",
+      "title": "Core/Media/ScannerViewfinder",
+      "component": "ScannerViewfinder",
+      "exports": ["Default", "Detected"]
+    },
+    {
       "file": "packages/react/src/components/SettingsRow/SettingsRow.stories.tsx",
       "id": "data-display-settingsrow",
       "title": "Core/Data display/SettingsRow",
