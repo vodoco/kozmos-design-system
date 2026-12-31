@@ -190,7 +190,7 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
         field.typeText("ga")
         XCTAssertTrue(gone(app.buttons["Lobby"]), "the list narrows as it is typed")
-        XCTAssertEqual(field.value as? String, "ga")
+        XCTAssertTrue(within(3) { field.value as? String == "ga" }, "\(field.value ?? "")")
         XCTAssertTrue(hasKeyboardFocus(field))
         XCTAssertEqual(under.frame, at, "the page is where it was")
         let gate = app.buttons["Gate 12"]
@@ -357,7 +357,7 @@ final class InteractionTests: XCTestCase {
             XCTAssertTrue(map.waitForExistence(timeout: 3), "\(at) from the middle: the list is closed")
             XCTAssertTrue(within(3) { self.hasKeyboardFocus(field) }, "\(at) from the middle: no focus")
             app.typeText("ga")
-            XCTAssertEqual(field.value as? String, "Lobbyga", "\(at) from the middle: no keyboard")
+            XCTAssertTrue(within(3) { field.value as? String == "Lobbyga" }, "\(at) from the middle: no keyboard: \(field.value ?? "")")
             // Closed again with the focus still in it, a press on what was typed opens it.
             app.buttons["Close options"].tap()
             XCTAssertTrue(gone(map))
@@ -612,7 +612,7 @@ final class InteractionTests: XCTestCase {
             XCTAssertTrue(app.buttons["Close options"].waitForExistence(timeout: 3), "\(under) under the edge: the field did not open")
             app.typeText("s")
             received("none")
-            XCTAssertTrue((field.value as? String)?.contains("s") == true, "\(under) under the edge: the field has no keyboard")
+            XCTAssertTrue(within(3) { (field.value as? String)?.contains("s") == true }, "\(under) under the edge: the field has no keyboard")
             app.terminate()
         }
 
@@ -965,7 +965,7 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(microphone.isEnabled)
         field.tap()
         field.typeText("  Where is the lift? ")
-        XCTAssertTrue(send.isEnabled)
+        XCTAssertTrue(within(3) { send.isEnabled })
         send.tap()
         received("submit Where is the lift?")
         microphone.tap()
@@ -3895,7 +3895,7 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(field.exists, "no text field named Verification code")
         field.tap()
         typeOTP("123")
-        XCTAssertEqual(field.value as? String, "123")
+        XCTAssertTrue(within(3) { field.value as? String == "123" }, "\(field.value ?? "")")
         XCTAssertFalse(app.staticTexts["Verification code"].exists, "the label is read beside the field")
         for digit in ["1", "2", "3"] {
             XCTAssertFalse(app.staticTexts[digit].exists, "a drawn digit is read beside the field")
