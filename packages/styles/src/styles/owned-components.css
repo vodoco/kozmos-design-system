@@ -4747,6 +4747,8 @@
     );
   }
   .kozmos-code-block-copy {
+    /* As a button at a field's end, not a ghost Button's blue. */
+    @apply text-muted-foreground hover:text-foreground;
     position: absolute;
     inset-block-start: calc(var(--primitives-layout-spacing-50) * 1px);
     inset-inline-end: calc(var(--primitives-layout-spacing-50) * 1px);
