@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -41,6 +42,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.android.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlin.coroutines.ContinuationInterceptor
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 
@@ -51,7 +53,7 @@ import kotlin.coroutines.EmptyCoroutineContext
  * recorded or compared, so these tests leave no image behind in record mode
  * and need none in verify mode.
  */
-fun semanticsPaparazzi(): Paparazzi = Paparazzi(snapshotHandler = DiscardFrames)
+fun semanticsPaparazzi(): Paparazzi = Paparazzi(snapshotHandler = DiscardFrames).also { freeComposesDispatcher() }
 
 /**
  * [semanticsPaparazzi] on a device set to [locale] (Paparazzi's own default
@@ -59,7 +61,7 @@ fun semanticsPaparazzi(): Paparazzi = Paparazzi(snapshotHandler = DiscardFrames)
  * a library's `values-tr` under "tr".
  */
 fun semanticsPaparazzi(locale: String): Paparazzi =
-    Paparazzi(deviceConfig = DeviceConfig.NEXUS_5.copy(locale = locale), snapshotHandler = DiscardFrames)
+    Paparazzi(deviceConfig = DeviceConfig.NEXUS_5.copy(locale = locale), snapshotHandler = DiscardFrames).also { freeComposesDispatcher() }
 
 /**
  * A handler that drops every frame. A [Proxy], because the frame handler's one
@@ -180,7 +182,9 @@ data class ReadNode(
      * width it was laid out in: where each line's words sit.
      */
     val textLines: List<Pair<Float, Float>>? = null,
-    val textWidth: Int? = null
+    val textWidth: Int? = null,
+    /** How TalkBack's swipe moves a value along its [progressRange]. */
+    val setProgress: ((Float) -> Boolean)? = null
 ) {
     /**
      * The node's id: the same node keeps it while it is composed, and a node
@@ -403,6 +407,33 @@ fun Paparazzi.live(
     check(finished) { "the script did not finish within ${durationMillis}ms of frames" }
 }
 
+/**
+ * Compose's shared main dispatcher, able to run again (GAP-628). Every window
+ * that is not [live]'s runs on it, and any test can leave it waiting for good:
+ * a state write made outside a frame posts its work where no frame runs it, and
+ * a drawing made after a longer one posts it at a time that never comes. It
+ * takes no more work until that has run, so later tests get no frames. This has
+ * it post again: what it held runs first, with the next frame.
+ *
+ * Called as a test's Paparazzi is made and before each [film]. Compose has no
+ * way to ask for it: the two flags are its own, reached by reflection.
+ */
+fun freeComposesDispatcher() {
+    // Not made yet, it waits for nothing; asked for before Paparazzi has a screen, it cannot be made.
+    val made = AndroidUiDispatcher::class.java.getDeclaredField("Main\$delegate").apply { isAccessible = true }.get(null) as Lazy<*>
+    if (!made.isInitialized()) return
+    val shared = AndroidUiDispatcher.Main[ContinuationInterceptor] as AndroidUiDispatcher
+    for (flag in listOf("scheduledTrampolineDispatch", "scheduledFrameDispatch")) {
+        AndroidUiDispatcher::class.java.getDeclaredField(flag).apply { isAccessible = true }.setBoolean(shared, false)
+    }
+}
+
+/** Draws [view] for [end] milliseconds: a [Paparazzi.gif] whose window gets its frames whatever ran before it. */
+fun Paparazzi.film(view: View, name: String, end: Long, fps: Int = 20) {
+    freeComposesDispatcher()
+    gif(view, name, start = 0L, end = end, fps = fps)
+}
+
 /** Advance real Compose frames before reading measure-driven shell state. */
 fun Paparazzi.readSettledSemantics(content: @Composable () -> Unit): ReadSemantics {
     var result: ReadSemantics? = null
@@ -419,7 +450,7 @@ fun Paparazzi.readSettledSemantics(content: @Composable () -> Unit): ReadSemanti
             }
         }
     }
-    gif(view, "settled-semantics", start = 0L, end = 1000L, fps = 20)
+    film(view, "settled-semantics", end = 1000L)
     return checkNotNull(result) { "settled semantics were never read" }
 }
 
@@ -479,6 +510,7 @@ private fun copyOf(node: SemanticsNode): ReadNode = ReadNode(
     customActions = node.config.getOrNull(SemanticsActions.CustomActions)
         ?.associate { it.label to it.action }.orEmpty(),
     editableText = node.config.getOrNull(SemanticsProperties.EditableText)?.text,
+    setProgress = node.config.getOrNull(SemanticsActions.SetProgress)?.action,
     selection = node.config.getOrNull(SemanticsProperties.TextSelectionRange),
     password = node.config.contains(SemanticsProperties.Password),
     clickLabel = node.config.getOrNull(SemanticsActions.OnClick)?.label,

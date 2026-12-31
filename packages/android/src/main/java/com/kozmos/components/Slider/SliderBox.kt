@@ -127,7 +127,9 @@ internal fun SliderBox(
     modifier: Modifier,
     thumbSemantics: (SemanticsPropertyReceiver.(Int) -> Unit)?,
     onMove: (List<Float>) -> Unit,
-    onCommit: (List<Float>) -> Unit
+    onCommit: (List<Float>) -> Unit,
+    /** Follows every press, moved or not. */
+    onRelease: () -> Unit = {}
 ) {
     val sources = remember(values.size) { List(values.size) { MutableInteractionSource() } }
     val moves = remember { SliderMoves() }
@@ -138,6 +140,7 @@ internal fun SliderBox(
     moves.sources = sources
     moves.onMove = onMove
     moves.onCommit = onCommit
+    moves.onRelease = onRelease
 
     val status = if (inError) KozmosThemeTokens.primitivesColorsEmotionalDanger600 else null
     val range = status ?: KozmosThemeTokens.primitivesColorsTheme600
@@ -201,6 +204,7 @@ private class SliderMoves {
     var sources: List<MutableInteractionSource> = emptyList()
     var onMove: (List<Float>) -> Unit = {}
     var onCommit: (List<Float>) -> Unit = {}
+    var onRelease: () -> Unit = {}
 
     /** The thumb a finger or a pointer holds. */
     var held by mutableStateOf<Int?>(null)
@@ -314,6 +318,7 @@ private suspend fun PointerInputScope.slide(moves: SliderMoves) = awaitEachGestu
         if (last != before && index <= moves.values.lastIndex) moves.onCommit(moves.with(index, last))
     } finally {
         moves.held = null
+        moves.onRelease()
     }
 }
 

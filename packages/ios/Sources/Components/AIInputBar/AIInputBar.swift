@@ -159,6 +159,7 @@ public struct KozmosAIInputBar<Trailing: View>: View {
                 .padding(-3)
                 .opacity(hasFocus ? 1 : 0)
         )
+        .kozmosOverKeyboard(hasFocus)
     }
 
     @ViewBuilder private func field(_ rules: KozmosAIInputBarRules) -> some View {

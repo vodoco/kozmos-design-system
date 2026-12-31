@@ -27,7 +27,8 @@ public struct KozmosSplitButton: View {
     /// halves: the size is the room beside the words, 16, 12 or 32, and every
     /// size is 44 tall. `.icon` is drawn as the default, since the pair has
     /// words. Ghost and link have no fill, so a thin pale edge goes round the
-    /// pair (decision 327); glass is for over a map or a picture.
+    /// pair (decision 327); glass is for over a map or a picture. `.ai` has one
+    /// edge of the assistant's colours round the pair (GAP-532).
     public init(label: String, mainAction: @escaping () -> Void, menuItems: [(String, () -> Void)] = [], menuLabel: String = "More options",
                 variant: KozmosButtonVariant = .default, size: KozmosButtonSize = .default) {
         self.label = label
@@ -131,7 +132,20 @@ public struct KozmosSplitButton: View {
         case .ghost, .link:
             let bare = variant == .link || isEnabled
             halves.overlay(pair.strokeBorder(bare ? KozmosColors.semanticsBorderSubtle : .clear, lineWidth: 1))
+        case .ai:
+            halves.overlay { if isEnabled { KozmosAIEdge(shape: pair) } }
         default: halves
+        }
+    }
+
+    /// The menu half's arrow, in the words' colour. The assistant's is an
+    /// icon, and takes its colours as one.
+    @ViewBuilder private var arrow: some View {
+        let mark = KozmosPartMark("chevron-down", size: 16, growsWith: .body)
+        if look.wearsAIColors(disabled: !isEnabled) {
+            mark.modifier(KozmosAIMark(ink: nil))
+        } else {
+            mark
         }
     }
 
@@ -172,7 +186,7 @@ public struct KozmosSplitButton: View {
             Menu {
                 menuRows
             } label: {
-                KozmosPartMark("chevron-down", size: 16, growsWith: .body)
+                arrow
                     .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
                     .frame(minWidth: 44, minHeight: 44)
                     .foregroundColor(ink(isPressed: false, isFocused: false))

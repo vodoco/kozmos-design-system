@@ -172,7 +172,8 @@ class KozmosOverlayDismissibleTest {
             frames(4)
             val close = readSemanticsOf(dialogWindows(view.rootView).single()).named("Close drawer")
             checkNotNull(close.click).invoke()
-            frames(4)
+            // It slides away first (GAP-620).
+            frames(10)
             assertEquals("its close did not close it", 1, asked)
             assertTrue("the drawer is still open after its close", dialogWindows(view.rootView).isEmpty())
         }

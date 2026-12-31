@@ -38,13 +38,17 @@ struct DrawnText: CustomStringConvertible {
 enum DrawnTexts {
     /// Hosts `view` in a window of its own and reads its texts, top to bottom.
     /// `size` is the window's; the view takes its own height from the top.
+    /// Where a part comes in a later turn of the main queue, `enough` says when
+    /// it is there: the read goes on until then, or for 3 s, and gives what is
+    /// drawn at the end of it.
     @MainActor
     static func read<V: View>(
         _ view: V,
         width: CGFloat = 390,
         height: CGFloat = 844,
         at textSize: DynamicTypeSize = .large,
-        settle: TimeInterval = 0.05
+        settle: TimeInterval = 0.05,
+        until enough: ([DrawnText]) -> Bool = { _ in true }
     ) -> [DrawnText] {
         let bounds = CGRect(x: 0, y: 0, width: width, height: height)
         let window = UIWindow(frame: bounds)
@@ -58,7 +62,14 @@ enum DrawnTexts {
         RunLoop.main.run(until: Date().addingTimeInterval(settle))
         window.layoutIfNeeded()
         defer { window.isHidden = true; window.rootViewController = nil }
-        return read(layersOf: window)
+        let deadline = Date().addingTimeInterval(3)
+        var texts = read(layersOf: window)
+        while !enough(texts), Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+            window.layoutIfNeeded()
+            texts = read(layersOf: window)
+        }
+        return texts
     }
 
     /// The texts every layer of a window draws.

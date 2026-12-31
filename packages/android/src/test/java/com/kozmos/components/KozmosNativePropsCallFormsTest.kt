@@ -1,5 +1,8 @@
 package com.kozmos.components
 
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Text
@@ -9,6 +12,8 @@ import com.kozmos.components.accordion.KozmosAccordion
 import com.kozmos.components.accordion.KozmosAccordionContent
 import com.kozmos.components.accordion.KozmosAccordionTrigger
 import com.kozmos.components.accordion.KozmosAccordionVariant
+import com.kozmos.components.search.KozmosSearch
+import com.kozmos.components.searchbar.KozmosSearchBar
 import com.kozmos.components.select.KozmosSelectItem
 import com.kozmos.components.slider.KozmosSlider
 import com.kozmos.components.themeprovider.KozmosDesignConfig
@@ -26,6 +31,7 @@ import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.chipinput.KozmosChipInput
 import com.kozmos.components.colorpicker.KozmosColorPicker
 import com.kozmos.components.colorpicker.KozmosColorPickerFormat
+import com.kozmos.components.colorpicker.KozmosColorPickerLabels
 import com.kozmos.components.combobox.KozmosCombobox
 import com.kozmos.components.combobox.KozmosComboboxLabels
 import com.kozmos.components.combobox.KozmosComboboxPopupLayout
@@ -95,6 +101,8 @@ import com.kozmos.components.drawer.KozmosDrawerPlacement
 import com.kozmos.components.drawer.KozmosDrawerSide
 import com.kozmos.components.fieldwrapper.KozmosFieldWrapper
 import com.kozmos.components.fieldwrapper.KozmosFormField
+import com.kozmos.components.dynamicisland.KozmosDynamicIsland
+import com.kozmos.components.dynamicisland.KozmosDynamicIslandState
 import com.kozmos.components.input.KozmosInput
 import com.kozmos.components.input.KozmosInputAction
 import com.kozmos.components.fileupload.KozmosFileUpload
@@ -155,6 +163,14 @@ import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.iconbutton.KozmosIconButtonSize
 import com.kozmos.components.iconbutton.KozmosIconButtonVariant
 import com.kozmos.components.link.KozmosLink
+import com.kozmos.components.aicompanionpanel.KozmosAICompanionPanel
+import com.kozmos.components.aicompanionpanel.KozmosAICompanionPanelHeaderVariant
+import com.kozmos.components.aimessage.KozmosAIMessage
+import com.kozmos.components.aimessage.KozmosAIMessageText
+import com.kozmos.components.list.KozmosList
+import com.kozmos.components.list.KozmosListItem
+import com.kozmos.components.list.KozmosListMarker
+import com.kozmos.contracts.KozmosAIMessageStatus
 import com.kozmos.components.link.KozmosLinkVariant
 import com.kozmos.components.metastrip.KozmosMetaStripItem
 import com.kozmos.components.segmentedcontrol.KozmosSegmentedControl
@@ -320,6 +336,8 @@ class KozmosNativePropsCallFormsTest {
         KozmosDateRangePicker(KozmosDateRangeValue(), {}, description = "Ask first.", hideFieldLabels = true)
         // Before React's options (GAP-416), by position, and with them.
         KozmosColorPicker("#135BEC", {}, Modifier, 100f, {}, "Brand", null, "Palette", emptyList(), KozmosColorPickerFormat.Hex, null, false, true, false, KozmosInputStatus.Default, false, "Required")
+        KozmosColorPicker("#135BEC", {}, Modifier, 100f, {}, "Brand", null, "Palette", emptyList(), KozmosColorPickerFormat.Hex, null, false, true, false, KozmosInputStatus.Default, false, "Required", "Ask first.", {}, {}, "Pick one", true, "Read only")
+        KozmosColorPicker("#135BEC", {}, labels = KozmosColorPickerLabels(area = "Colour"))
         KozmosColorPicker("", {}, description = "Ask first.", onFormatChange = {}, onOpenChange = {}, placeholder = "Pick one", showPickerPanel = false, readOnlyLabel = "Read only")
         // Before React's files, types and words (GAP-425), by position, and with them.
         KozmosFileUpload(Modifier, null, "Remove file", KozmosFileUploadPreview.None, "Change", null, null, KozmosFileUploadVariant.Dropzone, null, null, null, { "$it" }, { name, _ -> name }, null, null, KozmosInputStatus.Default, false, null, null, true, {})
@@ -431,6 +449,14 @@ class KozmosNativePropsCallFormsTest {
             "Access", "Services", KozmosPOIDetailPanelPresentation.Inline, KozmosPOIDetailsPresentation(),
             emptyMap(), null, "More", "Less", "Tags", "Loading", emptyMap(), null, { Text("More") }
         )
+        KozmosPOIDetailPanel(
+            poi, emptyMap(), { _, _ -> }, Modifier, emptyMap(), null, "Close", null, { a, b -> "$a/$b" },
+            "Access", "Services", KozmosPOIDetailPanelPresentation.Inline, KozmosPOIDetailsPresentation(),
+            emptyMap(), null, "More", "Less", "Tags", "Loading", emptyMap(), null, "Actions du lieu", { Text("More") }
+        )
+        KozmosPOIDetailPanel(poi, emptyMap(), { _, _ -> }) { Text("More") }
+        KozmosDynamicIsland(Modifier, KozmosDynamicIslandState.Compact, {}, {}, {}, {}, null, null, null, null, null)
+        KozmosDynamicIsland(state = KozmosDynamicIslandState.Expanded) { Text("Then the lifts") }
         KozmosToaster(Modifier, "", kotlin.time.Duration.INFINITE, 3, "Dismiss")
         KozmosMapControlsGroup(Modifier, 0f, {}, {})
         // The new ones.
@@ -460,6 +486,16 @@ class KozmosNativePropsCallFormsTest {
 
     @Composable
     private fun InputForms() {
+        KozmosSearch(
+            "v", {}, "P", Modifier, true, true, "L", false, null, true, "Clear", false, "Required", null,
+            KeyboardOptions.Default, KeyboardActions.Default, { }
+        )
+        KozmosSearch("v", {}) { }
+        KozmosSearchBar(
+            "v", {}, {}, "P", Modifier, true, false, "Read only", "Clear", false, "Required", null,
+            KeyboardOptions.Default, KeyboardActions.Default, { }
+        )
+        KozmosSearchBar("v", {}) { }
         KozmosInput("v", {}, "Placeholder", Modifier, true, false, "Label", KozmosInputStatus.Default, false, null, null)
         KozmosInput(value = "v", onValueChange = {})
         // The new ones.
@@ -647,6 +683,49 @@ class KozmosNativePropsCallFormsTest {
         KozmosBottomSheet({}, dismissible = false) { Text("Levels") }
         KozmosBottomSheet({}, title = "Directions", label = "Directions to Gate 4", showCloseButton = true, closeLabel = "Done") { Text("Levels") }
     }
+    /** The calls before a list of words and a reply that holds one (GAP-502), beside them. */
+    @Composable
+    private fun ListForms() {
+        val slot: @Composable () -> Unit = { Text("Icon") }
+        KozmosList { KozmosListItem("Row") }
+        KozmosList(Modifier) { KozmosListItem("Row") }
+        KozmosList(Modifier, slot)
+        KozmosList(content = slot)
+        KozmosList(KozmosListMarker.Number) { KozmosListItem("Step") }
+        KozmosList(marker = KozmosListMarker.Number, start = 9) { KozmosListItem("Step", content = { KozmosList(KozmosListMarker.Bullet, content = slot) }) }
+        KozmosListItem("Row", Modifier, false) { Text("End") }
+        KozmosListItem("Row", Modifier, true, "Under", "2 min", false, slot, slot, slot, { Text("End") })
+        KozmosListItem("Row", Modifier, true, "Under", "2 min", false, { Text("Mark") }, { Text("Tag") }, { Text("Meta") }) { Text("End") }
+        KozmosListItem("Row", Modifier, true, "Under", "2 min", false, null, null, null, null)
+        KozmosListItem("Row", leading = slot, trailing = slot)
+        KozmosAIMessage()
+        KozmosAIMessage { Text("Card") }
+        KozmosAIMessage(null, Modifier, KozmosAIMessageStatus.TimedOut)
+        KozmosAIMessage("Yes.", Modifier, KozmosAIMessageStatus.Complete, "Replying", "Late", "Said", slot, { Text("Card") })
+        KozmosAIMessage("Yes.", Modifier, KozmosAIMessageStatus.Complete, "Replying", "Late", "Said", { Text("Read aloud") }) { Text("Card") }
+        KozmosAIMessage("Yes.", trailing = slot) { Text("Card") }
+        KozmosAIMessage({ KozmosAIMessageText("Yes.") }) { Text("Card") }
+        KozmosAIMessage(activity = "Looking", status = KozmosAIMessageStatus.Streaming)
+        KozmosAIMessage(null, "Looking", Modifier, KozmosAIMessageStatus.Streaming, trailing = slot) { Text("Card") }
+        KozmosAIMessage({ KozmosAIMessageText("Yes.") }, "Looking", Modifier, KozmosAIMessageStatus.Streaming) { Text("Card") }
+        KozmosAIMessage(content = { KozmosAIMessageText("Yes.", Modifier) }, status = KozmosAIMessageStatus.Streaming, trailing = slot)
+    }
+
+    /** The assistant's panel before its header's options (GAP-501), beside them. */
+    @Composable
+    private fun AssistantForms() {
+        val slot: @Composable () -> Unit = { Text("Slot") }
+        val thread: @Composable ColumnScope.() -> Unit = { Text("Thread") }
+        KozmosAICompanionPanel { Text("Thread") }
+        KozmosAICompanionPanel(content = thread)
+        KozmosAICompanionPanel(Modifier, true, "Assistant", {}, "Close", { false }, { false }, slot, slot) { Text("Thread") }
+        KozmosAICompanionPanel(Modifier, true, "Assistant", {}, "Close", { false }, { false }, slot, slot, thread)
+        KozmosAICompanionPanel(Modifier, true, "Assistant", {}, "Close", null, null, { Text("Notice") }, { Text("Search") }, { Text("Thread") })
+        KozmosAICompanionPanel(Modifier, true, "Assistant", {}, "Close") { Text("Thread") }
+        KozmosAICompanionPanel(onClose = {}, actions = { Text("New") }) { Text("Thread") }
+        KozmosAICompanionPanel(headerVariant = KozmosAICompanionPanelHeaderVariant.Panel) { Text("Thread") }
+    }
+
     @Composable
     private fun PlaceForms() {
         KozmosPOICard("Cafe", Modifier, "Level 1", { Text("Bread") }, { Text("Picture") }, { Text("Go") }, {}, "Fermer")

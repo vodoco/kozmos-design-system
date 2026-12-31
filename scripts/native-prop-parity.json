@@ -279,27 +279,11 @@
     },
     {
       "part": "AICompanionPanel",
-      "prop": "actions",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-501",
-      "why": "React's `actions` stand in the header before the close (GAP-501). Each native's AICompanionPanel header holds its mark, its title and its close only."
-    },
-    {
-      "part": "AICompanionPanel",
       "prop": "density",
       "platform": ["ios", "android"],
       "kind": "gap",
       "row": "GAP-500",
       "why": "React's `density` lets a desktop product ask the assistant for the page's compact sizes (GAP-500). Each native's AICompanionPanel is touch, as an app's controls are."
-    },
-    {
-      "part": "AICompanionPanel",
-      "prop": "headerVariant",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-506",
-      "why": "React's `headerVariant` heads the panel as a product's own side panel is headed, without the assistant's mark or the line under it (GAP-506). Each native's AICompanionPanel draws both, always."
     },
     {
       "part": "AICompanionPanel",
@@ -840,14 +824,6 @@
       "kind": "idiom",
       "alias": "status",
       "why": "`status: .error` colours the field and its helperText, which carries the message: React's string error is that line in the error's status, and its `true` the status alone."
-    },
-    {
-      "part": "ColorPicker",
-      "prop": "labels",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-623",
-      "why": "The phones' own words for the picker's parts are English and cannot be changed yet; React's come from `labels`."
     },
     {
       "part": "ColorPicker",
@@ -2653,14 +2629,6 @@
     },
     {
       "part": "Input",
-      "prop": "autoComplete",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-474",
-      "why": "Compose's field takes no autofill hint: Compose UI 1.8's `ContentType` semantics carry one, and Kozmos is on compose-bom 2024.01.00 (UI 1.6), which has no such semantics."
-    },
-    {
-      "part": "Input",
       "prop": "enterKeyHint",
       "platform": "ios",
       "kind": "idiom",
@@ -2738,22 +2706,6 @@
       "kind": "decided",
       "decision": 82,
       "why": "Decision 82: compact density is \"Web only; SwiftUI and Compose stay touch.\" React's compact list rows are that density; native rows keep the touch size."
-    },
-    {
-      "part": "List",
-      "prop": "marker",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-502",
-      "why": "React's `marker` makes a List of words, numbered or bulleted, in place of a list of rows (GAP-502). Each native's List is rows in a frame only, and its AIMessage takes the reply as one string, so a reply there has no list."
-    },
-    {
-      "part": "List",
-      "prop": "start",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-502",
-      "why": "The number a numbered List starts from. Each native's List is rows in a frame only, with no numbers to start (GAP-502)."
     },
     {
       "part": "ListItem",
@@ -3806,11 +3758,11 @@
     {
       "part": "NumberInput",
       "prop": "maxLength",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-471",
-      "why": "Neither native caps how many characters are typed: they bound the value with `min` and `max`. React spreads maxLength onto a `type=\"number\"` input, where browsers ignore it, and onto its text field only while the field is mixed.",
-      "uncertain": "React's maxLength does nothing on a number field but a mixed one, so natives may not want it: built for the mixed field's typed text, or ruled web-only."
+      "why": "SwiftUI caps no typed characters: it bounds the value with `min` and `max`. React spreads maxLength onto a `type=\"number\"` input, where browsers ignore it, and onto its text field only while the field is mixed.",
+      "uncertain": "React's maxLength does nothing on a number field but a mixed one: Compose's takes it for the mixed field's typed text."
     },
     {
       "part": "NumberInput",
@@ -3891,38 +3843,6 @@
       "kind": "decided",
       "row": "GAP-294",
       "why": "Decision 290, as decision 140 for the results' `hostActionIcons`: on the web the panel takes `icons`, the icon components for its host actions' and tags' names. SwiftUI and Compose draw `iconName` by name and take no map."
-    },
-    {
-      "part": "POIDetailPanel",
-      "prop": "mediaControlsLabel",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-487",
-      "why": "Compose's gallery names its controls \"<label> controls\" in English, and the panel passes it no words."
-    },
-    {
-      "part": "POIDetailPanel",
-      "prop": "mediaNextLabel",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-487",
-      "why": "Compose's panel passes its gallery only the media, its name and its position words, so the gallery's Next button keeps its English default."
-    },
-    {
-      "part": "POIDetailPanel",
-      "prop": "mediaPreviousLabel",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-487",
-      "why": "Compose's panel passes its gallery only the media, its name and its position words, so the gallery's Previous button keeps its English default."
-    },
-    {
-      "part": "POIDetailPanel",
-      "prop": "mediaUnavailableLabel",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-487",
-      "why": "Compose's gallery has no unavailable image to name (POIMediaGallery's row), and the panel passes it no words."
     },
     {
       "part": "POIDetailPanel",
@@ -4044,14 +3964,6 @@
       "kind": "idiom",
       "test": "packages/ios/Tests/KozmosTests/KozmosFieldKeyboardTests.swift#testTheCallersKeyboardReachesEachField",
       "why": "SwiftUI's idiom: the caller's `.textContentType` round the part, which reaches the text field it draws, so the system offers a saved name, e-mail or password, as the hosted test reads off the field (GAP-474)."
-    },
-    {
-      "part": "PasswordInput",
-      "prop": "autoComplete",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-474",
-      "why": "Compose's field takes no autofill hint: Compose UI 1.8's `ContentType` semantics carry one, and Kozmos is on compose-bom 2024.01.00 (UI 1.6), which has no such semantics."
     },
     {
       "part": "PasswordInput",
@@ -4460,14 +4372,6 @@
     },
     {
       "part": "Search",
-      "prop": "autoComplete",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-474",
-      "why": "Compose's field takes no autofill hint: Compose UI 1.8's `ContentType` semantics carry one, and Kozmos is on compose-bom 2024.01.00 (UI 1.6), which has no such semantics."
-    },
-    {
-      "part": "Search",
       "prop": "enterKeyHint",
       "platform": "ios",
       "kind": "idiom",
@@ -4545,14 +4449,6 @@
       "kind": "idiom",
       "test": "packages/ios/Tests/KozmosTests/KozmosFieldKeyboardTests.swift#testSearchFieldsTakeTheCallersKeyboardAndASearchKey",
       "why": "SwiftUI's idiom: the caller's `.textContentType` round the part, which reaches the text field it draws, so the system offers a saved name, e-mail or password, as the hosted test reads off the field (GAP-474)."
-    },
-    {
-      "part": "SearchBar",
-      "prop": "autoComplete",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-474",
-      "why": "Compose's field takes no autofill hint: Compose UI 1.8's `ContentType` semantics carry one, and Kozmos is on compose-bom 2024.01.00 (UI 1.6), which has no such semantics."
     },
     {
       "part": "SearchBar",

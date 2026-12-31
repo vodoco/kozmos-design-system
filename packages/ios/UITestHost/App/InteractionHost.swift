@@ -1164,6 +1164,11 @@ private struct InteractionFixture: View {
             // The painted hue, and a grey for it to be held on (GAP-604).
             KozmosColorPicker(value: Binding(get: { colour }, set: { colour = $0; events.append($0) }), presets: ["#808080"], defaultOpen: true)
                 .frame(width: 338)
+        case "color-square", "color-square-rtl", "color-square-sheet", "color-square-sheet-last":
+            ColourSquareFixture(inSheet: scenario.hasPrefix("color-square-sheet"), isLast: scenario == "color-square-sheet-last", rightToLeft: scenario == "color-square-rtl")
+        case _ where scenario.hasPrefix("typed-"): TypedFieldFixture(kind: scenario.components(separatedBy: "-"))
+        case "color-words":
+            ColourWordsFixture()
         case "color-typed":
             // A hex typed in the field, with no panel (GAP-416).
             KozmosColorPicker(value: $colour, label: "Brand colour", format: .hex, required: true, placeholder: "#2563EB",
@@ -1268,6 +1273,88 @@ private struct InteractionFixture: View {
                 }
         default:
             Text("Unknown fixture: \(scenario)")
+        }
+    }
+}
+
+/// GAP-615: the open colour picker in a page that scrolls, as an app has it in
+/// its settings, or in a sheet. What the app has is written over it: the
+/// colour and the opacity, how often the colour changed, how often the event
+/// told of it, and for how long before the last of those a finger had it.
+private struct ColourSquareFixture: View {
+    let inSheet: Bool
+    /// Nothing under it, and no presets in it.
+    let isLast: Bool
+    let rightToLeft: Bool
+    @State private var colour = "#135BEC"
+    @State private var alpha = 100.0
+    @State private var changes = 0
+    @State private var told = 0
+    @State private var last = "none"
+    @State private var first: Date?
+    @State private var held = 0.0
+    @State private var shown = false
+    @FocusState private var keyboard: Bool
+
+    var body: some View {
+        if inSheet {
+            Button("Open sheet") { shown = true }
+                .kozmosBottomSheet(isPresented: $shown, title: "Colour", showsCloseButton: true) { page }
+        } else {
+            page
+        }
+    }
+
+    private var page: some View {
+        VStack {
+            HStack {
+                Text("\(colour) \(Int(alpha)) changes \(changes) told \(told) last \(last) held \(Int(held * 10))").accessibilityIdentifier("colour-state")
+                Button("Keyboard") { keyboard = true }
+            }
+            .font(.caption)
+            ScrollView {
+                VStack {
+                    ForEach(1..<4) { Text("Over \($0)") }
+                    KozmosColorPicker(value: Binding(get: { colour }, set: { next in
+                        if first == nil { first = Date() }
+                        changes += 1
+                        colour = next
+                    }), alpha: $alpha, label: "Brand colour", presets: isLast ? [] : ["#808080"], defaultOpen: true)
+                    .focused($keyboard)
+                    .environment(\.kozmosAnalytics) { event in
+                        guard event.eventName == "color_changed", case .string(let value)? = event.properties?["value"] else { return }
+                        told += 1
+                        last = value
+                        held = first.map { Date().timeIntervalSince($0) } ?? 0
+                        first = nil
+                    }
+                    .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
+                    if !isLast { ForEach(1..<40) { Text("Under \($0)") } }
+                }
+                .padding(.horizontal, inSheet ? 16 : 0)
+            }
+        }
+    }
+}
+
+/// GAP-623: every word of the colour picker's own its name after an "Ω", so
+/// that one left in English is seen, in a picker and in its field alone.
+private struct ColourWordsFixture: View {
+    @State private var colour = "#135BEC"
+    private let words = KozmosColorPickerLabels(
+        area: "Ωarea", areaValue: { "ΩareaValue \($0) \($1)" }, lighter: "Ωlighter", darker: "Ωdarker", moreSaturated: "ΩmoreSaturated",
+        lessSaturated: "ΩlessSaturated", done: "Ωdone", field: "Ωfield", show: "Ωshow", hide: "Ωhide", hue: "Ωhue", opacity: "Ωopacity",
+        format: "Ωformat", palette: "Ωpalette", hexValue: "ΩhexValue", redValue: "ΩredValue", greenValue: "ΩgreenValue",
+        blueValue: "ΩblueValue", hueValue: "ΩhueValue", saturationValue: "ΩsaturationValue", lightnessValue: "ΩlightnessValue",
+        opacityValue: "ΩopacityValue", preset: { "Ωpreset \($0)" }
+    )
+
+    var body: some View {
+        ScrollView {
+            VStack {
+                KozmosColorPicker(value: $colour, showPickerPanel: false, labels: words)
+                KozmosColorPicker(value: $colour, paletteLabel: "ΩpaletteLabel", presets: ["#808080"], defaultOpen: true, labels: words)
+            }
         }
     }
 }
@@ -2513,5 +2600,64 @@ private final class JumpTrace: NSObject, ObservableObject {
             return nil
         }
         return windows.lazy.compactMap { find($0) }.first
+    }
+}
+
+/// A field low in what scrolls, on a page or in a sheet, with an app's own bar
+/// on the keyboard or without: `typed-<sheet or page>-<field>-<bar or plain>`.
+private struct TypedFieldFixture: View {
+    let kind: [String]
+    @State private var shown = false
+
+    var body: some View {
+        if kind[1] == "page" {
+            TypedFieldPage(field: kind[2], hasBar: kind[3] == "bar")
+        } else {
+            Button("Open sheet") { shown = true }
+                .sheet(isPresented: $shown) { TypedFieldPage(field: kind[2], hasBar: kind[3] == "bar") }
+        }
+    }
+}
+
+private struct TypedFieldPage: View {
+    let field: String
+    let hasBar: Bool
+    @State private var text = "abc"
+    @State private var code = ""
+    @State private var number: Double? = 12
+    @State private var pick = ""
+    /// Where the keyboard begins, with its bar and its row of suggestions,
+    /// which XCUI's own frame of it leaves out.
+    @State private var top = 0
+    @FocusState private var isTyping: Bool
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 8) {
+                ForEach(0..<15, id: \.self) { Text("Over \($0)").frame(height: 24) }
+                typed.focused($isTyping)
+                    .toolbar {
+                        if hasBar, isTyping {
+                            ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Leave") { isTyping = false } }
+                        }
+                    }
+                ForEach(0..<30, id: \.self) { Text("Under \($0)").frame(height: 24) }
+            }
+            .padding(.horizontal, 16)
+        }
+        .overlay(alignment: .top) { Text("\(top)").font(.caption2).accessibilityIdentifier("keyboard-top") }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { note in
+            top = Int((note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect)?.minY ?? 0)
+        }
+    }
+
+    @ViewBuilder private var typed: some View {
+        switch field {
+        case "number": KozmosNumberInput(value: $number)
+        case "area": KozmosTextarea(text: $text)
+        case "combobox": KozmosCombobox(value: $pick, options: [])
+        case "code": KozmosOTPInput(length: 6, value: $code)
+        default: KozmosInput(text: $text)
+        }
     }
 }

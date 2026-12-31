@@ -33,9 +33,16 @@ It forwards its ref to `HTMLDivElement`. Its props are `AIMessageProps`, which e
 
 - `status`: `AIMessageStatus`, optional, default `"complete"`.
 
-  The reply's state. Streaming, three dots pulse before the words, one
-  after another; they rest, drawn and still, while either the system or
-  DesignConfigProvider's `motion: "reduced"` asks for less motion.
+  The reply's state. Streaming, it says what the assistant is doing
+  (`activity`) until the first word arrives, and then the words alone.
+
+- `activity`: `string`, optional.
+
+  What the assistant is doing, in a few words: "Looking through this
+  building". Drawn while the reply streams and has no word yet, a light in
+  the assistant's colours passing over it; the words rest, plain and still,
+  while either the system or DesignConfigProvider's `motion: "reduced"`
+  asks for less motion. "Thinking" when you give none.
 
 - `children`: `React.ReactNode`, optional.
 - `actionCard`: `React.ReactNode`, optional.
@@ -50,7 +57,7 @@ It forwards its ref to `HTMLDivElement`. Its props are `AIMessageProps`, which e
 
 - `streamingLabel`: `string`, optional, default `"Assistant is replying"`.
 
-  Announced while streaming, in place of the dots.
+  Read while streaming, before what is drawn; never drawn.
 
 - `timedOutLabel`: `string`, optional, default `"The assistant did not reply in time."`.
 - `speakerLabel`: `string`, optional, default `"Assistant said"`.

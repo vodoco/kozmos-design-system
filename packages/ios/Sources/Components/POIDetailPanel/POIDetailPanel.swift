@@ -771,11 +771,15 @@ struct FlowLayout: Layout {
     /// Where what is shorter than its row stands in it: the row's top, or its
     /// middle line.
     var alignment: VerticalAlignment
+    /// Whether every row ends at the layout's end, as a header's actions do,
+    /// rather than starting at its start.
+    var atEnd: Bool
 
-    init(spacing: CGFloat = 8, lineSpacing: CGFloat? = nil, alignment: VerticalAlignment = .top) {
+    init(spacing: CGFloat = 8, lineSpacing: CGFloat? = nil, alignment: VerticalAlignment = .top, atEnd: Bool = false) {
         self.spacing = spacing
         self.lineSpacing = lineSpacing ?? spacing
         self.alignment = alignment
+        self.atEnd = atEnd
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -793,7 +797,7 @@ struct FlowLayout: Layout {
         var y = bounds.minY
 
         for row in rows {
-            var x = bounds.minX
+            var x = atEnd ? bounds.maxX - row.width : bounds.minX
             for index in row.indices {
                 let size = subviews[index].sizeThatFits(.init(width: bounds.width, height: nil))
                 subviews[index].place(

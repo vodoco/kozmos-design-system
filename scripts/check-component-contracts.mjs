@@ -557,6 +557,8 @@ const files = {
     "packages/android/src/main/java/com/kozmos/components/Listbox/Listbox.figma.kt",
   androidPasswordInput:
     "packages/android/src/main/java/com/kozmos/components/PasswordInput/PasswordInput.kt",
+  androidFieldButton:
+    "packages/android/src/main/java/com/kozmos/components/FieldWrapper/FieldButton.kt",
   androidPasswordInputFigma:
     "packages/android/src/main/java/com/kozmos/components/PasswordInput/PasswordInput.figma.kt",
   androidNumberInput:
@@ -7653,9 +7655,23 @@ assertContains(
 assertContains(
   files.androidPasswordInput,
   source.androidPasswordInput,
-  "modifier = Modifier.size(44.dp)",
-  "Android PasswordInput visibility toggle keeps 44dp target",
+  "KozmosFieldButton(",
+  "Android PasswordInput visibility toggle is the fields' own button",
 );
+for (const [words, what] of [
+  ["private val FieldHeight = 44.dp", "is as tall as the field, 44"],
+  [
+    "modifier: Modifier = Modifier.size(FieldHeight)",
+    "keeps a 44dp target where nothing sizes it",
+  ],
+]) {
+  assertContains(
+    files.androidFieldButton,
+    source.androidFieldButton,
+    words,
+    `Android's button at a field's end ${what}`,
+  );
+}
 assertContains(
   files.reactMultiSelect,
   source.reactMultiSelect,
@@ -12225,11 +12241,18 @@ assertContains(
     /semanticsEmotion(Danger|Alert|Success)Text/,
     "Compose selectionFieldColors' value takes the status (Combobox, MultiSelect, ChipInput and Select; decision 255)",
   );
+  // The toggle is the fields' own button, which knows no status.
   has(
-    compose("PasswordInput"),
-    read(compose("PasswordInput")),
-    "val toggleColor = look.mark",
-    "Compose PasswordInput's toggle takes the status (decision 255: foreground 400)",
+    files.androidFieldButton,
+    source.androidFieldButton,
+    "else -> KozmosThemeTokens.primitivesColorsForeground400",
+    "Compose's button at a field's end, PasswordInput's toggle with it, is not foreground 400 (decision 255)",
+  );
+  lacks(
+    files.androidFieldButton,
+    source.androidFieldButton,
+    /semanticsEmotion|fieldWords|statusColor/,
+    "Compose's button at a field's end, PasswordInput's toggle with it, takes the status (decision 255: foreground 400)",
   );
   lacks(
     compose("NumberInput"),

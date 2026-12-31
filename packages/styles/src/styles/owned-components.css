@@ -2397,6 +2397,7 @@
      an `ai` Button's edge and icon draw from it. An icon takes them a little
      darker or lighter where one is too pale for a mark (recipes/ai-colors.ts). */
   .kozmos-ai-search-ring,
+  .kozmos-ai-activity,
   .kozmos-button-ai,
   .kozmos-split-button-ai {
     --kozmos-ai-red: var(--semantics-data-red);
@@ -2486,32 +2487,68 @@
       100% / 200% var(--primitives-colors-background-200);
     animation: skeleton 1.5s linear infinite;
   }
-  /* AIMessage's three streaming dots pulse one after another (decision
-     260). Owned, with the stagger, so the rule that rests every loop below
-     rests them too: an `animate-pulse` utility on the element is scoped, and
-     a scoped rule outweighs an owned one of the same specificity, so the
-     dots kept pulsing under both signals. At rest they are drawn and still
-     at full strength, as SwiftUI's and Compose's rest: `animation: none`
-     takes the delay with it, so no dot is left at another strength. */
-  .kozmos-ai-message-dot {
-    @apply animate-pulse;
+  /* What the assistant is doing, before its first word (decision 330): muted
+     words, with a light in the assistant's colours passing over them. Plain
+     and still unless motion is welcome, and where a fill is not drawn at all,
+     in forced colours and on paper: words are never left without a colour.
+     Each colour is mixed with the page's ink until words in it read 4.6 to 1
+     or more on the bubble, in light and in dark. */
+  .kozmos-ai-activity {
+    @apply text-muted-foreground;
+    display: inline-block;
   }
-  .kozmos-ai-message-dot + .kozmos-ai-message-dot {
-    animation-delay: 150ms;
+  @media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .kozmos-ai-activity {
+      --kozmos-activity-still: var(--primitives-colors-foreground-400);
+      --kozmos-activity-ink: var(--primitives-colors-foreground-0);
+      color: transparent;
+      background: linear-gradient(
+          90deg,
+          var(--kozmos-activity-still) 34%,
+          var(--kozmos-ai-red) 40%,
+          color-mix(
+              in srgb,
+              var(--kozmos-ai-yellow) 80%,
+              var(--kozmos-activity-ink)
+            )
+            44%,
+          color-mix(
+              in srgb,
+              var(--kozmos-ai-green) 64%,
+              var(--kozmos-activity-ink)
+            )
+            48%,
+          color-mix(
+              in srgb,
+              var(--kozmos-ai-teal) 87%,
+              var(--kozmos-activity-ink)
+            )
+            52%,
+          var(--kozmos-ai-blue) 56%,
+          var(--kozmos-ai-purple) 60%,
+          var(--kozmos-activity-still) 66%
+        )
+        100% 0 / 300% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      animation: ai-activity 2.8s linear infinite;
+    }
   }
-  .kozmos-ai-message-dot + .kozmos-ai-message-dot + .kozmos-ai-message-dot {
-    animation-delay: 300ms;
+  /* The build prefixes keyframe names with kozmos-, as for the ring's. */
+  @keyframes ai-activity {
+    to {
+      background-position-x: 0;
+    }
   }
   /* Forced colours repaint every fill in the page's own, and these parts,
-     what stands on a plain rail and a coming answer's dots are drawn by a
-     fill alone: each takes a line in its words' colour. */
+     and what stands on a plain rail, are drawn by a fill alone: each takes a
+     line in its words' colour. */
   @media (forced-colors: active) {
     .kozmos-route-rail > span,
     .kozmos-manoeuvre-card,
     .kozmos-wayfinding-input,
     .kozmos-dynamic-island,
     .kozmos-user-bubble,
-    .kozmos-ai-message-dot,
     .kozmos-ai-search {
       outline: 1px solid;
       outline-offset: -1px;
@@ -3470,15 +3507,18 @@
   @media (prefers-reduced-motion: reduce) {
     .kozmos-ai-search-ring,
     .kozmos-spinner-arc,
-    .kozmos-skeleton,
-    .kozmos-ai-message-dot {
+    .kozmos-skeleton {
       animation: none;
     }
+  }
+  [data-kozmos-motion="reduced"] .kozmos-ai-activity {
+    @apply text-muted-foreground;
+    background: none;
+    animation: none;
   }
   [data-kozmos-motion="reduced"] .kozmos-ai-search-ring,
   [data-kozmos-motion="reduced"] .kozmos-spinner-arc,
   [data-kozmos-motion="reduced"] .kozmos-skeleton,
-  [data-kozmos-motion="reduced"] .kozmos-ai-message-dot,
   [data-kozmos-motion="reduced"] .kozmos-poi-result-actions {
     animation: none;
   }

@@ -71,6 +71,7 @@ import com.kozmos.components.kozmosNamedRegion
 import com.kozmos.components.fieldwrapper.KozmosFieldFrame
 import com.kozmos.components.fieldwrapper.kozmosFieldLook
 import com.kozmos.components.fieldwrapper.kozmosFieldModifier
+import com.kozmos.components.fieldwrapper.kozmosFieldName
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.input.fieldEdge
@@ -238,11 +239,12 @@ internal fun fileUploadMessage(refusal: String?, errorMessage: String?, helperTe
     listOf(refusal, errorMessage, helperText).firstOrNull { !it.isNullOrBlank() }
 
 /**
- * A remove button's spoken name, as React's `${removeLabel}: ${file.name}`:
- * the word alone for a file the provider gave no name and no segment.
+ * The spoken name of what is done to a file, Remove and an image's Change, as
+ * React's `${removeLabel}: ${file.name}`: the word alone for a file the
+ * provider gave no name and no segment.
  */
-internal fun fileUploadRemoveName(removeLabel: String, fileName: String): String =
-    if (fileName.isBlank()) removeLabel else "$removeLabel: $fileName"
+internal fun fileUploadFileActionName(action: String, fileName: String): String =
+    if (fileName.isBlank()) action else "$action: $fileName"
 
 /** The drop area's and the button's spoken name, as React's `aria-label`. */
 internal fun fileUploadTriggerName(words: String, label: String?): String =
@@ -616,6 +618,8 @@ private fun FileUploadBody(
 ) {
     val first = held.firstOrNull()
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
+    // Named by its label; the image preview, which is several things, is not.
+    val named = if (preview == KozmosFileUploadPreview.Image && first != null) null else kozmosFieldName(label)
     val statusEdge = status.fieldEdge
     val inError = status == KozmosInputStatus.Error
     // In error, said on Change (GAP-236, GAP-376).
@@ -633,7 +637,7 @@ private fun FileUploadBody(
     // gives each to TalkBack as a node of its own.
     // A caller's name or test tag is the trigger's, outermost, as it was.
     val trigger = callerSemantics.clearAndSetSemantics {
-        contentDescription = fileUploadTriggerName(words, label)
+        contentDescription = fileUploadTriggerName(words, named)
         role = Role.Button
         if (enabled) onClick { openPicker(); true } else disabled()
         kozmosFieldState(
@@ -671,14 +675,7 @@ private fun FileUploadBody(
                 )
             }
             Spacer(modifier = Modifier.width(KozmosDimensions.primitivesLayoutSpacing150))
-            Text(
-                text = fileName,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium,
-                color = KozmosInk.Default,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            FileUploadFileText(first, Modifier.weight(1f))
             Spacer(modifier = Modifier.width(KozmosDimensions.primitivesLayoutSpacing100))
             KozmosButton(
                 onClick = openPicker,
@@ -687,11 +684,14 @@ private fun FileUploadBody(
                 size = KozmosButtonSize.Sm,
                 enabled = enabled
             ) {
-                Text(changeLabel)
+                // Named for its file, as the web's and the remove button beside
+                // it (GAP-400). On its words, which it stands in place of: on
+                // the button TalkBack would say the word again after it.
+                Text(changeLabel, Modifier.semantics { contentDescription = fileUploadFileActionName(changeLabel, fileName) })
             }
             // Pointr's x-close at 16 in the ghost icon button, as the web's
             // remove (decision 253).
-            KozmosIconButton(KozmosPointrIcons.XClose, onClick = remove, enabled = enabled, contentDescription = fileUploadRemoveName(removeLabel, fileName))
+            KozmosIconButton(KozmosPointrIcons.XClose, onClick = remove, enabled = enabled, contentDescription = fileUploadFileActionName(removeLabel, fileName))
         }
     } else if (variant == KozmosFileUploadVariant.Button) {
         // In place of the drop area: the outline Button, opening the same
@@ -822,29 +822,39 @@ private fun FileUploadRow(modifier: Modifier, file: HeldFile, removeLabel: Strin
             tint = KozmosThemeTokens.primitivesColorsTheme600,
             modifier = Modifier.size(20.dp)
         )
-        // The name on one line, cut short at its end as React's `truncate`,
-        // and its size under it, muted, as React's
-        // (`FILE_UPLOAD_FILE_NAME_CLASS`, `FILE_UPLOAD_FILE_SIZE_CLASS`).
-        Column(modifier = Modifier.weight(1f)) {
+        FileUploadFileText(file, Modifier.weight(1f))
+        // Pointr's x-close at 16 in the ghost icon button, as the web's
+        // remove (decision 253).
+        KozmosIconButton(KozmosPointrIcons.XClose, onClick = remove, enabled = enabled, contentDescription = fileUploadFileActionName(removeLabel, file.name))
+    }
+}
+
+/**
+ * A held file's words, in the image preview and in its row: the name on one
+ * line, cut short at its end as React's `truncate`, and its size under it,
+ * muted, as React's (`FILE_UPLOAD_FILE_NAME_CLASS`,
+ * `FILE_UPLOAD_FILE_SIZE_CLASS`), where its provider gives one.
+ */
+@Composable
+private fun FileUploadFileText(file: HeldFile, modifier: Modifier) {
+    Column(modifier = modifier) {
+        Text(
+            text = file.name,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            color = KozmosInk.Default,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (file.size != null) {
             Text(
-                text = file.name,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                color = KozmosInk.Default,
+                text = fileUploadFormatBytes(file.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = KozmosThemeTokens.primitivesColorsForeground400,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (file.size != null) {
-                Text(
-                    text = fileUploadFormatBytes(file.size),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = KozmosThemeTokens.primitivesColorsForeground400
-                )
-            }
         }
-        // Pointr's x-close at 16 in the ghost icon button, as the web's
-        // remove (decision 253).
-        KozmosIconButton(KozmosPointrIcons.XClose, onClick = remove, enabled = enabled, contentDescription = fileUploadRemoveName(removeLabel, file.name))
     }
 }
 

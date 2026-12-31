@@ -99,7 +99,7 @@ final class KozmosColorPickerOptionsTests: XCTestCase {
                 XCTAssertTrue(try field().accessibilityActivate())
                 try await settle()
                 XCTAssertTrue(panel())
-                XCTAssertEqual(try field().accessibilityHint, "Closes the color picker")
+                XCTAssertEqual(try field().accessibilityHint, "Hide color picker")
                 XCTAssertTrue(try field().accessibilityActivate())
                 try await settle()
                 XCTAssertFalse(panel())

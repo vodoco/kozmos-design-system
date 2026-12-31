@@ -62,9 +62,10 @@ data class KozmosDateRangeValue(
 /**
  * From this text size the two fields stand one under the other: past the
  * largest an iPhone has outside its accessibility sizes (1.35), where the
- * iPhone's stack too. Half a phone's width cuts "Start date" there.
+ * iPhone's stack too. Half a phone's width cuts "Start date" there. The
+ * assistant's panel puts its header's actions under its title from here.
  */
-private const val STACKED_FROM = 1.5f
+internal const val STACKED_FROM = 1.5f
 
 /**
  * Two dates, a start and an end, in two Kozmos fields that open one

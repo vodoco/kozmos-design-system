@@ -72,7 +72,8 @@ class KozmosDrawerDismissTest {
             val decor = generateSequence(window) { it.parent as? View }.last { it.javaClass.name.endsWith("DecorView") }
             decor.dispatchKeyEvent(hardwareKey(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK))
             decor.dispatchKeyEvent(hardwareKey(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK))
-            frames(3)
+            // Its window goes with it, once it has slid away (GAP-620).
+            frames(10)
             assertEquals("back did not close the drawer", 1, dismissed)
             assertTrue("a closed drawer keeps its window, which takes the back press", drawerWindows().isEmpty())
         }

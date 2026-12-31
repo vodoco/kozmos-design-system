@@ -92,16 +92,17 @@ export const Conversation: Story = {
   },
 };
 
-/** Story 10: an acknowledgement counts as the first visible response. */
+/** Story 10: what it is doing counts as the first visible response. */
 export const Streaming: Story = {
   render: () => (
     <Frame>
       <AICompanionPanel onClose={fn()} open>
         <AIMessageList>
           <UserMessage>Where is the nearest accessible restroom?</UserMessage>
-          <AIMessage status="streaming">
-            Looking through this building…
-          </AIMessage>
+          <AIMessage
+            status="streaming"
+            activity="Looking through this building"
+          />
         </AIMessageList>
         <AIInputBar onSubmit={fn()} onValueChange={fn()} value="" />
       </AICompanionPanel>

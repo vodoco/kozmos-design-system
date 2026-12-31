@@ -151,14 +151,23 @@ with `onFormatChange` it is followed as the app changes it too. The field is a b
 panel, so its hex is typed only where `showPickerPanel` is false: a whole colour is reported, "#FFF"
 as "#FFFFFF", and half of one stays in the field.
 
-In SwiftUI the panel is the web's, its parts held to a finger's 44. The square and the values show the
-colour and are not pressed: the hue, the opacity and the presets choose it. A grey, whichever control or
-your app chose it, keeps the hue that was shown; any other colour your app sets is read afresh.
+In SwiftUI the panel is the web's, its parts held to a finger's 44. A finger on the square has it until it
+lifts, whatever scrolls round it: `value` follows, and `color_changed` is sent once, at the end. VoiceOver
+moves the saturation by ten, and has Lighter, Darker, More saturated and Less saturated as actions.
+`labels` gives the picker's words in your language, by the web's names, with the square's value, its four
+actions and Done; `field` is what a picker without a `label` is called. A number is typed on the number pad, which Done puts
+away, and a hardware keyboard's up and down arrows step it by one. Give a picker that opens low on a screen a `ScrollView`, so that the box typed in can be brought over
+the keyboard. A grey, whichever control or your app chose it, keeps the hue that was shown; any other
+colour your app sets is read afresh.
 
 In Compose the panel is laid out as the web's, and its format and palette are the phone's own
 Select. An arrow key moves the hue or the opacity by one, and a TalkBack swipe by a twentieth of the
-way. A grey or a black keeps the hue there was, which comes back with the next change. The square
-and the number boxes show the colour and take no press: the sliders, the presets and your app change it.
+way. A grey or a black keeps the hue there was, which comes back with the next change. The square takes
+a press and a drag, which scroll nothing behind it, and the arrow keys, by one or with Shift by ten;
+TalkBack moves it by ten. `labels` gives the picker's words in your language, by the web's names, with the
+square's value and its four actions; `field` is what a picker without a `label` is called. Each value is
+typed in its box, and what was typed stays there until the box is left. Give a page that holds an open
+picker `imePadding()`, or a window that resizes, and the box typed in stays above the keyboard.
 
 ## Accessibility
 

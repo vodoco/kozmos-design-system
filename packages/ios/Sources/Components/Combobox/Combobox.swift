@@ -238,6 +238,7 @@ public struct KozmosCombobox: View {
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                     .strokeBorder(fieldBorderColor, lineWidth: 1)
             )
+            .kozmosOverKeyboard(inputFocused)
             #if canImport(UIKit) && !os(watchOS)
             // With nothing in it, there is no list, as on the web.
             .modifier(KozmosFieldPopup(isPresented: isOpen && overlays && listSays, isEntered: listEntered,

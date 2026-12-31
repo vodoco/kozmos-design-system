@@ -26,6 +26,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
+import com.kozmos.components.KozmosAIColors
+import com.kozmos.components.KozmosAIMark
 import com.kozmos.components.KozmosClickableSurface
 import com.kozmos.components.KozmosFillStates
 import com.kozmos.components.KozmosFillSurface
@@ -56,7 +58,10 @@ enum class KozmosIconButtonVariant {
     Secondary,
     Ghost,
     Link,
-    Glass
+    Glass,
+    // The assistant's (GAP-532), as KozmosButtonVariant.Ai: no fill, an edge
+    // and the icon in the six colours of KozmosAISearchButton's ring.
+    Ai
 }
 
 enum class KozmosIconButtonSize {
@@ -103,7 +108,7 @@ internal val LocalKozmosIconButtonShape = compositionLocalOf<Shape> { RoundedCor
  * they stay while the spinner is drawn in the icon's place.
  * @param emotion Decides the colour over the [variant], as Button's does
  * (GAP-430): the fill of a filled one, the icon and the edge of an outline, the
- * icon of a ghost or a link. Glass keeps its own.
+ * icon of a ghost or a link. Glass and Ai keep their own.
  */
 @Composable
 fun KozmosIconButton(
@@ -187,6 +192,7 @@ fun KozmosIconButton(
             )
         }
     }
+    val assistants = variant == KozmosIconButtonVariant.Ai
 
     when (variant) {
         KozmosIconButtonVariant.Outline -> {
@@ -210,7 +216,7 @@ fun KozmosIconButton(
                 content = content
             )
         }
-        KozmosIconButtonVariant.Ghost, KozmosIconButtonVariant.Link -> {
+        KozmosIconButtonVariant.Ghost, KozmosIconButtonVariant.Link, KozmosIconButtonVariant.Ai -> {
             // On Kozmos's own surface: Material's is a circle, and takes no shape.
             KozmosClickableSurface(
                 onClick = onClick,
@@ -218,13 +224,21 @@ fun KozmosIconButton(
                 enabled = enabled && !isLoading,
                 shape = shape,
                 // A disabled ghost on the disabled fill; a link on none.
-                color = if (disabled && variant == KozmosIconButtonVariant.Ghost) disabledFill else Color.Transparent,
-                contentColor = if (disabled) disabledInk else bareInk,
+                color = if (disabled && variant != KozmosIconButtonVariant.Link) disabledFill else Color.Transparent,
+                contentColor = when {
+                    disabled -> disabledInk
+                    assistants -> KozmosInk.Default
+                    else -> bareInk
+                },
                 interactionSource = source,
                 indication = rememberRipple(),
-                focusRing = false
+                focusRing = false,
+                border = if (assistants && !disabled) BorderStroke(KozmosAIColors.EdgeWidth, KozmosAIColors.edge) else null
             ) {
-                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { content() }
+                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                    // The spinner is every button's, in the ink.
+                    if (assistants && !inert) KozmosAIMark(icon = content) else content()
+                }
             }
         }
         else -> {

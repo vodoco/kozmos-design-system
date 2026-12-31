@@ -11,7 +11,9 @@ import com.kozmos.components.live
 import com.kozmos.components.pixelsPaparazzi
 import com.kozmos.components.readSemantics
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
+import com.kozmos.components.poidetailpanel.KozmosPOIDetailPanel
 import com.kozmos.contracts.KozmosPOIMediaPresentation
+import com.kozmos.contracts.KozmosPOIPresentation
 import com.kozmos.tokens.KozmosThemeTokens
 import kotlinx.coroutines.awaitCancellation
 import org.junit.After
@@ -61,6 +63,30 @@ class KozmosPOIMediaGalleryWordsTest {
             frames(4)
             assertEquals(listOf("Photo indisponible"), read().merged.filter { it.role == Role.Image }.mapNotNull { it.description })
         }
+    }
+
+    /** GAP-487: the panel handed the gallery none of them, so its buttons were English in every app. */
+    @Test fun aPlacesPanelTakesTheGallerysWords() {
+        imagesAnswer()
+        val place = KozmosPOIPresentation(id = "p", name = "Café", media = photos.map { it.copy(alt = "") })
+        fun said(panel: @Composable () -> Unit): Set<String> {
+            var words = emptySet<String>()
+            paparazzi.live(content = { KozmosMaterialTheme { panel() } }) {
+                frames(4)
+                words = read().unmerged.mapNotNull { it.description }.toSet()
+            }
+            return words
+        }
+        val theirs = said {
+            KozmosPOIDetailPanel(
+                place, emptyMap(), { _, _ -> }, mediaLabel = "Photos du café", mediaPreviousLabel = "Photo précédente",
+                mediaNextLabel = "Photo suivante", mediaUnavailableLabel = "Photo indisponible", mediaControlsLabel = "Changer de photo"
+            )
+        }
+        for (words in listOf("Photos du café", "Photo précédente", "Photo suivante", "Changer de photo", "Photo indisponible")) assertTrue("$words, of $theirs", words in theirs)
+        val ours = said { KozmosPOIDetailPanel(place, emptyMap(), { _, _ -> }) }
+        for (words in listOf("Café photos", "Previous image", "Next image", "Café photos controls", "Image unavailable")) assertTrue("$words, of $ours", words in ours)
+        assertTrue("$theirs", theirs.filter { it.isNotBlank() }.none { it in ours - setOf("Café") })
     }
 
     /** The muted fill, its words in the middle of it in the muted ink. */

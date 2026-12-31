@@ -112,7 +112,10 @@ final class KozmosTextTableTests: XCTestCase {
             words.split(whereSeparator: \.isWhitespace).joined(separator: " ").lowercased()
         }
         for drawing in drawings {
-            let texts = DrawnTexts.read(drawing.view(), width: 386, height: drawing.height)
+            // Read until every word is there: a slow machine brings a card late.
+            let texts = DrawnTexts.read(drawing.view(), width: 386, height: drawing.height, until: { texts in
+                drawing.words.values.allSatisfy { words in texts.contains { plain($0.words) == plain(words) } }
+            })
             for (piece, words) in drawing.words.sorted(by: { $0.key < $1.key }) {
                 let name = "\(drawing.part) / \(piece)"
                 guard let row = table[drawing.part]?[piece] else { XCTFail("\(name) is not in the table"); continue }

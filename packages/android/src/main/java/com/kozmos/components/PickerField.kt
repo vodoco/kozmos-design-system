@@ -4,6 +4,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import com.kozmos.components.fieldwrapper.kozmosFieldLabelStyle
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
+import com.kozmos.components.fieldwrapper.kozmosFieldName
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -114,6 +115,7 @@ internal fun KozmosPickerField(
     labelShown: Boolean = true,
     panel: @Composable () -> Unit = {}
 ) {
+    val named = kozmosFieldName(label)
     val statusColor = status.fieldWords
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -167,7 +169,7 @@ internal fun KozmosPickerField(
                         }
                     )
                     .semantics(mergeDescendants = true) {
-                        if (label != null) contentDescription = label
+                        if (named != null) contentDescription = named
                         // Required, then mixed, said as its state; the drawn
                         // words are not said again (GAP-469).
                         val said = listOfNotNull(

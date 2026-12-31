@@ -147,7 +147,8 @@ Compose. The button is the field's 44 end, the pressed fill 36 across inside it 
 radius less 4, and only a disabled field disables it. A copy puts the value on the pasteboard or the
 clipboard and says "Copied": a VoiceOver announcement, a polite live region on Compose. A toggle's
 `icon` is the product's image, or a Kozmos icon by name: `KozmosIcon.image("eye")` on SwiftUI,
-`kozmosIconVector("eye")` on Compose. Pressed, it is selected to VoiceOver and on to TalkBack. Neither platform has a pointer hover to draw.
+`kozmosIconVector("eye")` on Compose. Pressed, it is selected to VoiceOver and on to TalkBack.
+With a mouse or a trackpad Compose draws the same hover, and a press in the same shape.
 
 <Canvas of={InputStories.Actions} />
 
@@ -325,6 +326,15 @@ struct NameAcrossSelection: View {
     }
 }
 ```
+
+## Saved values
+
+`autoComplete` says what the field holds, "email" or "username", and the browser offers what it has saved. On Compose
+it is `autoComplete`, a `KozmosAutoComplete` with an entry for each of the common tokens
+(`KozmosAutoComplete.Email`), on `KozmosInput`, `KozmosPasswordInput`, `KozmosSearch` and `KozmosSearchBar` (GAP-474):
+Android's autofill offers what it has saved as the field is focused, and fills a name and its password together. It does
+not ask to save what was typed: the Compose that Kozmos is built on has no such call. A field that says nothing is
+offered nothing. On SwiftUI it is `.textContentType` round the field.
 
 ## In Safari
 

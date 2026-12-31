@@ -76,6 +76,21 @@ extension EnvironmentValues {
     }
 }
 
+/// An icon in its one colour, or in the assistant's where the part it is in
+/// wears them.
+private struct KozmosIconInk: ViewModifier {
+    let color: Color
+    let takesAIColors: Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if takesAIColors {
+            content.foregroundStyle(KozmosAIColors.mark)
+        } else {
+            content.foregroundColor(color)
+        }
+    }
+}
+
 /// Kozmos's own icons, by name: the glyph the web draws under the same name,
 /// from the same paths (decision 299), an outline stroked 2 × size / 24 or a
 /// solid shape. A name is one the web's registry knows, `home-line`, or an
@@ -92,6 +107,7 @@ public struct KozmosIcon: View {
     let accessibilityLabel: String?
     @Environment(\.kozmosIconHostInk) private var hostInk
     @Environment(\.kozmosIconHostSize) private var hostSize
+    @Environment(\.kozmosIconTakesAIColors) private var takesAIColors
     private var pointSize: CGFloat { hostSize ?? size.pointSize }
 
     public init(
@@ -109,9 +125,10 @@ public struct KozmosIcon: View {
     @ViewBuilder public var body: some View {
         if let glyph = Self.glyph(for: name) {
             glyph.painted(size: pointSize)
+                .modifier(KozmosIconInk(color: color == .default ? hostInk ?? color.swiftUIColor : color.swiftUIColor,
+                                        takesAIColors: color == .default && takesAIColors))
                 // These are physical symbols, not logical forward/back arrows.
                 .environment(\.layoutDirection, .leftToRight)
-                .foregroundColor(color == .default ? hostInk ?? color.swiftUIColor : color.swiftUIColor)
                 .frame(width: pointSize, height: pointSize)
                 .accessibilityHidden(accessibilityLabel == nil)
                 .accessibilityLabel(accessibilityLabel ?? "")

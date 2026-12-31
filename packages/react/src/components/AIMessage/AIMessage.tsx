@@ -1,9 +1,9 @@
 import React from "react";
 import { cn } from "../../utils";
 import {
+  AI_MESSAGE_ACTIVITY,
+  AI_MESSAGE_ACTIVITY_CLASS,
   AI_MESSAGE_CLASS,
-  AI_MESSAGE_DOT_CLASS,
-  AI_MESSAGE_DOTS_CLASS,
   AI_MESSAGE_READ_CLASS,
   AI_MESSAGE_ROW_CLASS,
   aiMessageBubbleClass,
@@ -18,11 +18,18 @@ export type { AIMessageStatus };
 
 export interface AIMessageProps extends React.HTMLAttributes<HTMLDivElement> {
   /**
-   * The reply's state. Streaming, three dots pulse before the words, one
-   * after another; they rest, drawn and still, while either the system or
-   * DesignConfigProvider's `motion: "reduced"` asks for less motion.
+   * The reply's state. Streaming, it says what the assistant is doing
+   * (`activity`) until the first word arrives, and then the words alone.
    */
   status?: AIMessageStatus;
+  /**
+   * What the assistant is doing, in a few words: "Looking through this
+   * building". Drawn while the reply streams and has no word yet, a light in
+   * the assistant's colours passing over it; the words rest, plain and still,
+   * while either the system or DesignConfigProvider's `motion: "reduced"`
+   * asks for less motion. "Thinking" when you give none.
+   */
+  activity?: string;
   children?: React.ReactNode;
   /**
    * Rich content under the bubble — an ActionCard holding results. A slot
@@ -32,7 +39,7 @@ export interface AIMessageProps extends React.HTMLAttributes<HTMLDivElement> {
   actionCard?: React.ReactNode;
   /** Beside the bubble: a read-aloud control, for example. */
   trailing?: React.ReactNode;
-  /** Announced while streaming, in place of the dots. */
+  /** Read while streaming, before what is drawn; never drawn. */
   streamingLabel?: string;
   timedOutLabel?: string;
   /**
@@ -45,12 +52,19 @@ export interface AIMessageProps extends React.HTMLAttributes<HTMLDivElement> {
   speakerLabel?: string;
 }
 
+/** Whether a word of the reply is here: a template's spaces are none. */
+const arrived = (reply: React.ReactNode) =>
+  React.Children.toArray(reply).some(
+    (part) => typeof part !== "string" || part.trim() !== "",
+  );
+
 const AIMessage = React.forwardRef<HTMLDivElement, AIMessageProps>(
   (
     {
       className,
       status = "complete",
       children,
+      activity,
       actionCard,
       trailing,
       streamingLabel = "Assistant is replying",
@@ -86,20 +100,26 @@ const AIMessage = React.forwardRef<HTMLDivElement, AIMessageProps>(
                   </span>{" "}
                 </>
               )}
-              {/* The dots sit BESIDE the text, not instead of it: the prototype
-              streams "••• Looking through this building…", where the
-              acknowledgement is the thing that arrives within 2.5s. */}
               {status === "streaming" && (
-                <span className={AI_MESSAGE_DOTS_CLASS}>
+                <>
                   <span className={AI_MESSAGE_READ_CLASS}>
                     {streamingLabel}
-                  </span>
-                  <span aria-hidden="true" className={AI_MESSAGE_DOT_CLASS} />
-                  <span aria-hidden="true" className={AI_MESSAGE_DOT_CLASS} />
-                  <span aria-hidden="true" className={AI_MESSAGE_DOT_CLASS} />
-                </span>
+                  </span>{" "}
+                </>
               )}
-              {children ?? (status === "timedOut" ? timedOutLabel : null)}
+              {/* Until its first word: what the assistant is doing. The app's
+              words are read; the one drawn without them is not, since
+              `streamingLabel` has just said it. */}
+              {status === "streaming" && !arrived(children) ? (
+                <span
+                  aria-hidden={activity ? undefined : "true"}
+                  className={AI_MESSAGE_ACTIVITY_CLASS}
+                >
+                  {activity || AI_MESSAGE_ACTIVITY}
+                </span>
+              ) : (
+                (children ?? (status === "timedOut" ? timedOutLabel : null))
+              )}
             </div>
             {trailing}
           </div>

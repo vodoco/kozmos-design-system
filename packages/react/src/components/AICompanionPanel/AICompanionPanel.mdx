@@ -42,6 +42,9 @@ default, whose mark does.
 
 <Canvas of={Stories.SidePanel} />
 
+On Compose it is `headerVariant = KozmosAICompanionPanelHeaderVariant.Panel`.
+SwiftUI's header is the default, always.
+
 The assistant is touch on any page, as every SDK part is (decision 89). In a
 desktop product whose page is compact, ask the panel for the page's sizes
 (GAP-500): `density="inherit"` follows the page, or the `DensityScope` the panel
@@ -79,6 +82,12 @@ it was, as React's inert frame leaves it. On both,
 calls `preventDefault()`, and in `AdaptiveMapShell`'s panel the assistant fills
 the panel as React's does. Compose's headings have no level, so `titleLevel` is
 SwiftUI's alone.
+
+On SwiftUI `actions` is a block after `content`, laid out in the header as here.
+At the accessibility text sizes the title takes every line it needs, so the
+actions have a line of their own under it, and are still reached before the
+close. `headerVariant: .panel` heads the panel where a `KozmosContainer(inset:
+.panel, block: .init(start: .sm))` heads its own.
 
 Closing, SwiftUI sets a bound `open` to `false` itself and then calls
 `onClose`, where React only calls `onClose`. SwiftUI hands VoiceOver's focus
@@ -156,6 +165,26 @@ struct AssistantPanel<Covered: View>: View {
         }
     }
 }
+
+// Beside a page and not over it, headed as the product's own side panels are,
+// with New conversation before the close.
+struct AssistantBesideThePage: View {
+    let startAgain: () -> Void
+    let close: () -> Void
+    @State private var question = ""
+
+    var body: some View {
+        KozmosAICompanionPanel(onClose: close, headerVariant: .panel) {
+            KozmosAIMessageList {
+                KozmosAIMessage("What are you looking for?")
+            }
+            KozmosAIInputBar(text: $question, onSubmit: { _ in question = "" })
+        } actions: {
+            KozmosIconButton(iconName: "plus", variant: .ghost, action: startAgain)
+                .accessibilityLabel("New conversation")
+        }
+    }
+}
     `}
     kotlin={`
 import androidx.compose.runtime.Composable
@@ -211,6 +240,79 @@ fun AssistantInTheShellPanel(open: Boolean, onClose: () -> Unit, aiSearch: Focus
 @Composable
 fun OpensTheAssistant(onOpen: () -> Unit, aiSearch: FocusRequester) {
     KozmosAISearchButton(onClick = onOpen, modifier = Modifier.focusRequester(aiSearch))
+}
+    `}
+/>
+
+## Buttons of your own in the header
+
+On Vue they are the `#actions` slot. On Compose they are `actions`, which stand,
+give way and wrap as on the web, 8 apart; at a text size of 1.5 or more they stand
+under the title. On SwiftUI they are `actions` too, a block after `content`.
+
+<PlatformSnippets
+    react={`
+import type { ReactNode } from "react";
+import { AICompanionPanel, IconButton } from "@kozmos-ds/react";
+import { MessagePlusSquare } from "@kozmos-ds/icons";
+export function AssistantWithActions({
+  onNew,
+  onClose,
+  children,
+}: {
+  onNew: () => void;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <AICompanionPanel
+      onClose={onClose}
+      actions={
+        <IconButton aria-label="New conversation" onClick={onNew} variant="ghost">
+          <MessagePlusSquare aria-hidden="true" size={20} />
+        </IconButton>
+      }
+    >
+      {children}
+    </AICompanionPanel>
+  );
+}
+    `}
+    vue={`
+<script setup>
+import { KozmosAICompanionPanel, KozmosIconButton } from "@kozmos-ds/vue"
+import { MessagePlusSquare } from "@kozmos-ds/icons/vue"
+const emit = defineEmits(["new", "close"])
+</script>
+
+<template>
+  <KozmosAICompanionPanel @close="emit('close')">
+    <template #actions>
+      <KozmosIconButton aria-label="New conversation" variant="ghost" @click="emit('new')">
+        <MessagePlusSquare aria-hidden="true" :size="20" />
+      </KozmosIconButton>
+    </template>
+    <slot />
+  </KozmosAICompanionPanel>
+</template>
+    `}
+    kotlin={`
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.runtime.Composable
+import com.kozmos.components.aicompanionpanel.KozmosAICompanionPanel
+import com.kozmos.components.icon.kozmosIconVector
+import com.kozmos.components.iconbutton.KozmosIconButton
+import com.kozmos.components.iconbutton.KozmosIconButtonVariant
+
+@Composable
+fun AssistantWithActions(onNew: () -> Unit, onClose: () -> Unit, conversation: @Composable ColumnScope.() -> Unit) {
+    KozmosAICompanionPanel(
+        onClose = onClose,
+        actions = {
+            KozmosIconButton(kozmosIconVector("plus"), onNew, "New conversation", variant = KozmosIconButtonVariant.Ghost)
+        },
+        content = conversation
+    )
 }
     `}
 />

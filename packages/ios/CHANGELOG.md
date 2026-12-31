@@ -6,6 +6,45 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **The assistant says what it is doing** (GAP-619). `KozmosAIMessage(status: .streaming, activity: "Looking through this
+building")`, new: until the reply's first word is here the bubble holds those words, with a light in the assistant's
+  colours passing over them from the reading side. They are plain and still under Reduce Motion, and from the first word
+  the reply stands alone.
+  - **Changed look, for every app:** the three pulsing dots are gone, before the first word and beside the words. A
+    streaming turn with no `activity` and no words says "Thinking".
+  - **"Thinking" is English.** Pass `activity` in your product's language. It is drawn and not read: VoiceOver hears
+    `streamingLabel` as before.
+  - In a `KozmosAIMessageList` the activity is read after "Assistant is replying", and again each time it changes.
+  - If you streamed an acknowledgement as the reply's first words, pass it as `activity`: as words of the reply it is
+    drawn as an answer is.
+- **Additions product teams asked for.** Every option is new and is off until you pass it: a call that compiled before
+  draws and says what it did.
+  - **`KozmosList(marker:start:)`** (GAP-502) is a list of words in place of a list of rows: `.number`, counted from
+    `start`, or `.bullet`. It has no frame, no row height and no scrolling of its own, and is read as the text around it,
+    14 on 20 in that text's colour. The numbers stand dot under dot to 99, at the right in a right-to-left app, and grow
+    with the text. `KozmosListItem("You can ask for:") { }` holds a list of its own under its words. VoiceOver reads the
+    number with the item, "2. Press Book.", and no bullet.
+  - **`KozmosAIMessage(content:)`** (GAP-502) is a reply built from its words and its lists, in place of one `text`: each
+    string is a paragraph, 8 from the list beside it, and it takes nothing else. Each paragraph and each item is a stop for
+    VoiceOver, the first after the speaker, and the thread says the whole reply once, as it completes, with its numbers.
+  - **`KozmosAICompanionPanel(actions:)`** (GAP-501), and `.kozmosAICompanionPanel(open:actions:)`, put one or two buttons
+    of yours in the header, before the close and reached before it: New conversation, say. A long title is cut short
+    before them, and too many for the panel wrap at the header's end. At the accessibility text sizes they have a line of
+    their own under the title.
+  - **`KozmosAICompanionPanel(headerVariant: .panel)`** (GAP-506), and `.kozmosAICompanionPanel(open:headerVariant:)`,
+    head the assistant as one of your own side panels: no mark and no line under the header, and its title and its close
+    where a panel made of `KozmosContainer(inset: .panel, block: .init(start: .sm))` has its own.
+  - **`KozmosButton(variant: .ai)`** (GAP-532) is for what calls the assistant: `KozmosAISearchButton`'s colours, still, as
+    an edge 2 wide inside the button and on its icon, with your words in the ordinary ink and no fill. It takes no
+    emotion, and disabled it is the one grey without an edge. `KozmosIconButton(variant: .ai)` is drawn the same way, its
+    icon Kozmos's or an SF Symbol, and `KozmosSplitButton(variant: .ai)` has one edge round its two halves and its arrow
+    in the icon's colours. **A `switch` of yours over every case of `KozmosButtonVariant` or of `KozmosIconButtonVariant`
+    stops compiling until it has one for `.ai`;** one with a `default` still compiles, and `.ai` takes that branch.
+
+- **Changed look: a loading `KozmosButton` keeps its icon.** `isLoading` drew the spinner in the icon's place; it draws the
+  spinner and then the icon, 8 apart and in its variant's colour, as the web and Android do. A loading button with a
+  `leadingIconName` is 28 wider for it. One without an icon is as it was, and so is one of size `.icon`, where the spinner
+  stands alone.
 - **`KozmosSelect` tells a choice only when it is one** (GAP-617). The option already chosen, chosen again, closes the
   menu: your binding is not written and `select_value_changed` is not sent. In a `mixed` Select every option is told, the
   one your binding holds too. An option of yours in a `Menu` of your own follows the first rule.
@@ -38,6 +77,34 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     what is chosen tells nothing.
   - VoiceOver hears the hue as its number, "220", where it said how far along the track that is, and each value box by its
     name, "Hue value".
+  - `color_changed` tells the colour that was chosen. A hue or a preset could tell the one before it. A drag of the hue sends
+    it once, as it ends, and only if the colour is another (GAP-625); it was sent at each step. `value` follows all along.
+
+- **`KozmosColorPicker`'s square and its value boxes work** (GAP-615). They showed the colour and took nothing. It looks as
+  it did until it is touched. **What an app sees without changing anything:**
+  - A finger on the square chooses the saturation and the lightness, from where it comes down to where it lifts. What
+    scrolls round it stays, and so does a sheet. `value` is set as it moves and `color_changed` is sent once, as it lifts.
+    A hardware keyboard's arrows move it by 1, and by 10 with Shift. It is not turned round right to left.
+  - VoiceOver has it as one adjustable element, "Choose saturation and lightness", where it was "Saturation and lightness"
+    and only read. A swipe up or down moves the saturation by ten, and its actions are Lighter, Darker, More saturated and
+    Less saturated.
+  - Each value is a text field: a number brings the number pad, with Done over it, and a hex the letters in capitals. What
+    is typed counts with each key, held to the value's ends; an emptied field waits for a number, and the colour with it.
+    What was typed stays as it was typed until the field is left, or your app sets another colour. A hardware keyboard's
+    up and down arrows step a number by 1 (iOS 17 and later). An app's own UI tests find them in `app.textFields`, where
+    they were static texts.
+  - In a scroll view the field that is typed in is brought over the keyboard, as every field is now (GAP-624). Without one
+    there is nothing to bring it by: give a picker that opens low on a screen a `ScrollView`.
+
+- **Every word of `KozmosColorPicker` is yours to give** (GAP-623). `labels`, a `KozmosColorPickerLabels`, holds the picker's
+  own words, "Hue" and "Opacity" and all that VoiceOver alone is told, with Done over the number pad; one left out stays
+  English. **One that VoiceOver is told changed for every app:** the hint on the field is "Show color picker" and "Hide color
+  picker", the web's words, where it was "Opens the color picker" and "Closes the color picker".
+
+- **A field that is typed in stands clear of the keyboard, all of it** (GAP-624). In a scroll view its box ends 8 over the
+  keyboard, or over your own bar on it, in the one move the system makes. The system brings the words' line there alone:
+  the foot of the box was 13 under the keyboard, and in a sheet, with a bar, 47 under the bar, words and all (iOS 26.5).
+  Every typed field has it, with nothing to pass. What does not scroll is not moved.
 
 - **`KozmosThemeProvider` takes the theme and the design settings from your app** (GAP-462). Given its content alone it
   is as it was: the phone's theme, until something inside sets another, which is remembered under `"selectedTheme"`. New:

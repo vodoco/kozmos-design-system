@@ -51,11 +51,13 @@ public struct KozmosSlider: View {
     /// The thumb whose bubble shows with nothing on it, so a test can draw it.
     var bubbleShownOn: Int?
     /// The colour picker's, and not an option, as it is none on the web: the
-    /// scale its track is painted with, where it takes a finger, and what
-    /// VoiceOver moves it by.
+    /// scale its track is painted with, where it takes a finger, what
+    /// VoiceOver moves it by, and who hears of the end of a drag that left the
+    /// value where it was too.
     var paint: [Color] = []
     var reach = KozmosSliderReach()
     var spokenStep: Double?
+    var lifted: () -> Void = {}
     @Environment(\.kozmosAnalytics) var trackEvent
     @Environment(\.isEnabled) private var isEnabled
 
@@ -319,7 +321,7 @@ public struct KozmosSlider: View {
                 values: values, scale: scale, inverted: inverted, inError: inError, paint: paint, reach: reach,
                 name: thumbName, spoken: thumbValue,
                 bubble: showValueTooltip ? { words(values.wrappedValue[$0]) } : nil, bubbleShownOn: bubbleShownOn, hint: fieldHint,
-                spokenStep: spokenStep, commit: commit
+                spokenStep: spokenStep, commit: commit, lifted: lifted
             )
             .kozmosNamedRegion(single ? nil : label)
 

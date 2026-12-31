@@ -136,14 +136,17 @@ export const Conversation: Story = {
   }),
 };
 
-/** Story 10: an acknowledgement counts as the first visible response. */
+/** Story 10: what it is doing counts as the first visible response. */
 export const Streaming: Story = {
   render: () => ({
     setup: () => () =>
       frame(
         panel({}, () => [
           visitor(QUESTION),
-          assistant({ status: "streaming" }, "Looking through this building…"),
+          assistant({
+            status: "streaming",
+            activity: "Looking through this building",
+          }),
         ]),
       ),
   }),

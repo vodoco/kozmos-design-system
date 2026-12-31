@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.film
 import com.kozmos.contracts.KozmosDirectionKind
 import com.kozmos.components.itinerary.KozmosItinerary
 import com.kozmos.components.itinerary.KozmosItineraryStep
@@ -117,7 +118,7 @@ class KozmosManoeuvreCardTest {
                 setParentCompositionContext(recomposer)
                 setContent(content)
             }
-            paparazzi.gif(view, name, start = 0L, end = durationMillis, fps = 20)
+            paparazzi.film(view, name, end = durationMillis)
         } finally {
             recomposer.cancel()
             scope.cancel()

@@ -36,8 +36,8 @@ token was declined, so this is not a gap to close.
 | Components scanned                        | 135    |
 | Declaring at least one React variant axis | 78     |
 | Variations that are compositional only    | 57     |
-| Components with variant gaps — iOS        | 9/78   |
-| Components with variant gaps — Android    | 10/78  |
+| Components with variant gaps — iOS        | 8/78   |
+| Components with variant gaps — Android    | 9/78   |
 | Components with variant gaps — Figma      | 33/78  |
 | Components with variant gaps — Vue        | 0/78   |
 | Components absent entirely — iOS          | 3/135  |
@@ -63,8 +63,8 @@ component gains an axis on one platform before another.
 
 ```
 AICompanionPanel
-  - ios missing axes -> density (touch, compact, inherit); headerVariant (default, panel)
-  - android missing axes -> density (touch, compact, inherit); headerVariant (default, panel)
+  - ios missing axes -> density (touch, compact, inherit)
+  - android missing axes -> density (touch, compact, inherit)
   - figma missing axes -> density (touch, compact, inherit); headerVariant (default, panel)
 AIInputBar
   - ios missing axes -> density (touch, compact, inherit)
@@ -81,8 +81,6 @@ BottomNavigation
   - android missing axes -> density (default, compact)
   - figma missing axes -> density (default, compact)
 Button
-  - ios missing values -> variant: ai
-  - android missing values -> variant: ai
   - figma missing values -> variant: ai
 Combobox
   - figma missing axes -> popupLayout (overlay, inline)
@@ -102,8 +100,8 @@ Icon
 LanguageSwitcher
   - figma missing axes -> dir (ltr, rtl)
 List
-  - ios missing axes -> density (default, compact); marker (number, bullet)
-  - android missing axes -> density (default, compact); marker (number, bullet)
+  - ios missing axes -> density (default, compact)
+  - android missing axes -> density (default, compact)
   - figma missing axes -> marker (number, bullet)
 ManoeuvreCard
   - figma missing axes -> surface (solid, glass)
