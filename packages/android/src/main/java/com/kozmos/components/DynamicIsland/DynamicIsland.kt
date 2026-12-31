@@ -2,6 +2,7 @@ package com.kozmos.components.dynamicisland
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +30,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.icon.KozmosIcon
 import com.kozmos.components.icon.KozmosIconSize
+import com.kozmos.components.motion.kozmosMoving
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.LocalKozmosUseDarkTokens
 
@@ -104,6 +106,7 @@ fun KozmosDynamicIsland(
     val expandedWidth = m.expandedWidth(LocalConfiguration.current.screenWidthDp.dp)
     val radius by animateFloatAsState(
         targetValue = if (state == KozmosDynamicIslandState.Expanded) m.ExpandedRadius else m.PillRadius,
+        animationSpec = kozmosMoving(spring()),
         label = "KozmosDynamicIslandRadius"
     )
     val regions = expandedLeading != null || expandedTrailing != null ||
@@ -127,7 +130,7 @@ fun KozmosDynamicIsland(
             // animator duration scale, as animateDpAsState did, and draws the
             // first state still; the surface's shape is drawn at the size it
             // moves through.
-            Box(modifier = Modifier.animateContentSize()) {
+            Box(modifier = Modifier.animateContentSize(kozmosMoving(spring()))) {
                 when (state) {
                     // 16 in from the pill's ends, and 16 around the expanded
                     // card, as React and SwiftUI inset them. Compose drew both

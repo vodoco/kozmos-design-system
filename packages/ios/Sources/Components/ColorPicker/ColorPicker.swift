@@ -6,6 +6,9 @@ public enum KozmosColorPickerFormat {
     case rgb
     case hsl
 
+    /// In the order the panel lists them.
+    static let listed: [KozmosColorPickerFormat] = [.hex, .rgb, .hsl]
+
     var label: String {
         switch self {
         case .hex:
@@ -64,6 +67,9 @@ public struct KozmosColorPicker: View {
     /// What has been typed in the field without a panel, until it is a
     /// colour the app holds.
     @State private var draft: KozmosHexDraft?
+    /// The hue, the saturation and the lightness last chosen or shown, which a
+    /// hex cannot always keep (GAP-604).
+    @State private var heldHsl: HSLColor?
     @FocusState private var hexFocused: Bool
     @Environment(\.locale) private var locale
     @Environment(\.kozmosAnalytics) private var trackEvent
@@ -181,35 +187,32 @@ public struct KozmosColorPicker: View {
         .onChange(of: format) { next in
             if onFormatChange != nil { currentFormat = next }
         }
+        // The app's colour is read afresh; a grey has no hue and keeps the
+        // one that was shown.
+        .onChange(of: normalizedValue) { [normalizedValue] next in
+            heldHsl = .held(by: next, chosen: heldHsl ?? .held(by: normalizedValue, chosen: nil))
+        }
     }
 
     private var pickerPanel: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
             saturationLightnessArea
 
-            labeledSlider(
-                label: "Hue",
-                value: Binding(
-                    get: { currentHsl.h },
-                    set: { updateColor(h: $0, s: currentHsl.s, l: currentHsl.l) }
-                ),
-                range: 0...360
-            )
-
-            labeledSlider(
-                label: "Opacity",
-                value: Binding(
-                    get: { alpha },
-                    set: { alpha = min(max($0, 0), 100) }
-                ),
-                range: 0...100
-            )
+            hueSlider
+            opacitySlider
 
             formatControls
+                // 16 under the track: Opacity takes a finger 6 under itself,
+                // and the format 4 over its box.
+                .padding(.top, KozmosDimensions.primitivesLayoutSpacing50)
             paletteSelector
             presetGrid
+                // The first swatches 12 under the palette, and the last 12
+                // from the panel's end: their targets reach past them, by 6.
+                .padding(.vertical, (Self.presetSize - Self.presetTarget) / 2)
         }
-        .padding(KozmosDimensions.primitivesLayoutSpacing150)
+        // 12 inside the panel's line, as the web's and Android's.
+        .padding(KozmosDimensions.primitivesLayoutSpacing150 + 1)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(KozmosColors.primitivesColorsBackground0)
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
@@ -218,6 +221,8 @@ public struct KozmosColorPicker: View {
                 .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
         )
         .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
+        // 8 under the field.
+        .padding(.top, KozmosDimensions.primitivesLayoutSpacing100 - KozmosDimensions.primitivesLayoutSpacing75)
     }
 
     /// The colour area's corners: the panel's, less the 12 and the line it
@@ -228,9 +233,10 @@ public struct KozmosColorPicker: View {
 
     private var saturationLightnessArea: some View {
         GeometryReader { proxy in
-            let handleSize: CGFloat = 18
-            let handleX = max(0, proxy.size.width - handleSize) * CGFloat(currentHsl.s / 100)
-            let handleY = max(0, proxy.size.height - handleSize) * CGFloat(1 - (currentHsl.l / 100))
+            // The colour's own point inside the square's line. Near an edge
+            // the square cuts the handle off, as it does on the web.
+            let handleX = 1 + (proxy.size.width - 2) * CGFloat(currentHsl.s / 100)
+            let handleY = 1 + (proxy.size.height - 2) * CGFloat(1 - currentHsl.l / 100)
 
             ZStack(alignment: .topLeading) {
                 RoundedRectangle(cornerRadius: Self.areaCorner)
@@ -250,12 +256,15 @@ public struct KozmosColorPicker: View {
                         .clipShape(RoundedRectangle(cornerRadius: Self.areaCorner))
                     )
 
+                // The web's: a ring of 20, 2 of the page's ground and 1 of the
+                // input's line round it, so that one stands clear of a dark
+                // colour and the other of a light one, and the colour shows in
+                // the middle.
                 Circle()
-                    .fill(KozmosColors.primitivesColorsBackground0)
-                    .frame(width: handleSize, height: handleSize)
-                    .overlay(Circle().stroke(KozmosColors.primitivesColorsForeground0, lineWidth: 1.5))
-                    .shadow(color: KozmosColors.primitivesColorsForeground900.opacity(0.2), radius: 2, x: 0, y: 1)
-                    .offset(x: handleX, y: handleY)
+                    .strokeBorder(KozmosColors.primitivesColorsBackground0, lineWidth: 2)
+                    .background(Circle().strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1).padding(-1))
+                    .frame(width: Self.handleSize, height: Self.handleSize)
+                    .offset(x: handleX - Self.handleSize / 2, y: handleY - Self.handleSize / 2)
             }
         }
         .frame(maxWidth: .infinity, minHeight: 144, maxHeight: 144)
@@ -274,95 +283,82 @@ public struct KozmosColorPicker: View {
         .accessibilityValue("\(Int(currentHsl.s)) percent saturation, \(Int(currentHsl.l)) percent lightness")
     }
 
-    /// Hue and Opacity: a slider with its own label, 6 over its thumb and its
-    /// name to VoiceOver.
-    private func labeledSlider(label: String, value: Binding<Double>, range: ClosedRange<Double>) -> some View {
-        KozmosSlider(value: value, range: range, label: label)
-            .disabled(disabled || readOnly)
+    private static var handleSize: CGFloat { 20 }
+
+    /// Every hue, from red round to red.
+    static let hues = ["#FF0000", "#FFFF00", "#00FF00", "#00FFFF", "#0000FF", "#FF00FF", "#FF0000"].map(colorFromHex)
+
+    private var hueSlider: some View {
+        let hue = Binding(get: { currentHsl.h }, set: { next in
+            let now = currentHsl
+            choose(HSLColor(h: next, s: now.s, l: now.l))
+        })
+        return painted(KozmosSlider(value: hue, range: 0...360, label: "Hue", formatValue: { "\(Int($0))" }, step: 1), Self.hues)
     }
 
-    // Each box fills the width the row gives it; the row decides that width
-    // from the box's KozmosColorFormatBox, as the HStack it replaced did from
-    // the boxes' own frames.
+    /// From nothing of the colour to all of it, over the page's ground.
+    private var opacitySlider: some View {
+        painted(KozmosSlider(value: $alpha, range: 0...100, label: "Opacity", step: 1), [color.opacity(0), color])
+    }
+
+    /// Hue and Opacity: Kozmos's own slider, its label 6 over its thumb, its
+    /// track the scale it chooses from. VoiceOver moves it by a tenth, as it
+    /// did. A finger has 18 over it and 6 under, so that what stands under it
+    /// has its own 44.
+    private func painted(_ slider: KozmosSlider, _ paint: [Color]) -> some View {
+        var slider = slider
+        slider.paint = paint
+        slider.reach = KozmosSliderReach(over: 18)
+        slider.spokenStep = (slider.scale.range.upperBound - slider.scale.range.lowerBound) / 10
+        return slider.disabled(disabled || readOnly)
+    }
+
+    /// The format and the values, on one row that they fill between them.
     private var formatControls: some View {
-        KozmosColorFormatRowLayout(
-            spacing: KozmosDimensions.primitivesLayoutSpacing75,
-            // React's columns: minmax(3.5rem, 1fr), and 6rem for HEX.
-            minimumColumn: currentFormat == .hex ? 96 : 56
-        ) {
-            KozmosColorFormatMenu(format: chosenFormat)
-                .foregroundColor(textColor)
-            // Disabled with the picker, and named, as React's select is
-            // (`aria-label="Color format"`): VoiceOver heard only the format.
-            .disabled(disabled || readOnly)
-            .accessibilityLabel("Color format")
-            .accessibilityValue(currentFormat.label)
+        KozmosColorValuesLayout(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+            KozmosColorPanelSelect(
+                name: "Color format", chosen: currentFormat.label, options: KozmosColorPickerFormat.listed.map(\.label),
+                inset: KozmosDimensions.primitivesLayoutSpacing100, drawsDisabled: drawsDisabled, readOnly: readOnly
+            ) { label in
+                if let next = KozmosColorPickerFormat.listed.first(where: { $0.label == label }) { chosenFormat.wrappedValue = next }
+            }
+            .layoutValue(key: KozmosColorValueWidth.self, value: KozmosColorValueWidth(least: 72, grows: false))
+
+            // By place, not by value: two channels can read the same, as
+            // #FF0000's green and blue do.
+            ForEach(Array(channelLabels.enumerated()), id: \.offset) { _, channel in
+                valueBox(channel.words, name: channel.name)
+                    .layoutValue(key: KozmosColorValueWidth.self, value: KozmosColorValueWidth(least: currentFormat == .hex ? 96 : 44))
+            }
+            valueBox("\(Int(min(max(alpha, 0), 100).rounded()))", name: "Opacity value")
+                .layoutValue(key: KozmosColorValueWidth.self, value: KozmosColorValueWidth(least: 44))
+        }
+    }
+
+    /// `name` is what the web's says it is, and VoiceOver with it.
+    private func valueBox(_ words: String, name: String) -> some View {
+        Text(words)
+            .monospacedDigit()
+            .kozmosFont(.small)
+            .foregroundColor(textColor)
+            .lineLimit(1)
+            .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
+            .frame(maxWidth: .infinity, minHeight: 36)
             .background(fieldBackgroundColor)
             .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
             .overlay(
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                     .strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1)
             )
-            .layoutValue(key: KozmosColorFormatBox.self, value: KozmosColorFormatBox(narrowest: 72))
-
-            // By place, not by value: two channels can read the same, as
-            // #FF0000's green and blue do.
-            ForEach(Array(channelLabels.enumerated()), id: \.offset) { _, channel in
-                Text(channel)
-                    .monospacedDigit()
-                    .kozmosFont(.small)
-                    .foregroundColor(textColor)
-                    .frame(maxWidth: .infinity, minHeight: 36)
-                    .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
-                    .background(fieldBackgroundColor)
-                    .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                            .strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1)
-                    )
-                    .layoutValue(
-                        key: KozmosColorFormatBox.self,
-                        value: currentFormat == .hex
-                            ? KozmosColorFormatBox(narrowest: 120, widest: .infinity)
-                            : KozmosColorFormatBox(narrowest: 60, widest: 72)
-                    )
-            }
-
-            Text("\(Int(alpha))%")
-                .monospacedDigit()
-                .kozmosFont(.small)
-                .foregroundColor(textColor)
-                .frame(maxWidth: .infinity, minHeight: 36)
-                .background(fieldBackgroundColor)
-                .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
-                .overlay(
-                    RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                        .strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1)
-                )
-                // It has no padding of its own: in a column it keeps 8pt
-                // either side of its text, as the other boxes do.
-                .layoutValue(key: KozmosColorFormatBox.self, value: KozmosColorFormatBox(narrowest: 52, inset: 16))
-        }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(name)
+            .accessibilityValue(words)
+            .accessibilityAddTraits(.isStaticText)
     }
 
+    /// The palette the presets are of: a list of one, as on the web.
     private var paletteSelector: some View {
-        HStack {
-            Text(paletteLabel)
-                .kozmosFont(.small)
-                .foregroundColor(textColor)
-                .lineLimit(1)
-            Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing100)
-            KozmosPartMark("chevron-down", size: 16, growsWith: .caption)
-                .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled || readOnly))
-        }
-        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
-        .frame(maxWidth: .infinity, minHeight: 40)
-        .background(fieldBackgroundColor)
-        .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
-        .overlay(
-            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
-                .strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1)
-        )
+        KozmosColorPanelSelect(name: "Color palette", chosen: paletteLabel, options: [paletteLabel], drawsDisabled: drawsDisabled, readOnly: readOnly)
     }
 
     private var presetGrid: some View {
@@ -421,19 +417,19 @@ public struct KozmosColorPicker: View {
     }
 
     private var currentHsl: HSLColor {
-        rgbToHsl(hexToRgb(normalizedValue))
+        .held(by: normalizedValue, chosen: heldHsl)
     }
 
-    private var channelLabels: [String] {
+    private var channelLabels: [(name: String, words: String)] {
         switch currentFormat {
         case .hex:
-            return [normalizedValue]
+            return [("Hex value", normalizedValue)]
         case .rgb:
             let rgb = hexToRgb(normalizedValue)
-            return ["\(rgb.r)", "\(rgb.g)", "\(rgb.b)"]
+            return [("Red value", "\(rgb.r)"), ("Green value", "\(rgb.g)"), ("Blue value", "\(rgb.b)")]
         case .hsl:
             let hsl = currentHsl
-            return ["\(Int(hsl.h))", "\(Int(hsl.s))", "\(Int(hsl.l))"]
+            return [("Hue value", "\(Int(hsl.h))"), ("Saturation value", "\(Int(hsl.s))"), ("Lightness value", "\(Int(hsl.l))")]
         }
     }
 
@@ -624,13 +620,21 @@ public struct KozmosColorPicker: View {
         openState.wrappedValue.toggle()
     }
 
-    private func commitValue(_ nextValue: String) {
-        value = normalizedHexColor(nextValue)
+    /// - Parameter chosen: What made it, where a slider did.
+    private func commitValue(_ nextValue: String, chosen: HSLColor? = nil) {
+        let next = normalizedHexColor(nextValue)
+        // A grey keeps the hue, whichever control chose it.
+        heldHsl = chosen ?? .held(by: next, chosen: currentHsl)
+        value = next
         trackEvent(KozmosAnalyticsEvent(eventName: "color_changed", component: "ColorPicker", properties: ["value": value]))
     }
 
-    private func updateColor(h: Double, s: Double, l: Double) {
-        commitValue(rgbToHex(hslToRgb(h: h, s: s, l: l)))
+    private func choose(_ hsl: HSLColor) {
+        commitValue(Self.hex(hsl), chosen: hsl)
+    }
+
+    static func hex(_ hsl: HSLColor) -> String {
+        rgbToHex(hslToRgb(h: hsl.h, s: hsl.s, l: hsl.l))
     }
 }
 
@@ -679,125 +683,69 @@ struct KozmosHexDraft: Equatable {
     }
 }
 
-/// How wide the format row may draw one of its boxes while they all fit on
-/// one line. Never narrower than the box's text needs.
-private struct KozmosColorFormatBox: LayoutValueKey {
-    static let defaultValue = KozmosColorFormatBox()
+/// How wide a box of the values' row is.
+private struct KozmosColorValueWidth: LayoutValueKey {
+    static let defaultValue = KozmosColorValueWidth()
 
-    /// The narrowest the line draws the box.
-    var narrowest: CGFloat = 0
-    /// The widest the line lets it grow; nil: as wide as its text, and no wider.
-    var widest: CGFloat?
-    /// What a column must give the box beyond its own width for its text to
-    /// clear its rounded ends.
-    var inset: CGFloat = 0
+    /// The least, and never less than its words need.
+    var least: CGFloat = 0
+    /// Whether it takes a share of what the row has left.
+    var grows = true
 }
 
-/// The open colour picker's format row: the format menu, the value boxes and
-/// the opacity box.
-///
-/// Where every box fits on one line at its text's width it is laid out as the
-/// HStack it replaces laid it out: the least flexible box first, each offered
-/// an equal share of what is left and drawn between its `narrowest` and
-/// `widest` (the menu 72pt, a value box 60–72, the opacity box 52 or its
-/// text). That HStack could not shrink below 328pt, so the open picker
-/// needed 352 and grew past a phone's 343, and at accessibility text sizes
-/// it squeezed the boxes' text: digits one above another, the menu's label
-/// an ellipsis.
-///
-/// Where they do not fit, it wraps as React's format grid does,
-/// `repeat(auto-fit, minmax(3.5rem, 1fr))`: as many equal columns to a line
-/// as fit, each at least `minimumColumn` and at least as wide as the widest
-/// box's text, the boxes in reading order. Placement is logical; SwiftUI
+/// The open picker's format and values, as the web's row lays them out
+/// (`flex-wrap`): as many on a line as fit at their least widths, and what is
+/// left shared evenly among those that grow. What does not fit, at the
+/// largest text sizes, fills the next line. Placement is logical; SwiftUI
 /// mirrors it right to left.
-private struct KozmosColorFormatRowLayout: Layout {
-    var spacing: CGFloat
-    var minimumColumn: CGFloat
-
-    private struct Arrangement {
-        var size: CGSize
-        var frames: [CGRect]
-    }
+private struct KozmosColorValuesLayout: Layout {
+    let spacing: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         arrange(width: proposal.width, subviews).size
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        // Arranged for the width offered, as the size was: the line can be
-        // narrower than its bounds, and shared out again over its own width
-        // it would come out differently.
-        let arrangement = arrange(width: proposal.width ?? bounds.width, subviews)
-        for (subview, frame) in zip(subviews, arrangement.frames) {
-            subview.place(
-                at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
-                anchor: .topLeading,
-                proposal: ProposedViewSize(frame.size)
-            )
+        // Arranged for the width offered, as the size was.
+        for (subview, frame) in zip(subviews, arrange(width: proposal.width ?? bounds.width, subviews).frames) {
+            subview.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), anchor: .topLeading,
+                          proposal: ProposedViewSize(frame.size))
         }
     }
 
-    private func arrange(width: CGFloat?, _ subviews: Subviews) -> Arrangement {
-        guard !subviews.isEmpty else { return Arrangement(size: .zero, frames: []) }
-        let offered = width.flatMap { $0.isFinite ? $0 : nil }
-        let ideals = subviews.map { $0.sizeThatFits(.unspecified).width }
-        let boxes = subviews.map { $0[KozmosColorFormatBox.self] }
-        return line(width: offered, subviews, ideals, boxes) ?? columns(width: offered, subviews, ideals, boxes)
-    }
-
-    /// The boxes on one line, or nil when they do not all fit at their
-    /// text's width.
-    private func line(width: CGFloat?, _ subviews: Subviews, _ ideals: [CGFloat], _ boxes: [KozmosColorFormatBox]) -> Arrangement? {
-        let count = subviews.count
-        let gaps = spacing * CGFloat(count - 1)
-        let lower = boxes.map(\.narrowest)
-        let upper = boxes.indices.map { max(boxes[$0].narrowest, boxes[$0].widest ?? ideals[$0]) }
-        var widths = ideals.indices.map { min(max(ideals[$0], lower[$0]), upper[$0]) }
-        if let width {
-            // As the HStack shared it out: least flexible first, ties in order.
-            let order = boxes.indices.sorted { (upper[$0] - lower[$0], $0) < (upper[$1] - lower[$1], $1) }
-            var remaining = width - gaps
-            for (taken, index) in order.enumerated() {
-                let offer = remaining / CGFloat(count - taken)
-                widths[index] = min(max(offer, lower[index]), upper[index])
-                remaining -= widths[index]
+    private func arrange(width offered: CGFloat?, _ subviews: Subviews) -> (size: CGSize, frames: [CGRect]) {
+        let boxes = subviews.map { $0[KozmosColorValueWidth.self] }
+        let least = subviews.indices.map { max(boxes[$0].least, subviews[$0].sizeThatFits(.unspecified).width.rounded(.up)) }
+        // Asked for its ideal width, one line of them.
+        let width = offered.flatMap { $0.isFinite ? $0 : nil } ?? least.reduce(0, +) + spacing * CGFloat(max(0, least.count - 1))
+        var lines: [[Int]] = []
+        var taken: CGFloat = 0
+        for index in subviews.indices {
+            if !lines.isEmpty, taken + spacing + least[index] <= width + 0.001 {
+                lines[lines.count - 1].append(index)
+                taken += spacing + least[index]
+            } else {
+                lines.append([index])
+                taken = least[index]
             }
-            guard widths.reduce(0, +) + gaps <= width + 0.001 else { return nil }
         }
-        guard widths.indices.allSatisfy({ widths[$0] + 0.001 >= ideals[$0] }) else { return nil }
-        let heights = subviews.indices.map { subviews[$0].sizeThatFits(ProposedViewSize(width: widths[$0], height: nil)).height }
-        let height = heights.max() ?? 0
-        var x: CGFloat = 0
-        let frames = subviews.indices.map { index -> CGRect in
-            defer { x += widths[index] + spacing }
-            return CGRect(x: x, y: (height - heights[index]) / 2, width: widths[index], height: heights[index])
-        }
-        // No wider than the offer by a rounding error, which the picker's own
-        // width would round up to a pixel.
-        let total = min(widths.reduce(0, +) + gaps, width ?? .infinity)
-        return Arrangement(size: CGSize(width: total, height: height), frames: frames)
-    }
-
-    /// The boxes in equal columns, as many to a line as fit.
-    private func columns(width: CGFloat?, _ subviews: Subviews, _ ideals: [CGFloat], _ boxes: [KozmosColorFormatBox]) -> Arrangement {
-        let count = subviews.count
-        let floor = max(minimumColumn, ideals.indices.map { ideals[$0] + boxes[$0].inset }.max() ?? 0)
-        let width = width ?? floor * CGFloat(count) + spacing * CGFloat(count - 1)
-        let perLine = max(1, min(count, Int((width + spacing) / (floor + spacing))))
-        let column = max(0, (width - spacing * CGFloat(perLine - 1)) / CGFloat(perLine))
-        let heights = subviews.map { $0.sizeThatFits(ProposedViewSize(width: column, height: nil)).height }
         var frames: [CGRect] = []
         var y: CGFloat = 0
-        for start in stride(from: 0, to: count, by: perLine) {
-            let indices = start..<min(count, start + perLine)
-            let height = indices.map { heights[$0] }.max() ?? 0
-            for index in indices {
-                let x = CGFloat(index - start) * (column + spacing)
-                frames.append(CGRect(x: x, y: y + (height - heights[index]) / 2, width: column, height: heights[index]))
+        for line in lines {
+            let left = width - line.map { least[$0] }.reduce(0, +) - spacing * CGFloat(line.count - 1)
+            let growing = line.filter { boxes[$0].grows }.count
+            let share = growing > 0 ? max(0, left) / CGFloat(growing) : 0
+            let widths = line.map { min(width, least[$0] + (boxes[$0].grows ? share : 0)) }
+            let heights = zip(line, widths).map { subviews[$0].sizeThatFits(ProposedViewSize(width: $1, height: nil)).height }
+            let height = heights.max() ?? 0
+            var x: CGFloat = 0
+            for (boxWidth, boxHeight) in zip(widths, heights) {
+                frames.append(CGRect(x: x, y: y + (height - boxHeight) / 2, width: boxWidth, height: boxHeight))
+                x += boxWidth + spacing
             }
             y += height + spacing
         }
-        return Arrangement(size: CGSize(width: width, height: max(0, y - spacing)), frames: frames)
+        return (CGSize(width: width, height: max(0, y - spacing)), frames)
     }
 }
 
@@ -816,10 +764,23 @@ private struct RGBColor {
     let b: Int
 }
 
-private struct HSLColor {
+struct HSLColor: Equatable {
     let h: Double
     let s: Double
     let l: Double
+
+    /// A colour's, as it was last chosen while the colour is still the one
+    /// that gives, as React's `colorPickerHeldHsl`. Eight bits a channel hold
+    /// fewer colours than there are steps here, so read back from the hex a
+    /// dark colour's can be the step before, a hue of 360 is 0, and black,
+    /// white and every grey have no hue at all (GAP-604). A grey chosen some
+    /// other way keeps the hue, which colours it once it has a saturation.
+    static func held(by hex: String, chosen: HSLColor?) -> HSLColor {
+        let read = rgbToHsl(hexToRgb(hex))
+        guard let chosen else { return read }
+        if KozmosColorPicker.hex(chosen) == normalizedHexColor(hex) { return chosen }
+        return read.s == 0 ? HSLColor(h: chosen.h, s: 0, l: read.l) : read
+    }
 }
 
 private func normalizedHexColor(_ value: String) -> String {
@@ -921,34 +882,43 @@ private func clampInt(_ value: Int, _ minValue: Int, _ maxValue: Int) -> Int {
     min(max(value, minValue), maxValue)
 }
 
-/// The format box's menu, HEX, RGB or HSL: its label is the format's word,
-/// filling the box, so the whole box opens it, as React's select does. The
-/// picker draws the box round it.
-struct KozmosColorFormatMenu: View {
-    @Binding var format: KozmosColorPickerFormat
+/// A list in the picker's panel, its format's or its palette's: the phone's own
+/// Select, drawn 36 tall as the value boxes are and 44 to touch. The option
+/// already chosen, chosen again, tells nothing.
+struct KozmosColorPanelSelect: View {
+    let name: String
+    let chosen: String
+    let options: [String]
+    var inset = KozmosDimensions.primitivesLayoutSpacing150
+    var drawsDisabled = false
+    var readOnly = false
+    var choose: (String) -> Void = { _ in }
+
+    /// What its box takes over it and under it for a finger.
+    private static var reach: CGFloat { (44 - 36) / 2 }
 
     var body: some View {
-        Menu {
-            Button("HEX") { format = .hex }
-            Button("RGB") { format = .rgb }
-            Button("HSL") { format = .hsl }
-        } label: {
-            Self.label(format)
+        KozmosSelect(disabled: drawsDisabled || readOnly) {
+            field.padding(.vertical, Self.reach)
+        } content: {
+            ForEach(options, id: \.self) { option in
+                KozmosSelectItem(value: option, label: option, selection: selection)
+            }
+            // The picker's own events say what changed.
+            .environment(\.kozmosAnalytics) { _ in }
         }
-        // The box's word and nothing round it, whatever style is set round
-        // the menu: a Mac draws an automatic Menu as AppKit's pull-down.
-        .kozmosMenuTriggerStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+        .padding(.vertical, -Self.reach)
     }
 
-    /// The format's word, filling the box. The frame and padding were the
-    /// menu's once, outside its label, so it took a tap only on the word.
-    static func label(_ format: KozmosColorPickerFormat) -> some View {
-        Text(format.label)
-            .kozmosFont(.small)
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: 36)
-            .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
-            .contentShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))
+    var selection: Binding<String> {
+        Binding(get: { chosen }, set: { if $0 != chosen { choose($0) } })
+    }
+
+    /// The box, as it is drawn.
+    var field: KozmosSelectField {
+        var field = KozmosSelectField(value: chosen, placeholder: "", disabled: drawsDisabled)
+        field.inPanel = KozmosSelectField.InPanel(name: name, inset: inset, readOnly: readOnly)
+        return field
     }
 }
 

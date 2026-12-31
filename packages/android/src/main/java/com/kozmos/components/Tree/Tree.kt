@@ -1,9 +1,17 @@
 package com.kozmos.components.tree
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import com.kozmos.components.checkbox.KozmosCheckboxBox
 import com.kozmos.components.icon.KozmosPartMarks
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.motion.KozmosTransitions
+import com.kozmos.components.motion.kozmosMoving
 import com.kozmos.components.motion.rememberKozmosAnimationsOn
 import com.kozmos.components.surface.KozmosCorner
 import com.kozmos.components.surface.KozmosDisabled
@@ -1100,7 +1108,12 @@ internal fun KozmosTreeItem(
             rowFill = rowFill,
             drawing = drawing
         )
-        AnimatedVisibility(visible = isExpanded) {
+        val animationsOn = rememberKozmosAnimationsOn()
+        AnimatedVisibility(
+            visible = isExpanded,
+            enter = if (animationsOn) fadeIn() + expandVertically() else EnterTransition.None,
+            exit = if (animationsOn) shrinkVertically() + fadeOut() else ExitTransition.None
+        ) {
             Column {
                 item.children.forEach { child ->
                     KozmosTreeItem(child, depth + 1, density, divided, bleed, initiallyExpandedIds, metaPlacement,
@@ -1227,6 +1240,7 @@ private fun TreeRow(
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val rotation by animateFloatAsState(
         targetValue = if (expanded) (if (rtl) -90f else 90f) else 0f,
+        animationSpec = kozmosMoving(spring()),
         label = "rotation"
     )
     val verticalPadding = if (density == KozmosTreeDensity.Compact) {

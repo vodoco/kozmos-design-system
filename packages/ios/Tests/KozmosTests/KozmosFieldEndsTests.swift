@@ -15,9 +15,8 @@ import XCTest
 /// - GAP-163: Slider's `showValue` draws the value beside the track at rest,
 ///   formatted by the product.
 ///
-/// What VoiceOver hears from the text field and the slider is read in the
-/// interaction suite (UITestHost): this process loads no UIKit accessibility
-/// for them.
+/// What VoiceOver hears from the text field is read in the interaction suite
+/// (UITestHost): this process loads no UIKit accessibility for it.
 final class KozmosFieldEndsTests: XCTestCase {
     private final class TestWindow: UIWindow {
         override var safeAreaInsets: UIEdgeInsets { .zero }
@@ -144,13 +143,15 @@ final class KozmosFieldEndsTests: XCTestCase {
     /// The readout takes room on the slider's row, so the track is shorter
     /// by it: it is drawn at rest, with no hover, focus or drag.
     @MainActor func testTheReadoutIsDrawnBesideTheTrack() async throws {
-        let bare = try await show { KozmosSlider(value: .constant(0.6)) }
-        defer { bare.isHidden = true }
-        let shown = try await show { KozmosSlider(value: .constant(0.6), showValue: true) }
-        defer { shown.isHidden = true }
-        let without = try XCTUnwrap(views(UISlider.self, in: bare).first).bounds.width
-        let with = try XCTUnwrap(views(UISlider.self, in: shown).first).bounds.width
-        XCTAssertLessThan(with, without - 8, "the readout took no room beside the track")
+        try await withAutomation {
+            let bare = try await show { KozmosSlider(value: .constant(0.6)) }
+            defer { bare.isHidden = true }
+            let shown = try await show { KozmosSlider(value: .constant(0.6), showValue: true) }
+            defer { shown.isHidden = true }
+            let without = try XCTUnwrap(elements(in: bare).first).accessibilityFrame.width
+            let with = try XCTUnwrap(elements(in: shown).first).accessibilityFrame.width
+            XCTAssertLessThan(with, without - 8, "the readout took no room beside the track")
+        }
     }
 
     /// The readout is foreground 400; disabled, it is dimmed with the slider,
@@ -209,11 +210,6 @@ final class KozmosFieldEndsTests: XCTestCase {
 
     @MainActor private func buttons(in window: UIWindow) -> [NSObject] {
         elements(in: window).filter { $0.accessibilityTraits.contains(.button) }
-    }
-
-    @MainActor private func views<V: UIView>(_ type: V.Type, in view: UIView) -> [V] {
-        if let match = view as? V { return [match] }
-        return view.subviews.flatMap { views(type, in: $0) }
     }
 
     @MainActor private func elements(in node: NSObject) -> [NSObject] {

@@ -17182,6 +17182,7 @@
           "helperText",
           "id",
           "label",
+          "labels",
           "name",
           "open",
           "paletteLabel",

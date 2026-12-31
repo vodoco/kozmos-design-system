@@ -35,7 +35,7 @@ public enum KozmosSkeletonShape: String, CaseIterable, Sendable {
 /// callers that sized it with `.frame` keep the placeholder they had. React's
 /// default is `line`; here a line is asked for by name.
 public struct KozmosSkeleton: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
 
     let shape: KozmosSkeletonShape?
     let width: CGFloat?

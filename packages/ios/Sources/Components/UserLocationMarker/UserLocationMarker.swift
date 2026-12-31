@@ -19,7 +19,7 @@ public struct KozmosUserLocationMarker: View {
     /// One full expand-and-fade of the pulse, in seconds.
     private static let pulsePeriod: Double = 1.5
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
 
     public init(heading: Double = 0, showHeading: Bool = true, label: String = "User location", compact: Bool = false,
                 offFloor: Bool = false, offFloorLabel: String = "User location, on another level") {

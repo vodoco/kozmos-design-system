@@ -999,7 +999,7 @@ struct KozmosTreeDividedRow: View {
     let action: () -> Void
     @State private var hovered = false
     @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
 
     /// Drawn disabled: its own node's, or from outside the tree.
     private var drawsDisabled: Bool { node.isDisabled || !isEnabled }

@@ -2,26 +2,16 @@ import SwiftUI
 import XCTest
 @testable import Kozmos
 
-/// The open colour picker's format row — the format menu, the value boxes
-/// and the opacity box — at a phone's widths.
+/// The open colour picker's format row — the format's list, the value boxes
+/// and the opacity box — at a phone's widths: one line that fills the panel,
+/// the format 72 and the rest sharing what is left, 8 apart, as the web's
+/// does. At the largest text sizes what does not fit fills the next line.
 ///
-/// Until these tests the row was an HStack whose boxes could not shrink: the
-/// menu 72pt, each value box at least 60 and the opacity box 52, 328pt with
-/// its gaps. With the panel's 12pt padding the open picker needed 352pt, so
-/// on a 375pt phone with 16pt margins (343pt) it grew 9pt past its frame, and
-/// 32pt at 320. Where it does not fit, the row now wraps as React's
-/// `repeat(auto-fit, minmax(3.5rem, 1fr))` grid does: equal columns at least
-/// 56pt (96 for HEX) and at least as wide as the widest box's text, as many
-/// to a line as fit. Where it fits, it is laid out as the HStack laid it out.
-///
-/// Drawn without a window by `DrawnPixels`, at 3x, so these run in `swift
-/// test` on a Mac as well as on the simulator. The colour is #FF0000, so the
+/// The format's box and the palette's are lists, which an iPhone draws only in
+/// a window: there they are read from one. The colour is #FF0000, so the
 /// square holds no bluish grey for the boxes' border to be mistaken for, and
-/// there are no presets, so the palette field is the panel's last box. The
-/// sliders, and on iOS the menu's label, are UIKit and draw as placeholders
-/// there; the boxes' outlines are SwiftUI's own and draw.
+/// there are no presets, so the palette is the panel's last box.
 final class KozmosColorPickerFormatRowTests: XCTestCase {
-    private static let scale: CGFloat = 3
     private static let margin: CGFloat = 16
 
     private struct Box: CustomStringConvertible {
@@ -68,6 +58,16 @@ final class KozmosColorPickerFormatRowTests: XCTestCase {
         .environment(\.dynamicTypeSize, textSize)
     }
 
+    #if os(iOS)
+    @MainActor private static func draw<V: View>(_ picker: V, width: CGFloat) async throws -> RenderedPixels {
+        try await RenderedPixels.render(picker.frame(maxHeight: .infinity, alignment: .top), size: CGSize(width: width + 2 * margin, height: 1100))
+    }
+    #else
+    @MainActor private static func draw<V: View>(_ picker: V, width: CGFloat) async throws -> DrawnPixels {
+        try DrawnPixels.draw(picker, scale: 3)
+    }
+    #endif
+
     /// Reads the panel's edges and the format row's boxes off the drawing:
     /// the boxes are the bands of pixel rows, above the palette field, that
     /// cross vertical lines in the boxes' border colour; the panel's own two
@@ -75,11 +75,11 @@ final class KozmosColorPickerFormatRowTests: XCTestCase {
     @MainActor private func row(
         width: CGFloat, format: KozmosColorPickerFormat = .hsl, rtl: Bool = false,
         textSize: DynamicTypeSize = .large
-    ) throws -> Row {
-        let pixels = try DrawnPixels.draw(Self.picker(width: width, format: format, rtl: rtl, textSize: textSize), scale: Self.scale)
-        let boxLine = pixels.pixel(at: CGPoint(x: 4, y: 4)), panelLine = pixels.pixel(at: CGPoint(x: 12, y: 4))
-        func matches(_ line: (r: UInt8, g: UInt8, b: UInt8, a: UInt8), _ x: Int, _ y: Int) -> Bool {
-            let p = pixels.pixel(at: CGPoint(x: (CGFloat(x) + 0.5) / Self.scale, y: (CGFloat(y) + 0.5) / Self.scale))
+    ) async throws -> Row {
+        let pixels = try await Self.draw(Self.picker(width: width, format: format, rtl: rtl, textSize: textSize), width: width), scale = pixels.scale
+        let boxLine = pixels.color(at: CGPoint(x: 4, y: 4)), panelLine = pixels.color(at: CGPoint(x: 12, y: 4))
+        func matches(_ line: (r: UInt8, g: UInt8, b: UInt8), _ x: Int, _ y: Int) -> Bool {
+            let p = pixels.color(at: CGPoint(x: (CGFloat(x) + 0.5) / scale, y: (CGFloat(y) + 0.5) / scale))
             return abs(Int(p.r) - Int(line.r)) <= 10 && abs(Int(p.g) - Int(line.g)) <= 10 && abs(Int(p.b) - Int(line.b)) <= 10
         }
         let isBorder: (Int, Int) -> Bool = { matches(boxLine, $0, $1) }
@@ -107,37 +107,41 @@ final class KozmosColorPickerFormatRowTests: XCTestCase {
             if let last = bands.last, last.upperBound == y - 1 { bands[bands.count - 1] = last.lowerBound...y } else { bands.append(y...y) }
         }
         // The palette field is the last band and the format row's last line
-        // the band above it; the lines above that are 6pt apart, closer than
-        // the 12pt between the row and the opacity slider.
+        // the band above it; the lines above that are 8pt apart, closer than
+        // the 16pt between the row and the opacity slider.
         let palette = try XCTUnwrap(bands.last, "no palette field")
         var lineBands: [ClosedRange<Int>] = []
         for band in bands.dropLast().reversed() {
-            if let below = lineBands.first, CGFloat(below.lowerBound - band.upperBound) / Self.scale >= 10 { break }
+            if let below = lineBands.first, CGFloat(below.lowerBound - band.upperBound) / scale >= 10 { break }
             lineBands.insert(band, at: 0)
         }
         XCTAssertFalse(lineBands.isEmpty, "no format row above the palette field")
         let middleOfPalette = runs((palette.lowerBound + palette.upperBound) / 2) { matches(panelLine, $0, $1) }
         // A box's edge is drawn inside its frame, so the frame is where the
         // line starts on one side and where it ends on the other.
-        let start: (ClosedRange<Int>) -> CGFloat = { CGFloat($0.lowerBound) / Self.scale }
-        let end: (ClosedRange<Int>) -> CGFloat = { CGFloat($0.upperBound + 1) / Self.scale }
+        let start: (ClosedRange<Int>) -> CGFloat = { CGFloat($0.lowerBound) / scale }
+        let end: (ClosedRange<Int>) -> CGFloat = { CGFloat($0.upperBound + 1) / scale }
         let lines: [[Box]] = lineBands.map { band in
             let middle = (band.lowerBound + band.upperBound) / 2
-            let sides = rowRuns[middle]
+            // A side is straight for a while; the list's chevron, in the same
+            // colour, is not.
+            let sides = rowRuns[middle].filter { run in
+                [-4, 4].allSatisfy { up in run.contains { isBorder($0, middle + Int(CGFloat(up) * scale)) } }
+            }
             return stride(from: 0, to: sides.count - 1, by: 2).map { i in
                 let minX = start(sides[i]), maxX = end(sides[i + 1])
                 // The box's top and bottom borders, straight up and down from
                 // its middle. A line of one box starts its band below its top
                 // border, where its sides part, so look a little past it.
-                let column = Int((minX + maxX) / 2 * Self.scale)
-                let reach = Int(4 * Self.scale)
+                let column = Int((minX + maxX) / 2 * scale)
+                let reach = Int(4 * scale)
                 var top = middle, bottom = middle
                 while top > band.lowerBound - reach, !isBorder(column, top) { top -= 1 }
                 while bottom < band.upperBound + reach, !isBorder(column, bottom) { bottom += 1 }
                 // Out through the line.
                 while top > 0, isBorder(column, top - 1) { top -= 1 }
                 while bottom < pixels.height - 1, isBorder(column, bottom + 1) { bottom += 1 }
-                return Box(minX: minX, maxX: maxX, minY: CGFloat(top) / Self.scale, maxY: CGFloat(bottom + 1) / Self.scale)
+                return Box(minX: minX, maxX: maxX, minY: CGFloat(top) / scale, maxY: CGFloat(bottom + 1) / scale)
             }
         }
         return Row(
@@ -173,25 +177,25 @@ final class KozmosColorPickerFormatRowTests: XCTestCase {
         }
     }
 
-    /// Every box is drawn inside the panel's 12pt padding, none over another,
+    /// Every box is drawn 12 inside the panel's line, none over another,
     /// in both reading directions. In RGB, #FF0000's channels are 255, 0 and
     /// 0: two boxes say the same, and both are drawn.
-    @MainActor func testEveryBoxIsDrawnInsideThePanel() throws {
+    @MainActor func testEveryBoxIsDrawnInsideThePanel() async throws {
         for width in Self.phoneWidths {
             for format in [KozmosColorPickerFormat.hsl, .rgb, .hex] {
                 for rtl in [false, true] {
-                    let row = try row(width: width, format: format, rtl: rtl)
+                    let row = try await row(width: width, format: format, rtl: rtl)
                     let state = "\(format) at \(width)\(rtl ? ", right to left" : ""): \(row)"
                     XCTAssertEqual(row.panelMinX, Self.margin, accuracy: 0.5, state)
                     XCTAssertEqual(row.panelMaxX, Self.margin + width, accuracy: 0.5, state)
                     XCTAssertEqual(row.lines.flatMap { $0 }.count, format == .hex ? 3 : 5, state)
                     for line in row.lines {
                         for box in line {
-                            XCTAssertGreaterThanOrEqual(box.minX, row.panelMinX + 12 - 0.5, state)
-                            XCTAssertLessThanOrEqual(box.maxX, row.panelMaxX - 12 + 0.5, state)
+                            XCTAssertGreaterThanOrEqual(box.minX, row.panelMinX + 13 - 0.5, state)
+                            XCTAssertLessThanOrEqual(box.maxX, row.panelMaxX - 13 + 0.5, state)
                         }
                         for (left, right) in zip(line, line.dropFirst()) {
-                            XCTAssertGreaterThanOrEqual(right.minX - left.maxX, 6 - 0.5, state)
+                            XCTAssertGreaterThanOrEqual(right.minX - left.maxX, 8 - 0.5, state)
                         }
                     }
                 }
@@ -199,52 +203,27 @@ final class KozmosColorPickerFormatRowTests: XCTestCase {
         }
     }
 
-    /// Where the row fits — from 352pt at the default text size — it is the
-    /// row it was: the menu 72pt, the value boxes sharing what is left
-    /// between 60 and 72 each, the opacity box 52, 6pt apart from the panel's
-    /// leading padding.
-    @MainActor func testWhereTheRowFitsItIsLaidOutAsItWas() throws {
-        for (width, value): (CGFloat, CGFloat) in [(359, 187.0 / 3), (390, 72), (430, 72)] {
-            for rtl in [false, true] {
-                let row = try row(width: width, rtl: rtl)
-                let state = "at \(width)\(rtl ? ", right to left" : ""): \(row)"
-                XCTAssertEqual(row.lines.count, 1, state)
-                let boxes = try XCTUnwrap(row.lines.first)
-                guard boxes.count == 5 else { return XCTFail(state) }
-                let widths = (rtl ? boxes.reversed() : boxes).map(\.width)
-                for (drawn, expected) in zip(widths, [72, value, value, value, 52]) {
-                    XCTAssertEqual(drawn, expected, accuracy: 0.5, state)
-                }
-                for box in boxes { XCTAssertEqual(box.height, 36, accuracy: 0.5, state) }
-                if rtl {
-                    XCTAssertEqual(boxes[4].maxX, row.panelMaxX - 12, accuracy: 0.5, state)
-                } else {
-                    XCTAssertEqual(boxes[0].minX, row.panelMinX + 12, accuracy: 0.5, state)
-                }
-            }
-        }
-    }
-
-    /// Where it does not fit it wraps as React's grid does: at 343 the five
-    /// boxes share the 319pt as five 59pt columns on one line; at 320 four
-    /// 69.5pt columns fit, and the opacity box starts a second line at the
-    /// leading edge.
-    @MainActor func testWhereTheRowDoesNotFitItWrapsIntoEqualColumns() throws {
-        for (width, perLine, column): (CGFloat, [Int], CGFloat) in [(343, [5], 59), (320, [4, 1], 69.5)] {
-            for rtl in [false, true] {
-                let row = try row(width: width, rtl: rtl)
-                let state = "at \(width)\(rtl ? ", right to left" : ""): \(row)"
-                XCTAssertEqual(row.lines.map(\.count), perLine, state)
-                for box in row.lines.flatMap({ $0 }) {
-                    XCTAssertEqual(box.width, column, accuracy: 0.5, state)
-                    XCTAssertEqual(box.height, 36, accuracy: 0.5, state)
-                }
-                if let last = row.lines.last?.first, row.lines.count > 1 {
-                    if rtl {
-                        XCTAssertEqual(last.maxX, row.panelMaxX - 12, accuracy: 0.5, state)
-                    } else {
-                        XCTAssertEqual(last.minX, row.panelMinX + 12, accuracy: 0.5, state)
+    /// On every phone one line, from edge to edge of the panel's contents:
+    /// the format 72 and the values sharing the rest, HEX's one taking 52 more
+    /// than the opacity's.
+    @MainActor func testTheRowFillsThePanelOnEveryPhone() async throws {
+        for (width, value, hex, opacity): (CGFloat, CGFloat, CGFloat, CGFloat) in [
+            (320, 47.5, 129, 77), (343, 53.25, 140.5, 88.5), (359, 57.25, 148.5, 96.5), (390, 65, 164, 112),
+        ] {
+            for (format, widths) in [(KozmosColorPickerFormat.hsl, [72, value, value, value, value]), (.hex, [72, hex, opacity])] {
+                for rtl in [false, true] {
+                    let row = try await row(width: width, format: format, rtl: rtl)
+                    let state = "\(format) at \(width)\(rtl ? ", right to left" : ""): \(row)"
+                    XCTAssertEqual(row.lines.count, 1, state)
+                    let boxes = try XCTUnwrap(row.lines.first)
+                    guard boxes.count == widths.count else { return XCTFail(state) }
+                    for (box, expected) in zip(rtl ? boxes.reversed() : boxes, widths) {
+                        XCTAssertEqual(box.width, expected, accuracy: 0.5, state)
+                        XCTAssertEqual(box.height, 36, accuracy: 0.5, state)
                     }
+                    for (left, right) in zip(boxes, boxes.dropFirst()) { XCTAssertEqual(right.minX - left.maxX, 8, accuracy: 0.5, state) }
+                    XCTAssertEqual(boxes[0].minX, row.panelMinX + 13, accuracy: 0.5, state)
+                    XCTAssertEqual(boxes[boxes.count - 1].maxX, row.panelMaxX - 13, accuracy: 0.5, state)
                 }
             }
         }
@@ -255,9 +234,9 @@ final class KozmosColorPickerFormatRowTests: XCTestCase {
     /// rather than squeezing a box's text: every box on a line is as tall as
     /// the others, one line of its text. The value boxes used to stop at
     /// 72pt, so at accessibility sizes their digits stood one above another,
-    /// the menu's label became an ellipsis and "100%" broke across lines,
+    /// the menu's label became an ellipsis and the opacity broke across lines,
     /// even at 390.
-    @MainActor func testAtLargeTextSizesTheRowWrapsRatherThanSqueezingItsText() throws {
+    @MainActor func testAtLargeTextSizesTheRowWrapsRatherThanSqueezingItsText() async throws {
         for textSize in [DynamicTypeSize.xxxLarge, .accessibility1, .accessibility3, .accessibility5] {
             for width in [CGFloat(343), 390] {
                 for format in [KozmosColorPickerFormat.hsl, .hex] {
@@ -265,7 +244,7 @@ final class KozmosColorPickerFormatRowTests: XCTestCase {
                     let picker = KozmosColorPicker(value: .constant("#135BEC"), format: format, defaultOpen: true)
                         .environment(\.dynamicTypeSize, textSize)
                     XCTAssertLessThanOrEqual(laidOutWidth(picker, width: width), width + 0.01, state)
-                    let row = try row(width: width, format: format, textSize: textSize)
+                    let row = try await row(width: width, format: format, textSize: textSize)
                     for line in row.lines {
                         let heights = line.map(\.height)
                         XCTAssertLessThanOrEqual((heights.max() ?? 0) - (heights.min() ?? 0), 1, "\(state): \(row)")
@@ -276,3 +255,12 @@ final class KozmosColorPickerFormatRowTests: XCTestCase {
     }
     #endif
 }
+
+#if !os(iOS)
+private extension DrawnPixels {
+    func color(at point: CGPoint) -> (r: UInt8, g: UInt8, b: UInt8) {
+        let found = pixel(at: point)
+        return (found.r, found.g, found.b)
+    }
+}
+#endif

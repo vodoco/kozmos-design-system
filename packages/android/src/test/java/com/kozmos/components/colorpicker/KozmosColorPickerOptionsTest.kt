@@ -1,5 +1,7 @@
 package com.kozmos.components.colorpicker
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -8,11 +10,16 @@ import androidx.compose.ui.graphics.toArgb
 import com.kozmos.components.KeptFrames
 import com.kozmos.components.LiveSemantics
 import com.kozmos.components.PartDrawing
+import com.kozmos.components.Press
+import com.kozmos.components.UnpaintedIndication
 import com.kozmos.components.drawPart
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.live
 import com.kozmos.components.pixelsPaparazzi
+import com.kozmos.components.popupWindows
+import com.kozmos.components.press
 import com.kozmos.components.readSemantics
+import com.kozmos.components.readSemanticsOf
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.tokens.KozmosThemeTokens
 import org.junit.Assert.assertEquals
@@ -37,6 +44,15 @@ class KozmosColorPickerOptionsTest {
         assertEquals("the value 6 under it, in the middle of its 44", 52f + 22f, drawn.words("#135BEC").center.y, 0.75f)
     }
 
+    /** The visitor's choice of [format] in the format's list, which is a window of its own. */
+    private suspend fun LiveSemantics.choose(format: String) {
+        view.requestFocus()
+        press(read().merged.single { it.description == "Color format" }.frame.center, Press.Finger)
+        frames(12)
+        checkNotNull(popupWindows(view.rootView).flatMap { readSemanticsOf(it).merged }.single { it.texts == listOf(format) }.click)()
+        frames(12)
+    }
+
     /** The panel follows the app's format only where the app hears of the visitor's. */
     @Test fun theVisitorsFormatIsHeardAndTheAppsFollowed() {
         var format by mutableStateOf(KozmosColorPickerFormat.Hsl)
@@ -44,13 +60,14 @@ class KozmosColorPickerOptionsTest {
         var listens by mutableStateOf(true)
         paparazzi.live(content = {
             KozmosMaterialTheme {
-                KozmosColorPicker("#135BEC", {}, defaultExpanded = true, format = format, onFormatChange = if (listens) { it -> heard += it } else null)
+                CompositionLocalProvider(LocalIndication provides UnpaintedIndication) {
+                    KozmosColorPicker("#135BEC", {}, defaultExpanded = true, format = format, onFormatChange = if (listens) { it -> heard += it } else null)
+                }
             }
         }) {
-            fun shown() = read().merged.single { it.description == "Color format" }.stateDescription
+            fun shown() = read().merged.single { it.description == "Color format" }.texts.single()
             assertEquals("HSL", shown())
-            read().merged.single { it.description == "Color format" }.click!!()
-            frames(3)
+            choose("HEX")
             assertEquals(listOf(KozmosColorPickerFormat.Hex), heard)
             assertEquals("an app that only listens has it switched", "HEX", shown())
             format = KozmosColorPickerFormat.Rgb

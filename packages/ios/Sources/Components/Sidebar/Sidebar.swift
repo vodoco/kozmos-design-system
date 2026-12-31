@@ -28,7 +28,7 @@ public struct KozmosSidebar<Content: View>: View {
     let tools: AnyView?
     let footer: AnyView?
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
 
     /// - Parameter collapsible: The width moves as `variant` changes between
     ///   expanded and the rail (GAP-453), in 0.15 s, and at once where Reduce
