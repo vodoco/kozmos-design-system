@@ -224,6 +224,18 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   touch, as React's: "Go" is 50 (58, Material's least width). A button wider than 58 is as it was (GAP-612).
   `KozmosRouteSummary`'s "End" is 48 (58), still 8 from the card's edge. Screenshot tests of a short button change.
 
+- **The slider takes what React's does.** Every option is new and off until you pass it; the call with one `value` compiles as
+  it did, and draws the same but in error.
+  - **`KozmosSlider`** (GAP-454): `step`; `inverted`, the least value at the end; `showValueTooltip`, the value in a bubble over
+    the thumb while it is touched, dragged, pointed at or has the keyboard; and `onValueCommit`, told the value once as a drag, a
+    key or a TalkBack adjustment ends, for what is slow or saved.
+  - **Several thumbs:** a second function takes `values` and `onValuesChange`, a thumb for each, with `minStepsBetweenThumbs`
+    and `thumbLabels`, what TalkBack calls each; a third takes a range, `value = 20f..80f`.
+  - **For every app: in error the track's line is danger 600,** as its range and its thumb's ring are, and there is no box round
+    the slider (GAP-397). Screenshot tests of a slider in error change.
+  - **For every app: the arrow keys, Page Up, Page Down, Home and End move a slider,** and `slider_value_changed` is sent
+    only when the value is not what it was before the drag; it was sent at every touch.
+
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under

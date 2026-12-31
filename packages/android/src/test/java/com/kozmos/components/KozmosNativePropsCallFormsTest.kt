@@ -10,6 +10,7 @@ import com.kozmos.components.accordion.KozmosAccordionContent
 import com.kozmos.components.accordion.KozmosAccordionTrigger
 import com.kozmos.components.accordion.KozmosAccordionVariant
 import com.kozmos.components.select.KozmosSelectItem
+import com.kozmos.components.slider.KozmosSlider
 import com.kozmos.components.themeprovider.KozmosDesignConfig
 import com.kozmos.components.themeprovider.KozmosThemeManager
 import com.kozmos.components.themeprovider.KozmosThemeMode
@@ -339,6 +340,16 @@ class KozmosNativePropsCallFormsTest {
         // An option that cannot be chosen (GAP-451).
         KozmosSelectItem("a", "A", {}, {}, Modifier, 3, true)
         KozmosSelectItem("a", "A", {}, {}, enabled = false)
+        // One value before React's options (GAP-454), by position and with its trailing words, and with them.
+        KozmosSlider(50f, {}, Modifier, 0f..100f, true, true, "Volume", false, null, null)
+        KozmosSlider(50f, {}, Modifier, 0f..100f, true, true, "Volume", false, null) { "$it%" }
+        KozmosSlider(50f, {}) { "$it%" }
+        KozmosSlider(value = 50f, onValueChange = {}, formatValue = null)
+        KozmosSlider(50f, {}, Modifier, 0f..100f, true, true, "Volume", false, null, true, 5f, true, {}) { "$it%" }
+        KozmosSlider(50f, {}, step = 5f, inverted = true, showValueTooltip = true, onValueCommit = { value: Float -> value.toInt() }) { "$it%" }
+        // Several, and two as a range.
+        KozmosSlider(listOf(20f, 80f), {}, minStepsBetweenThumbs = 2, thumbLabels = listOf("Lowest", "Highest"), onValueCommit = { it.first() }) { "$it%" }
+        KozmosSlider(20f..80f, { it.start }, valueRange = 0f..100f, step = 5f, onValueCommit = { it.endInclusive })
     }
 
     /**

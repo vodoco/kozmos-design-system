@@ -4999,10 +4999,10 @@
     {
       "part": "Slider",
       "prop": "inverted",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-454",
-      "why": "Neither native fills or runs the track from its end: the minimum is always at the start."
+      "why": "SwiftUI's does not fill or run the track from its end: the minimum is always at the start."
     },
     {
       "part": "Slider",
@@ -5039,10 +5039,10 @@
     {
       "part": "Slider",
       "prop": "minStepsBetweenThumbs",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-454",
-      "why": "There is no range to keep apart: both natives have one thumb."
+      "why": "There is no range to keep apart: SwiftUI's has one thumb."
     },
     {
       "part": "Slider",
@@ -5055,10 +5055,10 @@
     {
       "part": "Slider",
       "prop": "onValueCommit",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-454",
-      "why": "Both natives know when a drag ends (SwiftUI's `onEditingChanged`, Material's `onValueChangeFinished`) but use it only for the analytics event: a caller is not told."
+      "why": "SwiftUI's knows when a drag ends (`onEditingChanged`) but uses it only for the analytics event: a caller is not told."
     },
     {
       "part": "Slider",
@@ -5066,40 +5066,48 @@
       "platform": ["ios", "android"],
       "kind": "gap",
       "row": "GAP-454",
-      "why": "Both natives draw a horizontal slider only.",
-      "uncertain": "Both natives are horizontal only. React passes Radix's orientation, but its own classes draw only a horizontal track (`SLIDER_TRACK_CLASS` is `h-2 w-full`), so a vertical React Slider is not drawn as one either: this may be web plumbing or a React defect rather than a native gap."
+      "why": "Both natives draw a horizontal slider only. Not built: React passes Radix's orientation, but its own classes draw a horizontal track alone (`SLIDER_TRACK_CLASS` is `h-2 w-full`), so there is no vertical slider to match.",
+      "uncertain": "This may be web plumbing or a React defect rather than a native gap: a vertical React Slider is not drawn as one."
     },
     {
       "part": "Slider",
       "prop": "showValueTooltip",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-454",
-      "why": "Both natives can draw the value beside the track (`showValue`), but not in a bubble that rides on the thumb."
+      "why": "SwiftUI's can draw the value beside the track (`showValue`), but not in a bubble that rides on the thumb."
     },
     {
       "part": "Slider",
       "prop": "step",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-454",
-      "why": "Neither native Slider takes a step: both move continuously, though SwiftUI's Slider has `step:` and Material's `steps` for it."
+      "why": "SwiftUI's takes no step: it moves continuously, though SwiftUI's own Slider has `step:` for it."
     },
     {
       "part": "Slider",
       "prop": "thumbCount",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-454",
-      "why": "Both natives draw one thumb on a single value: neither draws a range of two or more thumbs."
+      "why": "SwiftUI's draws one thumb on a single value: it does not draw a range of two or more thumbs."
+    },
+    {
+      "part": "Slider",
+      "prop": "thumbCount",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "values",
+      "why": "Compose's KozmosSlider draws a thumb for each of `values` (or for the two ends of a range it is given as `value`), so there is no count to give."
     },
     {
       "part": "Slider",
       "prop": "thumbLabels",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-454",
-      "why": "With one thumb, the natives name it by `label`; there are no thumbs to name one by one."
+      "why": "With one thumb, SwiftUI's names it by `label`; there are no thumbs to name one by one."
     },
     {
       "part": "SplitButton",
