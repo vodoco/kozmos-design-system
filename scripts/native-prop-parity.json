@@ -2143,10 +2143,10 @@
     {
       "part": "EmptyState",
       "prop": "titleLevel",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-326",
-      "why": "React's `titleLevel` makes the title a heading, for an empty state that is a page's main message (GAP-326). Each native's EmptyState draws its title as text."
+      "why": "React's `titleLevel` makes the title a heading, for an empty state that is a page's main message (GAP-326). Compose's EmptyState draws its title as text."
     },
     {
       "part": "FeedbackCard",

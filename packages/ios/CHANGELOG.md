@@ -40,6 +40,8 @@ building")`, new: until the reply's first word is here the bubble holds those wo
     icon Kozmos's or an SF Symbol, and `KozmosSplitButton(variant: .ai)` has one edge round its two halves and its arrow
     in the icon's colours. **A `switch` of yours over every case of `KozmosButtonVariant` or of `KozmosIconButtonVariant`
     stops compiling until it has one for `.ai`;** one with a `default` still compiles, and `.ai` takes that branch.
+  - **`KozmosEmptyState(titleLevel:)`** (GAP-326), a `KozmosHeadingLevel`, makes the title a heading VoiceOver's rotor finds,
+    for an empty state that is a page's main message, "No client access". Unset it is text, and it looks the same.
 
 - **A drawer, a dialog and a tooltip are still under Reduce Motion** (GAP-637), the phone's or `KozmosDesignConfig`'s: they
   come and go at once, where they slid and grew. For every app.

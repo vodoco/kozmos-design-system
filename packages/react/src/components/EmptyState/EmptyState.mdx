@@ -41,7 +41,29 @@ looks the same either way.
 />
 ```
 
-In Vue it is `:title-level="2"`. SwiftUI's and Compose's draw the title as text for now (GAP-326).
+In Vue it is `:title-level="2"`. SwiftUI's takes a `KozmosHeadingLevel`, and VoiceOver finds the title on its headings
+rotor, at that level. Compose's draws the title as text for now (GAP-326).
+
+```swift
+import SwiftUI
+import Kozmos
+
+struct NoClientAccess: View {
+    let signOut: () -> Void
+
+    var body: some View {
+        KozmosEmptyState(
+            title: "No client access",
+            description: "Your account is not in any client yet. Ask an administrator to add you.",
+            titleLevel: .h2
+        ) {
+            KozmosIcon("lock-01", size: .xl)
+        } action: {
+            KozmosButton("Sign out", variant: .outline, action: signOut)
+        }
+    }
+}
+```
 
 ## A wait it explains
 

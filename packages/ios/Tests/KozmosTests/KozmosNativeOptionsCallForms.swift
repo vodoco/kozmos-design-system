@@ -277,4 +277,11 @@ final class KozmosNativeOptionsCallFormsTests: XCTestCase {
         KozmosAIMessage(words, status: .streaming, activity: "Looking", speakerLabel: "Assistant") { Text("Copy") } actionCard: { Text("2 results") }
         KozmosAIMessage(status: .streaming, activity: "Looking", content: { "Yes." }, trailing: { Text("Copy") })
     }
+
+    @ViewBuilder static func pages(press: @escaping () -> Void) -> some View {
+        KozmosEmptyState(title: "No results", description: "Try another word", size: .compact, progress: .init(value: 0.5, label: "Reading"), list: ["A"], listLabel: "Missing", tone: .alert) { KozmosIcon("clock") } action: { KozmosButton("Clear", action: press) }
+        KozmosEmptyState(title: "No results", icon: { KozmosIcon("clock") }, action: { KozmosButton("Clear", action: press) })
+        let _: KozmosEmptyState<EmptyView, EmptyView> = KozmosEmptyState(title: "No results", description: "Try another word", size: .default, progress: nil, list: [], listLabel: nil, tone: nil)
+        let _: KozmosEmptyState<EmptyView, EmptyView> = KozmosEmptyState(title: "No results")
+    }
 }
