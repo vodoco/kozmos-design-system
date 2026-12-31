@@ -6,6 +6,44 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **A field's hidden label and its read only are said.** Both are for every app, with no change of yours.
+  - **`KozmosFieldWrapper` with `hideLabel`** (GAP-493), and `KozmosFormField`: TalkBack hears the label, which was gone for
+    it too. It names a `KozmosSearch`, `KozmosTextarea`, `KozmosCombobox`, `KozmosOTPInput`, `KozmosChipInput`,
+    `KozmosSlider` or `KozmosFileUpload` that has no label of its own, and is said right before any other control. If you named such a control yourself to make up for it, take one of the two away, or it is
+    heard twice.
+  - **`KozmosSearch`** (GAP-490) says "Read only" when it is, as every field does; `readOnlyLabel`, new, says it in your words.
+- **The phone offers what it has saved** (GAP-474). `autoComplete`, new, a `KozmosAutoComplete`, on `KozmosInput`,
+  `KozmosPasswordInput`, `KozmosSearch` and `KozmosSearchBar` says what the field holds, as React's does:
+  `autoComplete = KozmosAutoComplete.Email`. A user name and its password on one screen are filled together, `maxLength`
+  limits what is filled as it limits a paste, and a disabled or read-only field is offered nothing, nor is one that says
+  nothing, as before. It does not ask to save what was typed: Compose UI 1.6 cannot. `KozmosSearchBar` keeps the call that
+  passes everything by position, its `trailing` last.
+- **`KozmosNumberInput` takes `maxLength`** (GAP-471): at most that many characters typed into a mixed field, which is text
+  until it is left. A number is bounded by `min` and `max`, as in the browser, where `maxlength` does nothing on one.
+- **`KozmosPOIDetailPanel`'s gallery can be translated** (GAP-487): `mediaPreviousLabel`, `mediaNextLabel`,
+  `mediaControlsLabel` and `mediaUnavailableLabel`, new, and the English words it had until you pass them.
+- **`KozmosFileUpload`'s image preview says which file and how large** (GAP-400). For every app: TalkBack hears "Change:
+  acme-logo.svg", where it heard "Change", and the size, "12 KB", stands under the name, which is medium now and no longer
+  regular, as in the list of files. A UI test that finds the button by "Change" as its description finds it by the whole name; its text is the same.
+- **`KozmosDynamicIsland` says a new state to TalkBack** (GAP-333), politely and once: the words that come in as it grows or
+  shrinks, and never words that change in place, a distance counting down. For every app. **If yours says its turns itself,**
+  with `KozmosNavigationAnnouncer`, pass `live = false`, new, or a turn is heard twice.
+- **`KozmosAIMessageList` keeps the reader's place as the thread changes above it** (GAP-393). For every app that has
+  `followLatest` on, the default: older turns loaded, the row that said they were loading gone, an earlier turn growing, the
+  turns rewrapping, and what the reader reads stays where it is, at the very top of the thread too. It went down by what
+  was added. None of it brings the jump control's dot any more, and an old message in history taller than the thread is no
+  longer taken for one just sent. Give each turn a `key(id)`, or Compose cannot tell which one it was. **If yours moves `scrollState` itself as it adds older turns, take that out**, or the thread moves twice.
+- **`KozmosBackdrop`'s and `KozmosTourStep`'s cut-out is round to a finger too** (GAP-383). For every app: a tap between a
+  corner's curve and the cut-out's box is the dim's, which calls `onTap` or `onInteractOutside`. It went through to what is
+  under the dim.
+- **"No results found" is said to TalkBack** (GAP-224), once and politely, as typing leaves nothing in the list of a
+  `KozmosCombobox`, a `KozmosMultiSelect` or a `KozmosRouteLocationField`. For every app. If yours announces it itself, take that out.
+- **A button at a field's end keeps the field's edge whole under a mouse** (GAP-227): the copy, edit and toggle of
+  `KozmosInput`, `KozmosPasswordInput`'s eye, `KozmosSearch`'s clear and the clear and open of `KozmosCombobox` and
+  `KozmosMultiSelect` draw a hover and a press in a square 4 in from their edges, as the web's do. They were a grey square
+  over the field's corner and past it, or a circle. Nothing at rest moves.
+- **The arrows go round `KozmosCombobox`'s list** (GAP-628) where it is open over the page
+  (`KozmosComboboxPopupLayout.Overlay`): from its last row to its first and back, as the web's. They stopped at each end.
 - **TalkBack hears `KozmosFileUpload`'s second line** (GAP-579), "Max 2.0 MB" or your `emptyDescription`, with the drop
   area's name. It was drawn and never read.
 - **The assistant's looks, and lists of words, as React has them.** Every option is new, off until you pass it, and comes last or
@@ -881,9 +919,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   16 dp from the end, including where decision 262 has stopped following at the visitor's question. Once the turns have
   grown below the reader at the width they had, it carries FloorSelector's dot (decision 38) and TalkBack hears
   `newActivityLabel` ("New messages below") as its state; `jumpToLatestLabel` ("Jump to latest") names it. Rewrapping
-  taller as the thread narrows is not news; older turns inserted above and an earlier turn growing still are, as a
-  scrolling column cannot tell them from a turn added below (GAP-393). Activated, it scrolls to the end, at once with
-  the system's animations off; the dot clears and following resumes as the scroll ends, to the end itself until the
+  taller as the thread narrows is not news, nor are older turns inserted above or an earlier turn growing (GAP-393).
+  Activated, it scrolls to the end, at once with the system's animations off; the dot clears and following resumes as the scroll ends, to the end itself until the
   next send: the reader chose the end, so decision 262's hold at the question is released. A keyboard's focus on it
   goes to the thread as it goes, pressed or not, and the thread is focusable only for that. The three parameters come
   after `scrollState`, defaulted, so a call with its turns as the trailing lambda compiles. FloatingActionButton's Code
@@ -954,8 +991,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosBackdrop`'s cut-out (GAP-189).** `target` (a rect in the backdrop's pixels), `targets` (a list, lit as one
   box round them all and `target`), `targetPadding` (8dp) and `targetRadius` (16dp), as React's: the dim covers
   everything but the target grown by the padding, ringed 2dp in theme/600, and a tap inside it reaches what it shows.
-  Null and none, the one scrim it always was. A tap in the slivers between its rounded corners and their box passes
-  through, unreported, where React's scrim reports it (GAP-383).
+  Null and none, the one scrim it always was.
 - **`KozmosCalendar`, new (decisions 70 and 258).** React's `Calendar` on Compose, Kozmos's own month grid drawn and
   behaving as React's (decision 258, 15 Dec: "our own calendar everywhere that looks the same"), in place of
   Material's date pickers: React's sizes with its touch spacing (GAP-313), the chosen day and a range's ends theme/500

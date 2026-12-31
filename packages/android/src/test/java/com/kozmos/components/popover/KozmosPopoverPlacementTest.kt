@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.film
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import org.junit.Assert.assertEquals
@@ -58,7 +59,7 @@ class KozmosPopoverPlacementTest {
             }
         }
         view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
-        paparazzi.gif(view, "popover", start = 0L, end = 400L, fps = 10)
+        paparazzi.film(view, "popover", end = 400L, fps = 10)
         check(anchor.width > 0f && placed.width > 0f) { "anchor $anchor, popover $placed: not laid out" }
         return Placed(anchor, placed, density)
     }

@@ -41,6 +41,7 @@ import com.kozmos.components.combobox.selectionFieldColors
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.fieldwrapper.KozmosFieldLabel
 import com.kozmos.components.fieldwrapper.KozmosFieldState
+import com.kozmos.components.fieldwrapper.kozmosFieldName
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.multiselect.KozmosChipField
 import com.kozmos.components.multiselect.TypingHeight
@@ -192,6 +193,7 @@ fun KozmosChipInput(
         said = if (odd) words else "$words "
         odd = !odd
     }
+    val named = kozmosFieldName(label)
     val locked = !enabled || readOnly
     val effectiveStatus = if (error) KozmosInputStatus.Error else status
     val supportingText = errorMessage ?: helperText
@@ -300,7 +302,7 @@ fun KozmosChipInput(
                             }
                             // Named by its label; required, said on the field (GAP-469).
                             .semantics {
-                                if (label != null) contentDescription = label
+                                if (named != null) contentDescription = named
                                 kozmosFieldState(
                                     readOnly = false,
                                     readOnlyLabel = "",

@@ -164,11 +164,19 @@ SwiftUI does so from iOS 17. VoiceOver's and
 TalkBack's focus is left to the system: a container takes none of its own,
 and focusing SwiftUI's would land on its first turn, far from the end.
 
-SwiftUI and Compose do not yet keep the reader's place when older turns are
-inserted above, as React and Vue do (GAP-393): they keep the scroll offset, so
+SwiftUI does not yet keep the reader's place when older turns are inserted
+above, as React, Vue and Compose do (GAP-393): it keeps the scroll offset, so
 the reader's turn moves down by what was inserted. Such turns bring the dot
 there too, as does an earlier turn growing: by its geometry, a scroll view
 cannot tell them from a turn added below.
+
+Compose keeps the reader's place as the thread changes above it, as React does
+(GAP-393): the turn at the top of their view stays where it was, at the very
+top of the thread too, in the frame that lays the older turns out, and none of
+it brings the dot. A turn there is a `KozmosUserMessage` or a
+`KozmosAIMessage`, each in a `key(id)` of its own, as React's have a `key`; a
+row of your own goes with the turns round it. With
+`followLatest = false` the thread keeps its scroll offset, for you to move.
 
 <div className="subheading">Code</div>
 

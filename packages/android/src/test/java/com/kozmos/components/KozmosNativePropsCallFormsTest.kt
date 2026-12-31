@@ -1,6 +1,8 @@
 package com.kozmos.components
 
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Text
@@ -10,6 +12,8 @@ import com.kozmos.components.accordion.KozmosAccordion
 import com.kozmos.components.accordion.KozmosAccordionContent
 import com.kozmos.components.accordion.KozmosAccordionTrigger
 import com.kozmos.components.accordion.KozmosAccordionVariant
+import com.kozmos.components.search.KozmosSearch
+import com.kozmos.components.searchbar.KozmosSearchBar
 import com.kozmos.components.select.KozmosSelectItem
 import com.kozmos.components.slider.KozmosSlider
 import com.kozmos.components.themeprovider.KozmosDesignConfig
@@ -97,6 +101,8 @@ import com.kozmos.components.drawer.KozmosDrawerPlacement
 import com.kozmos.components.drawer.KozmosDrawerSide
 import com.kozmos.components.fieldwrapper.KozmosFieldWrapper
 import com.kozmos.components.fieldwrapper.KozmosFormField
+import com.kozmos.components.dynamicisland.KozmosDynamicIsland
+import com.kozmos.components.dynamicisland.KozmosDynamicIslandState
 import com.kozmos.components.input.KozmosInput
 import com.kozmos.components.input.KozmosInputAction
 import com.kozmos.components.fileupload.KozmosFileUpload
@@ -443,6 +449,14 @@ class KozmosNativePropsCallFormsTest {
             "Access", "Services", KozmosPOIDetailPanelPresentation.Inline, KozmosPOIDetailsPresentation(),
             emptyMap(), null, "More", "Less", "Tags", "Loading", emptyMap(), null, { Text("More") }
         )
+        KozmosPOIDetailPanel(
+            poi, emptyMap(), { _, _ -> }, Modifier, emptyMap(), null, "Close", null, { a, b -> "$a/$b" },
+            "Access", "Services", KozmosPOIDetailPanelPresentation.Inline, KozmosPOIDetailsPresentation(),
+            emptyMap(), null, "More", "Less", "Tags", "Loading", emptyMap(), null, "Actions du lieu", { Text("More") }
+        )
+        KozmosPOIDetailPanel(poi, emptyMap(), { _, _ -> }) { Text("More") }
+        KozmosDynamicIsland(Modifier, KozmosDynamicIslandState.Compact, {}, {}, {}, {}, null, null, null, null, null)
+        KozmosDynamicIsland(state = KozmosDynamicIslandState.Expanded) { Text("Then the lifts") }
         KozmosToaster(Modifier, "", kotlin.time.Duration.INFINITE, 3, "Dismiss")
         KozmosMapControlsGroup(Modifier, 0f, {}, {})
         // The new ones.
@@ -472,6 +486,16 @@ class KozmosNativePropsCallFormsTest {
 
     @Composable
     private fun InputForms() {
+        KozmosSearch(
+            "v", {}, "P", Modifier, true, true, "L", false, null, true, "Clear", false, "Required", null,
+            KeyboardOptions.Default, KeyboardActions.Default, { }
+        )
+        KozmosSearch("v", {}) { }
+        KozmosSearchBar(
+            "v", {}, {}, "P", Modifier, true, false, "Read only", "Clear", false, "Required", null,
+            KeyboardOptions.Default, KeyboardActions.Default, { }
+        )
+        KozmosSearchBar("v", {}) { }
         KozmosInput("v", {}, "Placeholder", Modifier, true, false, "Label", KozmosInputStatus.Default, false, null, null)
         KozmosInput(value = "v", onValueChange = {})
         // The new ones.

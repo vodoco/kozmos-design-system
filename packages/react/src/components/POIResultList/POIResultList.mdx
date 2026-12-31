@@ -291,7 +291,10 @@ Compose's list does it when `scrollSelectedIntoView = true` asks for it; it is
 off by default there, so an app that scrolls the list itself keeps its scroll.
 It waits for a finger to leave the list and for a scroll that is under way, and
 a finger that comes down ends it. It moves what the list is in only as far as
-that scrolls: a list with nothing around it that scrolls stays where it is.
+that scrolls: a list with nothing around it that scrolls stays where it is. In a
+`LazyColumn` with more below it, the last result comes to the view's edge, with
+no 12 under it: Compose does not tell a part in one item what comes after that
+item. Give the list `Modifier.padding(bottom = 12.dp)` there if you want it.
 
 <Canvas of={Stories.SelectionComesIntoView} />
 

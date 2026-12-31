@@ -51,6 +51,7 @@ import com.kozmos.components.aimessagelist.KozmosActionCardTitles
 import com.kozmos.components.aimessagelist.KozmosAssistantAnnouncement
 import com.kozmos.components.aimessagelist.KozmosAssistantTurnVoice
 import com.kozmos.components.aimessagelist.LocalKozmosActionCardTitles
+import com.kozmos.components.aimessagelist.kozmosThreadTurn
 import com.kozmos.components.list.KozmosList
 import com.kozmos.components.list.KozmosListItem
 import com.kozmos.components.list.KozmosListMarker
@@ -188,7 +189,7 @@ private fun KozmosAIMessageTurn(
     // The titles of the action cards under the bubble, said with the reply.
     val cards = remember { KozmosActionCardTitles() }
     Column(
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.kozmosThreadTurn().then(modifier).fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
     ) {
         KozmosAIMessageRow(bubble = bubble, trailing = trailing)

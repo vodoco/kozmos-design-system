@@ -219,7 +219,8 @@ Their drop area says `browseLabel`, "Tap to upload file" by default, and each re
 named `removeLabel` and the file's name, "Remove file: plan.pdf", as React's; a product that translates
 passes its own word ("Entfernen: plan.pdf").
 With `preview` set to image (`.image` in SwiftUI, `KozmosFileUploadPreview.Image` in Compose) they
-pick only images and show the chosen one as React does, with `changeLabel` and `previewAlt`.
+pick only images and show the chosen one as React does, its size under its name, with `changeLabel` and
+`previewAlt`, and their Change says which file it changes, "Change: acme-logo.svg" (GAP-400).
 
 They take React's `label`, `helperText`, `status` and `error` too (GAP-376), React's error words as
 `errorMessage`. The label is drawn over the part and the message under it, both in the status's text

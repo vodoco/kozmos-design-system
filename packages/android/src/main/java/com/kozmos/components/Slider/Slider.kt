@@ -20,6 +20,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.fieldwrapper.KozmosFieldFrame
 import com.kozmos.components.fieldwrapper.kozmosFieldModifier
+import com.kozmos.components.fieldwrapper.kozmosFieldName
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosInError
 import com.kozmos.components.input.KozmosInputStatus
@@ -277,7 +278,7 @@ private fun SliderField(
 ) {
     val trackEvent = LocalKozmosAnalytics.current
     val inError = kozmosInError(error, errorMessage)
-    val named = label?.takeIf { it.isNotBlank() }
+    val named = kozmosFieldName(label)
     val parts = modifier.kozmosFieldModifier()
     val scale = remember(valueRange, step, minStepsBetweenThumbs, paint == null) {
         SliderScale(valueRange, step, minStepsBetweenThumbs, tellsSteps = paint == null)
@@ -325,7 +326,7 @@ private fun SliderField(
     // frame lays the slider out as the box the caller's modifier sizes, as
     // it always was.
     KozmosFieldFrame(
-        label = named,
+        label = label,
         message = errorMessage.takeIf { inError },
         status = if (inError) KozmosInputStatus.Error else KozmosInputStatus.Default,
         modifier = parts.frame,

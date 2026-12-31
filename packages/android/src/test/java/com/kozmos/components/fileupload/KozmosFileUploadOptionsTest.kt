@@ -17,11 +17,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityOptionsCompat
 import com.kozmos.components.KeptFrames
 import com.kozmos.components.LiveSemantics
 import com.kozmos.components.PartDrawing
 import com.kozmos.components.drawPart
+import com.kozmos.components.heardNodes
+import com.kozmos.components.heardOn
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.live
 import com.kozmos.components.pixelsPaparazzi
@@ -36,7 +40,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** GAP-425: the files an app holds, the types and the words React's FileUpload takes and Compose's did not. */
+/** GAP-425 and GAP-400: the files an app holds, the types, the names and the words React's FileUpload has and Compose's did not. */
 class KozmosFileUploadOptionsTest {
     private val frames = KeptFrames()
 
@@ -68,6 +72,38 @@ class KozmosFileUploadOptionsTest {
     private fun PartDrawing.words(text: String) = boxOf(tree.unmerged.first { it.texts == listOf(text) })
     private fun LiveSemantics.names() = read().unmerged.flatMap { it.texts }.filter { it.endsWith(".pdf") }
     private fun LiveSemantics.remove(name: String) = read().merged.single { it.description == "Remove file: $name" }.click!!()
+
+    /** GAP-400: React's Change says which file it changes, once, and the preview how large it is. */
+    @Test fun anImagesChangeIsNamedForItsFile() {
+        val heard = paparazzi.heardNodes({ Part { KozmosFileUpload(preview = KozmosFileUploadPreview.Image, defaultFiles = listOf(known("Logo.png"))) {} } })
+        val buttons = heard.filter { it.clicks }.map { heard.heardOn(it) }
+        assertEquals("$heard", listOf(listOf("Change: Logo.png"), listOf("Remove file: Logo.png")), buttons)
+        val theirs = paparazzi.heardNodes({ Part { KozmosFileUpload(preview = KozmosFileUploadPreview.Image, changeLabel = "Ändern", defaultFiles = listOf(known("Logo.png"))) {} } })
+        assertEquals(listOf("Ändern: Logo.png"), theirs.heardOn(theirs.first { it.clicks }))
+    }
+
+    @Test fun anImagesSizeIsUnderItsName() {
+        for (dark in listOf(false, true)) {
+            var words = 0
+            var muted = 0
+            val part = drawn(dark) {
+                words = KozmosThemeTokens.primitivesColorsForeground0.toArgb()
+                muted = KozmosThemeTokens.primitivesColorsForeground400.toArgb()
+                KozmosFileUpload(preview = KozmosFileUploadPreview.Image, previewAlt = "Our logo", defaultFiles = listOf(known("Logo.png"))) {}
+            }
+            val name = part.words("Logo.png")
+            val size = part.words("1.0 KB")
+            assertEquals("dark $dark: right under the name", name.bottom, size.top, 0.5f)
+            assertEquals("dark $dark: from where it starts", name.left, size.left, 0.5f)
+            assertEquals("dark $dark: the two in the picture's middle", part.boxOf(part.tree.unmerged.single { it.description == "Our logo" }).center.y, (name.top + size.bottom) / 2, 0.5f)
+            fun style(text: String) = checkNotNull(part.tree.unmerged.first { it.texts == listOf(text) }.textLayout).layoutInput.style
+            style("Logo.png").let { assertEquals("dark $dark", listOf<Any?>(14.sp, 20.sp, FontWeight.Medium, words), listOf(it.fontSize, it.lineHeight, it.fontWeight, it.color.toArgb())) }
+            style("1.0 KB").let { assertEquals("dark $dark", listOf<Any?>(12.sp, 16.sp, muted), listOf(it.fontSize, it.lineHeight, it.color.toArgb())) }
+        }
+        // A provider that gives no size leaves the name alone.
+        val unknown = drawn { KozmosFileUpload(preview = KozmosFileUploadPreview.Image, defaultFiles = listOf(KozmosFileUploadFile(file("Logo.png"), "Logo.png", null))) {} }
+        assertEquals(listOf("Logo.png", "Change"), unknown.tree.unmerged.flatMap { it.texts })
+    }
 
     @Test fun aDescriptionIsBetweenTheLabelAndThePart() {
         for (variant in KozmosFileUploadVariant.values()) {

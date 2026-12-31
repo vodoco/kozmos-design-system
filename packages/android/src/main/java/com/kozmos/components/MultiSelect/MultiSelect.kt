@@ -19,9 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,7 +30,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -50,6 +46,8 @@ import com.kozmos.components.listbox.KozmosOptionList
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.fieldwrapper.KozmosFieldButton
+import com.kozmos.components.fieldwrapper.KozmosFieldSays
 
 /**
  * [mixed] (GAP-255, decision 188): the field stands for several selections
@@ -235,37 +233,25 @@ fun KozmosMultiSelect(
                 // are (`h-field w-field`, 44 in touch).
                 actions = {
                     if (clearable && shownValues.isNotEmpty() && enabled && !readOnly) {
-                        IconButton(
+                        // Pointr's x-close at 16, as the web's (decision 253).
+                        KozmosFieldButton(
+                            icon = KozmosPointrIcons.XClose,
+                            label = "Clear selected options",
                             onClick = {
                                 onValueChange(emptyList())
                                 onSearchValueChange("")
                                 setExpanded(false)
-                            },
-                            modifier = Modifier.size(ChipFieldHeight),
-                            colors = IconButtonDefaults.iconButtonColors(contentColor = KozmosThemeTokens.primitivesColorsForeground400)
-                        ) {
-                            // Pointr's x-close at 16, as the web's (decision 253).
-                            Icon(KozmosPointrIcons.XClose, contentDescription = "Clear selected options", modifier = Modifier.size(16.dp))
-                        }
+                            }
+                        )
                     }
 
-                    IconButton(
+                    KozmosFieldButton(
+                        icon = KozmosPointrIcons.ChevronDown,
+                        label = if (isExpanded) "Close options" else "Open options",
+                        turned = if (isExpanded) 180f else 0f,
                         onClick = { if (enabled && !readOnly) setExpanded(!isExpanded) },
-                        enabled = enabled && !readOnly,
-                        modifier = Modifier.size(ChipFieldHeight),
-                        colors = IconButtonDefaults.iconButtonColors(
-                            contentColor = colors.mark,
-                            disabledContentColor = colors.mark
-                        )
-                    ) {
-                        Icon(
-                            imageVector = KozmosPointrIcons.ChevronDown,
-                            contentDescription = if (isExpanded) "Close options" else "Open options",
-                            modifier = Modifier
-                                .size(16.dp)
-                                .rotate(if (isExpanded) 180f else 0f)
-                        )
-                    }
+                        enabled = enabled && !readOnly
+                    )
                 }
             )
 
@@ -313,8 +299,10 @@ fun KozmosMultiSelect(
             }
         }
 
-        // In a polite live region there from the start, as ChipInput's, beside
-        // the column, where it takes no gap under the field.
+        // In live regions there from the start, beside the column, where they
+        // take no gap under the field. The limit's is one of its own: sharing
+        // one, it would be said again as "No results found" came and went.
+        KozmosFieldSays(emptyText.takeIf { isExpanded && filteredOptions.isEmpty() }, Modifier.align(Alignment.TopStart))
         if (maxSelected != null) {
             Box(Modifier.align(Alignment.BottomStart).size(1.dp).clearAndSetSemantics {
                 liveRegion = LiveRegionMode.Polite

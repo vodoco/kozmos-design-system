@@ -7,6 +7,7 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.KeyEventType
@@ -14,9 +15,9 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.runtime.SideEffect
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.BackHandler
-import com.kozmos.components.fieldwrapper.kozmosFieldButton
 import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
+import com.kozmos.components.fieldwrapper.kozmosFieldName
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.KozmosFieldLabel
@@ -37,9 +38,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -58,7 +56,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.semantics
@@ -74,6 +71,9 @@ import com.kozmos.components.fieldwrapper.kozmosFieldLook
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.fieldwrapper.KozmosFieldButton
+import com.kozmos.components.fieldwrapper.kozmosFieldButton
+import com.kozmos.components.fieldwrapper.KozmosFieldSays
 
 /** Where Combobox's open list goes, as React's `popupLayout` (GAP-417). */
 enum class KozmosComboboxPopupLayout {
@@ -292,6 +292,7 @@ fun KozmosCombobox(
     /** [KozmosComboboxPopupLayout.Overlay] opens the list over what is under the field; see there. */
     popupLayout: KozmosComboboxPopupLayout = KozmosComboboxPopupLayout.Inline
 ) {
+    val named = kozmosFieldName(label)
     var internalExpanded by rememberSaveable { mutableStateOf(defaultExpanded) }
     val isExpanded = (expanded ?: internalExpanded) && enabled && !readOnly
     val inputFocus = remember { FocusRequester() }
@@ -362,10 +363,24 @@ fun KozmosCombobox(
         val rows = filteredOptions.filter { !it.disabled }.map { it.value } + validPickerActions(popupActions).filter { !it.disabled }.map { it.rowKey }
         val at = rows.indexOf(lastRow)
         val next = if (goesBack) rows.getOrNull(at - 1) ?: rows.lastOrNull() else rows.getOrNull(at + 1) ?: rows.firstOrNull()
+        // Open over the page, its arrows go round, from its last row to its
+        // first and back, as the web's (GAP-628): there is nothing past them in
+        // its window. In the page they go on to what follows, the platform's way.
+        val (firstRow, endRow) = remember { FocusRequester() to FocusRequester() }
+        val round = Modifier.onKeyEvent { event ->
+            val to = when {
+                event.type != KeyEventType.KeyDown || rows.isEmpty() -> null
+                event.key == Key.DirectionDown && lastRow == rows.last() -> firstRow
+                event.key == Key.DirectionUp && lastRow == rows.first() -> endRow
+                else -> null
+            }
+            to?.requestFocus()
+            to != null
+        }
         val list: @Composable (Modifier) -> Unit = { listModifier ->
             KozmosOptionList(
                 options = filteredOptions,
-                modifier = listModifier,
+                modifier = if (overlays) listModifier.then(round) else listModifier,
                 // Mixed, no option is the choice: none is checked.
                 selectedValues = if (mixed || value.isEmpty()) emptyList() else listOf(value),
                 onSelectionChange = { nextValues, option ->
@@ -382,7 +397,10 @@ fun KozmosCombobox(
                 emptyText = emptyText.takeUnless { it == supportingText },
                 rowModifier = { row ->
                     if (!overlays) Modifier
-                    else Modifier.onFocusChanged { if (it.isFocused) lastRow = row }.then(if (row == next) Modifier.focusRequester(nextRow) else Modifier)
+                    else Modifier.onFocusChanged { if (it.isFocused) lastRow = row }
+                        .then(if (row == next) Modifier.focusRequester(nextRow) else Modifier)
+                        .then(if (row == rows.firstOrNull()) Modifier.focusRequester(firstRow) else Modifier)
+                        .then(if (row == rows.lastOrNull()) Modifier.focusRequester(endRow) else Modifier)
                 },
                 actions = popupActions.map { action -> action.copy(onAction = {
                     if (enabled && !readOnly && !action.disabled) {
@@ -425,6 +443,8 @@ fun KozmosCombobox(
                 .border(1.dp, colors.border, fieldShape),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Words the field shows under it already are not said for the list too.
+            KozmosFieldSays(emptyText.takeIf { isExpanded && filteredOptions.isEmpty() && it != supportingText })
             // At most `maxLength` characters (GAP-471), held with its caret and
             // what a keyboard is composing; a change opens the list.
             val held = rememberKozmosHeldText(inputValue, maxLength) { taken: String ->
@@ -458,7 +478,7 @@ fun KozmosCombobox(
                         else Modifier.kozmosFieldPress(inputFocus) { hadFocus -> if ((hadFocus || !overlays) && !isExpanded) setExpanded(true) }
                     )
                     .semantics {
-                        contentDescription = label ?: placeholder
+                        contentDescription = named ?: placeholder
                         // Mixed with nothing typed, said as its state; read
                         // only and in error, said on the field itself
                         // (GAP-235, GAP-236).
@@ -496,7 +516,10 @@ fun KozmosCombobox(
             )
 
             if (clearable && inputValue.isNotEmpty() && enabled && !readOnly) {
-                IconButton(
+                // Pointr's x-close at 16, as the web's (decision 253).
+                KozmosFieldButton(
+                    icon = KozmosPointrIcons.XClose,
+                    label = controlLabels.clear,
                     onClick = {
                         // Mixed, there is no choice to clear, only the query:
                         // an empty choice would read as an edit that empties
@@ -505,15 +528,14 @@ fun KozmosCombobox(
                         onInputValueChange("")
                         setExpanded(false)
                     },
-                    modifier = Modifier.kozmosFieldButton(),
-                    colors = IconButtonDefaults.iconButtonColors(contentColor = KozmosThemeTokens.primitivesColorsForeground400)
-                ) {
-                    // Pointr's x-close at 16, as the web's (decision 253).
-                    Icon(KozmosPointrIcons.XClose, contentDescription = controlLabels.clear, modifier = Modifier.size(16.dp))
-                }
+                    modifier = Modifier.kozmosFieldButton()
+                )
             }
 
-            IconButton(
+            KozmosFieldButton(
+                icon = KozmosPointrIcons.ChevronDown,
+                label = if (isExpanded && !entersList) controlLabels.close else controlLabels.open,
+                turned = if (isExpanded) 180f else 0f,
                 onClick = {
                     if (enabled && !readOnly) {
                         listTakesFocus = entersList
@@ -522,20 +544,8 @@ fun KozmosCombobox(
                     }
                 },
                 enabled = enabled && !readOnly,
-                modifier = Modifier.kozmosFieldButton(),
-                colors = IconButtonDefaults.iconButtonColors(
-                    contentColor = colors.mark,
-                    disabledContentColor = colors.mark
-                )
-            ) {
-                Icon(
-                    imageVector = KozmosPointrIcons.ChevronDown,
-                    contentDescription = if (isExpanded && !entersList) controlLabels.close else controlLabels.open,
-                    modifier = Modifier
-                        .size(16.dp)
-                        .rotate(if (isExpanded) 180f else 0f)
-                )
-            }
+                modifier = Modifier.kozmosFieldButton()
+            )
 
             // In the row, which it is anchored to; it takes no room there.
             // With nothing in it, there is no list, as on the web.

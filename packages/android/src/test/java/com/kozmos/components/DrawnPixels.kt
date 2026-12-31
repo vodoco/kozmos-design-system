@@ -11,7 +11,7 @@ import java.lang.reflect.Proxy
  * tests' `DrawnPixels`. Nothing is recorded or compared, so these tests leave
  * no image behind in record mode and need none in verify mode.
  */
-fun pixelsPaparazzi(frames: KeptFrames): Paparazzi = Paparazzi(snapshotHandler = frames.handler)
+fun pixelsPaparazzi(frames: KeptFrames): Paparazzi = Paparazzi(snapshotHandler = frames.handler).also { freeComposesDispatcher() }
 
 /** Composes [content], draws it, and returns what was drawn. */
 fun Paparazzi.drawn(frames: KeptFrames, content: @Composable () -> Unit): DrawnPixels {
