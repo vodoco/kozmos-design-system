@@ -187,6 +187,7 @@ import com.kozmos.components.container.KozmosContainerInset
 import com.kozmos.components.pageheader.KozmosPageHeader
 import com.kozmos.components.pageheader.KozmosPageHeaderSize
 import com.kozmos.components.pageheader.KozmosPageHeaderTone
+import com.kozmos.components.descriptionlist.KozmosDescriptionListItem
 import org.junit.Test
 import kotlin.time.Duration
 
@@ -782,5 +783,12 @@ class KozmosNativePropsCallFormsTest {
         KozmosPageHeader("Settings", titleAddon = slot, info = slot) { Text("Save") }
         KozmosPageHeader("Settings", leading = slot) { Text("Save") }
         KozmosPageHeader("Settings", leading = slot, titleAddon = slot, info = slot)
+        KozmosDescriptionListItem("Name", "Gate A12")
+        KozmosDescriptionListItem("Name", "Gate A12", Modifier, slot)
+        KozmosDescriptionListItem("Name", "Gate A12") { Text("Copy") }
+        KozmosDescriptionListItem("Featured", true, Modifier, "Oui", "Non", slot)
+        KozmosDescriptionListItem("Tags") { Text("Food") }
+        KozmosDescriptionListItem("Tags", Modifier, null, slot)
+        KozmosDescriptionListItem("Notes", "Long", maxLines = 3, readMoreLabel = "Plus", readLessLabel = "Moins") { Text("Copy") }
     }
 }

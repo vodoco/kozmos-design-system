@@ -12,6 +12,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     message such as "Page not found". TalkBack says so and its headings navigation stops there. It looks the same.
   - **`KozmosPageHeader`** (GAP-327): `leading`, a client's logo or a `KozmosAvatar` before the title, 12 before it and on the
     middle of its first line, which grows to hold it. It is no part of the heading. TalkBack reads it before the title.
+  - **`KozmosDescriptionListItem`** (GAP-331): `maxLines` holds a long value of text to its first lines, with a link under it,
+    "Read more", that shows the rest and folds it again. Where the words fit there is no link. The link's words are English:
+    give yours with `readMoreLabel` and `readLessLabel`.
 - **The assistant says what it is doing** (GAP-619). `KozmosAIMessage(activity = "Looking through this
 building", status = KozmosAIMessageStatus.Streaming)`, new: until the reply's first word is here the bubble holds those words, with a light in the assistant's
   colours passing over them from the reading side. They are plain and still with the phone's animations off, and from the first word
