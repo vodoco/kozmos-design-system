@@ -36,12 +36,12 @@ final class KozmosTagHeightTests: XCTestCase {
     }
 
     /// Round ends at any height, as the web's: a taller Tag's corner is as
-    /// empty as a capsule's, not a radius of 12's.
+    /// empty as every other pill's, not a radius of 12's.
     @MainActor func testATagsEndsStayRoundWhenItsTextGrows() throws {
         let tag = try DrawnPixels.draw(KozmosTag("Vegan").environment(\.dynamicTypeSize, .accessibility3).fixedSize())
         let (width, height) = (CGFloat(tag.width) / 2, CGFloat(tag.height) / 2)
         try XCTSkipIf(height < 30, "text does not grow here")
-        let capsule = try DrawnPixels.draw(Capsule(style: .circular).fill(Color.red).frame(width: width, height: height))
+        let capsule = try DrawnPixels.draw(Capsule().fill(Color.red).frame(width: width, height: height))
         for x in stride(from: CGFloat(0.5), to: height / 2, by: 1) {
             for y in stride(from: CGFloat(0.5), to: height / 2, by: 1) {
                 let at = CGPoint(x: x, y: y)

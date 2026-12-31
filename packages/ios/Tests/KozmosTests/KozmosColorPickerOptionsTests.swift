@@ -204,6 +204,8 @@ final class KozmosColorPickerOptionsTests: XCTestCase {
             let field = try XCTUnwrap(textFields(in: window).first)
             let second = try XCTUnwrap(field.position(from: field.beginningOfDocument, offset: 2))
             XCTAssertTrue(field.becomeFirstResponder())
+            // The part hears of the focus an update later, as it does from a finger.
+            try await settle()
             field.selectedTextRange = field.textRange(from: second, to: second)
             field.insertText("c")
             try await type(XCTUnwrap(field.text), in: window)

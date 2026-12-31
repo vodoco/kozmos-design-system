@@ -17,8 +17,13 @@ function Samples({ prefix }: { prefix: string }) {
       <div data-testid={`${prefix}-alpha`} className="bg-background/80">
         Alpha
       </div>
-      <div data-testid={`${prefix}-text`} className="text-foreground/50">
-        Text
+      <div className="group destructive">
+        <div
+          data-testid={`${prefix}-text`}
+          className="group-[.destructive]:text-destructive-foreground/70"
+        >
+          Text
+        </div>
       </div>
       <div data-testid={`${prefix}-border`} className="border border-border/70">
         Border
@@ -39,7 +44,7 @@ function Fixture() {
           theme="dark"
           tokens={{
             "--primitives-colors-background-0": "rgba(20, 40, 60, 0.8)",
-            "--primitives-colors-foreground-0": "#abcdef",
+            "--primitives-colors-foreground-1000": "#abcdef",
             "--semantics-border-subtle": "rgb(80, 100, 120)",
           }}
         >
