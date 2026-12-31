@@ -329,7 +329,7 @@
       "components": ["Toast"],
       "react": "sent",
       "swiftui": "Not sent yet: SwiftUI's Toast sends no toast_shown; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's Toast sends no toast_shown; the web sends it once as each toast appears; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "toggle_pressed": {
       "components": ["ToggleButton"],
