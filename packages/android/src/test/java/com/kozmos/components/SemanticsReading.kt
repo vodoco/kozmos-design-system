@@ -184,7 +184,9 @@ data class ReadNode(
     val textLines: List<Pair<Float, Float>>? = null,
     val textWidth: Int? = null,
     /** How TalkBack's swipe moves a value along its [progressRange]. */
-    val setProgress: ((Float) -> Boolean)? = null
+    val setProgress: ((Float) -> Boolean)? = null,
+    /** The name TalkBack offers [expand] or [collapse] under; null for its own. */
+    val disclosureLabel: String? = null
 ) {
     /**
      * The node's id: the same node keeps it while it is composed, and a node
@@ -478,6 +480,7 @@ private fun copyOf(node: SemanticsNode): ReadNode = ReadNode(
     click = node.config.getOrNull(SemanticsActions.OnClick)?.action,
     expand = node.config.getOrNull(SemanticsActions.Expand)?.action,
     collapse = node.config.getOrNull(SemanticsActions.Collapse)?.action,
+    disclosureLabel = (node.config.getOrNull(SemanticsActions.Expand) ?: node.config.getOrNull(SemanticsActions.Collapse))?.label,
     liveRegion = node.config.getOrNull(SemanticsProperties.LiveRegion),
     scrollBy = node.config.getOrNull(SemanticsActions.ScrollBy)?.action,
     horizontalScroll = node.config.getOrNull(SemanticsProperties.HorizontalScrollAxisRange)

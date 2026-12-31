@@ -137,6 +137,6 @@ class KozmosPageHeaderLeadingTest {
         paparazzi.live(content = { KozmosMaterialTheme { Column(Modifier.requiredWidth(400.dp)) { Header(48) } } }) {
             order = view.traversalOrder()
         }
-        assertEquals(listOf("Logo", "Northgate Health", "About", "Save", "Three sites, forty buildings."), order)
+        assertEquals(listOf("Logo", "Northgate Health", "About", "Three sites, forty buildings.", "Save"), order)
     }
 }

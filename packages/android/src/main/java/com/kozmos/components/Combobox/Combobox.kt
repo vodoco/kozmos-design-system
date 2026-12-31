@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -74,6 +75,8 @@ import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.fieldwrapper.KozmosFieldButton
 import com.kozmos.components.fieldwrapper.kozmosFieldButton
 import com.kozmos.components.fieldwrapper.KozmosFieldSays
+import com.kozmos.providers.KozmosAnalyticsEvent
+import com.kozmos.providers.LocalKozmosAnalytics
 
 /** Where Combobox's open list goes, as React's `popupLayout` (GAP-417). */
 enum class KozmosComboboxPopupLayout {
@@ -85,9 +88,9 @@ enum class KozmosComboboxPopupLayout {
      * the field close it. Closed with the focus still in the field, it stays
      * closed until the field is pressed or typed in, or its button or an arrow,
      * down or up, is pressed. The arrow goes into its rows, open or not: to the
-     * one after or before the row the focus was last in, or to the first or the
-     * last, as it does once something is typed. TalkBack goes in by the field's
-     * button.
+     * one after or before the row the focus was last in, to the choice where the
+     * list was opened on one, or to the first or the last, as it does once
+     * something is typed. TalkBack goes in by the field's button.
      */
     Overlay,
 
@@ -110,6 +113,15 @@ internal fun filteredComboboxOptions(options: List<KozmosListboxOption>, inputVa
     val query = inputValue.trim().lowercase()
     return options.filter { option -> query.isEmpty() || option.label.lowercase().contains(query) || option.value.lowercase().contains(query) || (option.description?.lowercase()?.contains(query) == true) }
 }
+
+/**
+ * Whether the field's text is the chosen option's [name], and the visitor has
+ * [typed] none since the list opened. A name is not a search: the list
+ * filtered by it hid every other choice (GAP-588). A choice that was never
+ * among the options has no name, and its text is one until something is typed.
+ */
+internal fun comboboxShowsName(inputValue: String, value: String, name: String?, typed: Boolean): Boolean =
+    value.isNotEmpty() && !typed && (name == null || name == inputValue)
 
 // Preserve the released positional and trailing-lambda signature.
 @Composable
@@ -293,13 +305,17 @@ fun KozmosCombobox(
     popupLayout: KozmosComboboxPopupLayout = KozmosComboboxPopupLayout.Inline
 ) {
     val named = kozmosFieldName(label)
+    val track = LocalKozmosAnalytics.current
+    val sendsValue = LocalKozmosComboboxSendsValue.current
     var internalExpanded by rememberSaveable { mutableStateOf(defaultExpanded) }
     val isExpanded = (expanded ?: internalExpanded) && enabled && !readOnly
     val inputFocus = remember { FocusRequester() }
     var inputFocused by remember { mutableStateOf(false) }
     // Whether the field had focus while the popup was open: only then does a command hand it back.
     var restoresInputFocus by remember { mutableStateOf(false) }
-    LaunchedEffect(isExpanded) { if (isExpanded) restoresInputFocus = inputFocused }
+    // The visitor has typed since the list opened: false again as it closes.
+    var typed by remember { mutableStateOf(false) }
+    LaunchedEffect(isExpanded) { if (isExpanded) restoresInputFocus = inputFocused else typed = false }
     val setExpanded: (Boolean) -> Unit = { next ->
         if (expanded == null) internalExpanded = next
         onExpandedChange?.invoke(next)
@@ -341,7 +357,14 @@ fun KozmosCombobox(
     }
     val effectiveStatus = if (error) KozmosInputStatus.Error else status
     val supportingText = errorMessage ?: helperText
-    val filteredOptions = filteredComboboxOptions(options, inputValue, filterLocally)
+    // Mixed, no option is the choice.
+    val chosen = if (mixed) "" else value
+    val chosenLabel = options.firstOrNull { it.value == chosen }?.label
+    // The choice's name, kept when its option leaves `options`, as an async search's does.
+    var keptName by remember(chosen) { mutableStateOf(chosenLabel) }
+    if (chosenLabel != null && chosenLabel != keptName) SideEffect { keptName = chosenLabel }
+    val showsName = comboboxShowsName(inputValue, chosen, chosenLabel ?: keptName, typed)
+    val filteredOptions = filteredComboboxOptions(options, if (showsName) "" else inputValue, filterLocally)
     val colors = selectionFieldColors(effectiveStatus, enabled, readOnly)
     val fieldShape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
 
@@ -362,7 +385,8 @@ fun KozmosCombobox(
         val hasRows = filteredOptions.isNotEmpty() || popupActions.isNotEmpty()
         val rows = filteredOptions.filter { !it.disabled }.map { it.value } + validPickerActions(popupActions).filter { !it.disabled }.map { it.rowKey }
         val at = rows.indexOf(lastRow)
-        val next = if (goesBack) rows.getOrNull(at - 1) ?: rows.lastOrNull() else rows.getOrNull(at + 1) ?: rows.firstOrNull()
+        // Opened on a choice, an arrow goes in at it, whichever it is, as the web's list opens with it active.
+        val next = if (showsName && lastRow == null && chosen in rows) chosen else if (goesBack) rows.getOrNull(at - 1) ?: rows.lastOrNull() else rows.getOrNull(at + 1) ?: rows.firstOrNull()
         // Open over the page, its arrows go round, from its last row to its
         // first and back, as the web's (GAP-628): there is nothing past them in
         // its window. In the page they go on to what follows, the platform's way.
@@ -382,12 +406,13 @@ fun KozmosCombobox(
                 options = filteredOptions,
                 modifier = if (overlays) listModifier.then(round) else listModifier,
                 // Mixed, no option is the choice: none is checked.
-                selectedValues = if (mixed || value.isEmpty()) emptyList() else listOf(value),
+                selectedValues = if (chosen.isEmpty()) emptyList() else listOf(chosen),
                 onSelectionChange = { nextValues, option ->
                     if (enabled && !readOnly && !option.disabled) {
                         // From a list its keys are in, back to the field.
                         if (listTakesFocus && restoresInputFocus) inputFocus.requestFocus()
                         setExpanded(false)
+                        track(KozmosAnalyticsEvent(component = "Combobox", eventName = "option_selected", properties = if (sendsValue) mapOf("value" to option.value) else null))
                         onValueChange(nextValues.firstOrNull().orEmpty(), option)
                         onInputValueChange(option.label)
                     }
@@ -448,6 +473,7 @@ fun KozmosCombobox(
             // At most `maxLength` characters (GAP-471), held with its caret and
             // what a keyboard is composing; a change opens the list.
             val held = rememberKozmosHeldText(inputValue, maxLength) { taken: String ->
+                typed = true
                 onInputValueChange(taken)
                 if (enabled && !readOnly) setExpanded(true)
             }
@@ -524,7 +550,10 @@ fun KozmosCombobox(
                         // Mixed, there is no choice to clear, only the query:
                         // an empty choice would read as an edit that empties
                         // the property across the selection (GAP-153).
-                        if (!mixed) onValueChange("", null)
+                        if (!mixed) {
+                            track(KozmosAnalyticsEvent(component = "Combobox", eventName = "selection_cleared", properties = emptyMap()))
+                            onValueChange("", null)
+                        }
                         onInputValueChange("")
                         setExpanded(false)
                     },
@@ -606,6 +635,9 @@ fun KozmosCombobox(
         }
     }
 }
+
+/** Whether a choice's event names the option, as React's `includeValueInAnalytics`: a part whose options are the visitor's places says not. */
+internal val LocalKozmosComboboxSendsValue = compositionLocalOf { true }
 
 internal data class SelectionFieldColors(
     val background: androidx.compose.ui.graphics.Color,

@@ -299,7 +299,7 @@ internal fun KozmosContextMenuPanel(
     menuLabel: String? = null,
     surface: Modifier = Modifier
 ) {
-    val rows: @Composable ColumnScope.() -> Unit = { KozmosMenuItems(menu, onItemClick, onDismissRequest) }
+    val rows: @Composable ColumnScope.() -> Unit = { KozmosMenuItems(menu, onItemClick, onDismissRequest, component = "ContextMenu") }
     if (header == null) KozmosMenuPanel(surface = surface.kozmosMenuNamed(menuLabel), content = rows)
     else KozmosHeadedMenuPanel(header, menuLabel, surface, rows)
 }

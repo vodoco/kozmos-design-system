@@ -119,15 +119,45 @@ class KozmosTreeSelectLookTest {
             val path = ink(long, words)
             assertTrue("$on: 12 in at both ends: $path in $words", path.left >= words.left + (if (rtl) 0f else 8f) - 0.5f && path.right <= words.right - (if (rtl) 8f else 0f) + 0.5f)
             assertTrue("$on: as long as there is room, less a letter at most: ${path.width}", path.width > 240f)
-            // The last name against the same name alone, 6 of it at a time: its ink, as a cut may fall between two pixels.
-            // Names in Latin letters read from the left, right to left too.
+            // The last name against the same name alone. Right to left it is at the left end, in Latin letters too, as on the web.
             val name = ink(alone, words)
-            fun strips(of: PartDrawing, from: Float) = generateSequence(0f) { it + 6f }.takeWhile { it < name.width }.map { x ->
-                of.count(of.page, Rect(from + x, 10f, from + x + 6f, 34f), 90).toFloat() / of.count(of.page, Rect(from + x, 10f, from + x + 6f, 34f), 255)
-            }.toList()
-            strips(alone, name.left).zip(strips(long, path.right - name.width)).forEachIndexed { at, (whole, cut) ->
-                assertEquals("$on: the choice is whole, ${at * 6} in", whole, cut, 0.09f)
+            sameInk("$on: the choice", alone, name, long, if (rtl) path.left else path.right - name.width)
+        }
+    }
+
+    /** Right to left the path runs from the right, and each name keeps its own letters' direction: one of two scripts is drawn as it is alone. */
+    @Test fun rightToLeftAPathRunsFromTheRightWhateverItsLetters() {
+        for ((first, last) in listOf("Block B" to "Ward 4", "Block B" to "عيادة Eye 3", "عيادة Eye 3" to "Ward 4", "عيادة" to "Ward 4")) {
+            val on = "$first, then $last"
+            val path = draw(rtl = true) { KozmosTreeSelect(under(first, last), last, { _, _ -> }) }
+            assertEquals("said as it is given, with nothing of what orders it", listOf("$first, $last"), path.tree.merged.flatMap { it.texts })
+            val left = drawn(path, true)
+            fun ink(of: PartDrawing) = checkNotNull(of.extent(Rect(left + 36f, 10f, left + 296f, 34f)) { !DrawnPixels.matches(it, of.page, 30) }) { on }
+            val whole = ink(path)
+            for (name in listOf(first, last)) {
+                // By itself in a tree: the same name.
+                val alone = draw(rtl = true) { KozmosTreeSelect(under(name), name, { _, _ -> }) }
+                val box = ink(alone)
+                sameInk("$on: $name", alone, box, path, if (name == first) whole.right - box.width else whole.left)
             }
+        }
+    }
+
+    private fun under(vararg names: String): List<KozmosTreeNode> = names.foldRight(emptyList()) { name, below -> listOf(KozmosTreeNode(name, name, below)) }
+
+    /** [name]'s words in [alone] against those from [from] in [other], 6 of them at a time: their ink, as a cut may fall between two pixels. */
+    private fun sameInk(what: String, alone: PartDrawing, name: Rect, other: PartDrawing, from: Float) {
+        fun strips(of: PartDrawing, from: Float) = generateSequence(0f) { it + 6f }.takeWhile { it < name.width }.map { x ->
+            of.count(of.page, Rect(from + x, 10f, from + x + 6f, 34f), 90).toFloat() / of.count(of.page, Rect(from + x, 10f, from + x + 6f, 34f), 255)
+        }.toList()
+        strips(alone, name.left).zip(strips(other, from)).forEachIndexed { at, (whole, cut) -> assertEquals("$what is whole, ${at * 6} in", whole, cut, 0.09f) }
+    }
+
+    /** In Arabic, and left to right, the path is the plain words, as a select draws them. */
+    @Test fun aPathInTheAppsOwnLettersIsPlainWords() {
+        for ((rtl, names) in listOf(true to listOf("مبنى", "الطابق 2", "عيادة"), false to listOf("Harbour", "Level 2", "Clinic"))) {
+            val select = draw(rtl = rtl) { KozmosSelect(false, {}, { KozmosSelectTrigger(names.joinToString(" › "), "Choose") }) {} }
+            assertSame("rtl $rtl", select, draw(rtl = rtl) { KozmosTreeSelect(under(*names.toTypedArray()), names.last(), { _, _ -> }) }, Rect(-4f, -4f, 304f, 48f))
         }
     }
 

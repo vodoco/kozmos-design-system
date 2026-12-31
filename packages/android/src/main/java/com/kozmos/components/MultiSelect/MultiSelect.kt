@@ -48,6 +48,8 @@ import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.fieldwrapper.KozmosFieldButton
 import com.kozmos.components.fieldwrapper.KozmosFieldSays
+import com.kozmos.providers.KozmosAnalyticsEvent
+import com.kozmos.providers.LocalKozmosAnalytics
 
 /**
  * [mixed] (GAP-255, decision 188): the field stands for several selections
@@ -106,6 +108,8 @@ fun KozmosMultiSelect(
     maxSelectedLabel: (Int) -> String = { "Limit of $it reached" },
     filterOption: ((KozmosListboxOption, String) -> Boolean)? = null
 ) {
+    val trackEvent = LocalKozmosAnalytics.current
+    val removed = { value: String -> trackEvent(KozmosAnalyticsEvent(component = "MultiSelect", eventName = "option_removed", properties = mapOf("value" to value))) }
     var internalExpanded by rememberSaveable { mutableStateOf(defaultExpanded) }
     // Shown only while the field can be used, as Combobox's list is: a
     // disabled or read-only field shows no list, whatever `expanded` says.
@@ -175,6 +179,7 @@ fun KozmosMultiSelect(
                             enabled = enabled,
                             readOnly = readOnly,
                             onRemove = {
+                                removed(option.value)
                                 onValueChange(shownValues.filterNot { it == option.value })
                             }
                         )
@@ -238,6 +243,7 @@ fun KozmosMultiSelect(
                             icon = KozmosPointrIcons.XClose,
                             label = "Clear selected options",
                             onClick = {
+                                trackEvent(KozmosAnalyticsEvent(component = "MultiSelect", eventName = "selection_cleared", properties = emptyMap()))
                                 onValueChange(emptyList())
                                 onSearchValueChange("")
                                 setExpanded(false)
@@ -271,8 +277,10 @@ fun KozmosMultiSelect(
                     KozmosOptionList(
                         options = filteredOptions,
                         selectedValues = shownValues,
-                        onSelectionChange = { nextValues, _ ->
+                        onSelectionChange = { nextValues, option ->
                             if (enabled && !readOnly) {
+                                if (option.value in shownValues) removed(option.value)
+                                else trackEvent(KozmosAnalyticsEvent(component = "MultiSelect", eventName = "option_selected", properties = mapOf("value" to option.value)))
                                 onValueChange(nextValues)
                                 onSearchValueChange("")
                             }

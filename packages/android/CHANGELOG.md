@@ -29,8 +29,52 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     `KozmosSelectTrigger`'s field, showing the path to the choice, "Healthcare › Clinic", and a `KozmosTree` in the panel a
     select opens, with a select's check at the chosen row's end. It opens at the choice, with the branches over it open and its
     row in view. Every row can be chosen and a parent opens by its arrow, 44 by 44; with `leavesOnly` only a row with nothing
-    under it can be, and a press on a parent opens it. A path longer than the field is cut at its start. `value` is a node's `id`
+    under it can be, and a press on a parent opens it. A path longer than the field is cut at its start, which is the
+    right in a right-to-left app, in Latin letters too. `value` is a node's `id`
     or `""`, and `onValueChange` is given the id and its node.
+- **`KozmosTree` says its rows' states in your language** (GAP-644): `stateLabels`, new, a `KozmosTreeStateLabels`, on
+  `KozmosTree`, `KozmosTreeItem` and `KozmosTreeSelect`, as SwiftUI's. A parent's "Not checked, Collapsed" and "Selected, Expanded" were English in every
+  app. Given, every row says your words, and the actions that open and close one have your names. What you leave out is in
+  English. Without `stateLabels` a tree says what it did.
+- **`KozmosPageHeader` at large text, and as TalkBack reads it** (GAP-645). For every app. The info button, a tag and the actions stand on
+  the middle of the title's line at every text size; from 1.3 times the text they stood above it. At the ordinary size nothing
+  moves. TalkBack reads the title, the tag, the info button and the description, then the actions, which it read before
+  the description.
+- **`KozmosDescriptionListItem`'s value and action** (GAP-646). For every app. A Link or Ghost button in `value` keeps its own colour; it
+  was drawn in the value's ink. The action stands on the middle of a value of any height, as on the web and the iPhone; it
+  stood on the last line. Beside one line of text nothing moves. An icon of yours in `value` with no colour of its own takes the
+  value's ink.
+- **A checkable `KozmosTree`'s chevron is 44 by 44 to a press, and no stop of its own** (GAP-647). For every app. It took a pointer 32
+  wide, and a finger over 8 of the check beside it. It reaches 14 past the tree's edge now, into the room you give the tree
+  there, and nothing it draws has changed. TalkBack and the Tab key stopped at it, unnamed, after each parent; they stop at the row, which has
+  Expand and Collapse and the arrow keys.
+- **More parts send React's analytics events** (GAP-648), to the tracker you give `LocalKozmosAnalytics` or `KozmosAnalyticsProvider`: each once for what
+  the visitor does, never for a change your app makes, with React's names and properties. An app that counts events will see new ones.
+  - `KozmosCombobox` sends `option_selected` with the option's `value`, as React's does unless it is told not to, and `selection_cleared`. If
+    your values are sensitive, drop the property in your tracker. `KozmosRouteLocationField`'s choice is sent without its place.
+  - `KozmosMultiSelect` sends `option_selected` and `option_removed` with the `value`, a chip's remove too, and `selection_cleared`.
+  - `KozmosCalendar` sends `date_selected` or `date_range_changed` with its days, as `2026-05-14`. `KozmosDatePicker` and
+    `KozmosDateRangePicker` send their calendar's and then their own, so a day chosen there is two events, as on the web: count by the
+    component. `KozmosTimePicker` sends `time_selected` as `09:30`. A day or a time chosen again that the field has already is no change of the field's.
+  - `KozmosFileUpload` sends `files_selected` with their count and names, and `file_removed` with the name. A file's name can be personal: drop it
+    in your tracker if you need to. The first waits for the names its provider gives, and a file with none is told as an empty name.
+  - `KozmosMenu` and `KozmosContextMenuArea` send `menu_item_selected`, not for a ticked row or one that opens a submenu. `KozmosSplitButton`
+    sends `split_button_main_clicked`, and for an item its menu's event and then `split_button_menu_item_clicked` with the `label`.
+  - `KozmosBottomNavigation` sends `bottom_nav_item_clicked` with the `label`; `KozmosRating` `rating_changed` with `value`, `max` and `variant`, in
+    `KozmosFeedbackCard` too; `KozmosSegmentedControl` `segmented_control_toggled` with the item's `value`, or its words where it has none;
+    `KozmosTag` `tag_removed` with the `label`; `KozmosWayfindingCard` `wayfinding_card_closed`; and `KozmosNavigationAnnouncer`
+    `navigation_announced` with the `message`, once for each message it speaks.
+  - Every Kozmos button sends `button_clicked` as the component `Button`, with its `variant`, its `emotion` where it has one, and `disabled`, always
+    `false`: `KozmosButton`, `KozmosIconButton`, `KozmosFloatingActionButton`, `KozmosMapControlButton`, and the buttons Kozmos's own parts draw, such
+    as a panel's close or `KozmosAIInputBar`'s Send, by the keyboard too. It comes before your `onClick` runs. A button that is off or loading sends nothing.
+  - A press its part has an event for is sent as that event alone, as on the web: `KozmosSaveLocationCard`'s Save, `KozmosPOIResultCard`'s actions,
+    `KozmosFeedbackCard`'s Submit, `KozmosWayfindingCard`'s close, `KozmosFileUpload`'s buttons and a collapsible `KozmosFloorSelector`'s tile.
+    `KozmosMapControlsGroup`'s controls send both, as the web's do: count by the component.
+  - `KozmosLink` sends `link_clicked`. `KozmosMapAttribution`'s credits and `KozmosMapInfoPanel`'s links send it with their `href`.
+- **Opened on a choice, a `KozmosCombobox` lists every option** (GAP-588), the chosen one marked and in view, as the web's. For
+  every app. It was filtered by the choice's own name, so to change a choice the visitor had to empty the field first. The first
+  letter typed starts a search. A choice whose option leaves `options` keeps its name. With
+  `KozmosComboboxPopupLayout.Overlay` a keyboard's arrow goes in at the choice. With `filterLocally = false` the list is yours, as before.
 - **The assistant says what it is doing** (GAP-619). `KozmosAIMessage(activity = "Looking through this building", status = KozmosAIMessageStatus.Streaming)`,
   new: until the reply's first word is here the bubble holds those words, with a light in the assistant's colours passing over them
   from the reading side. They are plain and still with the phone's animations off, and from the first word

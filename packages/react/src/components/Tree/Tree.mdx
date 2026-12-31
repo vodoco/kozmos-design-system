@@ -491,6 +491,10 @@ SwiftUI has no state of its own for an open or a mixed row, so VoiceOver hears i
 the app's own with `stateLabels: KozmosTreeStateLabels(checked:unchecked:mixed:checkDisabled:expanded:collapsed:expand:collapse:)`;
 `expand` and `collapse` name a checkable parent's action.
 
+Compose takes the same `stateLabels`, on `KozmosTree`, `KozmosTreeItem` and `KozmosTreeSelect`, with `selected` too, which
+TalkBack hears as "Selected, Expanded" on a parent. Given, every row says them. Without them a parent says its own in English,
+"Not checked, Collapsed", and any other row what Android says of a checkbox, in the phone's language.
+
 <Canvas>
   <Story of={TreeStories.CheckDisabled} />
 </Canvas>
