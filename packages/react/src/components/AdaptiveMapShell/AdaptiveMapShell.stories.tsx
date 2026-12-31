@@ -313,6 +313,44 @@ export const SheetWithBrowseCategories: Story = {
   },
 };
 
+const routePreview = (alert?: string) => (
+  <RoutePreviewPanel
+    alert={alert}
+    backLabel="Back"
+    continueLabel="Start"
+    destinationName="Harbour Coffee Co."
+    onBack={() => undefined}
+    onContinue={() => undefined}
+    onOptionSelect={() => undefined}
+    options={[
+      {
+        id: "quickest",
+        label: "Quickest",
+        durationSeconds: 240,
+        durationLabel: "4 min",
+        distanceMetres: 150,
+        distanceLabel: "150 m",
+        preference: "quickest",
+        selected: true,
+        available: true,
+      },
+      {
+        id: "step-free",
+        label: "Step-free",
+        durationSeconds: 360,
+        durationLabel: "6 min",
+        distanceMetres: 173,
+        distanceLabel: "173 m",
+        preference: "step-free",
+        selected: false,
+        available: true,
+      },
+    ]}
+    optionsCountLabel="2 route options"
+    status="ready"
+  />
+);
+
 /**
  * A route preview hosted in the sheet, as a product shows one after Go: its
  * destination row is the top of the sheet, so the row tops its padding up to
@@ -325,42 +363,22 @@ export const SheetWithRoutePreview: Story = {
     className: "h-[42rem] max-w-[402px]",
     panelPresentation: "bottom",
     panelLabel: "Directions",
-    panel: (
-      <RoutePreviewPanel
-        backLabel="Back"
-        continueLabel="Start"
-        destinationName="Harbour Coffee Co."
-        onBack={() => undefined}
-        onContinue={() => undefined}
-        onOptionSelect={() => undefined}
-        options={[
-          {
-            id: "quickest",
-            label: "Quickest",
-            durationSeconds: 240,
-            durationLabel: "4 min",
-            distanceMetres: 150,
-            distanceLabel: "150 m",
-            preference: "quickest",
-            selected: true,
-            available: true,
-          },
-          {
-            id: "step-free",
-            label: "Step-free",
-            durationSeconds: 360,
-            durationLabel: "6 min",
-            distanceMetres: 173,
-            distanceLabel: "173 m",
-            preference: "step-free",
-            selected: false,
-            available: true,
-          },
-        ]}
-        optionsCountLabel="2 route options"
-        status="ready"
-      />
-    ),
+    panel: routePreview(),
+  },
+};
+
+/**
+ * The same preview on a small phone on its side, 667 by 375, where all of it
+ * is taller than the panel: Back and Start stay at the panel's edge, in view
+ * with no drag, and the options scroll under them.
+ */
+export const RoutePreviewOnASmallPhoneOnItsSide: Story = {
+  args: {
+    ...SheetWithRoutePreview.args,
+    className: undefined,
+    style: { width: 667, height: 375, maxWidth: "100%" },
+    panelPresentation: "auto",
+    panel: routePreview("Busy area near the food court."),
   },
 };
 

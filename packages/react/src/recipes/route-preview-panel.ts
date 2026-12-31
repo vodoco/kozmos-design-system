@@ -44,8 +44,9 @@ export const ROUTE_PREVIEW_OPTION_CARD_CLASS = "h-full";
 export const ROUTE_PREVIEW_COUNT_CLASS = "kozmos-muted-text text-xs";
 /** A notice under them, on the alert emotion's filled surface. */
 export const ROUTE_PREVIEW_ALERT_CLASS = `mt-3 rounded-control px-3 py-2 text-sm ${EMOTION_FILLED_CLASSES}`;
+/** Back and Start, held at the edge of a shell's panel too short for all of it. */
 export const ROUTE_PREVIEW_FOOTER_CLASS =
-  "kozmos-place-actions flex gap-3 border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]";
+  "kozmos-place-actions kozmos-panel-actions flex gap-3 border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]";
 /**
  * Back, an IconButton: black in the pale edge, as a place's buttons are, so
  * Start is the one coloured button (decision 319).

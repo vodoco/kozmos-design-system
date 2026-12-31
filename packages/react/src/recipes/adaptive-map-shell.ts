@@ -1104,6 +1104,18 @@ export function resolveMapShell(input: MapShellInput) {
   const footerSettling =
     isSheet && input.settling && dragHeight === null ? "" : undefined;
   const mapPosition = position(layout.mapBounds);
+  // What ends a part and must be pressed, a route preview's Back and Start,
+  // stays at the panel's edge while the part is taller than the panel
+  // (`kozmos-panel-actions`, owned CSS). Not in a sheet put away, whose room
+  // is for what says where the route goes, nor in a panel they would fill.
+  const panelRoom = isSheet
+    ? (layout.panelBounds?.height ?? 0)
+    : (sidePanelCap ?? 0);
+  const holdsActions =
+    !panelFills &&
+    !(isSheet && activeDetent === "collapsed") &&
+    panelRoom >= 160 &&
+    measures.contentHeight > panelRoom + 1;
   return {
     presentation: layout.presentation,
     /** The kind of screen the shell is on, by its own box (`MapScreen`). */
@@ -1381,6 +1393,7 @@ export function resolveMapShell(input: MapShellInput) {
       // A sheet draws no lasting scrollbar, as a phone shows none at rest;
       // beside the map the thin Kozmos one (decision 75).
       "data-kozmos-scrollbar": scrollbarFor(layout.presentation),
+      "data-holds-actions": holdsActions ? "" : undefined,
       className: cn(
         "min-h-0 overscroll-contain",
         // A fitted sheet measures intrinsic content. Growing its scroller to
@@ -1438,6 +1451,10 @@ export function resolveMapShell(input: MapShellInput) {
         // aside: its opening tag is what axe reports for the landmark it is,
         // and past 300 characters axe cuts every attribute value to 20.
         "--kozmos-panel-part-fill": "transparent",
+        // The device's own edge under a sheet, which held actions clear.
+        "--kozmos-panel-safe-bottom": holdsActions
+          ? `${isSheet ? chrome.bottom : 0}px`
+          : undefined,
       },
     },
   } as const;

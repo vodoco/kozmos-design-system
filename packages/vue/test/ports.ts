@@ -3039,6 +3039,8 @@ export const PORTS: Port[] = [
       GriplessFittedPanel: "parity/adaptive-map-shell.parity.spec.ts",
       SheetWithBrowseCategories: "parity/adaptive-map-shell.parity.spec.ts",
       SheetWithRoutePreview: "parity/adaptive-map-shell.parity.spec.ts",
+      RoutePreviewOnASmallPhoneOnItsSide:
+        "parity/adaptive-map-shell.parity.spec.ts",
       GlassSheetWithBrowseCategories:
         "parity/adaptive-map-shell.parity.spec.ts",
       GlassSheetWithRoutePreview: "parity/adaptive-map-shell.parity.spec.ts",

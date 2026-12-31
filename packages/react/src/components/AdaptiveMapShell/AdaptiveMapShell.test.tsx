@@ -511,6 +511,37 @@ describe("AdaptiveMapShell sheet detents", () => {
     });
   });
 
+  it("holds a part's buttons at its edge while the part is taller than it, and not once put away", () => {
+    // 600 tall: 324 at medium, 564 at large.
+    const height = vi
+      .spyOn(HTMLElement.prototype, "scrollHeight", "get")
+      .mockReturnValue(400);
+    const held = (
+      props: Partial<React.ComponentProps<typeof AdaptiveMapShell>>,
+    ) => {
+      const content = sheet(props).querySelector("p")!.parentElement!;
+      const said = [
+        content.hasAttribute("data-holds-actions"),
+        content.style.getPropertyValue("--kozmos-panel-safe-bottom"),
+      ];
+      cleanup();
+      return said;
+    };
+    try {
+      expect(held({ panelDetent: "medium" })).toEqual([true, "0px"]);
+      // Over the device's own edge, which the buttons keep clear of.
+      expect(
+        held({ panelDetent: "medium", deviceSafeAreaInsets: { bottom: 34 } }),
+      ).toEqual([true, "34px"]);
+      expect(held({ panelDetent: "large" })).toEqual([false, ""]);
+      expect(held({ panelDetent: "collapsed" })).toEqual([false, ""]);
+      height.mockReturnValue(300);
+      expect(held({ panelDetent: "medium" })).toEqual([false, ""]);
+    } finally {
+      height.mockRestore();
+    }
+  });
+
   it("frees the content's scroll at the largest detent", () => {
     const aside = sheet({ panelDetent: "large" });
     const scroller = aside.querySelector<HTMLElement>("p")!.parentElement!;

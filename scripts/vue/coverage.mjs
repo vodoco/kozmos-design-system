@@ -1973,6 +1973,10 @@ export const VUE_STORIES = {
   "vue-sdk-map-controls-adaptivemapshell--sheet-with-route-preview": {
     interaction: "map-shell",
   },
+  "vue-sdk-map-controls-adaptivemapshell--route-preview-on-a-small-phone-on-its-side":
+    {
+      interaction: "map-shell",
+    },
   "vue-sdk-map-controls-adaptivemapshell--glass-sheet-with-route-preview": {
     interaction: "map-shell",
   },

@@ -515,6 +515,33 @@ describe("its sheet", () => {
     expect(vue).toEqual(react);
   });
 
+  it.each([
+    ["medium", true],
+    ["large", false],
+    ["collapsed", false],
+  ] as const)(
+    "at %s, holds a taller part's buttons at its edge: %s",
+    async (panelDetent, holds) => {
+      layOut({
+        clientWidth: () => 390,
+        clientHeight: () => 600,
+        scrollHeight: () => 400,
+      });
+      const { react, vue } = await shellBoth(
+        sheet({ panelDetent, deviceSafeAreaInsets: { bottom: 34 } }),
+        [],
+        {
+          see: () => [
+            scroller().hasAttribute("data-holds-actions"),
+            property(scroller(), "--kozmos-panel-safe-bottom"),
+          ],
+        },
+      );
+      expect(react.seen).toEqual([[holds, holds ? "34px" : ""]]);
+      expect(vue).toEqual(react);
+    },
+  );
+
   it("rests collapsed on its peek anchor", async () => {
     phone();
     // The anchor's bottom edge is 200 from the sheet's top.

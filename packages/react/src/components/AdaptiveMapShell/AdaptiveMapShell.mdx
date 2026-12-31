@@ -24,6 +24,10 @@ content, and only then pulls the sheet; the grip and the header pull it always. 
 are single-detent shorthands. Read the resolved
 panel bounds from `onLayoutChange`.
 
+What a route needs pressed is in view without a drag: while RoutePreviewPanel or RouteSetupPanel is taller
+than the panel, its buttons stay at the panel's edge and the rest scrolls under them, except in a sheet
+put away to `collapsed`. RouteSummary's End is in its first row.
+
 A side panel opens at the start (decision 297): the left in English, the right in a right-to-left
 page, as Pointr's web SDK opens its one panel, which holds the search and its categories, then the
 results, then a place's details, each in place of the last. Put the search inside the panel, in

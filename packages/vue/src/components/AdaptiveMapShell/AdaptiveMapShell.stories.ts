@@ -352,43 +352,47 @@ export const SheetWithBrowseCategories: Story = {
 };
 
 /** The ways to a place, as the shell's stories host them. */
-const routePreview: Slots = {
+const routePreview = (alert?: string): Slots => ({
   panel: () =>
-    h(KozmosRoutePreviewPanel, {
-      backLabel: "Back",
-      continueLabel: "Start",
-      destinationName: "Harbour Coffee Co.",
-      onBack: () => {},
-      onContinue: () => {},
-      onOptionSelect: () => {},
-      options: [
-        {
-          id: "quickest",
-          label: "Quickest",
-          durationSeconds: 240,
-          durationLabel: "4 min",
-          distanceMetres: 150,
-          distanceLabel: "150 m",
-          preference: "quickest",
-          selected: true,
-          available: true,
-        },
-        {
-          id: "step-free",
-          label: "Step-free",
-          durationSeconds: 360,
-          durationLabel: "6 min",
-          distanceMetres: 173,
-          distanceLabel: "173 m",
-          preference: "step-free",
-          selected: false,
-          available: true,
-        },
-      ],
-      optionsCountLabel: "2 route options",
-      status: "ready",
-    }),
-};
+    h(
+      KozmosRoutePreviewPanel,
+      {
+        backLabel: "Back",
+        continueLabel: "Start",
+        destinationName: "Harbour Coffee Co.",
+        onBack: () => {},
+        onContinue: () => {},
+        onOptionSelect: () => {},
+        options: [
+          {
+            id: "quickest",
+            label: "Quickest",
+            durationSeconds: 240,
+            durationLabel: "4 min",
+            distanceMetres: 150,
+            distanceLabel: "150 m",
+            preference: "quickest",
+            selected: true,
+            available: true,
+          },
+          {
+            id: "step-free",
+            label: "Step-free",
+            durationSeconds: 360,
+            durationLabel: "6 min",
+            distanceMetres: 173,
+            distanceLabel: "173 m",
+            preference: "step-free",
+            selected: false,
+            available: true,
+          },
+        ],
+        optionsCountLabel: "2 route options",
+        status: "ready",
+      },
+      alert ? { alert: () => alert } : {},
+    ),
+});
 
 /**
  * A route preview hosted in the sheet, as a product shows one after Go: its
@@ -399,7 +403,17 @@ const routePreview: Slots = {
  */
 export const SheetWithRoutePreview: Story = {
   args: { ...phone, panelLabel: "Directions" },
-  render: hosting(routePreview),
+  render: hosting(routePreview()),
+};
+
+/**
+ * The same preview on a small phone on its side, 667 by 375, where all of it
+ * is taller than the panel: Back and Start stay at the panel's edge, in view
+ * with no drag, and the options scroll under them.
+ */
+export const RoutePreviewOnASmallPhoneOnItsSide: Story = {
+  args: { ...sized(667, 375), panelLabel: "Directions" },
+  render: hosting(routePreview("Busy area near the food court.")),
 };
 
 /**
@@ -448,7 +462,7 @@ export const GlassSheetWithBrowseCategories: Story = {
 /** The route preview on a glass sheet, with no fill of its own (decision 43). */
 export const GlassSheetWithRoutePreview: Story = {
   args: { ...SheetWithRoutePreview.args, panelSurface: "glass" },
-  render: hosting({ ...routePreview, map: mapUnderGlass }),
+  render: hosting({ ...routePreview(), map: mapUnderGlass }),
 };
 
 /**
