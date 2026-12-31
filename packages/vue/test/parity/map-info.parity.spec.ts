@@ -69,6 +69,8 @@ Object.defineProperty(HTMLElement.prototype, "clientWidth", {
   get: () => room,
 });
 const WIDE = 1200;
+/** An upright tablet, where the map beside it keeps 450. */
+const TABLET = 834;
 const NARROW = 390;
 
 /**
@@ -173,6 +175,7 @@ describe("KozmosMapInfo does what React's does", () => {
   for (const [where, width] of [
     ["over the map", NARROW],
     ["beside the map", WIDE],
+    ["beside an upright tablet's map", TABLET],
   ] as const) {
     it(
       `${where}: opens from its control onto its close button, and gives focus back: update:open fires as React's onOpenChange`,
@@ -192,7 +195,7 @@ describe("KozmosMapInfo does what React's does", () => {
           ["update:open", false],
         ]);
         expect(drawn[0]).toContain(
-          `data-presentation="${width === WIDE ? "side" : "full-screen"}"`,
+          `data-presentation="${width === NARROW ? "full-screen" : "side"}"`,
         );
         expect(drawn[0].includes('aria-modal="true"')).toBe(width === NARROW);
         expect(drawn[0]).toContain("Northfield");

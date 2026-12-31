@@ -8362,7 +8362,7 @@ const INTERACTIONS = {
       control.evaluate((el) => el === document.activeElement);
     const map = () => host.locator(".kozmos-map-info-map").boundingBox();
     const viewport = page.viewportSize();
-    const wideRoom = !PHONE && (await host.boundingBox()).width >= 1104;
+    const wideRoom = !PHONE && (await host.boundingBox()).width >= 704;
     assert(PHONE || wideRoom, "a desktop's story has room beside the map");
     await search.fill("Harbour");
     const across = (await map()).width;

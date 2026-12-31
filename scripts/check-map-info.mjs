@@ -14,10 +14,10 @@ try {
   await page.setContent('<div id="root"></div>');
   await page.addStyleTag({ content: fixture.css });
   await page.addScriptTag({ content: fixture.code });
-  for (const width of [390, 1050, 1200])
+  for (const width of [390, 700, 834, 1050, 1200])
     for (const dir of ["ltr", "rtl"]) {
       await page.setViewportSize({
-        width: width < 1104 ? width : 1280,
+        width: width < 1200 ? width : 1280,
         height: 800,
       });
       await page.evaluate(({ width, dir }) => window.renderInfo(width, dir), {
@@ -59,7 +59,8 @@ try {
       });
       await faq.click();
       assert.equal(await faq.getAttribute("aria-expanded"), "true");
-      if (width < 1104) {
+      // 24rem of information, and 320 or more of map.
+      if (width < 704) {
         assert.equal(await dialog.getAttribute("aria-modal"), "true");
         assert.equal(bounds.x, 0);
         assert.equal(bounds.y, 0);

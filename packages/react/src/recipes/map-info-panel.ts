@@ -62,13 +62,15 @@ export const mapInfoPresentation = (wide: boolean): "side" | "full-screen" =>
   wide ? "side" : "full-screen";
 
 /**
- * Whether the host has room for the information beside the map. The nested
- * shell stays above its own 720px side-panel threshold; the information is
- * 24rem and scales with text, so enlarged text must also get more room.
+ * Whether the host has room for the information beside the map: 320 or more
+ * of map, the narrowest a map is drawn at, and the information's 24rem, which
+ * scales with text, so enlarged text must also get more room. The nested
+ * shell lays itself out by the width it is left, so on a tablet its own panel
+ * is a sheet while the information is open.
  */
 export const mapInfoIsWide = (host: HTMLElement): boolean =>
   Math.min(host.clientWidth, window.innerWidth) >=
-  720 + 24 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+  320 + 24 * parseFloat(getComputedStyle(document.documentElement).fontSize);
 
 /**
  * Tells `measured` whether the host is wide, now and at each change of its
