@@ -151,14 +151,15 @@ struct KozmosSliderTrack: View {
             }
             .frame(width: KozmosSliderLane.thumb, height: KozmosSliderLane.thumb)
             .overlay(alignment: .top) {
-                // Its foot 8 over the thumb. The guide is a container's round
-                // it: set on a bubble that comes and goes it is lost.
+                // Its foot 8 over the inside of the thumb's ring, as the web's:
+                // 6 over the thumb. The guide is a container's round it: set
+                // on a bubble that comes and goes it is lost.
                 ZStack {
                     if let bubble, shown == index {
                         KozmosSliderBubble(text: bubble(index)).environment(\.layoutDirection, layoutDirection)
                     }
                 }
-                .alignmentGuide(.top) { $0.height + KozmosDimensions.primitivesLayoutSpacing100 }
+                .alignmentGuide(.top) { $0.height + KozmosDimensions.primitivesLayoutSpacing100 - 2 }
             }
             .accessibilityHidden(true)
     }

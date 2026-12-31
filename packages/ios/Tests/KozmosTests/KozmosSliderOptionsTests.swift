@@ -333,9 +333,9 @@ final class KozmosSliderOptionsTests: XCTestCase {
         }
     }
 
-    /// The bubble stands 8 over the thumb it is of, in the app's words, and
+    /// The bubble stands 6 over the thumb it is of, in the app's words, and
     /// takes no room; without `showValueTooltip` there is none.
-    @MainActor func testTheBubbleStandsEightOverItsThumb() async throws {
+    @MainActor func testTheBubbleStandsSixOverItsThumb() async throws {
         func slider(_ bubble: Bool, on thumb: Int?) -> KozmosSlider {
             var slider = KozmosSlider(values: .constant([20, 80]), range: 0...100, formatValue: { "\(Int($0))%" }, showValueTooltip: bubble)
             slider.bubbleShownOn = thumb
@@ -346,7 +346,7 @@ final class KozmosSliderOptionsTests: XCTestCase {
             let drawn = try await draw(slider(true, on: thumb))
             // Its line of 1, round words of 16 with 4 over and under.
             let bubble = try XCTUnwrap(try box(KozmosColors.semanticsBorderSubtle, in: drawn, within: over), "no bubble on \(thumb)")
-            XCTAssertEqual(bubble.maxY, -8, accuracy: 0.34)
+            XCTAssertEqual(bubble.maxY, -6, accuracy: 0.34)
             XCTAssertEqual(bubble.height, 26, accuracy: 0.34)
             XCTAssertEqual(bubble.midX, middle, accuracy: 0.5)
             let texts = DrawnTexts.read(slider(true, on: thumb), width: 220, height: 60)
@@ -380,6 +380,36 @@ final class KozmosSliderOptionsTests: XCTestCase {
         case .double(let number)?: return "\(event.eventName) \(number)"
         case .string(let text)?: return "\(event.eventName) \(text)"
         default: return "\(event.eventName) ?"
+        }
+    }
+
+    private struct Idle: View {
+        @State var volume = 50.0
+        @State var prices = [20.0, 80]
+        @State var hours = 9.0...17
+        var body: some View {
+            VStack {
+                KozmosSlider(value: $volume, range: 0...100)
+                KozmosSlider(values: $prices, range: 0...100)
+                KozmosSlider(value: $hours, range: 0...24)
+            }
+        }
+    }
+
+    /// The value is the app's: a thumb moves when it does, though the view
+    /// that holds it reads it nowhere else and so is not drawn again by it.
+    @MainActor func testItFollowsAStateItsParentNeverReads() async throws {
+        try await inspectAccessibility(Idle()) { window in
+            @MainActor func said() -> [String?] {
+                accessibilityElements(window).filter { $0.accessibilityTraits.contains(.adjustable) }.map(\.accessibilityValue)
+            }
+            let before = said()
+            XCTAssertEqual(before.count, 5, describeAccessibility(window))
+            for i in before.indices {
+                accessibilityElements(window).filter { $0.accessibilityTraits.contains(.adjustable) }[i].accessibilityIncrement()
+                try await Task.sleep(nanoseconds: 100_000_000)
+                XCTAssertNotEqual(said()[i], before[i], "thumb \(i)")
+            }
         }
     }
 
