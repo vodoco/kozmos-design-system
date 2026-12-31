@@ -130,6 +130,10 @@ private class KozmosAICompanionPanelMemory {
  * title gives way to them, cut short; in a panel too narrow for them all they
  * go on under one another at the header's end, so keep them to one or two.
  *
+ * [headerVariant] Panel heads it as a product's own side panel is headed,
+ * without the assistant's mark or the line (GAP-506): for a panel beside
+ * others of the app's, where something else says it is the assistant.
+ *
  * [open] left out, the panel is open, and composing it is opening it. Given,
  * keep the panel composed and turn it on when the visitor opens it — from
  * KozmosAISearchButton, usually. Closed, it draws nothing. It moves focus in
@@ -176,6 +180,7 @@ fun KozmosAICompanionPanel(
     banner: (@Composable () -> Unit)? = null,
     covering: (@Composable () -> Unit)? = null,
     actions: (@Composable () -> Unit)? = null,
+    headerVariant: KozmosAICompanionPanelHeaderVariant = KozmosAICompanionPanelHeaderVariant.Default,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val isOpen = open ?: true
@@ -243,7 +248,7 @@ fun KozmosAICompanionPanel(
 
     if (!covers) {
         if (isOpen) {
-            KozmosAICompanionPanelBody(modifier, title, onClose, closeLabel, banner, actions, memory, panelFocus, content)
+            KozmosAICompanionPanelBody(modifier, title, onClose, closeLabel, banner, actions, headerVariant, memory, panelFocus, content)
         }
         return
     }
@@ -277,13 +282,13 @@ fun KozmosAICompanionPanel(
         }
         if (isOpen) {
             KozmosAICompanionPanelBody(
-                Modifier.matchParentSize(), title, onClose, closeLabel, banner, actions, memory, panelFocus, content
+                Modifier.matchParentSize(), title, onClose, closeLabel, banner, actions, headerVariant, memory, panelFocus, content
             )
         }
     }
 }
 
-/** The signature before `actions`, kept for a call that passes everything by position. */
+/** The signature before `actions` and `headerVariant`, kept for a call that passes everything by position. */
 @Composable
 fun KozmosAICompanionPanel(
     modifier: Modifier,
@@ -307,6 +312,7 @@ fun KozmosAICompanionPanel(
     banner = banner,
     covering = covering,
     actions = null,
+    headerVariant = KozmosAICompanionPanelHeaderVariant.Default,
     content = content
 )
 
@@ -319,6 +325,7 @@ private fun KozmosAICompanionPanelBody(
     closeLabel: String,
     banner: (@Composable () -> Unit)?,
     actions: (@Composable () -> Unit)?,
+    headerVariant: KozmosAICompanionPanelHeaderVariant,
     memory: KozmosAICompanionPanelMemory,
     panelFocus: FocusRequester,
     content: @Composable ColumnScope.() -> Unit
@@ -353,7 +360,7 @@ private fun KozmosAICompanionPanelBody(
                 .focusProperties { canFocus = memory.rootTakesFocus }
                 .focusable()
         ) {
-            KozmosAICompanionPanelHeader(title, onClose?.let { { close?.invoke() } }, closeLabel, actions)
+            KozmosAICompanionPanelHeader(title, onClose?.let { { close?.invoke() } }, closeLabel, actions, headerVariant)
             if (banner != null) {
                 Box(
                     Modifier

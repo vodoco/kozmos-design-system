@@ -157,6 +157,7 @@ import com.kozmos.components.iconbutton.KozmosIconButtonSize
 import com.kozmos.components.iconbutton.KozmosIconButtonVariant
 import com.kozmos.components.link.KozmosLink
 import com.kozmos.components.aicompanionpanel.KozmosAICompanionPanel
+import com.kozmos.components.aicompanionpanel.KozmosAICompanionPanelHeaderVariant
 import com.kozmos.components.aimessage.KozmosAIMessage
 import com.kozmos.components.aimessage.KozmosAIMessageText
 import com.kozmos.components.list.KozmosList
@@ -692,6 +693,7 @@ class KozmosNativePropsCallFormsTest {
         KozmosAICompanionPanel(Modifier, true, "Assistant", {}, "Close", null, null, { Text("Notice") }, { Text("Search") }, { Text("Thread") })
         KozmosAICompanionPanel(Modifier, true, "Assistant", {}, "Close") { Text("Thread") }
         KozmosAICompanionPanel(onClose = {}, actions = { Text("New") }) { Text("Thread") }
+        KozmosAICompanionPanel(headerVariant = KozmosAICompanionPanelHeaderVariant.Panel) { Text("Thread") }
     }
 
     @Composable

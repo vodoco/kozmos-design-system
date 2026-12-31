@@ -8,9 +8,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -36,7 +38,8 @@ import org.junit.Test
 /**
  * The header of the assistant's panel on a phone 320 wide: the app's `actions`
  * before the close (GAP-501), where they and the title stand, and what gives
- * way. The measures are the web's.
+ * way; and `headerVariant` Panel (GAP-506), without the mark or the line. The
+ * measures are the web's.
  */
 class KozmosAICompanionPanelHeaderTest {
     private val frames = KeptFrames()
@@ -129,6 +132,42 @@ class KozmosAICompanionPanelHeaderTest {
             }) {}
         }
         assertTrue("black words", drawing.count(ink, drawing.boxOf(drawing.tree.merged.single { "New" in it.texts }), 40) > 10)
+    }
+
+    @Test fun aPanelsOwnHeaderHasNeitherTheMarkNorTheLine() {
+        for (dark in listOf(false, true)) {
+            // Of the subtle edge's colour the header draws the mark's ring and
+            // the line; with no words and no buttons, nothing else is near it.
+            fun ofTheRule(variant: KozmosAICompanionPanelHeaderVariant): Int {
+                var rule = 0
+                val drawing = paparazzi.drawPart(frames, dark, zoom = 1f) {
+                    rule = KozmosThemeTokens.semanticsBorderSubtle.compositeOver(KozmosThemeTokens.primitivesColorsBackground0).toArgb()
+                    Box(Modifier.requiredWidth(320.dp).height(320.dp)) { KozmosAICompanionPanel(title = " ", headerVariant = variant) {} }
+                }
+                return drawing.count(rule, drawing.origin(), 6)
+            }
+            val drawn = ofTheRule(KozmosAICompanionPanelHeaderVariant.Default)
+            assertTrue("dark $dark, the assistant's: $drawn", drawn > 300)
+            assertEquals("dark $dark, a panel's own", 0, ofTheRule(KozmosAICompanionPanelHeaderVariant.Panel))
+        }
+    }
+
+    @Test fun aPanelsOwnTitleIsALevelFiveHeadingsSixteenFromItsTopAndSide() {
+        for (rtl in listOf(false, true)) {
+            val drawing = draw(rtl) {
+                KozmosAICompanionPanel(actions = { Ask("New conversation") }, headerVariant = KozmosAICompanionPanelHeaderVariant.Panel) {}
+            }
+            val panel = drawing.origin()
+            val title = drawing.tree.saying("Assistant")
+            val box = drawing.boxOf(title)
+            assertNear("rtl $rtl, 16 from the side", 16f, if (rtl) panel.right - box.right else box.left - panel.left)
+            assertNear("rtl $rtl, 16 over the row, its action 44", 16f, drawing.button("New conversation").top - panel.top)
+            assertNear("rtl $rtl, 28 tall", 28f, box.height)
+            val type = title.textLayout!!.layoutInput.style
+            assertEquals(18f, type.fontSize.value)
+            assertEquals(FontWeight.Bold, type.fontWeight)
+            assertTrue("a heading still", title.heading)
+        }
     }
 
     @Test fun talkBackReachesTheActionsAfterTheTitleAndBeforeTheClose() {

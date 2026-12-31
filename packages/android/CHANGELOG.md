@@ -21,6 +21,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosAICompanionPanel`** (GAP-501): `actions`, your own buttons in the header before the close, 8 apart, New conversation
     as a ghost `KozmosIconButton`. TalkBack reaches them before the close. The title gives way to them, cut short, and actions
     that still do not fit go on under one another at the header's end.
+    `headerVariant = KozmosAICompanionPanelHeaderVariant.Panel` (GAP-506) heads it as a side panel of your own is headed: no
+    assistant's mark, no line, and the title in a level 5 heading's type. Keep the default over a map.
 - **What product teams asked for, as React has it.** Every option is new, comes after those that were there and before a part's
   content, and is off until you pass it: a call that compiled before draws and says what it did, but for a
   checkable tree's menus and a tree's words below a name.

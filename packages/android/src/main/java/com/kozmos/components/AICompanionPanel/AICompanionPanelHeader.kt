@@ -27,9 +27,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelClearanceTop
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelInsetTop
 import com.kozmos.components.aimessagelist.kozmosHairline
+import com.kozmos.components.heading.KozmosHeadingLevel
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.iconbutton.KozmosPlaceIconButton
 import com.kozmos.components.surface.KozmosCorner
@@ -39,6 +41,19 @@ import com.kozmos.components.surface.kozmosDrawnSize
 import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.tokens.kozmosTextStyle
+
+/** How the assistant's panel is headed, as React's `headerVariant` (GAP-506). */
+enum class KozmosAICompanionPanelHeaderVariant {
+    /** The assistant's mark before the title, and a line under the two. */
+    Default,
+
+    /**
+     * As a product's own side panel is headed: no mark and no line, the title
+     * in a level 5 heading's type, 16 from the panel's top and side.
+     */
+    Panel
+}
 
 /** Between the things in the header, React's `gap-2`. */
 private val Gap: Dp = KozmosDimensions.primitivesLayoutSpacing100
@@ -47,24 +62,27 @@ private val Gap: Dp = KozmosDimensions.primitivesLayoutSpacing100
  * The panel's header: the assistant's mark, the title, the app's [actions]
  * and, given [onClose], the close, which keeps the end. The title gives way to
  * the actions, cut short; where they do not fit all the same they go on under
- * one another at the end, as the web's (GAP-501).
+ * one another at the end, as the web's (GAP-501). [variant] Panel draws
+ * neither the mark nor the line (GAP-506).
  */
 @Composable
 internal fun KozmosAICompanionPanelHeader(
     title: String,
     onClose: (() -> Unit)?,
     closeLabel: String,
-    actions: (@Composable () -> Unit)?
+    actions: (@Composable () -> Unit)?,
+    variant: KozmosAICompanionPanelHeaderVariant
 ) {
+    val plain = variant == KozmosAICompanionPanelHeaderVariant.Panel
     val rule = KozmosThemeTokens.semanticsBorderSubtle
-    // In a shell's panel, the 12 above the header tops up what the shell
+    val over = if (plain) KozmosDimensions.primitivesLayoutSpacing200 else KozmosDimensions.primitivesLayoutSpacing150
+    // In a shell's panel, the room above the header tops up what the shell
     // already leaves, and keeps the grip's clearance in a sheet.
-    val top = maxOf(LocalKozmosPanelClearanceTop.current, KozmosDimensions.primitivesLayoutSpacing150 - LocalKozmosPanelInsetTop.current)
+    val top = maxOf(LocalKozmosPanelClearanceTop.current, over - LocalKozmosPanelInsetTop.current)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .kozmosHairline(rule, top = false)
-            .kozmosInsideEdge(KozmosEdge.Bottom)
+            .then(if (plain) Modifier else Modifier.kozmosHairline(rule, top = false).kozmosInsideEdge(KozmosEdge.Bottom))
             .padding(
                 start = KozmosDimensions.primitivesLayoutSpacing200,
                 end = KozmosDimensions.primitivesLayoutSpacing200,
@@ -77,25 +95,28 @@ internal fun KozmosAICompanionPanelHeader(
         // Everything but the close, which is measured first and so never
         // gives up its room.
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier
-                    .size(32.dp)
-                    .border(1.dp, rule, CircleShape)
-                    .clearAndSetSemantics { },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    KozmosPointrIcons.Stars01,
-                    contentDescription = null,
-                    tint = KozmosThemeTokens.primitivesColorsTheme600,
-                    modifier = Modifier.size(16.dp)
-                )
+            if (!plain) {
+                Box(
+                    Modifier
+                        .size(32.dp)
+                        .border(1.dp, rule, CircleShape)
+                        .clearAndSetSemantics { },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        KozmosPointrIcons.Stars01,
+                        contentDescription = null,
+                        tint = KozmosThemeTokens.primitivesColorsTheme600,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                Spacer(Modifier.width(Gap))
             }
-            Spacer(Modifier.width(Gap))
             Text(
                 text = title,
                 modifier = Modifier.weight(1f).semantics { heading() },
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                style = if (plain) kozmosTextStyle(KozmosHeadingLevel.H5.fontSize.sp, weight = FontWeight.Bold)
+                else MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

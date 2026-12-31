@@ -292,10 +292,10 @@
     {
       "part": "AICompanionPanel",
       "prop": "headerVariant",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-506",
-      "why": "React's `headerVariant` heads the panel as a product's own side panel is headed, without the assistant's mark or the line under it (GAP-506). Each native's AICompanionPanel draws both, always."
+      "why": "React's `headerVariant` heads the panel as a product's own side panel is headed, without the assistant's mark or the line under it (GAP-506). SwiftUI's AICompanionPanel draws both, always."
     },
     {
       "part": "AICompanionPanel",
