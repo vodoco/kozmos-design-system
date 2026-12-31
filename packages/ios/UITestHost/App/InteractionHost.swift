@@ -782,6 +782,10 @@ private struct InteractionFixture: View {
                 KozmosAIMessage("Beside gate 12.")
             }
             .frame(height: 300)
+        case "ai-thread-place":
+            // The thread with older turns coming above and a reply growing
+            // below as the reader scrolls, in a real app (GAP-393, GAP-522).
+            ThreadPlaceFixture()
         case "ai-thread-streaming":
             // Decision 261's jump as a real app draws it, animated, as a
             // reply streams under the visitor's question.
@@ -2403,6 +2407,148 @@ private struct NavigationJourneyFixture: View {
     }
 }
 
+/// "ai-thread-place": where the reader is as the thread changes, in a real app,
+/// whose layouts the display drives. "steps" scrolls the thread itself, 200 up in
+/// one step as VoiceOver's three-finger scroll does, 0 to 19 ms after a reply
+/// grows, 120 times, and says how many were undone. "older" adds 6 older turns
+/// above, 20 times, from the very top and from 40 down, and says how many times
+/// the turns the reader sees were drawn anywhere but where they stood. "load"
+/// brings 10 older turns whenever the thread is within 200 of its top, as a
+/// product loads them; "place-older" says how many have come.
+private struct ThreadPlaceFixture: View {
+    @State private var older = 0
+    @State private var reply = "Yes."
+    @State private var report = "ready"
+    @State private var loads = false
+    @StateObject private var trace = ThreadPlaceTrace()
+
+    var body: some View {
+        VStack(spacing: 8) {
+            KozmosAIMessageList(label: "Assistant conversation") {
+                ForEach((0..<older).reversed(), id: \.self) { turn in
+                    KozmosAIMessage("Older turn \(turn): the lifts are past the food court, by the north entrance.")
+                }
+                ForEach(100..<112, id: \.self) { turn in
+                    KozmosAIMessage("Turn \(turn): Boots is on Level 1, about 2 minutes' walk.")
+                        .accessibilityIdentifier("turn-\(turn)")
+                        .background(ThreadPlaceTurn(place: turn == 103 ? { trace.turn = $0 } : nil))
+                }
+                KozmosAIMessage(reply)
+            }
+            .frame(height: 480)
+            HStack {
+                Button("steps") { Task { await steps() } }
+                Button("older") { Task { await comeAbove() } }
+                Button("load") { loads = true }
+            }
+            Text(report).accessibilityIdentifier("place-report")
+            Text("\(older) older, \(trace.touched) touched").accessibilityIdentifier("place-older")
+        }
+        .onAppear { trace.start { if loads, $0 < 200, older < 200 { older += 10 } } }
+        .onDisappear { trace.stop() }
+    }
+
+    @MainActor private func frames(_ count: Int) async {
+        for _ in 0..<count { try? await Task.sleep(nanoseconds: 17_000_000) }
+    }
+
+    @MainActor private func steps() async {
+        guard let scroll = trace.scroll else { return report = "no scroll view" }
+        var undone: [Int] = []
+        for trial in 0..<120 {
+            scroll.contentOffset.y = scroll.contentSize.height - scroll.bounds.height
+            await frames(6)
+            let to = scroll.contentOffset.y - 200
+            reply += " The ramp is past the lifts, by gate \(trial)."
+            try? await Task.sleep(nanoseconds: UInt64(trial % 20) * 1_000_000)
+            scroll.setContentOffset(CGPoint(x: 0, y: to), animated: false)
+            await frames(6)
+            if abs(scroll.contentOffset.y - to) > 1 { undone.append(trial % 20) }
+        }
+        report = "undone \(undone.count) of 120 \(undone)"
+    }
+
+    @MainActor private func comeAbove() async {
+        guard let scroll = trace.scroll else { return report = "no scroll view" }
+        var grew = 0
+        trace.away = 0
+        for trial in 0..<20 {
+            scroll.contentOffset.y = trial % 2 == 0 ? 0 : 40
+            await frames(6)
+            let tall = scroll.contentSize.height
+            trace.from = trace.drawn
+            older += 6
+            try? await Task.sleep(nanoseconds: UInt64(trial) * 1_000_000)
+            await frames(6)
+            if scroll.contentSize.height > tall + 100 { grew += 1 }
+            trace.from = nil
+        }
+        report = "came \(grew) of 20, drawn away \(trace.away)"
+    }
+}
+
+/// A view of UIKit's in a turn, which stands where the turn is drawn.
+private struct ThreadPlaceTurn: UIViewRepresentable {
+    let place: ((UIView) -> Void)?
+    func makeUIView(context: Context) -> UIView { UIView() }
+    func updateUIView(_ view: UIView, context: Context) { place?(view) }
+}
+
+/// The thread's scroll and one of its turns, read each time the main run loop has
+/// sent what it drew to the screen, which it does before it waits.
+@MainActor
+private final class ThreadPlaceTrace: NSObject, ObservableObject {
+    weak var turn: UIView?
+    /// Where the turn stands in the thread's view.
+    var drawn: CGFloat? {
+        guard let turn, let scroll else { return nil }
+        return turn.convert(CGPoint.zero, to: scroll).y - scroll.contentOffset.y
+    }
+    /// Where it stood as the older turns came; nil while nothing is watched.
+    var from: CGFloat?
+    /// How often it was drawn more than a point from there.
+    var away = 0
+    @Published private(set) var touched = 0
+    private(set) weak var scroll: UIScrollView?
+    private var link: CADisplayLink?
+    private var observer: CFRunLoopObserver?
+    private var nearTop: (CGFloat) -> Void = { _ in }
+    private var wasTouched = false
+
+    func start(nearTop: @escaping (CGFloat) -> Void) {
+        self.nearTop = nearTop
+        guard link == nil else { return }
+        let link = CADisplayLink(target: self, selector: #selector(frame))
+        link.add(to: .main, forMode: .common)
+        self.link = link
+        // After Core Animation's own, which commits at 2,000,000.
+        observer = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, true, 2_000_001) { [weak self] _, _ in
+            MainActor.assumeIsolated {
+                guard let self, let from = self.from, let drawn = self.drawn else { return }
+                if abs(drawn - from) > 1 { self.away += 1 }
+            }
+        }
+        CFRunLoopAddObserver(CFRunLoopGetMain(), observer, .commonModes)
+    }
+
+    func stop() {
+        link?.invalidate()
+        link = nil
+        if let observer { CFRunLoopRemoveObserver(CFRunLoopGetMain(), observer, .commonModes) }
+        observer = nil
+    }
+
+    @objc private func frame() {
+        guard let scroll = scroll ?? JumpTrace.thread() else { return }
+        self.scroll = scroll
+        if scroll.isDragging != wasTouched {
+            wasTouched.toggle()
+            if wasTouched { touched += 1 }
+        }
+        nearTop(scroll.contentOffset.y)
+    }
+}
+
 /// "ai-thread-streaming": decision 261's jump in a real app, with a scene, where
 /// SwiftUI animates its scroll, which no unit test's window does (review round
 /// 2, fix 1). Twelve turns, the visitor's question and, under it, a reply that
@@ -2557,7 +2703,7 @@ private final class JumpTrace: NSObject, ObservableObject {
     }
 
     /// The thread's scroll view, the fixture's only one.
-    private static func thread() -> UIScrollView? {
+    static func thread() -> UIScrollView? {
         let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
         func find(_ view: UIView) -> UIScrollView? {
             if let scroll = view as? UIScrollView { return scroll }

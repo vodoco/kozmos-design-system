@@ -22,6 +22,14 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosFileUpload`'s image preview names Change with its file and shows its size** (GAP-400), as the web's: VoiceOver
   says "Change: acme-logo.svg", as it does Remove, and the size stands under the name, 12 and muted. A test of yours that
   finds the button by "Change" finds it by its whole name.
+- **`KozmosAIMessageList` keeps the reader's place as older turns come above them** (GAP-393), at the very top of the
+  thread too, where a product loads them: the turn at the top of their view stays where it was, and an earlier turn that
+  grows or goes, or turns that rewrap, move it no more. None of it brings the jump's dot now; a turn below, or the last
+  one growing, does. If your app moved the scroll itself to make up for older turns, stop: it would be moved twice. Give
+  each turn an id of its own in your `ForEach`, not its place in the list, for the thread to know it by.
+- **Fixed: a reader's scroll in one step is never undone by the thread** (GAP-522). A scroll made as a streaming reply
+  grew, as VoiceOver's three-finger scroll is, could be taken back to the end by a follow asked for just before it. The
+  thread scrolls at once now, in the update that draws the growth.
 - **`KozmosDynamicIsland` says its new state** (GAP-333). The island stands away from VoiceOver's focus, and a turn that
   grew in it was never heard: a state that comes in has its words said now, politely and once. What it first appears
   with is not said, nor is a distance that counts down in place. If your app says its turns itself, with

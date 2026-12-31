@@ -122,8 +122,9 @@ reader at the end there, as far as decision 262 allows; a `KozmosUserMessage`
 added below the turns brings it to its end, or to the message 16 below the
 top, and it opens the same way; and following stops with the visitor's
 lowest message 16 below the top. SwiftUI reads where the reader and the
-messages are from the layout, which works back to iOS 16, and scrolls to a
-mark at the message's top with `ScrollViewReader`; Compose reads its
+messages are from the layout, which works back to iOS 16, and moves the
+scroll view they are drawn in at once, before they are drawn, so a scroll the
+reader makes as a reply grows is never undone (GAP-522); Compose reads its
 `ScrollState` and the messages' places in the turns. Compose never moves
 against a scroll in progress, the reader's drag or fling or the product's
 own: it judges the thread again when the scroll ends, and a send waits for
@@ -151,12 +152,16 @@ SwiftUI does so from iOS 17. VoiceOver's and
 TalkBack's focus is left to the system: a container takes none of its own,
 and focusing SwiftUI's would land on its first turn, far from the end.
 
-No platform keeps the reader's place when older turns are inserted above
-(GAP-393): Chromium does only for a reader scrolled part way down, never at
-the top; WebKit never does; SwiftUI and Compose keep the scroll offset, so
-the reader's turn moves down by what was inserted. On SwiftUI and Compose such
-turns bring the dot too, as does an earlier turn growing: by its geometry, a
-scroll view cannot tell them from a turn added below.
+SwiftUI keeps the reader's place as the thread changes above them (GAP-393):
+older turns loaded, a row that said they were loading gone, an earlier turn
+growing, the turns rewrapping. The turn at the top of their view stays where
+it was, at the very top of the thread too, and none of it brings the dot. It
+knows the thread's `KozmosUserMessage`s and `KozmosAIMessage`s, by their
+views: give each turn an id of its own in the `ForEach`, never its place in
+the list. The web and Compose do not keep it everywhere: Chromium does only
+for a reader scrolled part way down, never at the top; WebKit never does;
+Compose keeps the scroll offset, so the reader's turn moves down by what was
+inserted, and such turns bring the dot there, as does an earlier turn growing.
 
 <div className="subheading">Code</div>
 

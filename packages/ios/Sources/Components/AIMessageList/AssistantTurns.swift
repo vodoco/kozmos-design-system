@@ -135,6 +135,18 @@ struct KozmosSentMark: Hashable {
     let id: UUID
 }
 
+/// A turn of the thread's, a visitor's or the assistant's, and where it
+/// stands: the same turn for as long as its view is, so a product gives its
+/// turns ids of their own and not their places in a list.
+struct KozmosTurnMark: Hashable {
+    let id: UUID
+}
+
+struct KozmosTurnPlace: Equatable {
+    var top: CGFloat
+    var bottom: CGFloat
+}
+
 /// A visitor's message, added to a thread below its turns, brings it to its
 /// end however far up the reader had scrolled (decision 259, answered by the
 /// owner 17 Dec 2026), or to the message 16 below the top (decision 262).
@@ -233,9 +245,22 @@ struct KozmosAssistantTurnVoice<Said: Equatable>: ViewModifier {
     @Environment(\.kozmosAssistantThread) private var thread
     @Environment(\.kozmosAssistantSay) private var say
     @State private var heard: KozmosAIMessageStatus??
+    @State private var mark = KozmosTurnMark(id: UUID())
 
     func body(content: Content) -> some View {
         content
+            // Where the turn stands, for the thread to keep the reader's
+            // place by (GAP-393).
+            .background {
+                if let thread {
+                    GeometryReader { geometry in
+                        let frame = geometry.frame(in: .named(thread.space))
+                        Color.clear.preference(
+                            key: KozmosThreadGeometryKey.self,
+                            value: KozmosThreadReport(turns: [mark: KozmosTurnPlace(top: frame.minY, bottom: frame.maxY)]))
+                    }
+                }
+            }
             .onAppear {
                 guard heard == nil else { return }
                 heard = .some(status(said))

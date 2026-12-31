@@ -1057,6 +1057,50 @@ final class InteractionTests: XCTestCase {
         XCTAssertLessThanOrEqual(jumpTrace(trace.label)["run"] ?? .max, 1, "kept to the end since: \(trace.label)")
     }
 
+    /// GAP-522 and GAP-393 in a real app. A scroll in one step, at any moment as
+    /// a reply grows, leaves the reader where they went, 120 times in 120; and
+    /// older turns come above them with what they read never drawn elsewhere.
+    func testAReadersPlaceIsKeptAsTheThreadChanges() {
+        launch("ai-thread-place")
+        let report = app.staticTexts["place-report"]
+        XCTAssertTrue(report.waitForExistence(timeout: 5))
+        app.buttons["steps"].tap()
+        let undone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH 'undone'"), object: report)
+        XCTAssertEqual(XCTWaiter.wait(for: [undone], timeout: 120), .completed, report.label)
+        XCTAssertEqual(report.label, "undone 0 of 120 []")
+        app.buttons["older"].tap()
+        let came = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH 'came'"), object: report)
+        XCTAssertEqual(XCTWaiter.wait(for: [came], timeout: 60), .completed, report.label)
+        XCTAssertEqual(report.label, "came 20 of 20, drawn away 0")
+    }
+
+    /// Older turns that come under the reader's finger, as a product loads them
+    /// near the top, leave the finger what it holds: a turn drawn down 120 is 120
+    /// lower, whatever came above it on the way.
+    func testOlderTurnsComeUnderAFingerThatScrolls() {
+        launch("ai-thread-place")
+        let thread = app.descendants(matching: .any).matching(identifier: "Assistant conversation").firstMatch
+        XCTAssertTrue(thread.waitForExistence(timeout: 5))
+        let first = app.descendants(matching: .any).matching(identifier: "turn-100").firstMatch
+        let grip = thread.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+        func drag(_ by: CGFloat) {
+            grip.press(forDuration: 0.05, thenDragTo: grip.withOffset(CGVector(dx: 0, dy: by)),
+                       withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        // To the top of the thread it opened with, nothing loading.
+        for _ in 0..<6 where first.frame.minY < thread.frame.minY { drag(300) }
+        XCTAssertGreaterThan(first.frame.minY, thread.frame.minY, "the reader is at the top")
+        app.buttons["load"].tap()
+        let older = app.staticTexts["place-older"]
+        let came = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH '10 older'"), object: older)
+        XCTAssertEqual(XCTWaiter.wait(for: [came], timeout: 5), .completed, older.label)
+        let before = first.frame.minY
+        drag(120)
+        XCTAssertEqual(first.frame.minY - before, 120, accuracy: 16, "the finger's 120, \(older.label)")
+        for _ in 0..<3 where older.label.hasPrefix("10 older") { drag(300) }
+        XCTAssertFalse(older.label.hasPrefix("10 older"), "older turns came as the reader's finger went on: \(older.label)")
+    }
+
     /// Whether a thread's last turn, `reply`, has its last words in view at the
     /// end: its bottom inside the thread's, by no more than the 16 the thread
     /// leaves under its last turn at the very end, its bottom padding, and the
