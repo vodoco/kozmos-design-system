@@ -268,6 +268,9 @@ enum class KozmosTreeDisclosurePosition {
  * @param expand TalkBack's action on a closed parent, and [collapse] on an open one.
  * @param selected A selected row: "Selected, Expanded" on a parent. SwiftUI
  *   has none, as VoiceOver says it by itself.
+ * @param showMenu TalkBack's long press on a row of a tree with a
+ *   `contextMenu`: "Double-tap and hold to show menu". "Show menu" where a
+ *   tree is given none of these words.
  */
 data class KozmosTreeStateLabels(
     val checked: String = "Checked",
@@ -278,7 +281,8 @@ data class KozmosTreeStateLabels(
     val collapsed: String = "Collapsed",
     val expand: String = "Expand",
     val collapse: String = "Collapse",
-    val selected: String = "Selected"
+    val selected: String = "Selected",
+    val showMenu: String = "Show menu"
 ) {
     internal fun of(check: ToggleableState): String = when (check) {
         ToggleableState.On -> checked
@@ -600,7 +604,7 @@ internal fun KozmosTree(
             menu = node?.let(contextMenu) ?: KozmosMenuContent(items = emptyList()),
             onItemClick = { item -> node?.let { onContextMenuSelect(it, item) } },
             modifier = modifier.onGloballyPositioned { tree.area = it },
-            showMenuLabel = "Show menu",
+            showMenuLabel = (drawing.labels ?: TreeStateWords).showMenu,
             state = menuState
         ) {
             list(Modifier)
@@ -1540,7 +1544,7 @@ private fun TreeRow(
             )
             .then(pill)
             .then(if (auto) Modifier.hoverable(hoverSource).onFocusChanged { focusWithin = it.hasFocus } else Modifier)
-            .then(if (tree != null) treeRowInput(node, tree, press, focus, itemIndex) else Modifier)
+            .then(if (tree != null) treeRowInput(node, tree, press, focus, itemIndex, (drawing.labels ?: TreeStateWords).showMenu) else Modifier)
             .semantics {
                 if (selectable) this.selected = selected
                 // A checkable row is a checkbox to TalkBack (GAP-277).
@@ -1786,7 +1790,8 @@ private fun treeRowInput(
     tree: KozmosTreeController,
     press: TreePress,
     focus: FocusRequester,
-    itemIndex: Int
+    itemIndex: Int,
+    showMenu: String
 ): Modifier {
     val currentNode by rememberUpdatedState(node)
     val menu = tree.menuState
@@ -1797,7 +1802,7 @@ private fun treeRowInput(
         .semantics {
             collectionItemInfo = CollectionItemInfo(itemIndex, 1, 0, 1)
             if (menu != null && !currentNode.disabled) {
-                onLongClick(label = "Show menu") {
+                onLongClick(label = showMenu) {
                     tree.contextId = currentNode.id
                     menu.openAt = press.coordinates?.let(tree::startOf) ?: IntOffset.Zero
                     true

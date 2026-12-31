@@ -641,7 +641,7 @@ class KozmosNativePropsCallFormsTest {
         )
         KozmosTreeItem(node, 0, renderMeta = { Text(it.name) })
         KozmosTree(listOf(node), stateLabels = KozmosTreeStateLabels(expanded = "Geöffnet", collapsed = "Geschlossen"))
-        KozmosTreeItem(node, 0, stateLabels = KozmosTreeStateLabels())
+        KozmosTreeItem(node, 0, stateLabels = KozmosTreeStateLabels(showMenu = "Menü anzeigen"))
         KozmosTreeSectionRow("POI", Modifier, 3, 0, KozmosTreeDensity.Default)
         KozmosTreeSectionRow("POI", indent = Dp(12f))
         KozmosToast("Saved", Modifier, "In your places.", "Undo", true, { }, { }, "Close", KozmosToastTone.Success)

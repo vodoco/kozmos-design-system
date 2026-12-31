@@ -32,9 +32,14 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     under it can be, and a press on a parent opens it. A path longer than the field is cut at its start, which is the
     right in a right-to-left app, in Latin letters too. `value` is a node's `id`
     or `""`, and `onValueChange` is given the id and its node.
+- **A `KozmosDrawer` at a side leaves a strip of the page beside it** (GAP-573). For every app. At least 48 of the page stays in
+  view at every width and text size, clear of a cutout or a bar there, and a press in it closes the drawer. On a phone 360 wide the
+  drawer is 312, where it covered the whole screen; from 432 up it is 384, as it was. With `dismissible = false` the strip is there and
+  a press does nothing. A drawer at the top or the bottom, one in place and `KozmosBottomSheet` are as they were. The drawer that takes
+  Material's `DrawerState` still leaves 64, and now 48 where a bar or a cutout hides some of that.
 - **`KozmosTree` says its rows' states in your language** (GAP-644): `stateLabels`, new, a `KozmosTreeStateLabels`, on
   `KozmosTree`, `KozmosTreeItem` and `KozmosTreeSelect`, as SwiftUI's. A parent's "Not checked, Collapsed" and "Selected, Expanded" were English in every
-  app. Given, every row says your words, and the actions that open and close one have your names. What you leave out is in
+  app. Given, every row says your words, and the actions that open and close one have your names, as `showMenu` names the long press of a `contextMenu`. What you leave out is in
   English. Without `stateLabels` a tree says what it did.
 - **`KozmosPageHeader` at large text, and as TalkBack reads it** (GAP-645). For every app. The info button, a tag and the actions stand on
   the middle of the title's line at every text size; from 1.3 times the text they stood above it. At the ordinary size nothing
@@ -71,6 +76,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     `KozmosFeedbackCard`'s Submit, `KozmosWayfindingCard`'s close, `KozmosFileUpload`'s buttons and a collapsible `KozmosFloorSelector`'s tile.
     `KozmosMapControlsGroup`'s controls send both, as the web's do: count by the component.
   - `KozmosLink` sends `link_clicked`. `KozmosMapAttribution`'s credits and `KozmosMapInfoPanel`'s links send it with their `href`.
+  - `KozmosDialog` sends `dialog_closed` and `KozmosDrawer` `drawer_closed` when the visitor closes one: by its close, its scrim, back or a
+    press outside, before your app is asked. `KozmosBottomSheet` sends `drawer_closed` as `Drawer`, React's name for it, for its close, its scrim,
+    back and a drag down. One your app opens or closes by itself sends nothing, and neither does a dismissal that is refused. The drawer that takes Material's
+    `DrawerState` sends nothing but its `KozmosDrawerHeader`'s close: your app holds the state, so a swipe and your own `close()` look alike.
 - **Opened on a choice, a `KozmosCombobox` lists every option** (GAP-588), the chosen one marked and in view, as the web's. For
   every app. It was filtered by the choice's own name, so to change a choice the visitor had to empty the field first. The first
   letter typed starts a search. A choice whose option leaves `options` keeps its name. With

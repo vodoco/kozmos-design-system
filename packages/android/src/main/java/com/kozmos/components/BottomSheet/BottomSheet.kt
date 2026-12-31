@@ -52,6 +52,8 @@ import com.kozmos.components.surface.edgeLine
 import com.kozmos.components.surface.kozmosCornerClose
 import com.kozmos.components.surface.kozmosCornerTitle
 import com.kozmos.components.surface.kozmosInsideEdge
+import com.kozmos.providers.KozmosAnalyticsEvent
+import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.kozmosTextStyle
@@ -133,10 +135,15 @@ fun KozmosBottomSheet(
         }
     }
 
+    // React's bottom sheet is its drawer and sends by that name (GAP-648).
+    val trackEvent = LocalKozmosAnalytics.current
+    val closedByVisitor = { trackEvent(KozmosAnalyticsEvent(component = "Drawer", eventName = "drawer_closed")) }
+
     val scope = rememberCoroutineScope()
     val close: () -> Unit = {
         if (!closing) {
             closing = true
+            closedByVisitor()
             scope.launch {
                 try {
                     // A second press, or a drag, catches the sheet on its way
@@ -167,7 +174,13 @@ fun KozmosBottomSheet(
     val direction = LocalLayoutDirection.current
 
     ModalBottomSheet(
-        onDismissRequest = { if (canDismiss) onDismissRequest() },
+        onDismissRequest = {
+            if (canDismiss) {
+                // Its close has said so already, and a drag as it leaves is no second closing.
+                if (!closing) closedByVisitor()
+                onDismissRequest()
+            }
+        },
         sheetState = modalBottomSheetState,
         // Material 3's grab bar offers TalkBack a Dismiss that a refused
         // sheet cannot do; refused, the sheet draws its own bar in the same
