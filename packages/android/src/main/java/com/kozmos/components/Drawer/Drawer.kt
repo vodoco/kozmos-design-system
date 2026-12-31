@@ -11,14 +11,19 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -55,6 +60,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -102,6 +108,13 @@ enum class KozmosDrawerPlacement {
 /** A floating inline drawer's widest, and its distance from every edge of its region. */
 internal val KozmosDrawerInlineMaxWidth = 420.dp
 internal val KozmosDrawerInlineEdge = KozmosDimensions.primitivesLayoutSpacing200
+
+/**
+ * How much of the page a drawer at a side always leaves beside it (decision
+ * 334): enough to press, which closes the drawer, and to see that the page is
+ * still there.
+ */
+internal val KozmosDrawerStrip = 48.dp
 
 /**
  * The close's words by default, and the scrim's, which closes a fixed drawer
@@ -682,11 +695,16 @@ fun KozmosDrawer(
     drawerState: DrawerState = rememberDrawerState(initialValue = DrawerValue.Closed),
     content: @Composable () -> Unit
 ) {
+    // 64 of the page beside it, or the strip clear of a bar or a cutout there (decision 334).
+    val more = KozmosDimensions.primitivesLayoutSpacing700 - KozmosDrawerStrip
+    val beside = WindowInsets(left = more, right = more)
+        .union(WindowInsets.systemBars.union(WindowInsets.displayCutout))
+        .only(WindowInsetsSides.End)
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
             ModalDrawerSheet(
-                modifier = Modifier.padding(end = KozmosDimensions.primitivesLayoutSpacing700)
+                modifier = Modifier.windowInsetsPadding(beside).padding(end = KozmosDrawerStrip)
             ) {
                 drawerContent()
             }
@@ -778,13 +796,13 @@ private fun androidx.compose.foundation.layout.BoxScope.drawerSurfaceModifier(si
     when (side) {
         KozmosDrawerSide.Left -> Modifier
             .fillMaxHeight()
-            .kozmosFixedDrawerWidth()
+            .kozmosFixedDrawerWidth(side)
             .align(Alignment.CenterStart)
             .kozmosShadow(KozmosShadowRole.Overlay, drawerShape(side))
 
         KozmosDrawerSide.Right -> Modifier
             .fillMaxHeight()
-            .kozmosFixedDrawerWidth()
+            .kozmosFixedDrawerWidth(side)
             .align(Alignment.CenterEnd)
             .kozmosShadow(KozmosShadowRole.Overlay, drawerShape(side))
 
@@ -802,15 +820,23 @@ private fun androidx.compose.foundation.layout.BoxScope.drawerSurfaceModifier(si
     }
 
 /**
- * A fixed side drawer's width: its window's, at most 384, as React's
- * `min(100vw, 24rem)`: a phone narrower than that gives it all it has. A cap
- * after a fill cannot undo it, so both are here.
+ * A fixed side drawer's width: 384, or its window's less [KozmosDrawerStrip]
+ * where that is narrower (decision 334): a phone 360 wide gives it 312. The
+ * box it is in keeps clear of the system's bars; a cutout on the page's side
+ * that reaches past them hides page too, so it is not counted in the strip.
  */
-private fun Modifier.kozmosFixedDrawerWidth(): Modifier = layout { measurable, constraints ->
-    val width = minOf(constraints.maxWidth, 384.dp.roundToPx())
-        .coerceAtLeast(constraints.minWidth)
-    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-    layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
+@Composable
+private fun Modifier.kozmosFixedDrawerWidth(side: KozmosDrawerSide): Modifier {
+    val cutout = WindowInsets.displayCutout.exclude(WindowInsets.systemBars)
+    return layout { measurable, constraints ->
+        val pageAtTheRight = (side == KozmosDrawerSide.Left) == (layoutDirection == LayoutDirection.Ltr)
+        val hidden = if (pageAtTheRight) cutout.getRight(this, layoutDirection) else cutout.getLeft(this, layoutDirection)
+        // A cap after a fill cannot undo it, so both are here.
+        val width = minOf(constraints.maxWidth - hidden - KozmosDrawerStrip.roundToPx(), 384.dp.roundToPx())
+            .coerceAtLeast(constraints.minWidth)
+        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+        layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
+    }
 }
 
 /** How tall a top or bottom drawer grows with what it holds: 80% of the window, as React's `80vh`. */

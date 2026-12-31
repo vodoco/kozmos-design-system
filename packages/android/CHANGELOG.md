@@ -32,6 +32,11 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     under it can be, and a press on a parent opens it. A path longer than the field is cut at its start, which is the
     right in a right-to-left app, in Latin letters too. `value` is a node's `id`
     or `""`, and `onValueChange` is given the id and its node.
+- **A `KozmosDrawer` at a side leaves a strip of the page beside it** (GAP-573). For every app. At least 48 of the page stays in
+  view at every width and text size, clear of a cutout or a bar there, and a press in it closes the drawer. On a phone 360 wide the
+  drawer is 312, where it covered the whole screen; from 432 up it is 384, as it was. With `dismissible = false` the strip is there and
+  a press does nothing. A drawer at the top or the bottom, one in place and `KozmosBottomSheet` are as they were. The drawer that takes
+  Material's `DrawerState` still leaves 64, and now 48 where a bar or a cutout hides some of that.
 - **`KozmosTree` says its rows' states in your language** (GAP-644): `stateLabels`, new, a `KozmosTreeStateLabels`, on
   `KozmosTree`, `KozmosTreeItem` and `KozmosTreeSelect`, as SwiftUI's. A parent's "Not checked, Collapsed" and "Selected, Expanded" were English in every
   app. Given, every row says your words, and the actions that open and close one have your names. What you leave out is in
