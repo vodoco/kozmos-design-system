@@ -37,6 +37,8 @@ import {
  *   another (portalled after it) is inside the lower one. A popup that is
  *   no Reka layer, Combobox's, joins that stack's DOM contract
  *   (`joinLayers`): React's is a Radix DismissableLayer with no dismiss.
+ *   The toasts are part of every layer (`useLayerBranch`), as Radix's
+ *   viewport is.
  *   A field that claims Escape for itself (a clearable Search holding
  *   text) claims it as it handles it (`claimEscape`), as React's draws an
  *   empty Radix layer that is then the highest: the Escape is prevented,
@@ -259,6 +261,32 @@ export function joinLayers(element: Element | null | undefined) {
         ? { pointerEvents: "auto" as const }
         : undefined,
   };
+}
+
+/**
+ * Makes `element` part of every layer, as Radix's DismissableLayer.Branch
+ * does its toasts: a press or focus in it is outside none, so an open popover
+ * stays (GAP-300). Reka keeps its own branches to itself. It tells a layer of
+ * a press outside by an event dispatched on what was pressed, though, and an
+ * event on its way there passes `element` first, which ends it.
+ */
+export function useLayerBranch(element: Ref<HTMLElement | null>) {
+  watch(
+    element,
+    (node, _, onCleanup) => {
+      if (!node) return;
+      const names = [
+        "dismissableLayer.pointerDownOutside",
+        "dismissableLayer.focusOutside",
+      ];
+      const end = (event: Event) => event.stopImmediatePropagation();
+      for (const name of names) node.addEventListener(name, end, true);
+      onCleanup(() => {
+        for (const name of names) node.removeEventListener(name, end, true);
+      });
+    },
+    { flush: "post", immediate: true },
+  );
 }
 
 /** Whether a layer opened after `element` (portalled after it) is still open. */
