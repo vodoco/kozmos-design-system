@@ -1,11 +1,13 @@
 import React from "react";
 import {
+  Input,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
   ThemeProvider,
+  Tree,
   TreeSelect,
   type TreeItem,
 } from "../src";
@@ -107,6 +109,69 @@ export function InOtherLayouts() {
           </SelectContent>
         </Select>
         <TreeSelect aria-label="Short" data={DATA} value="healthcare" />
+      </div>
+    </ThemeProvider>
+  );
+}
+
+/** A read-only Input, and a TreeSelect free, read only, disabled and both. */
+export function Locked({ theme = "light" }: { theme?: "light" | "dark" }) {
+  return (
+    <ThemeProvider theme={theme}>
+      <div style={{ width: 280 }}>
+        <Input aria-label="Input" readOnly defaultValue="Healthcare" />
+        {(["Free", "Read only", "Disabled", "Both"] as const).map((name) => (
+          <TreeSelect
+            key={name}
+            aria-label={name}
+            data={DATA}
+            defaultValue="clinic"
+            readOnly={name === "Read only" || name === "Both"}
+            disabled={name === "Disabled" || name === "Both"}
+          />
+        ))}
+      </div>
+    </ThemeProvider>
+  );
+}
+
+const SITES: TreeItem[] = [
+  { id: "aviation", name: "Aviation", meta: "12 sites" },
+  {
+    id: "healthcare",
+    name: "Healthcare",
+    children: [
+      { id: "clinic", name: "Clinic", meta: "3 sites" },
+      { id: "hospital", name: "Hospital" },
+    ],
+  },
+];
+
+/** A Select, a TreeSelect whose rows have a meta, and a Tree of its own. */
+export function BesideATree({ dir = "ltr" }: { dir?: "ltr" | "rtl" }) {
+  return (
+    <ThemeProvider dir={dir}>
+      <div style={{ width: 280 }}>
+        <Select defaultValue="one">
+          <SelectTrigger aria-label="Plain">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="one">Healthcare</SelectItem>
+          </SelectContent>
+        </Select>
+        <TreeSelect
+          aria-label="Client type"
+          data={SITES}
+          defaultValue="clinic"
+        />
+        <Tree
+          id="own"
+          ariaLabel="Own"
+          density="compact"
+          data={SITES}
+          defaultSelectedId="aviation"
+        />
       </div>
     </ThemeProvider>
   );

@@ -1,24 +1,31 @@
 import * as React from "react";
 import { useDirection } from "@radix-ui/react-direction";
-import { ChevronDown } from "@kozmos-ds/icons";
+import { Check, ChevronDown } from "@kozmos-ds/icons";
 import { findTreeItem, treeAncestorIds } from "../../recipes/tree";
 import {
   openTreeSelect,
   opensTreeSelect,
+  TREE_SELECT_CHECK_CLASS,
   TREE_SELECT_COLLISION_PADDING,
-  TREE_SELECT_FIELD_CLASS,
-  TREE_SELECT_ICON_CLASS,
   TREE_SELECT_NATIVE_CLASS,
+  TREE_SELECT_PANEL_CLASS,
   TREE_SELECT_PANEL_STYLE,
   TREE_SELECT_PATH_CLASS,
+  TREE_SELECT_READ_ONLY_CLASS,
   TREE_SELECT_ROOM_STYLE,
+  TREE_SELECT_ROW_END_CLASS,
   TREE_SELECT_SEPARATOR,
   treeSelectChooses,
   treeSelectPath,
   treeSelectPathDir,
   treeSelectRows,
 } from "../../recipes/tree-select";
-import { SELECT_TRIGGER_ERROR_CLASS } from "../../recipes/select";
+import {
+  SELECT_ICON_CLASS,
+  SELECT_ITEM_CHECK_SLOT_CLASS,
+  SELECT_TRIGGER_CLASS,
+  SELECT_TRIGGER_ERROR_CLASS,
+} from "../../recipes/select";
 import { cn, mergeAriaIds } from "../../utils";
 import { useKozmosAnalytics } from "../../utils/analytics";
 import { FieldWrapper } from "../FieldWrapper";
@@ -58,6 +65,24 @@ export interface TreeSelectProps extends Omit<
   onOpenChange?: (open: boolean) => void;
   wrapperClassName?: string;
 }
+
+/** A row's end: the item's meta, then the check, or its place. */
+const rowEnd = (meta: TreeItem["meta"]): TreeItem["meta"] =>
+  function RowEnd(context) {
+    return (
+      <span className={TREE_SELECT_ROW_END_CLASS}>
+        {typeof meta === "function" ? meta(context) : meta}
+        <span
+          data-slot="tree-select-check"
+          className={SELECT_ITEM_CHECK_SLOT_CLASS}
+        >
+          {context.selected && (
+            <Check aria-hidden="true" className={TREE_SELECT_CHECK_CLASS} />
+          )}
+        </span>
+      </span>
+    );
+  };
 
 /**
  * A field that picks one item of a tree (GAP-322): Select's field, showing
@@ -129,7 +154,7 @@ const TreeSelect = React.forwardRef<HTMLButtonElement, TreeSelectProps>(
       () => treeSelectPath(data, chosen),
       [data, chosen],
     );
-    const rows = React.useMemo(() => treeSelectRows(data), [data]);
+    const rows = React.useMemo(() => treeSelectRows(data, rowEnd), [data]);
     const settle = React.useRef<() => void>();
     React.useEffect(
       () => (open ? () => settle.current?.() : undefined),
@@ -181,7 +206,8 @@ const TreeSelect = React.forwardRef<HTMLButtonElement, TreeSelectProps>(
               )}
               data-placeholder={path.length ? undefined : ""}
               className={cn(
-                TREE_SELECT_FIELD_CLASS,
+                SELECT_TRIGGER_CLASS,
+                readOnly && !disabled && TREE_SELECT_READ_ONLY_CLASS,
                 !!error && SELECT_TRIGGER_ERROR_CLASS,
                 className,
               )}
@@ -219,14 +245,12 @@ const TreeSelect = React.forwardRef<HTMLButtonElement, TreeSelectProps>(
               ) : (
                 <span>{placeholder}</span>
               )}
-              <ChevronDown
-                aria-hidden="true"
-                className={TREE_SELECT_ICON_CLASS}
-              />
+              <ChevronDown aria-hidden="true" className={SELECT_ICON_CLASS} />
             </button>
           </PopoverTrigger>
           <PopoverContent
             role="presentation"
+            className={TREE_SELECT_PANEL_CLASS}
             align="start"
             collisionPadding={TREE_SELECT_COLLISION_PADDING}
             style={TREE_SELECT_PANEL_STYLE}

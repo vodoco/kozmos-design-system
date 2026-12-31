@@ -39,11 +39,15 @@ A `value` that is not in the tree shows the placeholder, and a form is sent no c
 ## The list
 
 It opens at the choice, with its branch open and the row in view. A row's icon is drawn when its
-item has one; TreeSelect adds no folder or file.
+item has one; TreeSelect adds no folder or file. The chosen row ends in a check, as a Select's does,
+after the item's `meta`. Every row keeps the check's place, so nothing moves when the choice does.
 
 By default every row can be chosen, and a parent opens by its arrow. With `leavesOnly`, only a row
 with nothing under it can be chosen, and a press anywhere on a parent opens or closes it. An item
 that is `disabled` is never chosen.
+
+With `readOnly` the field has a read-only field's grey, its words stay in full ink, and its list does
+not open.
 
 <Canvas>
   <Story of={TreeSelectStories.LeavesOnly} />

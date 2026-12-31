@@ -13,21 +13,26 @@ import {
   type VNode,
 } from "vue";
 import { useDirection } from "reka-ui";
-import { ChevronDown } from "@kozmos-ds/icons/vue";
+import { Check, ChevronDown } from "@kozmos-ds/icons/vue";
 import {
   cn,
   findTreeItem,
   mergeAriaIds,
   openTreeSelect,
   opensTreeSelect,
+  SELECT_ICON_CLASS,
+  SELECT_ITEM_CHECK_SLOT_CLASS,
+  SELECT_TRIGGER_CLASS,
   SELECT_TRIGGER_ERROR_CLASS,
+  TREE_SELECT_CHECK_CLASS,
   TREE_SELECT_COLLISION_PADDING,
-  TREE_SELECT_FIELD_CLASS,
-  TREE_SELECT_ICON_CLASS,
   TREE_SELECT_NATIVE_CLASS,
+  TREE_SELECT_PANEL_CLASS,
   TREE_SELECT_PANEL_STYLE,
   TREE_SELECT_PATH_CLASS,
+  TREE_SELECT_READ_ONLY_CLASS,
   TREE_SELECT_ROOM_STYLE,
+  TREE_SELECT_ROW_END_CLASS,
   TREE_SELECT_SEPARATOR,
   treeAncestorIds,
   treeSelectChooses,
@@ -45,6 +50,29 @@ import {
 import { callAll } from "../shared/listeners";
 import { KozmosTree } from "../Tree/Tree";
 import type { KozmosTreeItem } from "../Tree/types";
+
+/** A row's end: the item's meta, then the check, or its place. */
+const rowEnd =
+  (meta: KozmosTreeItem["meta"]): KozmosTreeItem["meta"] =>
+  (context) =>
+    h("span", { class: TREE_SELECT_ROW_END_CLASS }, [
+      typeof meta === "function" ? meta(context) : meta,
+      h(
+        "span",
+        {
+          "data-slot": "tree-select-check",
+          class: SELECT_ITEM_CHECK_SLOT_CLASS,
+        },
+        context.selected
+          ? [
+              h(Check, {
+                "aria-hidden": "true",
+                class: TREE_SELECT_CHECK_CLASS,
+              }),
+            ]
+          : [],
+      ),
+    ]);
 
 /**
  * Vue's counterpart of React's TreeSelect (GAP-322), from the same recipe
@@ -114,7 +142,7 @@ export const KozmosTreeSelect = defineComponent({
     const held = ref(props.defaultValue);
     const chosen = computed(() => props.modelValue ?? held.value);
     const path = computed(() => treeSelectPath(props.data, chosen.value));
-    const rows = computed(() => treeSelectRows(props.data as never[]));
+    const rows = computed(() => treeSelectRows(props.data, rowEnd));
     const locked = computed(() => Boolean(props.disabled || props.readOnly));
     const opened = ref(props.defaultOpen);
     // Made disabled or read-only, it closes, and stays closed when it is free.
@@ -188,7 +216,8 @@ export const KozmosTreeSelect = defineComponent({
             ),
             "data-placeholder": words.length ? undefined : "",
             class: cn(
-              TREE_SELECT_FIELD_CLASS,
+              SELECT_TRIGGER_CLASS,
+              props.readOnly && !props.disabled && TREE_SELECT_READ_ONLY_CLASS,
               !!props.error && SELECT_TRIGGER_ERROR_CLASS,
               normalizeClass(className),
             ),
@@ -233,7 +262,7 @@ export const KozmosTreeSelect = defineComponent({
               : h("span", props.placeholder),
             h(ChevronDown, {
               "aria-hidden": "true",
-              class: TREE_SELECT_ICON_CLASS,
+              class: SELECT_ICON_CLASS,
             }),
           ],
         );
@@ -270,6 +299,7 @@ export const KozmosTreeSelect = defineComponent({
                   KozmosPopoverContent,
                   {
                     role: "presentation",
+                    class: TREE_SELECT_PANEL_CLASS,
                     align: "start",
                     collisionPadding: TREE_SELECT_COLLISION_PADDING,
                     style: TREE_SELECT_PANEL_STYLE,

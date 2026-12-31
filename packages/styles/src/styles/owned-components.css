@@ -3693,6 +3693,13 @@
   .kozmos-tree-row-compact {
     --kozmos-tree-row: 2rem;
   }
+  /* A row in TreeSelect's list has an open list's corner, the marker's 4, as
+     Select's row has: the panel's 16 less the 12 round its rows (decision
+     326). Its focus ring is a shadow and follows. Three classes' weight, to
+     beat the row's own corner, a scoped utility. */
+  .kozmos-tree-select-list > [role="tree"] .kozmos-tree-row {
+    border-radius: calc(var(--semantics-radius-marker) * 1px);
+  }
   /* A divided tree's selected band (GAP-329): NavigationItem's rail bar, at
      the row's start, at the bleed's edge. */
   .kozmos-tree-marked {

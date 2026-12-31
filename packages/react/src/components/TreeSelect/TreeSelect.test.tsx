@@ -3,6 +3,7 @@ import * as React from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { ThemeProvider } from "../ThemeProvider/ThemeProvider";
+import { SELECT_ITEM_CHECK_SLOT_CLASS } from "../../recipes/select";
 import type { TreeItem } from "../Tree/Tree";
 import { TreeSelect, type TreeSelectProps } from "./TreeSelect";
 
@@ -295,6 +296,64 @@ describe("TreeSelect", () => {
         expect(field()).toHaveAttribute("aria-readonly", "true");
       }
     });
+
+  it("read only, it has a read-only field's grey and its own edge; disabled, a disabled one's", () => {
+    const { again } = draw({ readOnly: true, defaultValue: "clinic" });
+    expect(field()).toHaveClass("bg-muted", "border-input");
+    expect(field()).not.toHaveClass("bg-background");
+    again({ disabled: true });
+    expect(field()).not.toHaveClass("bg-muted");
+    again({ readOnly: false });
+    expect(field()).toHaveClass("bg-background");
+  });
+
+  it("checks the chosen row at its end, after its meta, for the eye only", () => {
+    const { again } = draw({
+      defaultOpen: true,
+      value: "clinic",
+      data: [
+        { id: "aviation", name: "Aviation", meta: "12 sites" },
+        {
+          id: "healthcare",
+          name: "Healthcare",
+          children: [
+            {
+              id: "clinic",
+              name: "Clinic",
+              meta: ({ selected }) => (selected ? "Chosen" : "3 sites"),
+            },
+          ],
+        },
+      ],
+    });
+    const slots = () =>
+      within(tree()!)
+        .getAllByRole("treeitem")
+        .map((item) => {
+          const place = item.querySelector('[data-slot="tree-select-check"]')!;
+          // The last thing in its row, and there on every row.
+          expect(item.textContent!.endsWith(place.textContent!)).toBe(true);
+          expect(place.nextElementSibling).toBeNull();
+          expect(place).toHaveClass(...SELECT_ITEM_CHECK_SLOT_CLASS.split(" "));
+          const check = place.querySelector("svg");
+          if (check) {
+            expect(check).toHaveClass("kozmos-option-check");
+            expect(check).toHaveAttribute("aria-hidden", "true");
+          }
+          return [item.textContent, !!check];
+        });
+    expect(slots()).toEqual([
+      ["Aviation12 sites", false],
+      ["Healthcare", false],
+      ["ClinicChosen", true],
+    ]);
+    again({ value: "aviation" });
+    expect(slots()).toEqual([
+      ["Aviation12 sites", true],
+      ["Healthcare", false],
+      ["Clinic3 sites", false],
+    ]);
+  });
 
   it("says its error, with Select's edge", () => {
     draw({ error: "Choose the client's type" });

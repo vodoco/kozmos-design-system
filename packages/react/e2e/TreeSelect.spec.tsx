@@ -1,6 +1,11 @@
 import { expect, test } from "@playwright/experimental-ct-react";
 import type { Page } from "@playwright/test";
-import { BesideASelect, InOtherLayouts } from "./TreeSelect.fixture";
+import {
+  BesideASelect,
+  BesideATree,
+  InOtherLayouts,
+  Locked,
+} from "./TreeSelect.fixture";
 
 // GAP-322: what only a browser shows of TreeSelect.
 const field = (page: Page) =>
@@ -157,6 +162,157 @@ for (const bottom of [false, true])
     await expect(panel(page)).toHaveCount(0);
     await expect(field(page)).toBeFocused();
     await expect(page.getByTestId("chosen")).toHaveText("sector-23");
+  });
+
+for (const theme of ["light", "dark"] as const)
+  test(`read only, it is filled as a read-only Input is, ${theme}`, async ({
+    mount,
+    page,
+  }) => {
+    await mount(<Locked theme={theme} />);
+    const look = (name: string) =>
+      page.getByLabel(name, { exact: true }).evaluate((element) => {
+        const { backgroundColor, borderColor } = getComputedStyle(element);
+        const words = element.querySelector("bdi") ?? element;
+        return {
+          fill: backgroundColor,
+          edge: borderColor,
+          words: getComputedStyle(words).color,
+        };
+      });
+    const readOnly = await look("Read only");
+    expect(readOnly).toEqual(await look("Input"));
+    const free = await look("Free");
+    expect(readOnly).toEqual({ ...free, fill: readOnly.fill });
+    expect(readOnly.fill).not.toBe(free.fill);
+    if (theme === "light") expect(readOnly.fill).toBe("rgb(227, 228, 232)");
+    // Disabled wins, as in every other field.
+    expect(await look("Both")).toEqual(await look("Disabled"));
+    expect((await look("Both")).words).not.toBe(readOnly.words);
+  });
+
+test("a row's corner fits the panel's, its focus ring's too, and a Tree elsewhere keeps its own", async ({
+  mount,
+  page,
+}) => {
+  await mount(<BesideATree />);
+  const corner = (selector: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((element) => getComputedStyle(element).borderRadius);
+  expect(await corner('#own [data-tree-id="aviation"]')).toBe("16px");
+  await field(page).focus();
+  await page.keyboard.press("ArrowDown");
+  await settled(page);
+  const list = panel(page).locator('[data-tree-id="clinic"]');
+  await expect(list).toBeFocused();
+  // The panel's 16, and the 12 round its rows.
+  expect(await corner(".kozmos-popover")).toBe("16px");
+  expect(
+    await list.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return [
+        style.borderRadius,
+        // The ring is a shadow, so it follows that corner.
+        style.boxShadow.includes("0px 0px 0px 4px"),
+      ];
+    }),
+  ).toEqual(["4px", true]);
+  expect(await corner('#own [data-tree-id="aviation"]')).toBe("16px");
+});
+
+for (const dir of ["ltr", "rtl"] as const)
+  test(`the chosen row ends in Select's check, and no words move, ${dir}`, async ({
+    mount,
+    page,
+  }) => {
+    await mount(<BesideATree dir={dir} />);
+    const check = (selector: string) =>
+      page.locator(selector).evaluate((element) => {
+        const { width, height } = element.getBoundingClientRect();
+        const { color, stroke, strokeWidth } = getComputedStyle(element);
+        return {
+          glyph: element.innerHTML,
+          size: [width, height],
+          color,
+          stroke,
+          strokeWidth,
+        };
+      });
+    await page.getByLabel("Plain").click();
+    await page.evaluate(() =>
+      Promise.all(document.getAnimations().map((a) => a.finished)),
+    );
+    const select = await check('[role="option"] .kozmos-option-check');
+    expect(select.size).toEqual([16, 16]);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("listbox")).toHaveCount(0);
+
+    // Each row's words and check, from the row's start and its end.
+    const places = () =>
+      panel(page)
+        .locator("[data-tree-id]")
+        .evaluateAll(
+          (rows, rtl) =>
+            rows.map((element) => {
+              const box = element.getBoundingClientRect();
+              const from = (inner: DOMRect) =>
+                rtl
+                  ? [box.right - inner.right, inner.left - box.left]
+                  : [inner.left - box.left, box.right - inner.right];
+              const texts = document.createTreeWalker(
+                element,
+                NodeFilter.SHOW_TEXT,
+              );
+              const words: number[][] = [];
+              while (texts.nextNode()) {
+                const range = document.createRange();
+                range.selectNodeContents(texts.currentNode);
+                words.push(from(range.getBoundingClientRect()).map(Math.round));
+              }
+              const mark = element.querySelector(".kozmos-option-check");
+              return {
+                id: element.getAttribute("data-tree-id"),
+                words,
+                mark:
+                  mark && from(mark.getBoundingClientRect()).map(Math.round)[1],
+              };
+            }),
+          dir === "rtl",
+        );
+    await field(page).click();
+    await settled(page);
+    const before = await places();
+    expect(before.filter(({ mark }) => mark !== null)).toMatchObject([
+      { id: "clinic", mark: 8 },
+    ]);
+    expect(await check(".kozmos-popover .kozmos-option-check")).toEqual(select);
+    // A meta ends where the check's place begins: 8, the check's 16, and 8.
+    const clinic = before.find(({ id }) => id === "clinic")!;
+    expect(clinic.words.at(-1)![1]).toBe(32);
+    // The check's place is the row's: a press on it chooses.
+    const next = (await panel(page)
+      .locator('[data-tree-id="aviation"]')
+      .boundingBox())!;
+    await page.mouse.click(
+      dir === "rtl" ? next.x + 16 : next.x + next.width - 16,
+      next.y + next.height / 2,
+    );
+    await expect(panel(page)).toHaveCount(0);
+    await expect(field(page)).toHaveText("Aviation");
+    await field(page).click();
+    await panel(page)
+      .locator('[data-tree-id="healthcare"]')
+      .press("ArrowRight");
+    await settled(page);
+    const after = await places();
+    expect(after.filter(({ mark }) => mark !== null)).toMatchObject([
+      { id: "aviation", mark: 8 },
+    ]);
+    expect(after.map(({ id, words }) => ({ id, words }))).toEqual(
+      before.map(({ id, words }) => ({ id, words })),
+    );
   });
 
 test("Escape and a press outside close it, and choose nothing", async ({

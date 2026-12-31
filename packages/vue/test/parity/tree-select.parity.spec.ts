@@ -188,8 +188,73 @@ describe("KozmosTreeSelect draws what React's TreeSelect draws", () => {
       { disabled: true, defaultValue: "hospital" },
       { id: "type", "aria-describedby": "more", "data-testid": "field" },
       { name: "type", value: "gone" },
-    ] as Props[])
-      await inBoth(props, [], { description: "Help" });
+    ] as Props[]) {
+      const { looks } = await inBoth(props, [], { description: "Help" });
+      // Read only, the read-only grey; disabled, the disabled one.
+      expect(looks[0].page.includes("bg-muted")).toBe(!!props.readOnly);
+    }
+    const both = await inBoth({ readOnly: true, disabled: true });
+    expect(both.looks[0].page).not.toContain("bg-muted");
+  });
+
+  it("checks the chosen row at its end, after its meta, and keeps the place on every row", async () => {
+    const { looks } = await inBoth(
+      {
+        value: "clinic",
+        open: true,
+        data: [
+          { id: "aviation", name: "Aviation", meta: "12 sites" },
+          {
+            id: "healthcare",
+            name: "Healthcare",
+            children: [
+              {
+                id: "clinic",
+                name: "Clinic",
+                meta: ({ selected }: { selected: boolean }) =>
+                  selected ? "Chosen" : "3 sites",
+              },
+            ],
+          },
+        ],
+      },
+      [
+        () => {
+          const places = [
+            ...tree()!.querySelectorAll('[data-slot="tree-select-check"]'),
+          ];
+          expect(places).toHaveLength(3);
+          expect(places.map((place) => place.nextElementSibling)).toEqual([
+            null,
+            null,
+            null,
+          ]);
+          expect(places.map((place) => !!place.querySelector("svg"))).toEqual([
+            false,
+            false,
+            true,
+          ]);
+        },
+        (change) => change({ value: "aviation" }),
+      ],
+    );
+    expect(looks[0].rows).toEqual([
+      "Aviation12 sites",
+      "Healthcare",
+      "ClinicChosen",
+    ]);
+    expect(looks[2].rows).toEqual([
+      "Aviation12 sites",
+      "Healthcare",
+      "Clinic3 sites",
+    ]);
+    for (const { page } of looks)
+      expect(page.split("kozmos-option-check")).toHaveLength(2);
+  });
+
+  it("gives its list's rows the corner that fits its panel, by the panel's own class", async () => {
+    const { looks } = await inBoth({ defaultOpen: true });
+    expect(looks[0].page).toContain("kozmos-tree-select-list");
   });
 
   it("Open: at the choice, its branch open, in the theme's portal", async () => {

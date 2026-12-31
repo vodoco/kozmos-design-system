@@ -6,7 +6,7 @@
  * Popover's panel. Framework-free (`recipes.framework-free.test.ts`).
  */
 import { inertOutside } from "./modal-inert";
-import { SELECT_ICON_CLASS, SELECT_TRIGGER_CLASS } from "./select";
+import { OPTION_CHECK_CLASS } from "./option";
 import {
   findTreeItem,
   treeAncestorIds,
@@ -18,9 +18,11 @@ import {
 /** Between two names of the path: said by the words round it, so not read. */
 export const TREE_SELECT_SEPARATOR = "›";
 
-/** Select's field and arrow, 8 kept between them and the arrow never squeezed. */
-export const TREE_SELECT_FIELD_CLASS = `${SELECT_TRIGGER_CLASS} gap-2`;
-export const TREE_SELECT_ICON_CLASS = `${SELECT_ICON_CLASS} shrink-0`;
+/**
+ * Read only and not disabled, Select's field has the grey of every read-only
+ * field, its edge and its words as they are (decision 310).
+ */
+export const TREE_SELECT_READ_ONLY_CLASS = "bg-muted";
 /**
  * Round the path: its words' own width when there is room for it, and none
  * asked for, so a long path never widens the grid or row the field is in.
@@ -48,23 +50,39 @@ export function treeSelectPath(items: TreeRecipeItem[], value: string) {
 }
 
 /**
- * The list's rows: the items, with an icon only where the item has one. A
- * navigation tree's folder and file say nothing about a choice.
+ * The list's rows: the items, with an icon only where the item has one, as a
+ * navigation tree's folder and file say nothing about a choice, and at each
+ * row's end `end`: the item's meta, then the check's place.
  */
 export function treeSelectRows<
-  T extends TreeRecipeItem & { icon?: unknown; children?: T[] },
->(items: T[]): T[] {
+  T extends TreeRecipeItem & {
+    icon?: unknown;
+    meta?: unknown;
+    children?: T[];
+  },
+>(items: T[], end: (meta: T["meta"]) => T["meta"]): T[] {
   return items.map((item) => ({
     ...item,
     icon: item.icon === undefined ? null : item.icon,
-    children: item.children && treeSelectRows(item.children),
+    meta: end(item.meta),
+    children: item.children && treeSelectRows(item.children, end),
   }));
 }
+
+/**
+ * A row's end. The check is Select's, in the place Select keeps for it on
+ * every row (`SELECT_ITEM_CHECK_SLOT_CLASS`), so no words move as the choice
+ * does. It is for the eye: the row says it is selected.
+ */
+export const TREE_SELECT_ROW_END_CLASS = "flex items-center gap-2";
+export const TREE_SELECT_CHECK_CLASS = `${OPTION_CHECK_CLASS} group-data-[disabled]/treeitem:text-disabled-foreground`;
 
 /** Whether a press on this row chooses it, or opens it. */
 export const treeSelectChooses = (item: TreeRecipeItem, leavesOnly: boolean) =>
   !leavesOnly || !item.children?.length;
 
+/** The panel: its rows' corner fits its own (owned-components.css). */
+export const TREE_SELECT_PANEL_CLASS = "kozmos-tree-select-list";
 const ROOM = "calc(var(--primitives-layout-spacing-150) * 1px)";
 /**
  * The panel: 12 round its rows (decision 326), as wide as the field and never
