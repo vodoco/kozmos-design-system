@@ -1220,7 +1220,7 @@ public enum ${className} {
 // platforms; the values are the prototype's own curves, measured. The CSS
 // build emits them as they are; these read them for the native packages.
 const MOTION_DOC =
-  "The motion tokens, mirroring `Semantics.Motion` in `packages/tokens`: three durations — quick for a state's small change, standard for a layout change, deliberate for a large move — and two easings, standard (ease out and settle) and emphasised (a small overshoot). `pnpm tokens:motion:check` holds every number here to the token files.";
+  "The motion tokens, mirroring `Semantics.Motion` in `packages/tokens`: three durations — quick for a state's small change, standard for a layout change, deliberate for a large move — and three easings, standard (ease out and settle), emphasised (a small overshoot) and in-out (the same at both ends, for what grows or fades in place). `pnpm tokens:motion:check` holds every number here to the token files.";
 function motionTokens(dictionary) {
   const values = {};
   for (const token of dictionary.allTokens) {
@@ -1237,7 +1237,7 @@ function motionTokens(dictionary) {
       values[`easing.${path[3]}`] = m.slice(1, 5).map(Number);
     }
   }
-  for (const field of ["duration.quick", "duration.standard", "duration.deliberate", "easing.standard", "easing.emphasised"]) {
+  for (const field of ["duration.quick", "duration.standard", "duration.deliberate", "easing.standard", "easing.emphasised", "easing.in-out"]) {
     if (!(field in values)) throw new Error(`motion: Semantics.Motion.${field} is missing`);
   }
   return values;
@@ -1286,6 +1286,7 @@ public enum ${className} {
     public static let semanticsMotionDurationDeliberate: TimeInterval = ${(m["duration.deliberate"] / 1000).toFixed(3)}
     public static let semanticsMotionEasingStandard = ${bezier(m["easing.standard"])}
     public static let semanticsMotionEasingEmphasised = ${bezier(m["easing.emphasised"])}
+    public static let semanticsMotionEasingInOut = ${bezier(m["easing.in-out"])}
 
     /// The standard curve over the quick, standard and deliberate durations.
     public static var quick: Animation { semanticsMotionEasingStandard.animation(duration: semanticsMotionDurationQuick) }
@@ -1320,6 +1321,7 @@ object ${className} {
     const val semanticsMotionDurationDeliberate: Int = ${Math.round(m["duration.deliberate"])}
     val semanticsMotionEasingStandard: CubicBezierEasing = ${bezier(m["easing.standard"])}
     val semanticsMotionEasingEmphasised: CubicBezierEasing = ${bezier(m["easing.emphasised"])}
+    val semanticsMotionEasingInOut: CubicBezierEasing = ${bezier(m["easing.in-out"])}
 }
 `;
   },

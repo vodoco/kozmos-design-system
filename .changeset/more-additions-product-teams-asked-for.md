@@ -1,6 +1,7 @@
 ---
 "@kozmos-ds/react": minor
 "@kozmos-ds/styles": minor
+"@kozmos-ds/tokens": minor
 ---
 
 More additions product teams asked for. Each is off until you ask for it:
@@ -9,6 +10,7 @@ More additions product teams asked for. Each is off until you ask for it:
 - **PageHeader:** `leading` is a place before the title for a client's logo or an Avatar. Its middle stays on the middle of the title's first line, whatever its height, and so do the actions. It is outside the `h1`, so the heading is the title alone and an Avatar's initials keep their own type.
 - **DescriptionList:** `maxLines` on a DescriptionListItem holds a long value to its first lines, with a "Read more" link under it that shows the rest and "Read less" that folds it again. The link is there only where the value runs past those lines, and starts where the value does. `readMoreLabel` and `readLessLabel` are its words in your language.
 - **MapEditToolbar** (`@kozmos-ds/react/dashboard`): `openTooltip` takes an item's id and shows its tooltip, or the reason it is unavailable, with no pointer or focus on it. `mapEditToolbarItem(toolbar, id)` is one item as a ref for a TourStep's or a Backdrop's `target`, so a tour points at it without looking in the page; while the item is in the More menu it is the More button.
+- **Tokens:** `--semantics-motion-easing-in-out`, `cubic-bezier(0.42, 0, 0.58, 1)`, a curve that is the same at both ends, for what grows or fades in place. It is `SemanticsMotionEasingInOut` in TypeScript and `semanticsMotionEasingInOut` in Swift and Kotlin. Nothing that moves today changes its curve.
 
 One look changes without being asked for:
 
