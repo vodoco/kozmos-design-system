@@ -30,6 +30,7 @@ interface Props {
   title?: string;
   titleLevel?: 2 | 3 | 4 | 5 | 6;
   closeLabel?: string;
+  headerVariant?: "default" | "panel";
   banner?: string;
   /** A button by this name in the header's actions. */
   action?: string;
@@ -158,6 +159,10 @@ describe("KozmosAICompanionPanel draws what React's AICompanionPanel draws", () 
     "an action before its close (GAP-501)": [
       { onClose: noop, action: "New conversation" },
       'data-slot="ai-companion-actions"',
+    ],
+    "a product side panel's header (GAP-506)": [
+      { headerVariant: "panel", onClose: noop, action: "New conversation" },
+      "kozmos-text-lg",
     ],
     "an action with nothing to close it": [
       { action: "New conversation" },

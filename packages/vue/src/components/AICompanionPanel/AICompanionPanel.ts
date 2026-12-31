@@ -22,7 +22,7 @@ import {
   AI_COMPANION_PANEL_CLOSE_CLASS,
   AI_COMPANION_PANEL_CLOSE_ICON_SIZE,
   AI_COMPANION_PANEL_CLOSE_LOOK,
-  AI_COMPANION_PANEL_HEADER_CLASS,
+  AI_COMPANION_PANEL_HEADER,
   AI_COMPANION_PANEL_MARK_CLASS,
   AI_COMPANION_PANEL_MARK_ICON_CLASS,
   AI_COMPANION_PANEL_TITLE_CLASS,
@@ -77,6 +77,14 @@ export const KozmosAICompanionPanel = defineComponent({
     /** The heading level the title takes; it looks the same at each. */
     titleLevel: { type: Number as PropType<2 | 3 | 4 | 5 | 6>, default: 2 },
     closeLabel: { type: String, default: "Close assistant" },
+    /**
+     * `panel` heads it as a product's own side panel is headed (GAP-506): no
+     * mark, no line, and the title where theirs stands, in their type.
+     */
+    headerVariant: {
+      type: String as PropType<"default" | "panel">,
+      default: "default",
+    },
   },
   emits: {
     /** React's onClose: listening for it draws the close button. */
@@ -173,6 +181,7 @@ export const KozmosAICompanionPanel = defineComponent({
       return h(KozmosDensityScope, { density: "touch", asChild: true }, () => {
         const banner = slots.banner?.();
         const actions = slots.actions?.();
+        const header = AI_COMPANION_PANEL_HEADER[props.headerVariant];
         return [
           h(
             "div",
@@ -200,24 +209,29 @@ export const KozmosAICompanionPanel = defineComponent({
               ref: setRoot,
             },
             [
-              h("div", { class: AI_COMPANION_PANEL_HEADER_CLASS }, [
-                h(
-                  "span",
-                  {
-                    "aria-hidden": "true",
-                    class: AI_COMPANION_PANEL_MARK_CLASS,
-                  },
-                  [h(Stars01, { class: AI_COMPANION_PANEL_MARK_ICON_CLASS })],
-                ),
+              h("div", { class: header.class }, [
+                props.headerVariant === "default"
+                  ? h(
+                      "span",
+                      {
+                        "aria-hidden": "true",
+                        class: AI_COMPANION_PANEL_MARK_CLASS,
+                      },
+                      [
+                        h(Stars01, {
+                          class: AI_COMPANION_PANEL_MARK_ICON_CLASS,
+                        }),
+                      ],
+                    )
+                  : null,
                 h(
                   KozmosText,
                   {
                     as: `h${props.titleLevel}`,
                     class: AI_COMPANION_PANEL_TITLE_CLASS,
                     id: titleId,
-                    size: "base",
                     truncate: true,
-                    weight: "semibold",
+                    ...header.title,
                   },
                   () => {
                     const title = slots.title?.();

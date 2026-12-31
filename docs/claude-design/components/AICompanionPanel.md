@@ -142,6 +142,14 @@ It forwards its ref to `HTMLDivElement`. Its props are `AICompanionPanelProps`, 
   where a product puts it inside a section. It looks the same at every
   level — the level is the document's, not the type's.
 
+- `headerVariant`: `"default" | "panel"`, optional, default `"default"`.
+
+  `panel` heads it as a product's own side panel is headed (GAP-506), for
+  an assistant that takes its turn with others beside a map or a page: no
+  assistant's mark, no line under the header, and the title in a level 5
+  Heading's type on `Container`'s panel inset, so the title and the close
+  stand where the other panels' do.
+
 - `actions`: `React.ReactNode`, optional.
 
   At the header's end, before the close (GAP-501), as CardHeader has it:

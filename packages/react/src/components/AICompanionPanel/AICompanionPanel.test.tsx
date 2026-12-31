@@ -865,6 +865,30 @@ describe("AICompanionPanel", () => {
     }
   });
 
+  // GAP-506: beside a product's other side panels its title started 40 further
+  // in, over a line none of them has.
+  it("heads itself as a product's side panel does: no mark, no line, a panel title's type", () => {
+    const header = () =>
+      screen.getByRole("heading", { name: "Assistant" }).parentElement!;
+    const { rerender } = render(<AICompanionPanel onClose={vi.fn()} />);
+    const asItWas = header().outerHTML;
+    expect(header()).toHaveClass("border-b");
+    expect(header().firstElementChild).toHaveAttribute("aria-hidden", "true");
+    rerender(<AICompanionPanel headerVariant="default" onClose={vi.fn()} />);
+    expect(header().outerHTML).toBe(asItWas);
+
+    rerender(<AICompanionPanel headerVariant="panel" onClose={vi.fn()} />);
+    const heading = screen.getByRole("heading", { name: "Assistant" });
+    expect(header().firstElementChild).toBe(heading);
+    expect(header()).not.toHaveClass("border-b");
+    expect(heading).toHaveClass("kozmos-text-lg", "kozmos-text-bold");
+    // The level is the document's still, and the title still names the region.
+    expect(heading.tagName).toBe("H2");
+    expect(
+      screen.getByRole("region", { name: "Assistant" }),
+    ).toBeInTheDocument();
+  });
+
   it("leaves space and a divider under its banner (GAP-063)", () => {
     const { container } = render(
       <AICompanionPanel banner={<p>AI results may be incomplete.</p>} />,

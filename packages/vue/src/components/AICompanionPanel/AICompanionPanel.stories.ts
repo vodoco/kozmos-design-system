@@ -241,6 +241,24 @@ export const HeaderActions: Story = {
   }),
 };
 
+/**
+ * The assistant as one of a product's side panels (GAP-506): no mark and no
+ * line, its title and its close where the other panels' stand.
+ */
+export const SidePanel: Story = {
+  render: () => ({
+    setup: () => () =>
+      frame(
+        panel(
+          { headerVariant: "panel" },
+          () => [assistant({}, GREETING)],
+          {},
+          { actions: newConversation },
+        ),
+      ),
+  }),
+};
+
 /** Story 10: the ten-second hard stop, drawn rather than left silent. */
 export const TimedOut: Story = {
   render: () => ({

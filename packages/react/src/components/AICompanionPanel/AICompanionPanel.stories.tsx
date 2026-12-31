@@ -214,6 +214,39 @@ export const HeaderActions: Story = {
   ),
 };
 
+/**
+ * The assistant as one of a product's side panels (GAP-506): no mark and no
+ * line, its title and its close where the other panels' stand.
+ */
+export const SidePanel: Story = {
+  render: () => (
+    <Frame>
+      <AICompanionPanel
+        actions={
+          <IconButton
+            aria-label="New conversation"
+            onClick={fn()}
+            variant="ghost"
+          >
+            <MessagePlusSquare aria-hidden="true" size={20} />
+          </IconButton>
+        }
+        headerVariant="panel"
+        onClose={fn()}
+        open
+      >
+        <AIMessageList>
+          <AIMessage>
+            Hello! What are you looking for? Describe it in your own words, like
+            &ldquo;somewhere quiet to work.&rdquo;
+          </AIMessage>
+        </AIMessageList>
+        <AIInputBar onSubmit={fn()} onValueChange={fn()} value="" />
+      </AICompanionPanel>
+    </Frame>
+  ),
+};
+
 /** Story 10: the ten-second hard stop, drawn rather than left silent. */
 export const TimedOut: Story = {
   render: () => (

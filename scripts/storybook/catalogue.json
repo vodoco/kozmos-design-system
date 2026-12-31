@@ -58,6 +58,7 @@
         "OpenAndClose",
         "VoiceConversation",
         "HeaderActions",
+        "SidePanel",
         "TimedOut"
       ]
     },

@@ -1137,7 +1137,8 @@
     margin-block-end: calc(-1 * var(--kozmos-panel-inset-bottom, 0px));
   }
   .kozmos-browse-categories-first-row,
-  .kozmos-route-preview-first-row {
+  .kozmos-route-preview-first-row,
+  .kozmos-ai-companion-panel-header {
     padding-top: max(
       var(--kozmos-panel-clearance-top, 0px),
       calc(1rem - var(--kozmos-panel-inset-top, 0px))

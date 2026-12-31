@@ -34,12 +34,12 @@ token was declined, so this is not a gap to close.
 | Measure                                   | Result |
 | ----------------------------------------- | ------ |
 | Components scanned                        | 133    |
-| Declaring at least one React variant axis | 76     |
-| Variations that are compositional only    | 57     |
-| Components with variant gaps — iOS        | 6/76   |
-| Components with variant gaps — Android    | 7/76   |
-| Components with variant gaps — Figma      | 30/76  |
-| Components with variant gaps — Vue        | 0/76   |
+| Declaring at least one React variant axis | 77     |
+| Variations that are compositional only    | 56     |
+| Components with variant gaps — iOS        | 7/77   |
+| Components with variant gaps — Android    | 8/77   |
+| Components with variant gaps — Figma      | 31/77  |
+| Components with variant gaps — Vue        | 0/77   |
 | Components absent entirely — iOS          | 1/133  |
 | Components absent entirely — Android      | 1/133  |
 | Components absent entirely — Figma        | 5/133  |
@@ -62,6 +62,10 @@ component gains an axis on one platform before another.
 <!-- generated:gaps -->
 
 ```
+AICompanionPanel
+  - ios missing axes -> headerVariant (default, panel)
+  - android missing axes -> headerVariant (default, panel)
+  - figma missing axes -> headerVariant (default, panel)
 AdaptiveMapShell
   - ios missing axes -> panelSizing (fraction, content)
   - android missing axes -> panelSizing (fraction, content)

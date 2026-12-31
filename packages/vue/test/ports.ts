@@ -3325,6 +3325,7 @@ export const PORTS: Port[] = [
       VoiceConversation: "parity/aicompanion-panel.parity.spec.ts",
       TimedOut: "parity/aicompanion-panel.parity.spec.ts",
       HeaderActions: "parity/aicompanion-panel.parity.spec.ts",
+      SidePanel: "parity/aicompanion-panel.parity.spec.ts",
     },
     drawnIn: "parity/aicompanion-panel.parity.spec.ts",
     sample: { open: true, children: "The thread" },

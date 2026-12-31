@@ -1,7 +1,10 @@
 import { test, expect } from "@playwright/experimental-ct-react";
 import React from "react";
 import { boxOf } from "./drawn";
-import { HeaderActionsFixture } from "./AssistantHeader.fixture";
+import {
+  BesideAPanelFixture,
+  HeaderActionsFixture,
+} from "./AssistantHeader.fixture";
 
 // The assistant panel's header as a browser lays it out.
 
@@ -77,3 +80,55 @@ test("Tab goes through the actions, then the close, then the thread (GAP-501)", 
     "In the thread",
   ]);
 });
+
+for (const width of [320, 375])
+  for (const dir of ["ltr", "rtl"] as const)
+    test(`headerVariant="panel" stands where a product's side panel's header stands, ${width} wide, ${dir} (GAP-506)`, async ({
+      mount,
+    }) => {
+      const look = await mount(<BesideAPanelFixture dir={dir} width={width} />);
+      /** Where a panel's header draws, from the panel's own reading side and top. */
+      const read = (panel: string, action: string) =>
+        look.getByTestId(panel).evaluate(
+          (box, { action, dir }) => {
+            const frame = box.getBoundingClientRect();
+            const from = (rect: DOMRect) => ({
+              start:
+                dir === "rtl"
+                  ? frame.right - rect.right
+                  : rect.left - frame.left,
+              top: rect.top - frame.top,
+              width: rect.width,
+              height: rect.height,
+            });
+            const heading = box.querySelector("h1,h2,h3,h4,h5,h6")!;
+            // From the reading side, where its first letter stands.
+            const words = document.createRange();
+            words.selectNodeContents(heading);
+            const { start, top, height } = from(words.getBoundingClientRect());
+            const { fontSize, fontWeight, lineHeight } =
+              getComputedStyle(heading);
+            const named = (name: string) =>
+              from(
+                box
+                  .querySelector(`[aria-label="${name}"]`)!
+                  .getBoundingClientRect(),
+              );
+            return {
+              title: { start, top, height },
+              type: [fontSize, lineHeight, fontWeight],
+              action: named(action),
+              last: named("Collapse"),
+            };
+          },
+          { action, dir },
+        );
+      const product = await read("product", "Add");
+      const assistant = await read("assistant", "Start again");
+      expect(product.title.start).toBeCloseTo(16, 0);
+      expect(product.last.start + product.last.width).toBeCloseTo(
+        width - 16,
+        0,
+      );
+      expect(assistant).toEqual(product);
+    });

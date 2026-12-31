@@ -9,7 +9,7 @@ import {
   AI_COMPANION_PANEL_CLOSE_CLASS,
   AI_COMPANION_PANEL_CLOSE_ICON_SIZE,
   AI_COMPANION_PANEL_CLOSE_LOOK,
-  AI_COMPANION_PANEL_HEADER_CLASS,
+  AI_COMPANION_PANEL_HEADER,
   AI_COMPANION_PANEL_MARK_CLASS,
   AI_COMPANION_PANEL_MARK_ICON_CLASS,
   AI_COMPANION_PANEL_TITLE_CLASS,
@@ -47,6 +47,14 @@ export interface AICompanionPanelProps extends Omit<
    * level — the level is the document's, not the type's.
    */
   titleLevel?: 2 | 3 | 4 | 5 | 6;
+  /**
+   * `panel` heads it as a product's own side panel is headed (GAP-506), for
+   * an assistant that takes its turn with others beside a map or a page: no
+   * assistant's mark, no line under the header, and the title in a level 5
+   * Heading's type on `Container`'s panel inset, so the title and the close
+   * stand where the other panels' do.
+   */
+  headerVariant?: "default" | "panel";
   /**
    * At the header's end, before the close (GAP-501), as CardHeader has it:
    * one or two ghost IconButtons or small Buttons, New conversation say.
@@ -115,6 +123,7 @@ const AICompanionPanel = React.forwardRef<
       open: openProp,
       title = "Assistant",
       titleLevel = 2,
+      headerVariant = "default",
       actions,
       onClose,
       closeLabel = "Close assistant",
@@ -208,6 +217,7 @@ const AICompanionPanel = React.forwardRef<
     };
 
     if (!open) return null;
+    const header = AI_COMPANION_PANEL_HEADER[headerVariant];
     return (
       // The SDK's geometry under any density (decision 89): a compact
       // ThemeProvider leaves the panel touch, its 44 close included.
@@ -224,10 +234,15 @@ const AICompanionPanel = React.forwardRef<
           tabIndex={-1}
           {...props}
         >
-          <div className={AI_COMPANION_PANEL_HEADER_CLASS}>
-            <span aria-hidden="true" className={AI_COMPANION_PANEL_MARK_CLASS}>
-              <Stars01 className={AI_COMPANION_PANEL_MARK_ICON_CLASS} />
-            </span>
+          <div className={header.class}>
+            {headerVariant === "default" && (
+              <span
+                aria-hidden="true"
+                className={AI_COMPANION_PANEL_MARK_CLASS}
+              >
+                <Stars01 className={AI_COMPANION_PANEL_MARK_ICON_CLASS} />
+              </span>
+            )}
             {/* A heading, so a screen reader moving by headings finds the
               assistant; it was a <p>. Text, not Heading: the size is the
               header's, whatever the level. */}
@@ -235,9 +250,8 @@ const AICompanionPanel = React.forwardRef<
               as={`h${titleLevel}`}
               className={AI_COMPANION_PANEL_TITLE_CLASS}
               id={titleId}
-              size="base"
               truncate
-              weight="semibold"
+              {...header.title}
             >
               {title}
             </Text>
