@@ -62,7 +62,7 @@ export function MapHost({
   and posture change. Regions are clipped to the shell's safe bounds; invalid/empty regions
   are discarded. Unsupported device APIs fall back to omitting the input.
 - `onLayoutChange` reports renderer `mapBounds`, `panelBounds`, physical `occlusions`, settled
-  `presentation` and `collisionInsets`. Bounds are shell-local; padding is **relative to the
+  `presentation`, `screen` and `collisionInsets`. Bounds are shell-local; padding is **relative to the
   reported map rectangle**. Subtract `mapBounds.x/y` when converting occlusions to renderer-local
   rectangles. Ignore the initial zero-size geometry until the host has measurable dimensions.
 - `collisionInsets` is minimum host camera padding. It is combined with measured panel, top-bar
@@ -72,6 +72,35 @@ export function MapHost({
 - Four edge values are conservative camera padding, not an exact representation of internal
   obstructions. Use `occlusions` where the engine supports them. A panel in another region does
   not add camera padding to the map region.
+
+## What screen the map is on
+
+`screen` is the kind of screen the shell is on, `"phone"`, `"tablet"` or `"desktop"` (`MapScreen` in
+`@kozmos-ds/product-contracts`), so that everything on a map chooses what it holds by one rule. It is
+read from the shell's own box, never the window's, before any safe area or keyboard is taken off it:
+
+1. `phone`: under 600 wide, or under 480 tall and under 1024 wide. The second is a phone on its side.
+2. `tablet`: any other box under 1024 wide.
+3. `desktop`: from 1024 wide, however short. A short map across a page is not a phone's, so it keeps
+   its written credits.
+
+| The shell's box | `screen`  | `presentation` with a panel | What it is              |
+| --------------- | --------- | --------------------------- | ----------------------- |
+| 390 × 844       | `phone`   | `bottom`                    | a phone                 |
+| 466 × 678       | `phone`   | `bottom`                    | a folding phone, closed |
+| 874 × 402       | `phone`   | `side`                      | a phone on its side     |
+| 951 × 669       | `tablet`  | `side`                      | a folding phone, open   |
+| 669 × 951       | `tablet`  | `bottom`                    | the same, upright       |
+| 834 × 1210      | `tablet`  | `side`                      | a tablet, upright       |
+| 1210 × 834      | `desktop` | `side`                      | the same, on its side   |
+
+`screen` says what a map holds, and `presentation` where its panel stands. A phone's map, upright or
+on its side, holds no language switcher, no written credits under the logo, no Exit building, and no
+search or categories over it (decisions 236, 246 and 298). `MapAttribution` reads the rule by itself; for
+the rest an app draws the part unless `presentation` is `bottom` or `screen` is `phone`. The same value is
+on the shell's element as `data-map-screen`. A map whose host shortens it for a keyboard is read by
+the box it then has. Kozmos draws `tablet` and `desktop` alike today. SwiftUI and Compose do not report
+a screen yet.
 
 ## Current React policy
 

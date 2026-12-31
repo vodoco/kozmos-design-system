@@ -2,7 +2,36 @@ import { describe, expect, it } from "vitest";
 import {
   resolveAdaptiveMapLayout,
   resolveMapInsets,
+  resolveMapScreen,
 } from "./adaptive-map-layout";
+
+describe("what kind of screen a map is on", () => {
+  // The shell's own box, never the window's: a phone upright and on its side,
+  // a phone that folds, open both ways, and a tablet both ways.
+  it.each([
+    [390, 844, "phone"],
+    [466, 678, "phone"],
+    [874, 402, "phone"],
+    [667, 375, "phone"],
+    [951, 669, "tablet"],
+    [669, 951, "tablet"],
+    [834, 1210, "tablet"],
+    [1210, 834, "desktop"],
+  ])("%s by %s is a %s", (width, height, screen) => {
+    expect(resolveMapScreen(width, height)).toBe(screen);
+  });
+  it("is a phone under 600 wide or under 480 tall, and a desktop from 1024 wide", () => {
+    expect(resolveMapScreen(599, 480)).toBe("phone");
+    expect(resolveMapScreen(600, 480)).toBe("tablet");
+    expect(resolveMapScreen(600, 479)).toBe("phone");
+    expect(resolveMapScreen(1023, 479)).toBe("phone");
+    expect(resolveMapScreen(1023, 480)).toBe("tablet");
+    // No phone is this wide: a short map across a page keeps its credits.
+    expect(resolveMapScreen(1024, 400)).toBe("desktop");
+    // Before the shell is measured.
+    expect(resolveMapScreen(0, 0)).toBe("phone");
+  });
+});
 
 describe("adaptive map geometry", () => {
   it("reserves required chrome height before expanding a bottom panel", () => {

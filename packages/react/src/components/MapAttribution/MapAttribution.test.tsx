@@ -3,7 +3,10 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MapAttribution } from "./MapAttribution";
 import { MapShellAttributionCompactContext } from "../AdaptiveMapShell/map-shell-attribution";
-import { MapShellPresentationContext } from "../AdaptiveMapShell/map-shell-presentation";
+import {
+  MapShellPresentationContext,
+  MapShellScreenContext,
+} from "../AdaptiveMapShell/map-shell-presentation";
 
 const credits = [
   { id: "owner", label: "© Example indoor data" },
@@ -183,13 +186,31 @@ describe("MapAttribution", () => {
       presentation: "bottom" | "side" | "separated",
       children: ReactNode,
       compact = false,
+      screen: "phone" | "tablet" | "desktop" = presentation === "bottom"
+        ? "phone"
+        : "desktop",
     ) => (
-      <MapShellPresentationContext.Provider value={presentation}>
-        <MapShellAttributionCompactContext.Provider value={compact}>
-          {children}
-        </MapShellAttributionCompactContext.Provider>
-      </MapShellPresentationContext.Provider>
+      <MapShellScreenContext.Provider value={screen}>
+        <MapShellPresentationContext.Provider value={presentation}>
+          <MapShellAttributionCompactContext.Provider value={compact}>
+            {children}
+          </MapShellAttributionCompactContext.Provider>
+        </MapShellPresentationContext.Provider>
+      </MapShellScreenContext.Provider>
     );
+    it("draws the logo alone on a phone on its side too, beside its panel", () => {
+      const { rerender } = render(
+        shell("side", <MapAttribution credits={credits} />, false, "phone"),
+      );
+      expect(screen.getByRole("img", { name: "Pointr" })).toBeInTheDocument();
+      expect(
+        screen.queryByText("© Example indoor data"),
+      ).not.toBeInTheDocument();
+      rerender(
+        shell("side", <MapAttribution credits={credits} />, false, "tablet"),
+      );
+      expect(screen.getByText("© Example indoor data")).toBeInTheDocument();
+    });
     it("draws the Pointr logo alone unless the product turns the credits on", () => {
       const { rerender } = render(
         shell("bottom", <MapAttribution credits={credits} />),

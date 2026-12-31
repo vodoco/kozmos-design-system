@@ -71,9 +71,14 @@ export const EmbeddedMap: Story = {
             h(
               KozmosAdaptiveMapShell,
               {
-                style: { width: "800px", maxWidth: "100%", height: "400px" },
-                onLayoutChange: (layout: { presentation: string }) => {
-                  wide.value = layout.presentation !== "bottom";
+                style: { width: "800px", maxWidth: "100%", height: "480px" },
+                onLayoutChange: (layout: {
+                  presentation: string;
+                  screen: string;
+                }) => {
+                  wide.value =
+                    layout.presentation !== "bottom" &&
+                    layout.screen !== "phone";
                 },
               },
               {

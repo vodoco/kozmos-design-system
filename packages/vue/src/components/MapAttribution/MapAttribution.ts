@@ -24,6 +24,7 @@ import {
   mapAttributionBrandClass,
   mapAttributionClass,
   mapAttributionOverflows,
+  mapAttributionOnPhone,
   mapAttributionShowsCredits,
   pointrLogo,
   safeHref,
@@ -34,6 +35,7 @@ import { KozmosLink } from "../Link/Link";
 import {
   injectMapShellAttributionCompact,
   injectMapShellPresentation,
+  injectMapShellScreen,
 } from "../shared/mapShell";
 import type {
   KozmosMapAttributionAppearance,
@@ -104,6 +106,7 @@ export const KozmosMapAttribution = defineComponent({
   setup(props, { attrs, slots }) {
     const compact = injectMapShellAttributionCompact();
     const presentation = injectMapShellPresentation();
+    const screen = injectMapShellScreen();
     // Whether the credit line is drawn: set by each render, which reads the
     // brand slot to know whether a brand draws (with none, the credits show
     // unless turned off), as React's reads its `brand` node.
@@ -152,19 +155,17 @@ export const KozmosMapAttribution = defineComponent({
     return () => {
       const brand = props.showBrand ? brandNodes() : [];
       const hasBrand = props.showBrand && drawsSomething(brand);
+      const onPhone = mapAttributionOnPhone(screen.value, presentation.value);
       const credited =
-        mapAttributionShowsCredits(
-          props.showCredits,
-          presentation.value,
-          hasBrand,
-        ) && props.credits.length > 0;
+        mapAttributionShowsCredits(props.showCredits, onPhone, hasBrand) &&
+        props.credits.length > 0;
       creditsDrawn.value = credited;
       if (!hasBrand && !credited) return null;
       const given = compact.value;
       // The brand's box, which the shell measures (GAP-135); with no credits
       // it is the whole attribution, and on a phone too: the logo and the
       // credits under it are whole or absent (decision 246).
-      const whole = !credited || (hasBrand && presentation.value === "bottom");
+      const whole = !credited || (hasBrand && onPhone);
       const brandBox = {
         [MAP_ATTRIBUTION_BRAND_ATTRIBUTE]: "",
         ...(given && { "aria-hidden": "true", inert: "" }),

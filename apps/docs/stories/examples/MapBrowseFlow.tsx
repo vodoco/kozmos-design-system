@@ -114,12 +114,11 @@ export function MapBrowseFlow({
   const [floor, setFloor] = useState("G");
   const [locale, setLocale] = useState("en");
   const [location, setLocation] = useState<LocationState>("off");
-  const [presentation, setPresentation] =
-    useState<AdaptiveMapLayoutSnapshot["presentation"]>();
-  // The product's choice: beside the map, or on a tablet, the map offers its
-  // languages. On a phone, whose panel is a bottom sheet, it follows the
-  // device's.
-  const showsLanguage = presentation !== undefined && presentation !== "bottom";
+  // The product's choice: with its panel beside it, on a tablet or wider, the
+  // map offers its languages. On a phone it follows the device's: upright,
+  // where the panel is a bottom sheet, and on its side, where the panel is
+  // beside the map and the shell's `screen` still says phone.
+  const [showsLanguage, setShowsLanguage] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const categoryRef = useRef<HTMLDivElement>(null);
@@ -222,7 +221,9 @@ export function MapBrowseFlow({
           style={{ width: "100%", height: "100%" }}
           data-testid="shell"
           onLayoutChange={(layout) => {
-            setPresentation(layout.presentation);
+            setShowsLanguage(
+              layout.presentation !== "bottom" && layout.screen !== "phone",
+            );
             onLayoutChange?.(layout);
           }}
           map={

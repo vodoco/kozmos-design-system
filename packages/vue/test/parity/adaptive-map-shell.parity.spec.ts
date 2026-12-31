@@ -716,6 +716,29 @@ describe("the side its panel opens at (decision 297)", () => {
   });
 });
 
+describe("what kind of screen it is on", () => {
+  // The stories' screens, On a phone to On a tablet on its side: the shell's
+  // own box, whatever the window's.
+  it.each([
+    [390, 760, "phone", "bottom"],
+    [874, 402, "phone", "side"],
+    [669, 951, "tablet", "bottom"],
+    [834, 1210, "tablet", "side"],
+    [1210, 834, "desktop", "side"],
+  ])(
+    "tells %s by %s as a %s, its panel at the %s",
+    async (width, height, screen, presentation) => {
+      layOut({ clientWidth: () => width, clientHeight: () => height });
+      const { react, vue } = await shellBoth({
+        slots: { map, panel: [element("p", {}, ["Places"])] },
+      });
+      expect(last(react).layout).toMatchObject({ screen, presentation });
+      expect(react.pages[0]).toContain(`data-map-screen="${screen}"`);
+      expect(vue).toEqual(react);
+    },
+  );
+});
+
 describe("its attributes and listeners", () => {
   beforeEach(phone);
   it("lands an app's class, style, attributes and listeners on its box, after its own", async () => {

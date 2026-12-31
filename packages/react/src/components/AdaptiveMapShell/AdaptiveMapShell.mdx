@@ -149,6 +149,34 @@ What they publish:
 <Canvas of={Stories.StatusAndTopCorners} />
 <Canvas of={Stories.StatusAndTopCornersBesidePanel} />
 
+### What screen the map is on
+
+`onLayoutChange` says two things. `presentation` is where the panel stands: a sheet at the
+`"bottom"`, or at the `"side"` of the map. `screen` is what kind of screen the shell is on, so that
+your own parts choose by one rule what the map holds:
+
+| `screen`    | The shell's own box                                                        | For example                                       |
+| ----------- | -------------------------------------------------------------------------- | ------------------------------------------------- |
+| `"phone"`   | under 600 wide, or under 480 tall and under 1024 wide: a phone on its side | 390 × 844, 874 × 402, 667 × 375                   |
+| `"tablet"`  | any other under 1024 wide                                                  | 834 × 1210, and a folding phone open, 951 × 669   |
+| `"desktop"` | from 1024 wide                                                             | 1210 × 834, and a short map across a page, 1200 × 400 |
+
+It is the shell's box, not the window's: a map in a column of a wide page can be a phone's. The same
+value is on the shell's element as `data-map-screen`, for a stylesheet of yours. A phone on its side
+has its panel beside the map and is still a phone, so `presentation` alone takes it for a wide map.
+Nothing in Kozmos draws a tablet and a desktop apart today; the two names are there so your own parts
+can.
+
+`MapAttribution` follows the same rule: on a phone, and over a sheet, it draws the logo alone, so
+the Information button that opens the credits has to be on the map there too.
+
+<Canvas of={Stories.OnAPhone} />
+<Canvas of={Stories.OnAPhoneOnItsSide} />
+<Canvas of={Stories.OnASmallPhoneOnItsSide} />
+<Canvas of={Stories.OnAFoldingPhoneUpright} />
+<Canvas of={Stories.OnATabletUpright} />
+<Canvas of={Stories.OnATabletOnItsSide} />
+
 ### What a phone's map holds
 
 A phone's map shows no Exit building and no search over it (decision 298). Its search, or the
@@ -157,8 +185,9 @@ detent still shows it: in `panelHeader`, which stays put above what scrolls, or 
 BrowseCategoriesPanel's search slot. The top of a phone's map is for guidance (ManoeuvreCard), the
 app banner (ClientAppBanner) and the map's information; the bottom start corner for the location
 control, or step-free on a route; the bottom end corner for the floors. The shell enforces none of
-this: the slots take what you give them, and `onLayoutChange` reports `"bottom"` when a phone's
-layout is drawn. The same goes for a phone's map in SwiftUI and Compose, whose `panelHeader` stays
+this: the slots take what you give them, and `onLayoutChange` reports what to choose by: a phone's
+map is `screen: "phone"`, upright or on its side, and any map over a sheet, `presentation: "bottom"`.
+The same goes for a phone's map in SwiftUI and Compose, whose `panelHeader` stays
 in view at the lowest detent too.
 
 ### Exit building
@@ -166,8 +195,8 @@ in view at the lowest detent too.
 Exit building is a recipe, not a part (SDK-UI-006). Put a labelled `MapControlButton` in
 `controlsTopEnd`, above the map's information, named after the building and shown only while a wide
 map is in one: the top start is where a side panel opens, with the search in it (decision 297). A
-phone shows no Exit building (decision 298), so draw it by the `presentation` that
-`onLayoutChange` reports, unless it is `"bottom"`. The
+phone shows no Exit building (decision 298), upright or on its side, so draw it by what
+`onLayoutChange` reports: not over a sheet, and not on a phone's `screen`. The
 corner takes one node, so stack the two in a column, their ends level. Do not use `MapInfo` for the
 information here: it places its own button in that corner, over whatever the shell holds there, so
 open a `MapInfoPanel` of your own from this one. Pressing the exit
@@ -177,14 +206,15 @@ button. With `@kozmos-ds/pointr-map` the map is asked through the handle's `exit
 the answer comes through `onBuildingChange`. That package's README has the code.
 
 ```tsx
-// A phone's layout is "bottom": it shows no Exit building.
-const [presentation, setPresentation] =
-  useState<AdaptiveMapLayoutSnapshot["presentation"]>();
-const wide = presentation !== undefined && presentation !== "bottom";
+// A phone shows no Exit building: upright its panel is a sheet, and on its
+// side `screen` still says phone.
+const [wide, setWide] = useState(false);
 
 <AdaptiveMapShell
   map={map}
-  onLayoutChange={(layout) => setPresentation(layout.presentation)}
+  onLayoutChange={({ presentation, screen }) =>
+    setWide(presentation !== "bottom" && screen !== "phone")
+  }
   controlsTopEnd={
     <div className="flex flex-col items-end gap-4">
       {wide && building && (

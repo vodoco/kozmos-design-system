@@ -51,6 +51,7 @@ import {
   provideMapShellPanel,
   provideMapShellPanelFill,
   provideMapShellPresentation,
+  provideMapShellScreen,
 } from "../shared/mapShell";
 import { useScrollsMark } from "../shared/useScrollsMark";
 import { styleAttribute } from "../style";
@@ -137,7 +138,7 @@ const MapShellSlot = defineComponent({
  * `layoutChange` tells the whole layout. Both are told once as the shell
  * mounts, before it has measured itself, as React's are.
  *
- * It provides the five keys of `shared/mapShell.ts` to what it hosts: how it
+ * It provides the six keys of `shared/mapShell.ts` to what it hosts: how it
  * presents its panel, where a corner's popup may open, that the attribution
  * must give way, that a part is in its panel, and the claim of a part that
  * fills it.
@@ -373,9 +374,10 @@ export const KozmosAdaptiveMapShell = defineComponent({
     const controlsTopStart = hosted("controlsTopStart");
     const controlsTopEnd = hosted("controlsTopEnd");
     const status = hosted("status");
-    const attribution = hosted("attribution", () =>
-      provideMapShellAttributionCompact(() => shell.value.attributionCompact),
-    );
+    const attribution = hosted("attribution", () => {
+      provideMapShellAttributionCompact(() => shell.value.attributionCompact);
+      provideMapShellScreen(() => shell.value.screen);
+    });
     const panel = hosted("panel", () => {
       provideMapShellPanel(true);
       provideMapShellPanelFill((fillRoot) => {

@@ -27,6 +27,7 @@ import {
   positive,
   resolveAdaptiveMapLayout,
   resolveMapInsets,
+  resolveMapScreen,
 } from "./adaptive-map-layout";
 import {
   decidePanelDrag,
@@ -1071,8 +1072,10 @@ export function resolveMapShell(input: MapShellInput) {
       })),
     eachSide((side) => Math.max(collisionInsets?.[side] ?? 0, chrome[side])),
   );
+  const screen = resolveMapScreen(measured.width, measured.height);
   const snapshot = JSON.stringify({
     ...layout,
+    screen,
     occlusions,
     collisionInsets: insets,
   });
@@ -1103,6 +1106,8 @@ export function resolveMapShell(input: MapShellInput) {
   const mapPosition = position(layout.mapBounds);
   return {
     presentation: layout.presentation,
+    /** The kind of screen the shell is on, by its own box (`MapScreen`). */
+    screen,
     /** The layout and its insets, as JSON: `reportMapShell` reads it. */
     snapshot,
     isSheet,
@@ -1162,6 +1167,7 @@ export function resolveMapShell(input: MapShellInput) {
     root: {
       "data-panel-placement": panelPlacement,
       "data-panel-presentation": layout.presentation,
+      "data-map-screen": screen,
       style: {
         "--kozmos-map-inset-top": `${insets.top}px`,
         "--kozmos-map-inset-right": `${insets.right}px`,

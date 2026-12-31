@@ -30,7 +30,7 @@ import type { Drawn } from "./render";
 import { element } from "./slotted";
 
 /**
- * The five keys the native shell gives what it hosts (shared/mapShell.ts),
+ * The six keys the native shell gives what it hosts (shared/mapShell.ts),
  * each read by its own consumer inside the real shell, drawn beside React's
  * consumer inside React's: one test for each, which fails when the shell
  * does not provide its key, and each has the shell change under it (a
@@ -255,6 +255,33 @@ describe("the attribution giving way, provided by its slot", () => {
         },
       );
       expect(react.seen).toEqual([[false], [true], [false]]);
+      expect(vue).toEqual(react);
+    },
+    STEPS_TIMEOUT,
+  );
+});
+
+describe("the kind of screen, provided to the attribution's slot", () => {
+  it(
+    "MapAttribution: the logo alone on a phone on its side, whose panel stands beside the map, and the credits on a tablet",
+    async () => {
+      const { react, vue } = await shellBoth(
+        { slots: { map, panel: ["Places"], attribution: [credits] } },
+        [frame(834, 1210), frame(874, 402)],
+        {
+          reset: () => void Object.assign(size, { width: 874, height: 402 }),
+          see: () => [
+            $("[data-map-screen]")!.dataset.mapScreen,
+            $("[data-map-screen]")!.dataset.panelPresentation,
+            ...drawnCredits(),
+          ],
+        },
+      );
+      expect(react.seen).toEqual([
+        ["phone", "side", "Pointr"],
+        ["tablet", "side", "Pointr", "© Example"],
+        ["phone", "side", "Pointr"],
+      ]);
       expect(vue).toEqual(react);
     },
     STEPS_TIMEOUT,

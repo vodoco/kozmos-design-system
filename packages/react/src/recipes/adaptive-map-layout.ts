@@ -3,6 +3,7 @@ import type {
   MapCollisionInsets,
   MapLayoutRect,
   MapPanelPresentation,
+  MapScreen,
 } from "@kozmos-ds/product-contracts";
 type LayoutRect = MapLayoutRect;
 type LayoutInsets = MapCollisionInsets;
@@ -49,6 +50,19 @@ export function intersectRect(a: LayoutRect, b: LayoutRect): LayoutRect {
     height: Math.max(0, Math.min(a.y + a.height, b.y + b.height) - y),
   };
 }
+
+/**
+ * The kind of screen a shell's box is, by the rule `MapScreen` writes down.
+ * A box under 480 tall is a phone on its side only while it is narrower than
+ * a desktop: a short map across a wide page keeps its credits. Unmeasured it
+ * is a phone, as its panel is a sheet.
+ */
+export const resolveMapScreen = (width: number, height: number): MapScreen =>
+  width < 600 || (height < 480 && width < 1024)
+    ? "phone"
+    : width < 1024
+      ? "tablet"
+      : "desktop";
 
 /** React policy for the shared contract; geometry never owns product state. */
 export function resolveAdaptiveMapLayout(

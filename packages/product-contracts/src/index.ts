@@ -777,6 +777,22 @@ export interface MapLayoutRect {
 
 export type MapPanelPresentation = "auto" | "bottom" | "side";
 
+/**
+ * The kind of screen a map shell is on, read from its own box and never from
+ * the window's, so a map in part of a page is read by the part it has:
+ *
+ * - `phone`: under 600 wide, or under 480 tall and under 1024 wide, which is
+ *   a phone on its side.
+ * - `tablet`: under 1024 wide.
+ * - `desktop`: from 1024 wide.
+ *
+ * It says what a map should hold, not where its panel stands: that is
+ * `presentation`. A phone on its side has its panel beside the map and is
+ * still a phone, so its map draws no language switcher, no written credits
+ * under the logo and no Exit building.
+ */
+export type MapScreen = "phone" | "tablet" | "desktop";
+
 /** Presentation geometry only: selection, camera and route state belong to the host. */
 export interface AdaptiveMapLayout {
   /** Renderer bounds relative to the shell, not the screen. */
@@ -793,6 +809,8 @@ export interface MapOcclusion {
 }
 
 export interface AdaptiveMapLayoutSnapshot extends AdaptiveMapLayout {
+  /** The kind of screen the shell's own box is: read it to choose what the map holds. */
+  screen: MapScreen;
   occlusions: readonly MapOcclusion[];
   /** Physical edge padding relative to mapBounds, NOT relative to the shell. */
   collisionInsets: MapCollisionInsets;

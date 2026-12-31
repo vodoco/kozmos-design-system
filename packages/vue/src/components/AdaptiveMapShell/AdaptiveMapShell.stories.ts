@@ -1,3 +1,4 @@
+import type { AdaptiveMapLayoutSnapshot } from "@kozmos-ds/product-contracts";
 import type { Meta, StoryObj } from "@storybook/vue3";
 import { h, ref } from "vue";
 import {
@@ -584,10 +585,23 @@ export const RegisteredBottomCorners: Story = {
   render: hosting(corners),
 };
 
+/** What the shell reports of its layout, as these stories read it. */
+type Layout = Pick<AdaptiveMapLayoutSnapshot, "presentation" | "screen">;
+
+/**
+ * Whether the map may hold what a phone's never does: a language switcher and
+ * Exit building (decisions 236 and 298). A phone on its side has its panel
+ * beside the map, so the layout alone would take it for a wide map: the
+ * shell's `screen` says it is a phone.
+ */
+const beyondAPhone = (layout: Layout) =>
+  layout.presentation !== "bottom" && layout.screen !== "phone";
+
 /**
  * The language switcher in the bottom start corner of a wide map, and nothing
  * there on a phone, which follows its own language: the shell reports which
- * layout it draws, and showing the switcher is the product's choice.
+ * layout it draws and on what screen, and showing the switcher is the
+ * product's choice.
  */
 const hostingLanguage =
   (slots: Slots): Story["render"] =>
@@ -610,8 +624,8 @@ const hostingLanguage =
           KozmosAdaptiveMapShell,
           {
             ...args,
-            onLayoutChange: (layout: { presentation: string }) => {
-              wide.value = layout.presentation !== "bottom";
+            onLayoutChange: (layout: Layout) => {
+              wide.value = beyondAPhone(layout);
             },
           },
           Object.fromEntries(
@@ -761,14 +775,15 @@ export const RouteNoticeTooLong: Story = {
 /**
  * The top end corner of a wide map: Exit building above the map's information,
  * across from the panel. A phone's has the information alone (decision 298):
- * the shell reports which layout it draws, and showing the exit is the
- * product's choice.
+ * the shell reports which layout it draws and on what screen, and showing the
+ * exit is the product's choice.
  */
 const withExit = (exit: () => Nodes | null) => {
   const wide = ref(false);
   return {
-    onLayoutChange: (layout: { presentation: string }) => {
-      wide.value = layout.presentation !== "bottom";
+    wide,
+    onLayoutChange: (layout: Layout) => {
+      wide.value = beyondAPhone(layout);
     },
     controlsTopEnd: () =>
       h("div", { class: "flex flex-col items-end gap-4" }, [
@@ -876,3 +891,120 @@ export const ExitBuilding: Story = {
     },
   }),
 };
+
+/**
+ * A venue's map, whole: the search and the categories in the panel, the map's
+ * information at the top end, the visitor's location at the bottom start and
+ * the levels at the bottom end, with the logo under them. It asks the shell
+ * what screen it is on, and beyond a phone it adds what a phone's map never
+ * holds: Exit building, the languages and the zoom buttons. MapAttribution
+ * writes the credits under the logo by the same rule. The stories below are
+ * this one map on a screen of each kind.
+ */
+const wholeMapOn = (width: number, height: number): Story => ({
+  args: sized(width, height),
+  render: (args) => ({
+    setup() {
+      const { wide, onLayoutChange, controlsTopEnd } = withExit(exitMainMall);
+      return () =>
+        h(
+          KozmosAdaptiveMapShell,
+          { ...args, panelLabel: "Places", onLayoutChange },
+          {
+            map: mapSlot,
+            controlsTopEnd,
+            controlsBottomStart: () =>
+              h("div", { class: "flex flex-col items-start gap-4" }, [
+                h(KozmosMapControlsGroup, {
+                  label: "Your location",
+                  onMyLocation: () => {},
+                  locationState: "off",
+                }),
+                wide.value
+                  ? h(KozmosLanguageSwitcher, {
+                      languages: [
+                        { id: "en", label: "English" },
+                        { id: "de", label: "Deutsch" },
+                      ],
+                      selectedLocale: "en",
+                      onLocaleRequest: () => {},
+                    })
+                  : null,
+              ]),
+            controlsBottomEnd: () =>
+              h("div", { class: "flex flex-col items-end gap-4" }, [
+                h(KozmosFloorSelector, {
+                  floors: ["2", "1", "G"],
+                  selectedFloor: "1",
+                  variant: "collapsible",
+                  onFloorSelect: () => {},
+                }),
+                wide.value
+                  ? h(KozmosMapControlsGroup, {
+                      onZoomIn: () => {},
+                      onZoomOut: () => {},
+                    })
+                  : null,
+              ]),
+            attribution: attributed.attribution!,
+            panel: () =>
+              h(
+                KozmosBrowseCategoriesPanel,
+                {
+                  categories: [
+                    { id: "dining", label: "Food & drink", selected: false },
+                    { id: "shopping", label: "Shopping", selected: false },
+                    {
+                      id: "information",
+                      label: "Information",
+                      selected: false,
+                    },
+                    {
+                      id: "accessible",
+                      label: "Accessibility",
+                      selected: false,
+                    },
+                  ],
+                  onSelect: () => {},
+                },
+                {
+                  renderIcon: ({ category }: { category: { id: string } }) =>
+                    h(browseIcons[category.id as keyof typeof browseIcons], {
+                      class: "h-8 w-8",
+                    }),
+                  search: () =>
+                    h(KozmosSearchBar, {
+                      "aria-label": "Search places",
+                      placeholder: "Search",
+                    }),
+                },
+              ),
+          } as never,
+        );
+    },
+  }),
+});
+
+/** A phone, upright: the panel is a sheet, and the logo stands alone. */
+export const OnAPhone: Story = wholeMapOn(390, 760);
+
+/**
+ * The same phone on its side. The panel stands beside the map, and it is
+ * still a phone's map: no Exit building, languages or written credits.
+ */
+export const OnAPhoneOnItsSide: Story = wholeMapOn(874, 402);
+
+/** The smallest phone in use, on its side. */
+export const OnASmallPhoneOnItsSide: Story = wholeMapOn(667, 375);
+
+/**
+ * A phone that folds open, held upright: a tablet by its size, with too little
+ * room for a panel beside the map, so it draws a sheet as a phone does.
+ */
+export const OnAFoldingPhoneUpright: Story = wholeMapOn(669, 951);
+
+/** A tablet, upright: the panel beside the map, and everything a wide map holds. */
+export const OnATabletUpright: Story = wholeMapOn(834, 1210);
+
+/** The same tablet on its side, a desktop by its width. */
+export const OnATabletOnItsSide: Story = wholeMapOn(1210, 834);

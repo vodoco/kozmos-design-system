@@ -1704,6 +1704,24 @@ export const VUE_STORIES = {
   "vue-sdk-map-controls-adaptivemapshell--exit-building": {
     interaction: "exit-building",
   },
+  "vue-sdk-map-controls-adaptivemapshell--on-a-phone": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--on-a-phone-on-its-side": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--on-a-small-phone-on-its-side": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--on-a-folding-phone-upright": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--on-a-tablet-upright": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--on-a-tablet-on-its-side": {
+    interaction: "map-shell",
+  },
   "vue-sdk-map-controls-languageswitcher--embedded-map": {
     interaction: "language-switcher-in-map",
   },

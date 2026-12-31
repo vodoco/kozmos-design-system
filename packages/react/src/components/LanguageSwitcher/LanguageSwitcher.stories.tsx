@@ -2,10 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { fn } from "@storybook/test";
 import { useState } from "react";
 import { LanguageSwitcher } from "./LanguageSwitcher";
-import {
-  AdaptiveMapShell,
-  type AdaptiveMapLayoutSnapshot,
-} from "../AdaptiveMapShell";
+import { AdaptiveMapShell } from "../AdaptiveMapShell";
 import { ThemeProvider } from "../ThemeProvider";
 
 const languages = [
@@ -36,26 +33,27 @@ export const RightToLeft: Story = {
   args: { dir: "rtl", selectedLocale: "ar", label: "اللغة" },
 };
 /**
- * In a wide map's bottom start corner. On a phone, where the shell reports its
- * bottom sheet's layout, the map draws none: a phone follows its own language.
+ * In a wide map's bottom start corner. On a phone, however it is held, the map
+ * draws none: a phone follows its own language. The shell reports its bottom
+ * sheet's layout, or `screen` as a phone, for it.
  */
 export const EmbeddedMap: Story = {
   render: function Demo(args, { globals }) {
     // This synchronous fixture models an accepted change only. Production hosts
     // await app/SDK application before committing selectedLocale and direction.
     const [locale, setLocale] = useState("en");
-    const [presentation, setPresentation] =
-      useState<AdaptiveMapLayoutSnapshot["presentation"]>();
-    const wide = presentation !== undefined && presentation !== "bottom";
+    const [wide, setWide] = useState(false);
     return (
       <ThemeProvider
         theme={globals.theme === "dark" ? "dark" : "light"}
         dir={locale === "ar" ? "rtl" : "ltr"}
       >
         <AdaptiveMapShell
-          style={{ width: 800, maxWidth: "100%", height: 400 }}
+          style={{ width: 800, maxWidth: "100%", height: 480 }}
           map={<div />}
-          onLayoutChange={(layout) => setPresentation(layout.presentation)}
+          onLayoutChange={({ presentation, screen }) =>
+            setWide(presentation !== "bottom" && screen !== "phone")
+          }
           controlsBottomStart={
             wide && (
               <LanguageSwitcher

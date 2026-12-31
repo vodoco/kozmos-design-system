@@ -3054,6 +3054,12 @@ export const PORTS: Port[] = [
       RouteNoticeTooLong: "parity/adaptive-map-shell.parity.spec.ts",
       StatusAndTopCornersBesidePanel:
         "parity/adaptive-map-shell.parity.spec.ts",
+      OnAPhone: "parity/adaptive-map-shell.parity.spec.ts",
+      OnAPhoneOnItsSide: "parity/adaptive-map-shell.parity.spec.ts",
+      OnASmallPhoneOnItsSide: "parity/adaptive-map-shell.parity.spec.ts",
+      OnAFoldingPhoneUpright: "parity/adaptive-map-shell.parity.spec.ts",
+      OnATabletUpright: "parity/adaptive-map-shell.parity.spec.ts",
+      OnATabletOnItsSide: "parity/adaptive-map-shell.parity.spec.ts",
     },
     drawnIn: "parity/adaptive-map-shell.parity.spec.ts",
     sample: { mapLabel: "Level one map" },

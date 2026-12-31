@@ -6,7 +6,10 @@ import {
   MapShellPanelFillContext,
 } from "./map-shell-panel";
 import { MapShellAttributionCompactContext } from "./map-shell-attribution";
-import { MapShellPresentationContext } from "./map-shell-presentation";
+import {
+  MapShellPresentationContext,
+  MapShellScreenContext,
+} from "./map-shell-presentation";
 import type {
   AdaptiveMapLayoutSnapshot,
   MapCollisionInsets,
@@ -52,6 +55,7 @@ export type {
   AdaptiveMapLayoutSnapshot,
   MapLayoutRect,
   MapPanelPresentation,
+  MapScreen,
 } from "@kozmos-ds/product-contracts";
 
 export interface AdaptiveMapShellProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -600,7 +604,9 @@ const AdaptiveMapShell = React.forwardRef<
                   <MapShellAttributionCompactContext.Provider
                     value={shell.attributionCompact}
                   >
-                    {attribution}
+                    <MapShellScreenContext.Provider value={shell.screen}>
+                      {attribution}
+                    </MapShellScreenContext.Provider>
                   </MapShellAttributionCompactContext.Provider>
                 </div>
               </div>

@@ -13,6 +13,7 @@ import {
   AdaptiveMapShell,
   type AdaptiveMapLayoutSnapshot,
 } from "./AdaptiveMapShell";
+import { MapAttribution } from "../MapAttribution";
 
 describe("AdaptiveMapShell", () => {
   beforeEach(() => {
@@ -522,6 +523,52 @@ describe("AdaptiveMapShell sheet detents", () => {
 // The status and the top corners (GAP-123, SDK-UI-002). jsdom lays nothing
 // out: each slot's content says its size in data-w and data-h, and the shell
 // reads it through its wrapper's offset size, as it does live.
+describe("what kind of screen the shell is on", () => {
+  const spies: MockInstance[] = [];
+  afterEach(() => spies.splice(0).forEach((spy) => spy.mockRestore()));
+  it.each([
+    [874, 402, "phone", "side"],
+    [390, 844, "phone", "bottom"],
+    [669, 951, "tablet", "bottom"],
+    [834, 1210, "tablet", "side"],
+    [1210, 834, "desktop", "side"],
+  ])(
+    "tells %s by %s as a %s, its panel at the %s",
+    (width, height, kind, presentation) => {
+      spies.push(
+        vi
+          .spyOn(HTMLElement.prototype, "clientWidth", "get")
+          .mockReturnValue(width),
+        vi
+          .spyOn(HTMLElement.prototype, "clientHeight", "get")
+          .mockReturnValue(height),
+      );
+      let layout: AdaptiveMapLayoutSnapshot | undefined;
+      render(
+        <AdaptiveMapShell
+          map={<div />}
+          panel={<p>Places</p>}
+          data-testid="shell"
+          onLayoutChange={(next) => (layout = next)}
+          attribution={
+            <MapAttribution credits={[{ id: "owner", label: "© Example" }]} />
+          }
+        />,
+      );
+      expect(layout).toMatchObject({ screen: kind, presentation });
+      expect(screen.getByTestId("shell")).toHaveAttribute(
+        "data-map-screen",
+        kind,
+      );
+      // A phone's credits are behind its Information button, however it is
+      // held, and a sheet's too.
+      expect(screen.queryAllByText("© Example")).toHaveLength(
+        kind === "phone" || presentation === "bottom" ? 0 : 1,
+      );
+    },
+  );
+});
+
 describe("AdaptiveMapShell status and top corners", () => {
   const spies: MockInstance[] = [];
   const sized = (node: HTMLElement, axis: "w" | "h") => {
