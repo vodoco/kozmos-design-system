@@ -19,6 +19,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   field's words. **What an app sees:** in your own UI tests such a field is `app.textFields["Name"]`, its label.
 - **A `KozmosFieldWrapper`'s hidden label is heard** (GAP-493). With `hideLabel` it was gone for VoiceOver too. It now names
   the Kozmos field inside that has no label of its own, and is read just before any other control.
+- **`KozmosFileUpload`'s image preview names Change with its file and shows its size** (GAP-400), as the web's: VoiceOver
+  says "Change: acme-logo.svg", as it does Remove, and the size stands under the name, 12 and muted. A test of yours that
+  finds the button by "Change" finds it by its whole name.
 - **`KozmosSelect` tells a choice only when it is one** (GAP-617). The option already chosen, chosen again, closes the
   menu: your binding is not written and `select_value_changed` is not sent. In a `mixed` Select every option is told, the
   one your binding holds too. An option of yours in a `Menu` of your own follows the first rule.

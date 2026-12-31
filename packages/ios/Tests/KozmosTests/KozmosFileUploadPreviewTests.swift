@@ -43,12 +43,15 @@ final class KozmosFileUploadPreviewTests: XCTestCase {
         }
         defer { window.isHidden = true }
         let shown = elements(in: window)
-        // The thumbnail by its alt, the file's name, then Change and Remove.
-        XCTAssertEqual(shown.compactMap(\.accessibilityLabel), ["Acme logo", logo.lastPathComponent, "Change", "Remove file: \(logo.lastPathComponent)"])
+        // The thumbnail by its alt, the file's name, its size, then Change and
+        // Remove, each named with its file, as React's (GAP-400).
+        let size = try sizeOnDisk()
+        XCTAssertEqual(shown.compactMap(\.accessibilityLabel),
+                       ["Acme logo", logo.lastPathComponent, size, "Change: \(logo.lastPathComponent)", "Remove file: \(logo.lastPathComponent)"])
         let thumbnail = try XCTUnwrap(shown.first { $0.accessibilityLabel == "Acme logo" })
         XCTAssertTrue(thumbnail.accessibilityTraits.contains(.image), "the thumbnail is not an image to VoiceOver")
         let buttons = shown.filter { $0.accessibilityTraits.contains(.button) }.compactMap(\.accessibilityLabel)
-        XCTAssertEqual(buttons, ["Change", "Remove file: \(logo.lastPathComponent)"])
+        XCTAssertEqual(buttons, ["Change: \(logo.lastPathComponent)", "Remove file: \(logo.lastPathComponent)"])
         let remove = try XCTUnwrap(shown.first { $0.accessibilityLabel == "Remove file: \(logo.lastPathComponent)" })
         XCTAssertTrue(remove.accessibilityActivate(), "the remove button took no press")
         try await Task.sleep(nanoseconds: 350_000_000)
@@ -65,7 +68,31 @@ final class KozmosFileUploadPreviewTests: XCTestCase {
         defer { window.isHidden = true }
         XCTAssertEqual(
             elements(in: window).compactMap(\.accessibilityLabel),
-            [logo.lastPathComponent, logo.lastPathComponent, "Ändern", "Entfernen: \(logo.lastPathComponent)"])
+            [logo.lastPathComponent, logo.lastPathComponent, try sizeOnDisk(), "Ändern: \(logo.lastPathComponent)", "Entfernen: \(logo.lastPathComponent)"])
+    }
+
+    /// GAP-400: the size is under the name and starts where it does, 12 on 16
+    /// and muted, as a listed file's is; a size the app gives is written, as
+    /// it is in the list.
+    @MainActor func testTheImagesSizeIsUnderItsName() async throws {
+        let old = try XCTUnwrap(setAutomation(1))
+        defer { _ = setAutomation(old) }
+        let window = try await show {
+            KozmosFileUpload(preview: .image, value: [KozmosFileUploadFile(url: logo, name: "Acme", size: 1_258_291)])
+        }
+        defer { window.isHidden = true }
+        let shown = elements(in: window)
+        let size = try XCTUnwrap(shown.first { $0.accessibilityLabel == "1.2 MB" }, "\(shown.compactMap(\.accessibilityLabel))")
+        let name = try XCTUnwrap(shown.first { $0.accessibilityLabel == "Acme" && $0.accessibilityTraits.contains(.staticText) })
+        // A line of 16 right under one of 20: their middles are 18 apart.
+        XCTAssertEqual(size.accessibilityFrame.midY - name.accessibilityFrame.midY, 18, accuracy: 0.5)
+        XCTAssertEqual(size.accessibilityFrame.minX, name.accessibilityFrame.minX, accuracy: 0.5)
+    }
+
+    /// The size as written on disk, in React's words: "161 B".
+    private func sizeOnDisk() throws -> String {
+        let bytes = try XCTUnwrap(FileManager.default.attributesOfItem(atPath: logo.path)[.size] as? NSNumber).int64Value
+        return KozmosFileUpload.formatBytes(bytes)
     }
 
     /// Without a preview the file is a row under the drop area: its name,
@@ -73,9 +100,7 @@ final class KozmosFileUploadPreviewTests: XCTestCase {
     @MainActor func testWithoutAPreviewTheFileIsItsName() async throws {
         let old = try XCTUnwrap(setAutomation(1))
         defer { _ = setAutomation(old) }
-        // The size as written on disk, in React's words: "161 B".
-        let bytes = try XCTUnwrap(FileManager.default.attributesOfItem(atPath: logo.path)[.size] as? NSNumber).int64Value
-        let size = KozmosFileUpload.formatBytes(bytes)
+        let size = try sizeOnDisk()
         let window = try await show { KozmosFileUpload(holding: logo) }
         defer { window.isHidden = true }
         // The drop area stays, with the file under it, as React's (GAP-376).

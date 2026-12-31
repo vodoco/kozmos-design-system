@@ -338,8 +338,8 @@ public struct KozmosFileUpload: View {
         return glyph
     }()
 
-    /// A remove button's spoken name, as React's `${removeLabel}:
-    /// ${file.name}`: the word alone for a file with no name.
+    /// The spoken name of a file's Remove or Change, as React's
+    /// `${removeLabel}: ${file.name}`: the word alone for a file with no name.
     static func removeName(_ removeLabel: String, of file: URL) -> String {
         removeName(removeLabel, named: file.lastPathComponent)
     }
@@ -562,11 +562,7 @@ public struct KozmosFileUpload: View {
                     .foregroundColor(KozmosInk.default)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                if let size = file.size ?? sizes[file.url] {
-                    Text(Self.formatBytes(size))
-                        .kozmosFont(.caption)
-                        .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                }
+                size(of: file)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             // Pointr's x-close at 16 in the ghost icon button, as
@@ -588,6 +584,15 @@ public struct KozmosFileUpload: View {
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer)
                 .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
         )
+    }
+
+    /// A file's size under its name, 12 and muted; none until it is known.
+    @ViewBuilder private func size(of file: KozmosFileUploadFile) -> some View {
+        if let size = file.size ?? sizes[file.url] {
+            Text(Self.formatBytes(size))
+                .kozmosFont(.caption)
+                .foregroundColor(KozmosColors.primitivesColorsForeground400)
+        }
     }
 
     /// The drop area, or with `variant` `.button` the button in its place.
@@ -676,7 +681,8 @@ public struct KozmosFileUpload: View {
     }
 
     /// The chosen image, avatar-sized and round as KozmosAvatar, then its
-    /// name, Change and the remove button, on the file row's surface.
+    /// name over its size, Change and the remove button, each of the two
+    /// named with the file, as React's (GAP-400), on the file row's surface.
     private func imagePreview(of file: KozmosFileUploadFile) -> some View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
             ZStack {
@@ -689,12 +695,16 @@ public struct KozmosFileUpload: View {
             }
             .frame(width: KozmosDimensions.primitivesLayoutSizing500, height: KozmosDimensions.primitivesLayoutSizing500)
             .clipShape(Circle())
-            Text(verbatim: name(of: file))
-                .kozmosFont(.small, weight: .medium)
-                .kozmosLines()
-                .truncationMode(.middle)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: name(of: file))
+                    .kozmosFont(.small, weight: .medium)
+                    .kozmosLines()
+                    .truncationMode(.middle)
+                size(of: file)
+            }
             Spacer(minLength: 0)
             KozmosButton(changeLabel, variant: .outline, size: .sm) { isImporting = true }
+                .accessibilityLabel(Text(verbatim: Self.removeName(changeLabel, named: name(of: file))))
                 .accessibilityHint(Text(verbatim: triggerHint))
                 .kozmosFieldError(errorWords)
             // Pointr's x-close at 16 in the ghost icon button, as the web's
