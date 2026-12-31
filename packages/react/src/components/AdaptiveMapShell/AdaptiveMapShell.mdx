@@ -204,9 +204,10 @@ Exit building is a recipe, not a part (SDK-UI-006). Put a labelled `MapControlBu
 map is in one: the top start is where a side panel opens, with the search in it (decision 297). A
 phone shows no Exit building (decision 298), upright or on its side, so draw it by what
 `onLayoutChange` reports: not over a sheet, and not on a phone's `screen`. The
-corner takes one node, so stack the two in a column, their ends level. Do not use `MapInfo` for the
-information here: it places its own button in that corner, over whatever the shell holds there, so
-open a `MapInfoPanel` of your own from this one. Pressing the exit
+corner takes one node, so stack the two in a column, their ends level. With `MapInfo` round the shell,
+put Exit building alone in the corner and give MapInfo `triggerPlacement="shell"`: its own button then
+stands under what the corner holds, 16 below, and neither covers the other. Left out, MapInfo's button is
+over the corner, on whatever the shell has there. Pressing the exit
 asks the map to leave the building. Once the map reports no building, remove the button and the
 floors, and move focus somewhere that stays, such as the search, so it is not lost with the
 button. With `@kozmos-ds/pointr-map` the map is asked through the handle's `exitBuilding()`, and
@@ -243,6 +244,21 @@ const [wide, setWide] = useState(false);
 ```
 
 <Canvas of={Stories.ExitBuilding} />
+
+With MapInfo round it, on the web:
+
+```tsx
+<MapInfo
+  open={open}
+  onOpenChange={setOpen}
+  content={content}
+  triggerPlacement="shell"
+>
+  <AdaptiveMapShell map={map} controlsTopEnd={wide && building && exit} />
+</MapInfo>
+```
+
+<Canvas of={Stories.InformationUnderExitBuilding} />
 
 SwiftUI and Compose have the three slots too, from 0.16.0 (decision 134): `status`,
 `controlsTopStart` and `controlsTopEnd`, with `topControlsLabel`, placed as they are here. Stack

@@ -1480,6 +1480,8 @@ export const MAP_SHELL_SAFE_AREA = {
 } as const;
 /** The top corners' row, and the bottom corners'. */
 export const MAP_SHELL_TOP_ROW_CLASS = "flex flex-wrap items-start gap-4";
+/** The top end corner with MapInfo's button under what the product put there. */
+export const MAP_SHELL_TOP_END_STACK_CLASS = "flex flex-col items-end gap-4";
 export const MAP_SHELL_BOTTOM_ROW_CLASS = "flex flex-wrap items-end gap-4";
 export const MAP_SHELL_ATTRIBUTION_CONTENT = {
   display: "flex",

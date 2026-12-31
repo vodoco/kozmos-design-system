@@ -20,6 +20,7 @@ import {
   KozmosMapAttribution,
   KozmosMapControlButton,
   KozmosMapControlsGroup,
+  KozmosMapInfo,
   KozmosMapStatusPill,
   KozmosPOIDetailPanel,
   KozmosPOIResultList,
@@ -792,7 +793,7 @@ export const RouteNoticeTooLong: Story = {
  * the shell reports which layout it draws and on what screen, and showing the
  * exit is the product's choice.
  */
-const withExit = (exit: () => Nodes | null) => {
+const withExit = (exit: () => Nodes | null, info = true) => {
   const wide = ref(false);
   return {
     wide,
@@ -802,7 +803,7 @@ const withExit = (exit: () => Nodes | null) => {
     controlsTopEnd: () =>
       h("div", { class: "flex flex-col items-end gap-4" }, [
         wide.value ? exit() : null,
-        information(),
+        info ? information() : null,
       ]),
   };
 };
@@ -915,86 +916,90 @@ export const ExitBuilding: Story = {
  * writes the credits under the logo by the same rule. The stories below are
  * this one map on a screen of each kind.
  */
+const wholeMap = (info = true) => {
+  const { wide, onLayoutChange, controlsTopEnd } = withExit(exitMainMall, info);
+  return (attrs: Args) =>
+    h(
+      KozmosAdaptiveMapShell,
+      { ...attrs, panelLabel: "Places", onLayoutChange },
+      {
+        map: mapSlot,
+        controlsTopEnd,
+        controlsBottomStart: () =>
+          h("div", { class: "flex flex-col items-start gap-4" }, [
+            h(KozmosMapControlsGroup, {
+              label: "Your location",
+              onMyLocation: () => {},
+              locationState: "off",
+            }),
+            wide.value
+              ? h(KozmosLanguageSwitcher, {
+                  languages: [
+                    { id: "en", label: "English" },
+                    { id: "de", label: "Deutsch" },
+                  ],
+                  selectedLocale: "en",
+                  onLocaleRequest: () => {},
+                })
+              : null,
+          ]),
+        controlsBottomEnd: () =>
+          h("div", { class: "flex flex-col items-end gap-4" }, [
+            h(KozmosFloorSelector, {
+              floors: ["2", "1", "G"],
+              selectedFloor: "1",
+              variant: "collapsible",
+              onFloorSelect: () => {},
+            }),
+            wide.value
+              ? h(KozmosMapControlsGroup, {
+                  onZoomIn: () => {},
+                  onZoomOut: () => {},
+                })
+              : null,
+          ]),
+        attribution: attributed.attribution!,
+        panel: () =>
+          h(
+            KozmosBrowseCategoriesPanel,
+            {
+              categories: [
+                { id: "dining", label: "Food & drink", selected: false },
+                { id: "shopping", label: "Shopping", selected: false },
+                {
+                  id: "information",
+                  label: "Information",
+                  selected: false,
+                },
+                {
+                  id: "accessible",
+                  label: "Accessibility",
+                  selected: false,
+                },
+              ],
+              onSelect: () => {},
+            },
+            {
+              renderIcon: ({ category }: { category: { id: string } }) =>
+                h(browseIcons[category.id as keyof typeof browseIcons], {
+                  class: "h-8 w-8",
+                }),
+              search: () =>
+                h(KozmosSearchBar, {
+                  "aria-label": "Search places",
+                  placeholder: "Search",
+                }),
+            },
+          ),
+      } as never,
+    );
+};
 const wholeMapOn = (width: number, height: number): Story => ({
   args: sized(width, height),
   render: (args) => ({
     setup() {
-      const { wide, onLayoutChange, controlsTopEnd } = withExit(exitMainMall);
-      return () =>
-        h(
-          KozmosAdaptiveMapShell,
-          { ...args, panelLabel: "Places", onLayoutChange },
-          {
-            map: mapSlot,
-            controlsTopEnd,
-            controlsBottomStart: () =>
-              h("div", { class: "flex flex-col items-start gap-4" }, [
-                h(KozmosMapControlsGroup, {
-                  label: "Your location",
-                  onMyLocation: () => {},
-                  locationState: "off",
-                }),
-                wide.value
-                  ? h(KozmosLanguageSwitcher, {
-                      languages: [
-                        { id: "en", label: "English" },
-                        { id: "de", label: "Deutsch" },
-                      ],
-                      selectedLocale: "en",
-                      onLocaleRequest: () => {},
-                    })
-                  : null,
-              ]),
-            controlsBottomEnd: () =>
-              h("div", { class: "flex flex-col items-end gap-4" }, [
-                h(KozmosFloorSelector, {
-                  floors: ["2", "1", "G"],
-                  selectedFloor: "1",
-                  variant: "collapsible",
-                  onFloorSelect: () => {},
-                }),
-                wide.value
-                  ? h(KozmosMapControlsGroup, {
-                      onZoomIn: () => {},
-                      onZoomOut: () => {},
-                    })
-                  : null,
-              ]),
-            attribution: attributed.attribution!,
-            panel: () =>
-              h(
-                KozmosBrowseCategoriesPanel,
-                {
-                  categories: [
-                    { id: "dining", label: "Food & drink", selected: false },
-                    { id: "shopping", label: "Shopping", selected: false },
-                    {
-                      id: "information",
-                      label: "Information",
-                      selected: false,
-                    },
-                    {
-                      id: "accessible",
-                      label: "Accessibility",
-                      selected: false,
-                    },
-                  ],
-                  onSelect: () => {},
-                },
-                {
-                  renderIcon: ({ category }: { category: { id: string } }) =>
-                    h(browseIcons[category.id as keyof typeof browseIcons], {
-                      class: "h-8 w-8",
-                    }),
-                  search: () =>
-                    h(KozmosSearchBar, {
-                      "aria-label": "Search places",
-                      placeholder: "Search",
-                    }),
-                },
-              ),
-          } as never,
-        );
+      const map = wholeMap();
+      return () => map(args);
     },
   }),
 });
@@ -1022,3 +1027,67 @@ export const OnATabletUpright: Story = wholeMapOn(834, 1210);
 
 /** The same tablet on its side, a desktop by its width. */
 export const OnATabletOnItsSide: Story = wholeMapOn(1210, 834);
+
+/**
+ * The same map inside KozmosMapInfo, which hands its button to the shell
+ * (`triggerPlacement`): it stands in the top end corner, under Exit building,
+ * and opens what the map says about itself.
+ */
+const wholeMapWithInformation = (
+  width: number,
+  height: number,
+  opens = false,
+): Story => ({
+  args: sized(width, height),
+  render: ({ style, ...args }) => ({
+    setup() {
+      const open = ref(opens);
+      const map = wholeMap(false);
+      return () =>
+        h(
+          KozmosMapInfo,
+          {
+            open: open.value,
+            "onUpdate:open": (next: boolean) => {
+              open.value = next;
+            },
+            triggerPlacement: "shell",
+            style: style as string,
+            content: {
+              title: "About this map",
+              introduction:
+                "Explore the venue and find the places and services you need.",
+              credits: [
+                { id: "owner", label: "Indoor map data © Example venue" },
+              ],
+              links: [
+                {
+                  id: "privacy",
+                  label: "Privacy",
+                  href: "https://example.com/privacy",
+                },
+              ],
+              versions: [{ id: "app", label: "App version", value: "Example" }],
+            },
+          },
+          () => map(args),
+        );
+    },
+  }),
+});
+
+/** Exit building above the map's information, neither covering the other. */
+export const InformationUnderExitBuilding: Story = wholeMapWithInformation(
+  1210,
+  834,
+);
+
+/**
+ * The information open beside an upright tablet's map. The map keeps 450 of
+ * the 834, so while it is open the shell lays itself out as on a phone.
+ */
+export const InformationBesideATabletsMap: Story = wholeMapWithInformation(
+  834,
+  1210,
+  true,
+);

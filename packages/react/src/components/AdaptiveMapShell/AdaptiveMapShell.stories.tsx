@@ -35,6 +35,7 @@ import { FloorSelector } from "../FloorSelector";
 import { MapControlsGroup } from "../MapControlsGroup";
 import { SearchBar } from "../SearchBar";
 import { MapAttribution } from "../MapAttribution";
+import { MapInfo } from "../MapInfoPanel";
 import { MapStatusPill } from "../MapStatusPill";
 import { LanguageSwitcher } from "../LanguageSwitcher";
 
@@ -884,7 +885,10 @@ export const ExitBuilding: Story = {
  * writes the credits under the logo by the same rule. The stories below are
  * this one map on a screen of each kind.
  */
-function WholeMap(args: ComponentProps<typeof AdaptiveMapShell>) {
+function WholeMap({
+  information = mapInformation,
+  ...args
+}: ComponentProps<typeof AdaptiveMapShell> & { information?: ReactNode }) {
   const [wide, setWide] = useState(false);
   return (
     <AdaptiveMapShell
@@ -894,7 +898,7 @@ function WholeMap(args: ComponentProps<typeof AdaptiveMapShell>) {
       controlsTopEnd={
         <div className="flex flex-col items-end gap-4">
           {wide && exitMainMall}
-          {mapInformation}
+          {information}
         </div>
       }
       controlsBottomStart={
@@ -994,3 +998,55 @@ export const OnATabletUpright: Story = wholeMapOn(834, 1210);
 
 /** The same tablet on its side, a desktop by its width. */
 export const OnATabletOnItsSide: Story = wholeMapOn(1210, 834);
+
+/**
+ * The same map inside MapInfo, which hands its button to the shell
+ * (`triggerPlacement`): it stands in the top end corner, under Exit building,
+ * and opens what the map says about itself.
+ */
+function WholeMapWithInformation({
+  opens = false,
+  style,
+  ...args
+}: ComponentProps<typeof AdaptiveMapShell> & { opens?: boolean }) {
+  const [open, setOpen] = useState(opens);
+  return (
+    <MapInfo
+      open={open}
+      onOpenChange={setOpen}
+      triggerPlacement="shell"
+      style={style}
+      content={{
+        title: "About this map",
+        introduction:
+          "Explore the venue and find the places and services you need.",
+        credits: [{ id: "owner", label: "Indoor map data © Example venue" }],
+        links: [
+          {
+            id: "privacy",
+            label: "Privacy",
+            href: "https://example.com/privacy",
+          },
+        ],
+        versions: [{ id: "app", label: "App version", value: "Example" }],
+      }}
+    >
+      <WholeMap {...args} information={null} />
+    </MapInfo>
+  );
+}
+
+/** Exit building above the map's information, neither covering the other. */
+export const InformationUnderExitBuilding: Story = {
+  ...wholeMapOn(1210, 834),
+  render: (args) => <WholeMapWithInformation {...args} />,
+};
+
+/**
+ * The information open beside an upright tablet's map. The map keeps 450 of
+ * the 834, so while it is open the shell lays itself out as on a phone.
+ */
+export const InformationBesideATabletsMap: Story = {
+  ...wholeMapOn(834, 1210),
+  render: (args) => <WholeMapWithInformation {...args} opens />,
+};

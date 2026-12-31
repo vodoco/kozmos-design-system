@@ -5,6 +5,7 @@ import { MapControlButton } from "../MapControlButton";
 import { DensityScope } from "../../theme/DensityScope";
 import { createThemePortal } from "../../theme/ThemePortal";
 import { cn } from "../../utils";
+import { MapInfoTriggerContext } from "../AdaptiveMapShell/map-shell-presentation";
 import {
   MAP_INFO_BACKDROP_CLASS,
   MAP_INFO_DIALOG_CLASS,
@@ -38,6 +39,14 @@ export interface MapInfoProps extends Omit<
   /** The existing map shell. Kept mounted when Info opens, closes or changes presentation. */
   children: React.ReactNode;
   triggerLabel?: string;
+  /**
+   * Where the button that opens the information stands: `overlay`, over the
+   * top end corner of whatever map is inside, or `shell`, in the top end
+   * corner of the AdaptiveMapShell inside, under what its `controlsTopEnd`
+   * holds, so that neither covers the other.
+   * @default "overlay"
+   */
+  triggerPlacement?: "overlay" | "shell";
   /** Hide the capability without hiding map content. */
   available?: boolean;
 }
@@ -50,6 +59,7 @@ export const MapInfo = React.forwardRef<HTMLDivElement, MapInfoProps>(
       onOpenChange,
       children,
       triggerLabel = "Information",
+      triggerPlacement = "overlay",
       available = true,
       className,
       style,
@@ -64,8 +74,26 @@ export const MapInfo = React.forwardRef<HTMLDivElement, MapInfoProps>(
     const [wide, setWide] = React.useState(false);
     const [faq, setFAQ] = React.useState("");
     const shown = open && available;
+    const inShell = triggerPlacement === "shell";
     React.useImperativeHandle(ref, () => root.current!, []);
     useLayoutEffect(() => watchMapInfoWidth(root.current!, setWide), []);
+    const opener = available ? (
+      // In the shell it keeps its place while the information is open, so
+      // that what stands round it does not move and focus can come back.
+      <div
+        {...(inShell
+          ? { style: { visibility: shown ? "hidden" : undefined } }
+          : { className: MAP_INFO_TRIGGER_CLASS, hidden: shown })}
+      >
+        <Dialog.Trigger asChild>
+          <MapControlButton
+            ref={trigger}
+            icon={<InfoCircle />}
+            label={triggerLabel}
+          />
+        </Dialog.Trigger>
+      </div>
+    ) : null;
     return (
       <Dialog.Root open={shown} onOpenChange={onOpenChange} modal={!wide}>
         {/* The SDK's touch geometry under any density, the map shell in
@@ -79,18 +107,10 @@ export const MapInfo = React.forwardRef<HTMLDivElement, MapInfoProps>(
             data-info-open={shown}
             data-info-presentation={mapInfoPresentation(wide)}
           >
-            <div className={MAP_INFO_MAP_CLASS}>{children}</div>
-            {available && (
-              <div className={MAP_INFO_TRIGGER_CLASS} hidden={shown}>
-                <Dialog.Trigger asChild>
-                  <MapControlButton
-                    ref={trigger}
-                    icon={<InfoCircle />}
-                    label={triggerLabel}
-                  />
-                </Dialog.Trigger>
-              </div>
-            )}
+            <MapInfoTriggerContext.Provider value={inShell ? opener : null}>
+              <div className={MAP_INFO_MAP_CLASS}>{children}</div>
+            </MapInfoTriggerContext.Provider>
+            {!inShell && opener}
             <Portal container={wide ? root.current : undefined}>
               {!wide && <Dialog.Overlay className={MAP_INFO_BACKDROP_CLASS} />}
               <Dialog.Content

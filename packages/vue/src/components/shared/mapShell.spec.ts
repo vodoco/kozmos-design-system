@@ -11,12 +11,14 @@ import {
 } from "vue";
 import { KozmosCombobox, KozmosMultiSelect } from "../../index";
 import {
+  injectMapInfoTrigger,
   injectMapPopupRegion,
   injectMapShellAttributionCompact,
   injectMapShellPanel,
   injectMapShellPanelFill,
   injectMapShellPresentation,
   injectMapShellScreen,
+  provideMapInfoTrigger,
   provideMapPopupRegion,
   provideMapShellAttributionCompact,
   provideMapShellPanel,
@@ -92,6 +94,32 @@ const read = () => {
 };
 
 describe("the map shell's keys", () => {
+  it("hand the map information's button over as it is, and as it changes", async () => {
+    const seen: unknown[] = [];
+    const Reader = defineComponent({
+      setup() {
+        const button = injectMapInfoTrigger();
+        return () => {
+          seen.push(button.value);
+          return h("span");
+        };
+      },
+    });
+    mount(() => {}, Reader);
+    // React: MapInfoTriggerContext null.
+    expect(seen).toEqual([null]);
+    app!.unmount();
+
+    const draw = vi.fn(() => []);
+    const button = ref<(() => never[]) | null>(draw);
+    mount(() => provideMapInfoTrigger(button), Reader);
+    button.value = null;
+    await nextTick();
+    expect(seen.slice(1)).toEqual([draw, null]);
+    // It is handed over, never called as a getter.
+    expect(draw).not.toHaveBeenCalled();
+  });
+
   it("read React's defaults outside every shell", () => {
     const { seen, Reader } = read();
     mount(() => {}, Reader);

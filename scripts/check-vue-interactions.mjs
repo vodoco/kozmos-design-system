@@ -9413,9 +9413,14 @@ const INTERACTIONS = {
           popup.boundingBox(),
           controls(page, "[data-panel-presentation]").boundingBox(),
         ]);
+        // MapInfo's, over the whole window where the map has no room beside it.
+        const covers = await popup.evaluate(
+          (el) => el.dataset.presentation === "full-screen",
+        );
         assert(
-          inside.y >= map.y - 0.5 &&
-            inside.y + inside.height <= map.y + map.height + 0.5,
+          covers ||
+            (inside.y >= map.y - 0.5 &&
+              inside.y + inside.height <= map.y + map.height + 0.5),
           `what ${name} opens stays in the shell (${inside.y} to ${inside.y + inside.height} in ${map.y} to ${map.y + map.height})`,
         );
         await page.keyboard.press("Escape");

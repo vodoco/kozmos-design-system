@@ -1722,6 +1722,16 @@ export const VUE_STORIES = {
   "vue-sdk-map-controls-adaptivemapshell--on-a-tablet-on-its-side": {
     interaction: "map-shell",
   },
+  "vue-sdk-map-controls-adaptivemapshell--information-under-exit-building": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--information-beside-a-tablets-map": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "the state information-under-exit-building opens, whose interaction opens and closes it; map-info works what is in it",
+    },
+  },
   "vue-sdk-map-controls-languageswitcher--embedded-map": {
     interaction: "language-switcher-in-map",
   },

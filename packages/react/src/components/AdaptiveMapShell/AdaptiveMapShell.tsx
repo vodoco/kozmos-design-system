@@ -8,6 +8,7 @@ import {
 import { MapShellAttributionCompactContext } from "./map-shell-attribution";
 import {
   MapShellPresentationContext,
+  MapInfoTriggerContext,
   MapShellScreenContext,
 } from "./map-shell-presentation";
 import type {
@@ -30,6 +31,7 @@ import {
   MAP_SHELL_GRIP_CLASS,
   MAP_SHELL_SAFE_AREA,
   MAP_SHELL_STATUS_CONTENT,
+  MAP_SHELL_TOP_END_STACK_CLASS,
   MAP_SHELL_TOP_ROW_CLASS,
   type MapShellNodes,
   observeMapShell,
@@ -306,7 +308,8 @@ const AdaptiveMapShell = React.forwardRef<
     const hasBottomStart = fills(controlsBottomStart);
     const hasBottomEnd = fills(controlsBottomEnd);
     const hasTopStart = fills(controlsTopStart);
-    const hasTopEnd = fills(controlsTopEnd);
+    const informationTrigger = React.useContext(MapInfoTriggerContext);
+    const hasTopEnd = fills(controlsTopEnd) || informationTrigger !== null;
     const hasStatus = fills(status);
     const hasAttribution = fills(attribution);
     const hasPanel = Boolean(panel);
@@ -545,7 +548,17 @@ const AdaptiveMapShell = React.forwardRef<
                     <div style={MAP_SHELL_CORNER_START}>{controlsTopStart}</div>
                   )}
                   {hasTopEnd && (
-                    <div style={MAP_SHELL_CORNER_END}>{controlsTopEnd}</div>
+                    <div
+                      className={
+                        informationTrigger
+                          ? MAP_SHELL_TOP_END_STACK_CLASS
+                          : undefined
+                      }
+                      style={MAP_SHELL_CORNER_END}
+                    >
+                      {controlsTopEnd}
+                      {informationTrigger}
+                    </div>
                   )}
                 </div>
               </div>

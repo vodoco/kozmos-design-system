@@ -22,6 +22,14 @@ export const MapShellPresentationContext =
  */
 export const MapShellScreenContext = React.createContext<Screen | null>(null);
 
+/**
+ * The button that opens the map's information, handed by MapInfo to the shell
+ * inside it (`triggerPlacement="shell"`), which draws it last in its top end
+ * corner. Null with none. Internal.
+ */
+export const MapInfoTriggerContext =
+  React.createContext<React.ReactElement | null>(null);
+
 // Moved to recipes/scrollbar.ts, shared with @kozmos-ds/vue's KozmosCombobox:
 // framework-free, so Vue builds it in.
 export { scrollbarFor } from "../../recipes/scrollbar";
