@@ -23,6 +23,7 @@ import {
   AI_COMPANION_PANEL_CLOSE_CLASS,
   AI_COMPANION_PANEL_CLOSE_ICON_SIZE,
   AI_COMPANION_PANEL_CLOSE_LOOK,
+  AI_COMPANION_PANEL_HEAD_CLASS,
   AI_COMPANION_PANEL_HEADER,
   AI_COMPANION_PANEL_MARK_CLASS,
   AI_COMPANION_PANEL_MARK_ICON_CLASS,
@@ -228,62 +229,64 @@ export const KozmosAICompanionPanel = defineComponent({
               ref: setRoot,
             },
             [
-              h("div", { class: header.class }, [
-                props.headerVariant === "default"
-                  ? h(
-                      "span",
-                      {
-                        "aria-hidden": "true",
-                        class: AI_COMPANION_PANEL_MARK_CLASS,
-                      },
-                      [
-                        h(Stars01, {
-                          class: AI_COMPANION_PANEL_MARK_ICON_CLASS,
-                        }),
-                      ],
-                    )
-                  : null,
-                h(
-                  KozmosText,
-                  {
-                    as: `h${props.titleLevel}`,
-                    class: AI_COMPANION_PANEL_TITLE_CLASS,
-                    id: titleId,
-                    truncate: true,
-                    ...header.title,
-                  },
-                  () => {
-                    const title = slots.title?.();
-                    return drawsSomething(title) ? title : "Assistant";
-                  },
-                ),
-                drawsSomething(actions)
-                  ? h(
-                      "div",
-                      {
-                        class: AI_COMPANION_PANEL_ACTIONS_CLASS,
-                        "data-slot": "ai-companion-actions",
-                      },
-                      actions,
-                    )
-                  : null,
-                closes()
-                  ? h(
-                      KozmosIconButton,
-                      {
-                        "aria-label": props.closeLabel,
-                        class: AI_COMPANION_PANEL_CLOSE_CLASS,
-                        onClick: () => emit("close"),
-                        type: "button",
-                        ...AI_COMPANION_PANEL_CLOSE_LOOK,
-                      },
-                      () =>
-                        h(XClose, {
+              h("div", { class: AI_COMPANION_PANEL_HEAD_CLASS }, [
+                h("div", { class: header.class }, [
+                  props.headerVariant === "default"
+                    ? h(
+                        "span",
+                        {
                           "aria-hidden": "true",
-                          size: AI_COMPANION_PANEL_CLOSE_ICON_SIZE,
-                        }),
-                    )
-                  : null,
+                          class: AI_COMPANION_PANEL_MARK_CLASS,
+                        },
+                        [
+                          h(Stars01, {
+                            class: AI_COMPANION_PANEL_MARK_ICON_CLASS,
+                          }),
+                        ],
+                      )
+                    : null,
+                  h(
+                    KozmosText,
+                    {
+                      as: `h${props.titleLevel}`,
+                      class: AI_COMPANION_PANEL_TITLE_CLASS,
+                      id: titleId,
+                      truncate: true,
+                      ...header.title,
+                    },
+                    () => {
+                      const title = slots.title?.();
+                      return drawsSomething(title) ? title : "Assistant";
+                    },
+                  ),
+                  drawsSomething(actions)
+                    ? h(
+                        "div",
+                        {
+                          class: AI_COMPANION_PANEL_ACTIONS_CLASS,
+                          "data-slot": "ai-companion-actions",
+                        },
+                        actions,
+                      )
+                    : null,
+                  closes()
+                    ? h(
+                        KozmosIconButton,
+                        {
+                          "aria-label": props.closeLabel,
+                          class: AI_COMPANION_PANEL_CLOSE_CLASS,
+                          onClick: () => emit("close"),
+                          type: "button",
+                          ...AI_COMPANION_PANEL_CLOSE_LOOK,
+                        },
+                        () =>
+                          h(XClose, {
+                            "aria-hidden": "true",
+                            size: AI_COMPANION_PANEL_CLOSE_ICON_SIZE,
+                          }),
+                      )
+                    : null,
+                ]),
               ]),
               drawsSomething(banner)
                 ? h(

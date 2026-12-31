@@ -38,6 +38,15 @@ export const AI_COMPANION_PANEL_HEADER = {
   },
 } as const;
 
+/**
+ * What holds the header: the size container its stylesheet asks. Where the
+ * panel is under 18rem, as a phone's is once text is half as large again, the
+ * actions stand on a line of their own under the title and the close, as on
+ * the phones; beside it they left it no letter (owned-components.css).
+ */
+export const AI_COMPANION_PANEL_HEAD_CLASS =
+  "kozmos-ai-companion-head shrink-0";
+
 /** The assistant's mark, and the stars in it. */
 export const AI_COMPANION_PANEL_MARK_CLASS =
   "inline-flex h-8 w-8 items-center justify-center rounded-pill border border-border text-primary";
@@ -52,7 +61,7 @@ export const AI_COMPANION_PANEL_TITLE_CLASS = "min-w-0 flex-1";
  * wrap at its end, and none leaves it.
  */
 export const AI_COMPANION_PANEL_ACTIONS_CLASS =
-  "flex min-w-0 flex-wrap items-center justify-end gap-2";
+  "kozmos-ai-companion-actions flex min-w-0 flex-wrap items-center justify-end gap-2";
 
 /**
  * The close, on its IconButton: a place's (decisions 73 and 319, GAP-145),

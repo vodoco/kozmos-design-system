@@ -19,14 +19,18 @@ export function HeaderActionsFixture({
   dir = "ltr",
   labelled = false,
   title = "Assistant for the whole of the northern campus",
+  text = 1,
 }: {
   width: number;
   dir?: "ltr" | "rtl";
   labelled?: boolean;
   title?: string;
+  /** The reader's text size: 2 is a browser set to twice the usual. */
+  text?: number;
 }) {
   return (
     <ThemeProvider theme="light">
+      <style>{`html { font-size: ${text * 16}px }`}</style>
       <div data-testid="frame" dir={dir} style={{ width, height: 240 }}>
         <AICompanionPanel
           actions={

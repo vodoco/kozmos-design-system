@@ -1153,6 +1153,29 @@
       calc(0.75rem - var(--kozmos-panel-inset-top, 0px))
     );
   }
+  /* The assistant's actions beside its title left it no letter at twice the
+     text size (GAP-501). In a header under 18rem, which a phone's is from one
+     and a half, they take a line of their own under the title and the close,
+     at its end, and the title the lines it needs, as SwiftUI's and Compose's
+     do. At the usual size no phone's is so narrow. */
+  .kozmos-ai-companion-head {
+    container: kozmos-ai-companion-head / inline-size;
+  }
+  @container kozmos-ai-companion-head (width < 18rem) {
+    .kozmos-ai-companion-head > :has(> .kozmos-ai-companion-actions) {
+      flex-wrap: wrap;
+    }
+    .kozmos-ai-companion-head > * > .kozmos-ai-companion-actions {
+      flex-basis: 100%;
+      order: 1;
+    }
+    .kozmos-ai-companion-head
+      > :has(> .kozmos-ai-companion-actions)
+      > .kozmos-text-truncate {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
   /* The same rule for a part that brings no top padding of its own: a result
      list, whose holder pads it. Hosted at the top of a sheet with a grip, bare
      or in a Container, its first result sat 9 from the grip's centre, inside
