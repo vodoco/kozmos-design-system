@@ -203,8 +203,11 @@ alone. The label, the badge and every state are an item's, and disabled it is th
 Give it any icon and draw nothing yourself: what the icon draws in `currentColor`, its lines or its
 fills, takes the colours, as in a Button of the same variant. An icon with colours of its own, and
 an `<img>`, keep them. Every colour along the icon and the bar reads 3:1 or more on the item's
-grounds, in both themes. On paper and in forced colours the item is drawn as any other. It is
-React's and Vue's alone so far.
+grounds, in both themes. On paper and in forced colours the item is drawn as any other.
+
+SwiftUI's `KozmosNavigationItem` takes `variant: .ai`. What the icon draws in the foreground style
+takes the colours: a `KozmosIcon` with no `color`, an SF Symbol, a template image, a shape of your
+own. Compose's item has no `variant` yet.
 
 <PlatformSnippets
     react={`
@@ -242,6 +245,27 @@ defineProps<{ selected: boolean }>();
     AI Assistant
   </KozmosNavigationItem>
 </template>
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+struct AssistantPlace: View {
+    let selected: Bool
+    let open: () -> Void
+
+    var body: some View {
+        KozmosNavigationItem(
+            label: "AI Assistant",
+            placement: .rail,
+            selected: selected,
+            variant: .ai,
+            action: open
+        ) {
+            KozmosIcon("stars-01", size: .lg)
+        }
+    }
+}
     `}
 />
 

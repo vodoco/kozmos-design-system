@@ -29,6 +29,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     icon Kozmos's or an SF Symbol, and `KozmosSplitButton(variant: .ai)` has one edge round its two halves. **A `switch`
     of yours over every case of `KozmosButtonVariant` or of `KozmosIconButtonVariant` stops compiling until it has one for
     `.ai`;** one with a `default` still compiles, and `.ai` takes that branch.
+  - **`KozmosNavigationItem(variant: .ai)`** (GAP-529) marks the assistant's own place: its icon, and the bar of a selected
+    item in a rail, in the same colours. Any icon drawn in the foreground style takes them, a `KozmosIcon`, an SF Symbol,
+    a template image or a shape of yours; an image with colours of its own keeps them. Its label, its badge and its states
+    are any item's.
 
 - **`KozmosSelect` tells a choice only when it is one** (GAP-617). The option already chosen, chosen again, closes the
   menu: your binding is not written and `select_value_changed` is not sent. In a `mixed` Select every option is told, the
