@@ -40,7 +40,7 @@ token was declined, so this is not a gap to close.
 | Components with variant gaps — Android    | 9/78   |
 | Components with variant gaps — Figma      | 33/78  |
 | Components with variant gaps — Vue        | 0/78   |
-| Components absent entirely — iOS          | 2/135  |
+| Components absent entirely — iOS          | 1/135  |
 | Components absent entirely — Android      | 3/135  |
 | Components absent entirely — Figma        | 7/135  |
 | Components absent entirely — Vue          | 0/135  |
@@ -214,9 +214,9 @@ The design-system contract here is the **spacing token**, not the container.
 
 <!-- generated:absent -->
 
-### iOS — 2 of 135
+### iOS — 1 of 135
 
-ResizeHandle, TreeSelect.
+ResizeHandle.
 
 ### Android — 3 of 135
 

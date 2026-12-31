@@ -62,6 +62,9 @@ nothing is chosen. `value=""` is no choice.
   <Story of={TreeSelectStories.States} />
 </Canvas>
 
+In SwiftUI the choice is a binding, `value`, and there is no form: say what is wrong with `errorMessage`, or
+with `error` for the edge alone. `disabled` is `.disabled()`.
+
 ## Accessibility
 
 The field is a combobox named by its `label`, or by your `aria-label` when it draws none. Its list is
@@ -78,6 +81,11 @@ a tree with the same name.
 
 Moving never chooses. On a touch screen each row is 44 tall. While the list is open the page behind
 it is out of reach, as it is behind a Select's.
+
+In SwiftUI the field is one button named by its `label`, and VoiceOver says the path as its value,
+"Healthcare, Clinic". As the list opens VoiceOver goes to the choice, and a parent opens by its Expand
+action. A keyboard opens the field with Space, not with Down or Up, and from iOS 17 moves through the
+rows as above.
 
 <PlatformSnippets
     react={`
@@ -135,5 +143,29 @@ const types = [
   />
 </template>
     `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+struct ClientTypeField: View {
+    @State private var type = "clinic"
+    private let types = [
+        KozmosTreeNode(id: "aviation", value: "Aviation"),
+        KozmosTreeNode(id: "healthcare", value: "Healthcare", children: [
+            KozmosTreeNode(id: "clinic", value: "Clinic"),
+            KozmosTreeNode(id: "hospital", value: "Hospital")
+        ])
+    ]
+
+    var body: some View {
+        KozmosTreeSelect(
+            nodes: types,
+            value: $type,
+            label: "Client type",
+            placeholder: "Choose a type"
+        )
+    }
+}
+`}
 
 />

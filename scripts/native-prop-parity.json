@@ -218,8 +218,7 @@
         "why": "SwiftUI has no toaster: KozmosToast is one toast the caller presents (`isPresented`), with no queue a product adds toasts to, no region and no limit, so nothing compares React's Toaster (GAP-167 says SwiftUI still has no `toast()`)",
         "row": "GAP-464"
       },
-      "TooltipTrigger": "React's anchor, Radix's wrapper round the caller's own control: on SwiftUI the view `.kozmosTooltip` modifies is the anchor itself, the caller's own, with its own `.disabled()`",
-      "TreeSelect": "a field whose list is a tree: React and Vue build it first, and an iPhone's and an Android phone's is GAP-322's to say"
+      "TooltipTrigger": "React's anchor, Radix's wrapper round the caller's own control: on SwiftUI the view `.kozmosTooltip` modifies is the anchor itself, the caller's own, with its own `.disabled()`"
     },
     "android": {
       "BottomSheetClose": "React's closer, Radix's wrapper round the caller's own control: KozmosBottomSheet closes when the caller stops composing it, from its own control or `onDismissRequest`",
@@ -249,7 +248,7 @@
       "RatingEditor": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "ResizeHandle": "a panel's edge dragged on a wide screen: React and Vue build it first, and whether an iPad's or a tablet's side panel takes one is GAP-530's to say",
       "TooltipTrigger": "React's anchor, Radix's wrapper round the caller's own control: KozmosTooltip's `content` is the anchor itself, the caller's own, with its own `enabled`",
-      "TreeSelect": "a field whose list is a tree: React and Vue build it first, and an iPhone's and an Android phone's is GAP-322's to say"
+      "TreeSelect": "a field whose list is a tree: React and Vue build it first, SwiftUI too (`KozmosTreeSelect`), and an Android phone's is GAP-322's to say"
     }
   },
   "entries": [
@@ -6489,6 +6488,38 @@
       "kind": "idiom",
       "alias": "value",
       "why": "SwiftUI's row draws its Node's `value` as its name."
+    },
+    {
+      "part": "TreeSelect",
+      "prop": "data",
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "nodes",
+      "why": "SwiftUI's KozmosTreeSelect takes its items as `nodes: [KozmosTreeNode]`, as its KozmosTree does."
+    },
+    {
+      "part": "TreeSelect",
+      "prop": "onOpenChange",
+      "platform": "ios",
+      "kind": "idiom",
+      "binding": "expanded",
+      "why": "`expanded` is a Binding: the field writes it as it opens and closes, which the caller hears."
+    },
+    {
+      "part": "TreeSelect",
+      "prop": "onValueChange",
+      "platform": "ios",
+      "kind": "idiom",
+      "binding": "value",
+      "why": "SwiftUI's takes the choice as `value: Binding<String>`, which the caller both sets and hears; the item is the one in `nodes` with that `id`."
+    },
+    {
+      "part": "TreeSelect",
+      "prop": "open",
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "expanded",
+      "why": "`expanded: Binding<Bool>` holds the list open or closed, as SwiftUI's KozmosCombobox takes it."
     },
     {
       "part": "WayfindingInputRow",

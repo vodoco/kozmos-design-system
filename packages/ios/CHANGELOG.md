@@ -54,6 +54,11 @@ building")`, new: until the reply's first word is here the bubble holds those wo
     circle; hovered or focused, the control ripples it once more. It is over a `KozmosTourStep`'s dim and under its card,
     and a card or a bar does not cut it. It takes no touch and VoiceOver hears nothing of it, so say what to press in words
     beside it. Under Reduce Motion it is still.
+  - **`KozmosTreeSelect`** (GAP-322), new, is a field that picks one item of a tree: a client's type under its sector. It is
+    `KozmosSelect`'s field, showing the names down to the choice, "Healthcare › Clinic", cut at their start where they are
+    too long. Its list, over the page, is a `KozmosTree`, at the choice, whose row ends in a check. Every row can be
+    chosen and a parent opens by its arrow; with `leavesOnly` only a row with nothing under it can be. Give each
+    `KozmosTreeNode` an `id` of its own: it is the `value`.
 - **`KozmosPasswordInput`'s reveal works in a read-only field** (GAP-639), for every app. It was disabled there, so a
   password that is only to be read could not be. In a disabled field it is disabled, as it was.
 - **Changed look: `KozmosTree`'s selected band has a mark at its start** (GAP-329), for every app with `divided: true` and

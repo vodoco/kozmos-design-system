@@ -6,7 +6,7 @@ A field that picks one item of a tree: a client's type under its sector, a place
 
 - **Import:** `import { TreeSelect } from "@kozmos-ds/react";`
 - **Group:** Core
-- **Platforms:** React; not linked to Figma yet.
+- **Platforms:** React and SwiftUI; not linked to Figma yet.
 - **Storybook:** <https://vodoco.github.io/kozmos-design-system/storybook/?path=/docs/core-inputs-treeselect--docs>
 
 ## Example

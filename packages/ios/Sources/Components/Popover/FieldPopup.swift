@@ -15,6 +15,13 @@ struct KozmosFieldPopupPlace: Equatable {
     var field: CGRect
     /// The window, less its bars and the keyboard.
     var visible: CGRect
+    /// The list's least width, where a field may be too short for it, and
+    /// whether it then starts at the field's right.
+    var leastWidth: CGFloat = 0
+    var isRightToLeft = false
+
+    /// The field's, and `leastWidth` where the window has it.
+    var width: CGFloat { max(field.width, min(leastWidth, visible.width - 2 * Self.margin)) }
 
     var under: CGFloat { max(0, visible.maxY - Self.margin - field.maxY - Self.gap) }
     var over: CGFloat { max(0, field.minY - Self.gap - visible.minY - Self.margin) }
@@ -24,9 +31,10 @@ struct KozmosFieldPopupPlace: Equatable {
         let wanted = height(max(under, over))
         let isUnder = wanted <= under || under >= over
         let tall = min(wanted, isUnder ? under : over)
-        let least = visible.minX + Self.margin, most = visible.maxX - Self.margin - field.width
-        return CGRect(x: least <= most ? min(max(field.minX, least), most) : field.minX,
-                      y: isUnder ? field.maxY + Self.gap : field.minY - Self.gap - tall, width: field.width, height: tall)
+        let least = visible.minX + Self.margin, most = visible.maxX - Self.margin - width
+        let start = isRightToLeft ? field.maxX - width : field.minX
+        return CGRect(x: least <= most ? min(max(start, least), most) : start,
+                      y: isUnder ? field.maxY + Self.gap : field.minY - Self.gap - tall, width: width, height: tall)
     }
 }
 
@@ -78,13 +86,16 @@ struct KozmosFieldPopup<List: View>: ViewModifier {
     let isPresented: Bool
     /// VoiceOver goes to the list, and hears nothing else until it closes.
     let isEntered: Bool
+    /// A press outside only closes it, the field's too, as a menu's does.
+    var isModal = false
+    var leastWidth: CGFloat = 0
     let onDismiss: () -> Void
     @ViewBuilder let list: () -> List
 
     func body(content: Content) -> some View {
         content.background {
             if isPresented {
-                KozmosFieldPopupHost(isEntered: isEntered, onDismiss: onDismiss, list: list())
+                KozmosFieldPopupHost(isEntered: isEntered, isModal: isModal, leastWidth: leastWidth, onDismiss: onDismiss, list: list())
             }
         }
     }
@@ -92,6 +103,8 @@ struct KozmosFieldPopup<List: View>: ViewModifier {
 
 private struct KozmosFieldPopupHost<List: View>: View {
     let isEntered: Bool
+    let isModal: Bool
+    let leastWidth: CGFloat
     let onDismiss: () -> Void
     let list: List
     /// The page's, for a list drawn outside it: its theme, its text size.
@@ -100,7 +113,8 @@ private struct KozmosFieldPopupHost<List: View>: View {
     var body: some View {
         // Read, so that a field that moves takes its list with it.
         GeometryReader { proxy in
-            KozmosFieldPopupAnchor(field: proxy.frame(in: .global), isEntered: isEntered, onDismiss: onDismiss,
+            KozmosFieldPopupAnchor(field: proxy.frame(in: .global), isEntered: isEntered, isModal: isModal, leastWidth: leastWidth,
+                                   isRightToLeft: environment.layoutDirection == .rightToLeft, onDismiss: onDismiss,
                                    list: AnyView(list.environment(\.self, environment)))
         }
     }
@@ -109,6 +123,9 @@ private struct KozmosFieldPopupHost<List: View>: View {
 private struct KozmosFieldPopupAnchor: UIViewRepresentable {
     let field: CGRect
     let isEntered: Bool
+    let isModal: Bool
+    let leastWidth: CGFloat
+    let isRightToLeft: Bool
     let onDismiss: () -> Void
     let list: AnyView
 
@@ -118,6 +135,9 @@ private struct KozmosFieldPopupAnchor: UIViewRepresentable {
         view.popup.list = list
         view.popup.onDismiss = onDismiss
         view.popup.isEntered = isEntered
+        view.popup.isModal = isModal
+        view.popup.leastWidth = leastWidth
+        view.popup.isRightToLeft = isRightToLeft
         view.popup.setNeedsLayout()
     }
 
@@ -164,6 +184,9 @@ final class KozmosFieldPopupView: UIView, UIGestureRecognizerDelegate {
     fileprivate weak var anchor: KozmosFieldPopupAnchorView?
     var list = AnyView(EmptyView())
     var onDismiss: () -> Void = {}
+    var isModal = false
+    var leastWidth: CGFloat = 0
+    var isRightToLeft = false
     var isEntered = false {
         didSet {
             guard isEntered != oldValue else { return }
@@ -225,13 +248,14 @@ final class KozmosFieldPopupView: UIView, UIGestureRecognizerDelegate {
         host.view.frame = bounds
         guard let anchor, anchor.window != nil else { return }
         let visible = CGRect(x: 0, y: safeAreaInsets.top, width: bounds.width, height: max(0, keyboard.frame.maxY - safeAreaInsets.top))
-        host.rootView = KozmosFieldPopupPage(place: .init(field: anchor.convert(anchor.bounds, to: self), visible: visible), list: list) { [weak self] in
+        host.rootView = KozmosFieldPopupPage(place: .init(field: anchor.convert(anchor.bounds, to: self), visible: visible, leastWidth: leastWidth,
+                                                          isRightToLeft: isRightToLeft), list: list) { [weak self] in
             self?.listFrame = $0
         }
     }
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        listFrame.contains(point) ? super.hitTest(point, with: event) : nil
+        listFrame.contains(point) ? super.hitTest(point, with: event) : isModal ? self : nil
     }
 
     override func accessibilityPerformEscape() -> Bool {
@@ -246,7 +270,7 @@ final class KozmosFieldPopupView: UIView, UIGestureRecognizerDelegate {
     }
 
     func pressed(at point: CGPoint) {
-        guard let anchor, !listFrame.contains(point), !anchor.convert(anchor.bounds, to: self).contains(point) else { return }
+        guard let anchor, !listFrame.contains(point), isModal || !anchor.convert(anchor.bounds, to: self).contains(point) else { return }
         onDismiss()
     }
 }
@@ -286,7 +310,7 @@ private struct KozmosFieldPopupLayout: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         for list in subviews {
-            let frame = place.frame { list.sizeThatFits(ProposedViewSize(width: place.field.width, height: $0)).height }
+            let frame = place.frame { list.sizeThatFits(ProposedViewSize(width: place.width, height: $0)).height }
             list.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY), proposal: ProposedViewSize(frame.size))
         }
     }

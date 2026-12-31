@@ -3688,6 +3688,88 @@ final class InteractionTests: XCTestCase {
         return marks.allSatisfy { $0 == "#135BEC" } && Self.colour(image, at: CGPoint(x: frame.midX, y: frame.minY + 4), pointsWide: wide) != "#135BEC"
     }
 
+    /// The list is over the page: a press outside it only closes it. A parent
+    /// is chosen by its row, and opened by its arrow anywhere in 44 by 44.
+    func testATreeSelectsRowIsChosenAndItsArrowOpensIt() {
+        for (scenario, rightToLeft) in [("tree-select", false), ("tree-select-rtl", true)] {
+            launch(scenario)
+            let field = app.buttons["Client type"], retail = app.buttons["Retail"], mall = app.buttons["Mall"]
+            XCTAssertTrue(field.waitForExistence(timeout: 3))
+            XCTAssertEqual(field.value as? String, "Healthcare, Clinic")
+            assertTouchTarget(field)
+            field.tap()
+            XCTAssertTrue(retail.waitForExistence(timeout: 3), "\(scenario): no list")
+            XCTAssertTrue(app.buttons["Clinic"].isSelected, "\(scenario): the choice's branch is open")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+            XCTAssertTrue(gone(retail), "\(scenario): a press outside closes it")
+            received("none")
+
+            field.tap()
+            XCTAssertTrue(retail.waitForExistence(timeout: 3))
+            // Its row starts 12 in from the panel, and the arrow's 44 at the panel's edge.
+            let height = retail.frame.height
+            for (across, down) in [(-11, 1), (31, height - 1), (-11, height - 1), (31, 1)] as [(CGFloat, CGFloat)] {
+                let was = mall.exists
+                retail.coordinate(withNormalizedOffset: CGVector(dx: rightToLeft ? 1 : 0, dy: 0))
+                    .withOffset(CGVector(dx: rightToLeft ? -across : across, dy: down)).tap()
+                XCTAssertTrue(within(3) { mall.exists != was }, "\(scenario): \(across), \(down) of the arrow is not its own")
+            }
+            received("none")
+            retail.tap()
+            XCTAssertTrue(gone(retail), "\(scenario): a choice closes it")
+            received("option_selected|value retail")
+            XCTAssertEqual(field.value as? String, "Retail")
+            app.terminate()
+        }
+    }
+
+    /// With `leavesOnly` a press anywhere on a parent opens it, and the choice
+    /// it has already closes the list and is no change.
+    func testATreeSelectOfLeavesOpensAParentByItsRow() {
+        launch("tree-select-leaves")
+        let field = app.buttons["Client type"], retail = app.buttons["Retail"], mall = app.buttons["Mall"]
+        field.tap()
+        XCTAssertTrue(retail.waitForExistence(timeout: 3))
+        retail.tap()
+        XCTAssertTrue(mall.waitForExistence(timeout: 3))
+        app.buttons["Hospital"].tap()
+        XCTAssertTrue(mall.exists, "a disabled row closed it")
+        app.buttons["Clinic"].tap()
+        XCTAssertTrue(gone(mall))
+        received("none")
+        field.tap()
+        XCTAssertTrue(retail.waitForExistence(timeout: 3))
+        XCTAssertFalse(mall.exists, "it opens at the choice, with no other branch open")
+        retail.tap()
+        XCTAssertTrue(mall.waitForExistence(timeout: 3))
+        mall.tap()
+        received("option_selected|value mall")
+        XCTAssertEqual(field.value as? String, "Retail, Mall")
+    }
+
+    /// A hardware keyboard goes through the rows from the choice and chooses
+    /// none until Space. XCUITest's Return never reaches the app.
+    func testAKeyboardGoesThroughATreeSelectsList() {
+        launch("tree-select")
+        let field = app.buttons["Client type"], retail = app.buttons["Retail"], mall = app.buttons["Mall"]
+        field.tap()
+        XCTAssertTrue(retail.waitForExistence(timeout: 3))
+        // From Clinic, past Hospital, which is disabled.
+        app.typeKey(.downArrow, modifierFlags: [])
+        app.typeKey(.rightArrow, modifierFlags: [])
+        XCTAssertTrue(mall.waitForExistence(timeout: 3), "Right opens the branch the arrow went to")
+        received("none")
+        escape()
+        XCTAssertTrue(gone(retail), "Escape closes it")
+        received("none")
+        field.tap()
+        XCTAssertTrue(retail.waitForExistence(timeout: 3))
+        app.typeKey(.downArrow, modifierFlags: [])
+        app.typeKey(" ", modifierFlags: [])
+        XCTAssertTrue(gone(retail), "Space chooses")
+        received("option_selected|value retail")
+    }
+
     /// It is over the tour's dim, takes no press of the control's, and goes
     /// with the step.
     func testAHotspotIsOnTheControlATourWaitsFor() {

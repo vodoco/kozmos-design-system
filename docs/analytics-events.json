@@ -140,9 +140,9 @@
       "compose": "Not sent yet: Compose's MultiSelect sends no option_removed; a follow-up of GAP-234."
     },
     "option_selected": {
-      "components": ["Combobox"],
+      "components": ["Combobox", "MultiSelect", "TreeSelect"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's Combobox sends no option_selected; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "Not sent yet: Compose's Combobox sends no option_selected; a follow-up of GAP-234."
     },
     "otp_code_completed": {

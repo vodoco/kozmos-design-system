@@ -408,6 +408,9 @@ private struct InteractionFixture: View {
         case "hotspot", "hotspot-rtl", "hotspot-list":
             HotspotFixture(inList: scenario == "hotspot-list") { events.append($0) }
                 .environment(\.layoutDirection, scenario == "hotspot-rtl" ? .rightToLeft : .leftToRight)
+        case "tree-select", "tree-select-leaves", "tree-select-rtl":
+            TreeSelectFixture(leavesOnly: scenario == "tree-select-leaves") { events.append($0) }
+                .environment(\.layoutDirection, scenario == "tree-select-rtl" ? .rightToLeft : .leftToRight)
         case "tour-step", "tour-step-plain", "tour-step-rtl":
             // A step lighting one control in a region, as a product's tour
             // does: a Kozmos button, or a plain SwiftUI one; the dim covers
@@ -1936,6 +1939,31 @@ private struct SearchEscapeFixture: View {
 /// with a button of the page's where the list goes. "-sheet", the page is in a
 /// sheet; "-low", the field is near the foot of the screen; "-keys", a
 /// hardware keyboard's keys are heard and the on-screen one kept down.
+/// A field that picks one of a tree, a control under it that its list covers,
+/// and what it tells analytics.
+private struct TreeSelectFixture: View {
+    let leavesOnly: Bool
+    let event: (String) -> Void
+    @State private var value = "clinic"
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            KozmosTreeSelect(nodes: [
+                KozmosTreeNode(id: "aviation", value: "Aviation"),
+                KozmosTreeNode(id: "healthcare", value: "Healthcare", children: [
+                    KozmosTreeNode(id: "clinic", value: "Clinic"), KozmosTreeNode(id: "hospital", value: "Hospital", isDisabled: true),
+                ]),
+                KozmosTreeNode(id: "retail", value: "Retail", children: [KozmosTreeNode(id: "mall", value: "Mall")]),
+            ], value: Binding(get: { value }, set: { value = $0; event("value \($0)") }), leavesOnly: leavesOnly, label: "Client type")
+                .environment(\.kozmosAnalytics) { if $0.component == "TreeSelect" { event($0.eventName) } }
+            Button("Under") { event("under") }.frame(width: 320, height: 44)
+            Spacer()
+        }
+        .padding(16)
+        .onAppear { KeyEventLog.shared.install() }
+    }
+}
+
 private struct OverlaidCombobox: View {
     let mode: String
     let event: (String) -> Void
