@@ -34,6 +34,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   let a tap between the hole's rounded corners and its box through to what is under the dim, unreported. It is outside
   now, as on the web: `onTap` or `onInteractOutside` hears it, and what is under the dim does not.
 - **A radio tile's icon stands 4 over its title**, as the web's (GAP-561). It stood 8.
+- **`KozmosButton`'s named icon takes a size** (GAP-399): `leadingIconSize`, a `KozmosIconSize`, 20 as before.
 - **A button at a field's end keeps the field's edge whole under an iPad's pointer** (GAP-227): the copy, edit and toggle of
   `KozmosInput`, `KozmosPasswordInput`'s eye, `KozmosSearch`'s clear and the clear and open of `KozmosCombobox` and
   `KozmosMultiSelect`. The system filled the whole button, over the edge and past its corner, and the eye had no fill; it
