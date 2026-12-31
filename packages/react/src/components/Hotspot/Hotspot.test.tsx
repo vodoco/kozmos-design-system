@@ -57,7 +57,10 @@ afterEach(() => {
 });
 
 /** A button at 100, 40, 120 by 44, and its hotspot. */
-function Marked(props: Partial<HotspotProps>) {
+function Marked({
+  hotspot,
+  ...props
+}: Partial<HotspotProps> & { hotspot?: React.Ref<HTMLDivElement> }) {
   const [button, setButton] = React.useState<HTMLButtonElement | null>(null);
   return (
     <>
@@ -70,7 +73,7 @@ function Marked(props: Partial<HotspotProps>) {
       >
         Draw a room
       </button>
-      <Hotspot target={button} {...props} />
+      <Hotspot ref={hotspot} target={button} {...props} />
     </>
   );
 }
@@ -81,7 +84,7 @@ describe("Hotspot", () => {
     const ref = React.createRef<HTMLDivElement>();
     const { container } = render(
       <ThemeProvider>
-        <Marked ref={ref} className="mine" id="hint" />
+        <Marked hotspot={ref} className="mine" id="hint" />
       </ThemeProvider>,
     );
     expect(ref.current).toBe(layer());

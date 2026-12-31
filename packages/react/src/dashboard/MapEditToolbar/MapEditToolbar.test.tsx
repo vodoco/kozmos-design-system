@@ -676,7 +676,7 @@ describe("MapEditToolbar (CLOUD-UI-005)", () => {
     });
 
     it("gives a tour step the More button for an item in its menu, and shows no tooltip for it (GAP-328)", () => {
-      emulateMap(300);
+      emulateMap({ current: 230 });
       const toolbarRef = React.createRef<HTMLDivElement>();
       render(
         <MapEditToolbar
