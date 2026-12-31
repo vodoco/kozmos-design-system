@@ -447,7 +447,13 @@
       "id": "components-emptystate",
       "title": "Core/Feedback/EmptyState",
       "component": "EmptyState",
-      "exports": ["Default", "Compact", "DownloadProgress", "WithList"]
+      "exports": [
+        "Default",
+        "Compact",
+        "DownloadProgress",
+        "TitleLevel",
+        "WithList"
+      ]
     },
     {
       "file": "packages/react/src/components/FeedbackCard/FeedbackCard.stories.tsx",

@@ -525,6 +525,7 @@ export const PORTS: Port[] = [
       Compact: "parity/empty-state.parity.spec.ts",
       DownloadProgress: "parity/empty-state.parity.spec.ts",
       WithList: "parity/empty-state.parity.spec.ts",
+      TitleLevel: "parity/empty-state.parity.spec.ts",
     },
     drawnIn: "parity/empty-state.parity.spec.ts",
     sample: {

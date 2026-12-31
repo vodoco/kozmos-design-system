@@ -540,6 +540,7 @@ export const VUE_STORIES = {
   },
   "vue-core-feedback-emptystate--download-progress": { interaction: "button" },
   "vue-core-feedback-emptystate--with-list": { interaction: "button" },
+  "vue-core-feedback-emptystate--title-level": { interaction: "button" },
   "vue-core-data-display-list--default": {
     interaction: null,
     exempt: {
