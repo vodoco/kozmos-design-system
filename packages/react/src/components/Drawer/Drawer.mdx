@@ -73,6 +73,8 @@ Compose, `label` naming it where no title does. As a fixed drawer's sides are on
 
 A fixed drawer on SwiftUI is a modal, as `KozmosDialog` is: VoiceOver stays in it, and its escape
 gesture closes it, so one drawn with `showsCloseButton: false` still has a way out besides the scrim.
+A `left` or `right` one is 384 wide, or what leaves 48 of the page beside it, at every text size: 312 on
+a phone 360 wide. A press on those 48 closes it, unless it is `dismissible: false`.
 On Compose an open fixed drawer is a window of its own over the whole window, as `KozmosDialog` is:
 TalkBack stays in it, and back, and TalkBack's back gesture, close it; its scrim is a button named
 by `closeLabel`, and its panel a pane named by its title or `label` (GAP-372).

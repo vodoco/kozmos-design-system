@@ -100,6 +100,30 @@ building")`, new: until the reply's first word is here the bubble holds those wo
 - **Changed look: `KozmosTree`'s selected band has a mark at its start** (GAP-329), for every app with `divided: true` and
   `rowFill: .band`: 2 wide, the row's height, in the theme's colour, at the bleed's edge. The fill alone hardly showed
   beside an open row. No other tree changes.
+- **Changed look: the bottom sheet is Kozmos's own (decision 335).** `KozmosBottomSheet` and `.kozmosBottomSheet` draw the
+  web's panel on an iPhone and an iPad, where they were the system's sheet: from edge to edge and square at the foot, its
+  top corners 24, a line along its top, the web's scrim and its 48 by 5 grip. On iOS 26 the system's floats 8 in from the
+  edges, with the display's corners and a paler scrim. On a Mac it is the system's sheet still.
+  - **Your calls compile as they are**, and it still covers your app's tab bar and navigation bar from wherever you ask for
+    it, keeps your environment and closes on `dismiss`. It reads the way your app does where you ask for it: a
+    `layoutDirection` you set yourself did not reach the system's.
+  - **`detents` is a `KozmosBottomSheetDetent`:** `.medium`, `.large`, `.fraction(_:)`, `.height(_:)` and, new, `.content`,
+    as tall as what it holds, as the web's and Compose's. It opens at the smallest, `.medium` by default. A
+    `Set<PresentationDetent>` your code has already typed still compiles, deprecated: `.medium`, `.large`, whole per cents
+    and whole points stand as they did, and a `.custom` one stands at medium.
+  - **Medium is half the screen and large ends 16 under the status bar.** The system's were 460 and 813 on an 874-point
+    iPhone; ours are 437 and 796.
+  - **On an iPad it is as wide as the screen, as the web's**, where the system's was a card in the middle.
+  - Its grip is a control for VoiceOver, "Sheet height": give `handleLabel`, `handleHint` and `detentLabel` in your
+    product's language. The system's was in the phone's.
+- **Fixed: a fling that began near the top of `KozmosAdaptiveMapShell`'s sheet could be lost.** By the time it was known for a
+  drag the finger was over the sheet's edge, and it was taken for one on the map; a phone that was busy lost slower ones
+  too. A drag is the sheet's by where the finger came down.
+- **Changed look: a side drawer leaves 48 of the page beside it (decision 334, GAP-573).** A fixed `KozmosDrawer` at the
+  left or right was 384 wide on any screen that has them, so a phone 384 wide or less had nothing left to press to close
+  it. It is 384, or the page less 48: 354 on a 402-point iPhone, 312 on a 360-point screen. A press on the 48 closes it,
+  and does nothing with `dismissible: false`. What a phone on its side keeps clear is not counted in them. From 432 points
+  up nothing changes, nor does a top, bottom or inline drawer.
 - **A drawer, a dialog and a tooltip are still under Reduce Motion** (GAP-637), the phone's or `KozmosDesignConfig`'s: they
   come and go at once, where they slid and grew. For every app.
   - **Changed motion:** a drawer slides in in 0.3 s and out in 0.2, a dialog grows from 95 % in 0.3 s, a tooltip in 0.15,

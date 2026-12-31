@@ -80,6 +80,9 @@ enum KozmosNativeOptionsCallForms {
         KozmosDialog(isPresented: shown) { Text("Leave?") }
         let _: KozmosBottomSheet<Text> = KozmosBottomSheet(isPresented: shown, detents: [.medium], dragIndicator: .visible, dismissible: false, content: { Text("Hours") })
         KozmosBottomSheet(isPresented: shown) { Text("Hours") }
+        // Written as the system's heights were, and read as Kozmos's own.
+        KozmosBottomSheet(isPresented: shown, detents: [.medium, .large]) { Text("Hours") }
+        Text("Gate").kozmosBottomSheet(isPresented: shown, detents: [.height(320), .fraction(0.8), .content]) { Text("Hours") }
         Text("Gate").kozmosBottomSheet(isPresented: shown, detents: [.medium], dragIndicator: .hidden, dismissible: false) { Text("Hours") }
         Text("Gate").kozmosBottomSheet(isPresented: shown) { Text("Hours") }
         Text("Gate").modifier(KozmosBottomSheetModifier(isPresented: shown, dismissible: true) { Text("Hours") })
