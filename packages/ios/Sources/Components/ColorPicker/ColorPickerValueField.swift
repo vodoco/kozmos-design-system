@@ -3,6 +3,13 @@ import SwiftUI
 import UIKit
 #endif
 
+/// One of the open picker's value boxes: which it is, whatever it is called
+/// and whatever it says. An app's words can call two the same, and two can
+/// say the same, as #FF0000's green and blue do.
+enum KozmosColorBox: Hashable {
+    case hex, red, green, blue, hue, saturation, lightness, opacity
+}
+
 /// What one of the open picker's value boxes takes (GAP-615).
 enum KozmosColorValueKind: Equatable {
     /// A colour of three or six digits, with "#" or without.
@@ -63,12 +70,14 @@ struct KozmosTypedColorValue: Equatable {
 /// is typed. What is typed counts with each key, and stays as it was typed
 /// until the box is left. At rest its words are clear, and the box draws them.
 struct KozmosColorValueField: View {
+    let box: KozmosColorBox
+    /// What VoiceOver calls it.
     let name: String
     /// The colour that stands, in the box's words.
     let standing: String
     let kind: KozmosColorValueKind
     let ink: Color
-    let typing: FocusState<String?>.Binding
+    let typing: FocusState<KozmosColorBox?>.Binding
     /// Told what counts, in the box's words, when it is not what stands.
     let take: (String) -> Void
 
@@ -86,21 +95,21 @@ struct KozmosColorValueField: View {
             .textFieldStyle(.plain)
             .monospacedDigit()
             .kozmosFont(.small, lineBox: false)
-            .foregroundColor(typing.wrappedValue == name ? ink : .clear)
+            .foregroundColor(typing.wrappedValue == box ? ink : .clear)
             .autocorrectionDisabled()
             #if os(iOS)
             .textInputAutocapitalization(.characters)
             .keyboardType(kind == .hex ? .asciiCapable : .numberPad)
             #endif
             .submitLabel(.done)
-            .focused(typing, equals: name)
+            .focused(typing, equals: box)
             .accessibilityLabel(Text(verbatim: name))
             .accessibilityValue(Text(verbatim: shown))
             .onChange(of: raw) { if $0 != nil { raw = nil } }
             .onChange(of: standing) { now in
                 if let typed, !typed.stood.contains(now) { self.typed = nil }
             }
-            .onChange(of: typing.wrappedValue) { if $0 != name { typed = nil } }
+            .onChange(of: typing.wrappedValue) { if $0 != box { typed = nil } }
     }
 
     private func type(_ text: String) {

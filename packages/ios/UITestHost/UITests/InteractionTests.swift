@@ -2859,6 +2859,38 @@ final class InteractionTests: XCTestCase {
         }
     }
 
+    /// In an app's own words nothing the picker is found by is in English: its
+    /// fields, its sliders and its buttons, Done and the two lists, open.
+    func testTheColourPickersWordsAreTheApps() {
+        launch("color-words")
+        let boxes = [("HEX", ["ΩhexValue"]), ("RGB", ["ΩredValue", "ΩgreenValue", "ΩblueValue"]), ("HSL", ["ΩhueValue", "ΩsaturationValue", "ΩlightnessValue"])]
+        let formats = boxes.map(\.0)
+        func labels(_ found: XCUIElementQuery) -> [String] { found.allElementsBoundByIndex.map(\.label) }
+        // A system menu's button has a second one within it, with no name.
+        func buttons() -> [String] { labels(app.buttons).filter { !$0.isEmpty } }
+        func strange() -> [String] { buttons().filter { !$0.hasPrefix("Ω") && !formats.contains($0) } }
+        for (format, names) in boxes {
+            let list = app.buttons["Ωformat"]
+            XCTAssertTrue(list.waitForExistence(timeout: 3), app.debugDescription)
+            list.tap()
+            XCTAssertTrue(app.buttons[format].waitForExistence(timeout: 3))
+            XCTAssertEqual(strange(), [], "the format's list, open")
+            app.buttons[format].tap()
+            XCTAssertTrue(app.textFields[names[0]].waitForExistence(timeout: 3), "\(format): \(labels(app.textFields))")
+            XCTAssertEqual(labels(app.textFields), ["Ωfield"] + names + ["ΩopacityValue"], format)
+        }
+        app.buttons["Ωpalette"].tap()
+        XCTAssertTrue(app.buttons["ΩpaletteLabel"].waitForExistence(timeout: 3))
+        XCTAssertEqual(strange(), [], "the palette's list, open")
+        app.buttons["ΩpaletteLabel"].tap()
+        XCTAssertEqual(labels(app.sliders), ["Ωhue", "Ωopacity"])
+        app.textFields["ΩhueValue"].tap()
+        XCTAssertTrue(app.buttons["Ωdone"].waitForExistence(timeout: 3), "\(labels(app.buttons))")
+        app.buttons["Ωdone"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3))
+        XCTAssertEqual(buttons(), ["Ωfield", "Ωformat", "Ωpalette", "Ωpreset #808080"])
+    }
+
     /// A disabled or read-only picker opened by default shows its panel, but
     /// its format box is disabled and opens no menu, as React's select is
     /// disabled with the picker.

@@ -1166,6 +1166,8 @@ private struct InteractionFixture: View {
                 .frame(width: 338)
         case "color-square", "color-square-rtl", "color-square-sheet", "color-square-sheet-last":
             ColourSquareFixture(inSheet: scenario.hasPrefix("color-square-sheet"), isLast: scenario == "color-square-sheet-last", rightToLeft: scenario == "color-square-rtl")
+        case "color-words":
+            ColourWordsFixture()
         case "color-typed":
             // A hex typed in the field, with no panel (GAP-416).
             KozmosColorPicker(value: $colour, label: "Brand colour", format: .hex, required: true, placeholder: "#2563EB",
@@ -1327,6 +1329,28 @@ private struct ColourSquareFixture: View {
                     if !isLast { ForEach(1..<40) { Text("Under \($0)") } }
                 }
                 .padding(.horizontal, inSheet ? 16 : 0)
+            }
+        }
+    }
+}
+
+/// GAP-623: every word of the colour picker's own its name after an "Ω", so
+/// that one left in English is seen, in a picker and in its field alone.
+private struct ColourWordsFixture: View {
+    @State private var colour = "#135BEC"
+    private let words = KozmosColorPickerLabels(
+        area: "Ωarea", areaValue: { "ΩareaValue \($0) \($1)" }, lighter: "Ωlighter", darker: "Ωdarker", moreSaturated: "ΩmoreSaturated",
+        lessSaturated: "ΩlessSaturated", done: "Ωdone", field: "Ωfield", show: "Ωshow", hide: "Ωhide", hue: "Ωhue", opacity: "Ωopacity",
+        format: "Ωformat", palette: "Ωpalette", hexValue: "ΩhexValue", redValue: "ΩredValue", greenValue: "ΩgreenValue",
+        blueValue: "ΩblueValue", hueValue: "ΩhueValue", saturationValue: "ΩsaturationValue", lightnessValue: "ΩlightnessValue",
+        opacityValue: "ΩopacityValue", preset: { "Ωpreset \($0)" }
+    )
+
+    var body: some View {
+        ScrollView {
+            VStack {
+                KozmosColorPicker(value: $colour, showPickerPanel: false, labels: words)
+                KozmosColorPicker(value: $colour, paletteLabel: "ΩpaletteLabel", presets: ["#808080"], defaultOpen: true, labels: words)
             }
         }
     }

@@ -54,7 +54,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - In a scroll view the field that is typed in is brought over the keyboard. Without one there is nothing to bring it by:
     give a picker that opens low on a screen a `ScrollView`.
 
-  New, for an app in another language: `labels`, a `KozmosColorPickerLabels` with the square's words and Done.
+- **Every word of `KozmosColorPicker` is yours to give** (GAP-623). `labels`, a `KozmosColorPickerLabels`, holds the picker's
+  own words, "Hue" and "Opacity" and all that VoiceOver alone is told, with Done over the number pad; one left out stays
+  English. **One that VoiceOver is told changed for every app:** the hint on the field is "Show color picker" and "Hide color
+  picker", the web's words, where it was "Opens the color picker" and "Closes the color picker".
 
 - **`KozmosThemeProvider` takes the theme and the design settings from your app** (GAP-462). Given its content alone it
   is as it was: the phone's theme, until something inside sets another, which is remembered under `"selectedTheme"`. New:
