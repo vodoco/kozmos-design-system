@@ -31,6 +31,45 @@ test.describe("Select Behavioral CT", () => {
     await expect(trigger).toContainText("Option 1");
   });
 
+  // A value longer than its field is cut before the arrow, which keeps its
+  // size: it was squeezed to about 11, with the words against it.
+  for (const variant of ["default", "ghost"] as const)
+    test(`a long value leaves the arrow whole and 8 clear of it, ${variant}`, async ({
+      mount,
+      page,
+    }) => {
+      await mount(
+        <ThemeProvider theme="light">
+          <div style={{ width: 200, display: "flex" }}>
+            <Select defaultValue="1">
+              <SelectTrigger aria-label="Place" variant={variant}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="1">
+                  Harbour Medical Centre outpatients building
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </ThemeProvider>,
+      );
+      expect(
+        await page.getByLabel("Place").evaluate((field) => {
+          const [words, arrow] = ["span", "svg"].map((name) =>
+            field.querySelector(name)!.getBoundingClientRect(),
+          );
+          const box = field.getBoundingClientRect();
+          return {
+            field: box.width <= 200,
+            arrow: [arrow.width, arrow.height],
+            gap: Math.round(arrow.left - words.right),
+            end: Math.round(box.right - arrow.right),
+          };
+        }),
+      ).toEqual({ field: true, arrow: [16, 16], gap: 8, end: 13 });
+    });
+
   // GAP-164: a count at the option's end, before its check, and never in
   // the closed select.
   test("an option shows its count at its end and the closed select its words alone", async ({
