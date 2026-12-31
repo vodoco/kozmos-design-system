@@ -315,6 +315,21 @@ test("the repository's own buttons and menus all have a style of Kozmos's choosi
   assert.deepEqual(problems, []);
 });
 
+test("a style a Mac draws as AppKit's passes in a listed type alone", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "kozmos-buttons-"));
+  const dir = path.join(root, "packages/ios/Sources/Components/Button");
+  fs.mkdirSync(dir, { recursive: true });
+  const style = (name) =>
+    `struct ${name}: PrimitiveButtonStyle { func makeBody(configuration: Configuration) -> some View { Button(configuration).buttonStyle(.borderless) } }\n`;
+  fs.writeFileSync(
+    path.join(dir, "FillButtonStyle.swift"),
+    style("KozmosSystemBorderlessButtonStyle") + style("KozmosOtherStyle"),
+  );
+  const drawn = check(root).problems.filter((p) => p.includes("AppKit's"));
+  assert.equal(drawn.length, 1);
+  assert.match(drawn[0], /KozmosOtherStyle \(line 2, Button\)/);
+});
+
 test("an unstyled button or menu, and a listed one that is gone, are problems; a Code Connect file is not read", () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "kozmos-buttons-"));
   const dir = path.join(root, "packages/ios/Sources/Components/Toast");
