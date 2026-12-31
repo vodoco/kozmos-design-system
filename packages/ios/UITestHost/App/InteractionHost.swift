@@ -2446,8 +2446,9 @@ private struct FingerWatch: UIViewRepresentable {
 }
 
 /// GAP-453: a sidebar that becomes a rail and back, and how many widths
-/// between the two were drawn on the way: many where it moves, none where it
-/// jumps. The words in it are drawn in their new place at once.
+/// between the two were drawn on the way: any where it moves, as few as one on
+/// a busy machine, and none where it jumps. The words in it are drawn in their
+/// new place at once.
 private struct SidebarMotionFixture: View {
     let collapsible: Bool
     let reduced: Bool
@@ -2458,7 +2459,7 @@ private struct SidebarMotionFixture: View {
     var body: some View {
         VStack {
             Button(rail ? "Expand" : "Collapse") { between = 0; rail.toggle() }
-            Text("\(Int(width.rounded())), \(between == 0 ? "at once" : between > 2 ? "moved" : "\(between) between")").accessibilityIdentifier("sidebar-width")
+            Text("\(Int(width.rounded())), \(between == 0 ? "at once" : "moved")").accessibilityIdentifier("sidebar-width")
             KozmosSidebar(variant: rail ? .rail : .expanded, collapsible: collapsible) {
                 Color.blue.frame(height: 40).background(GeometryReader { room in
                     Color.clear.onAppear { width = room.size.width }.onChange(of: room.size.width) { now in

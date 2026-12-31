@@ -5606,10 +5606,9 @@ test.describe("components", () => {
     await expect(page).toHaveURL(/\/components\/tree$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tree");
     await expect(page.locator("main#main")).toBeFocused();
-    await expect(sidebar.getByRole("link", { name: "Tree" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    await expect(
+      sidebar.getByRole("link", { name: "Tree", exact: true }),
+    ).toHaveAttribute("aria-current", "page");
 
     const neighbours = page.getByRole("navigation", {
       name: "Neighbouring components",
