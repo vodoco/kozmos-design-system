@@ -314,6 +314,28 @@ export const Divided: Story = {
   ),
 };
 
+// GAP-217 and GAP-329: the same tree with its fills as bands to the panel's
+// edges. The selected building stands between open ones, on whose surface its
+// fill alone is hard to see, so it has a mark at its start.
+export const BandRows: Story = {
+  render: () => (
+    <div
+      className="border bg-background"
+      style={{ maxWidth: 440, paddingInline: 16 }}
+    >
+      <Tree
+        ariaLabel="Map content"
+        data={venueTree}
+        defaultExpandedIds={["terminal-a", "terminal-b"]}
+        defaultSelectedId="terminal-b"
+        divided
+        rowFill="band"
+        bleed={16}
+      />
+    </div>
+  ),
+};
+
 // GAP-151 and GAP-107: Map Content's tree, a level's items in sections, each
 // with its count; a set of selected rows, with Shift and Ctrl or Cmd ranges;
 // a right-click menu on a row; a row's meta on a line under its name.

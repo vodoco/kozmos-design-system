@@ -3673,6 +3673,19 @@
   .kozmos-tree-row {
     min-block-size: var(--kozmos-tree-row, 2.5rem);
   }
+  /* A divided tree's selected band (GAP-329): NavigationItem's rail bar, at
+     the row's start, at the bleed's edge. */
+  .kozmos-tree-marked {
+    position: relative;
+  }
+  .kozmos-tree-marked::before {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: 2px;
+    background-color: var(--primitives-colors-theme-600);
+    content: "";
+  }
   .kozmos-chip-group {
     row-gap: 0.5rem;
   }

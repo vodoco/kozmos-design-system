@@ -1448,6 +1448,7 @@
       "component": "Tree",
       "exports": [
         "ActionsAlways",
+        "BandRows",
         "CheckDisabled",
         "Checkable",
         "Composed",

@@ -1147,6 +1147,7 @@ export const VUE_STORIES = {
     interaction: "buttons-in-order",
   },
   "vue-core-data-display-tree--divided": { interaction: "tree" },
+  "vue-core-data-display-tree--band-rows": { interaction: "tree" },
   "vue-core-data-display-tree--sections-and-ranges": {
     interaction: "tree-multiple",
   },

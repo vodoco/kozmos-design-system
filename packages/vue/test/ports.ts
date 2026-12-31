@@ -2444,6 +2444,7 @@ export const PORTS: Port[] = [
       Composed: "parity/tree.parity.spec.ts",
       RowPrimitive: "parity/tree.parity.spec.ts",
       Divided: "parity/tree.parity.spec.ts",
+      BandRows: "parity/tree.parity.spec.ts",
       SectionsAndRanges: "parity/tree.parity.spec.ts",
       MetaBelow: "parity/tree.parity.spec.ts",
       Virtualized: "parity/tree.parity.spec.ts",

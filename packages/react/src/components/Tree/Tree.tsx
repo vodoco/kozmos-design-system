@@ -178,8 +178,10 @@ export interface TreeProps extends Omit<
    * row, for a navigation tree; `"band"`, a band with no corners that runs
    * the tree's full width, and its `bleed` past it, for a list of records
    * such as the Dashboard's Map Content tree. Selected is the hover fill at
-   * full strength and hover is half of it (decision 173), as inset. Rows
-   * composed as children take it from here too.
+   * full strength and hover is half of it (decision 173), as inset. With
+   * `divided`, a selected band has a mark at its start too, so it is told
+   * from an open row (GAP-329). Rows composed as children take it from here
+   * too.
    */
   rowFill?: TreeRowFill;
   indent?: number;

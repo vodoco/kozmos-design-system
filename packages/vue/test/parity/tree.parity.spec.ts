@@ -64,6 +64,7 @@ const STORIES = [
   "Composed",
   "RowPrimitive",
   "Divided",
+  "BandRows",
   "SectionsAndRanges",
   "MetaBelow",
   "Virtualized",
@@ -73,6 +74,26 @@ const STORIES = [
 ];
 
 describe("KozmosTree draws React's Tree stories", () => {
+  // GAP-329: the selected band of a divided tree, and only that.
+  it("marks BandRows' one selected row, and none of Divided's", async () => {
+    const drawn = async (name: string) =>
+      (
+        await serverBoth(e("div"), () =>
+          h(
+            defineComponent(
+              (VueStories as unknown as StoryModule)[name].render!(
+                {},
+                {},
+              ) as object,
+            ),
+          ),
+        )
+      ).vue;
+    expect((await drawn("BandRows")).match(/kozmos-tree-marked/g)).toHaveLength(
+      1,
+    );
+    expect(await drawn("Divided")).not.toContain("kozmos-tree-marked");
+  });
   for (const name of STORIES)
     it(name, async () => {
       const reactStory = (ReactStories as unknown as StoryModule)[name];
