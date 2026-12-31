@@ -5430,7 +5430,7 @@
       "platform": "ios",
       "kind": "idiom",
       "binding": "isPresented",
-      "why": "Its close button and its timer set `isPresented` false."
+      "why": "Its close button, its time and a swipe that sends it away set `isPresented` false."
     },
     {
       "part": "Toast",
@@ -5446,7 +5446,7 @@
       "platform": "ios",
       "kind": "gap",
       "row": "GAP-464",
-      "why": "SwiftUI's KozmosToast never stops its time (`DispatchQueue.main.asyncAfter`), so it has no pause to tell of.",
+      "why": "A toast's time stops while a finger or a pointer is on it, while one of its buttons has the keyboard's focus and while the app is not in use (decision 343), which is the toast's own to do, and nothing an app draws depends on hearing it.",
       "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
     },
     {
@@ -5464,7 +5464,7 @@
       "platform": "ios",
       "kind": "gap",
       "row": "GAP-464",
-      "why": "SwiftUI's KozmosToast never stops its time (`DispatchQueue.main.asyncAfter`), so it never runs again.",
+      "why": "A toast's time runs again by itself, as it stops: the toast's own to do.",
       "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
     },
     {
@@ -5482,7 +5482,7 @@
       "platform": "ios",
       "kind": "gap",
       "row": "GAP-464",
-      "why": "SwiftUI's KozmosToast has no swipe: it closes by its close, its action or its time.",
+      "why": "Radix's events drive the web's swipe's own drawing: a swipe let go short of closing the toast. SwiftUI's KozmosToast draws its swipe itself (decision 343).",
       "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
     },
     {
@@ -5500,7 +5500,7 @@
       "platform": "ios",
       "kind": "gap",
       "row": "GAP-464",
-      "why": "SwiftUI's KozmosToast has no swipe: it closes by its close, its action or its time.",
+      "why": "Radix's events drive the web's swipe's own drawing: a swipe that closes the toast, which `isPresented` tells. SwiftUI's KozmosToast draws its swipe itself (decision 343).",
       "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
     },
     {
@@ -5518,7 +5518,7 @@
       "platform": "ios",
       "kind": "gap",
       "row": "GAP-464",
-      "why": "SwiftUI's KozmosToast has no swipe: it closes by its close, its action or its time.",
+      "why": "Radix's events drive the web's swipe's own drawing: a swipe's movement. SwiftUI's KozmosToast draws its swipe itself (decision 343).",
       "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
     },
     {
@@ -5536,7 +5536,7 @@
       "platform": "ios",
       "kind": "gap",
       "row": "GAP-464",
-      "why": "SwiftUI's KozmosToast has no swipe: it closes by its close, its action or its time.",
+      "why": "Radix's events drive the web's swipe's own drawing: a swipe's start. SwiftUI's KozmosToast draws its swipe itself (decision 343).",
       "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
     },
     {

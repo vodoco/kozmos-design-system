@@ -134,6 +134,18 @@ building")`, new: until the reply's first word is here the bubble holds those wo
   the tall bottom sheet stops, with its line along the top too, and still runs to the foot. On an iPad too, and under a
   navigation bar of yours where the drawer is inside it. Where the screen keeps nothing clear at the top, a phone on its
   side, it is as tall as the screen, as it was.
+- **A toast's time stops while it is held, and a swipe sends it away (decision 343, GAP-464),** for every app, as on the web
+  and on Compose. `KozmosToast` takes no new option and looks as it did.
+  - The time in `autoDismissAfter` stands still while a finger or a pointer is on the toast, while its action or its close
+    has the keyboard's focus and while your app is not in use. What is left of it runs on after. Two toasts that show
+    together stand still together. A toast can so be there for longer than its seconds: count on `isPresented`, not on a
+    timer of your own.
+  - A swipe toward the inline end, right or, in a right-to-left app, left, moves the toast with the finger. Past half its
+    width, or flung, it leaves that way and `isPresented` turns false; short of that it springs back. Its buttons keep
+    their taps, a page under it its scroll, and a page its swipe back from the screen's edge. Under Reduce Motion it
+    fades where it was let go.
+  - **Fixed: a toast shown again inside the last one's time was closed by the last one's timer.** Each has the whole of its
+    own, and a new `autoDismissAfter` given while it shows starts the time again.
 - **A drawer, a dialog and a tooltip are still under Reduce Motion** (GAP-637), the phone's or `KozmosDesignConfig`'s: they
   come and go at once, where they slid and grew. For every app.
   - **Changed motion:** a drawer slides in in 0.3 s and out in 0.2, a dialog grows from 95 % in 0.3 s, a tooltip in 0.15,

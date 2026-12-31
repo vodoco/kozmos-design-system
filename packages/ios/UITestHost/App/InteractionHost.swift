@@ -1394,6 +1394,9 @@ private struct InteractionFixture: View {
                 }
         case "own-sheet", "own-sheet-refused", "own-sheet-field", "own-sheet-drags", "own-sheet-over", "own-sheet-pickers":
             OwnSheetFixture(kind: scenario) { events.append($0) }
+        case "toast", "toast-stays", "toast-rtl":
+            ToastFixture(time: scenario == "toast" ? 3 : nil) { events.append($0) }
+                .environment(\.layoutDirection, scenario == "toast-rtl" ? .rightToLeft : .leftToRight)
         case "sidebar-collapsible", "sidebar-still", "sidebar-reduced":
             SidebarMotionFixture(collapsible: scenario != "sidebar-still", reduced: scenario == "sidebar-reduced")
         case "table-sorting":
@@ -3185,4 +3188,82 @@ private struct OwnSheetFixture: View {
 private struct SheetDismissButton: View {
     @Environment(\.dismiss) private var dismiss
     var body: some View { Button("Leave by dismiss") { dismiss() } }
+}
+
+/// Decision 343: a toast on a page that scrolls, which was come to from
+/// another. How long each one was there is written over the page by the app's
+/// own clock, and how far the last one went from its place, left and right.
+private struct ToastFixture: View {
+    /// Nil keeps it.
+    let time: TimeInterval?
+    let event: (String) -> Void
+    @State private var pages = ["page"]
+    @State private var shown = false
+    @State private var older = false
+    @State private var since = Date()
+    @State private var lasted: [String] = []
+    @State private var moved = "none"
+
+    var body: some View {
+        NavigationStack(path: $pages) {
+            Text("The first page").navigationDestination(for: String.self) { _ in page }
+        }
+        // From one side of the screen to the other.
+        .padding(.horizontal, -16)
+    }
+
+    private var page: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 16) {
+                Button("Show") { shown = true }
+                Button("Hide") { shown = false }
+                Button("Show older") { older = true }
+                Text(lasted.isEmpty ? "none" : lasted.joined(separator: "|")).accessibilityIdentifier("toast-lasted")
+                Text(moved).accessibilityIdentifier("toast-moved")
+            }
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(1..<41) { Text("Row \($0)").frame(maxWidth: .infinity, minHeight: 44) }
+                }
+            }
+        }
+        .navigationTitle("The toast's page")
+        .navigationBarTitleDisplayMode(.inline)
+        .overlay { KozmosToast(isPresented: $older, title: "Older", autoDismissAfter: nil) }
+        .overlay {
+            KozmosToast(isPresented: $shown, title: "Place saved", actionTitle: "Undo", autoDismissAfter: time) { event("undo") }
+        }
+        .onChange(of: shown) { now in
+            event(now ? "shown" : "gone")
+            if now { since = Date() } else { lasted.append(String(format: "%.1f", Date().timeIntervalSince(since))) }
+        }
+        .task(id: shown) { if shown { await follow() } }
+    }
+
+    /// Reads where the toast's words are, twenty times a second.
+    @MainActor private func follow() async {
+        var rest: CGFloat?, left: CGFloat = 0, right: CGFloat = 0
+        while !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: 50_000_000)
+            guard let x = Self.wordsStart() else { continue }
+            left = min(left, x - (rest ?? x))
+            right = max(right, x - (rest ?? x))
+            if rest == nil { rest = x }
+            moved = "\(Int(left)) \(Int(right))"
+        }
+    }
+
+    private static func wordsStart() -> CGFloat? {
+        func find(_ node: NSObject) -> NSObject? {
+            if node.isAccessibilityElement { return node.accessibilityLabel == "Place saved" ? node : nil }
+            if let items = node.accessibilityElements as? [NSObject], !items.isEmpty { return items.lazy.compactMap(find).first }
+            let count = node.accessibilityElementCount()
+            if count != NSNotFound, count > 0 {
+                return (0..<count).lazy.compactMap { node.accessibilityElement(at: $0) as? NSObject }.compactMap(find).first
+            }
+            return (node as? UIView)?.subviews.lazy.compactMap(find).first
+        }
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        return windows.lazy.compactMap(find).first?.accessibilityFrame.minX
+    }
 }
