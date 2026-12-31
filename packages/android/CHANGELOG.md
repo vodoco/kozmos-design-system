@@ -40,6 +40,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   the middle of the title's line at every text size; from 1.3 times the text they stood above it. At the ordinary size nothing
   moves. TalkBack reads the title, the tag, the info button and the description, then the actions, which it read before
   the description.
+- **`KozmosDescriptionListItem`'s value and action** (GAP-646). For every app. A Link or Ghost button in `value` keeps its own colour; it
+  was drawn in the value's ink. The action stands on the middle of a value of any height, as on the web and the iPhone; it
+  stood on the last line. Beside one line of text nothing moves. An icon of yours in `value` with no colour of its own takes the
+  value's ink.
 - **Opened on a choice, a `KozmosCombobox` lists every option** (GAP-588), the chosen one marked and in view, as the web's. For
   every app. It was filtered by the choice's own name, so to change a choice the visitor had to empty the field first. The first
   letter typed starts a search. A choice whose option leaves `options` keeps its name. With
