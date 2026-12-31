@@ -122,9 +122,25 @@ public struct KozmosMapChartLayer: Identifiable {
     /// What each property is, by its name in the style: `line-cap`.
     public let layout: [String: Any]
     /// What each property is, by its name in the style, `fill-color`: words, a
-    /// number or, as an array, an expression, which MapLibre's
-    /// `NSExpression(mglJSONObject:)` reads.
+    /// number or, as an array, an expression. ``properties`` has them as
+    /// MapLibre's own layer takes them.
     public let paint: [String: Any]
+
+    /// `layout` and `paint` for a layer of MapLibre's on Apple's platforms:
+    /// `fillColor` for `fill-color`, and a colour that stands alone as a
+    /// `UIColor`, or a Mac's `NSColor`, since it takes no other. An expression
+    /// keeps its colours as words. Give each value to MapLibre's
+    /// `NSExpression(mglJSONObject:)`, and that to the layer's
+    /// `setValue(_:forKey:)`.
+    public var properties: [String: Any] {
+        var all: [String: Any] = [:]
+        for (name, value) in Array(layout) + Array(paint) {
+            let parts = name.split(separator: "-")
+            let key = parts.prefix(1).joined() + parts.dropFirst().map(\.capitalized).joined()
+            all[key] = (value as? String).flatMap(ChartRGB.init(hex:))?.platform ?? value
+        }
+        return all
+    }
 
     init(_ id: String, _ type: Kind, _ source: String, sourceLayer: String? = nil, layout: [String: Any] = [:], paint: [String: Any]) {
         self.id = id
@@ -379,6 +395,18 @@ struct ChartRGB: Equatable {
         func whole(_ part: CGFloat) -> Int { Int((min(1, max(0, part)) * 255).rounded()) }
         (red, green, blue) = (whole(parts.0), whole(parts.1), whole(parts.2))
     }
+
+    /// `#rrggbb`, and nothing else.
+    init?(hex: String) {
+        guard hex.count == 7, hex.hasPrefix("#"), let of = Int(hex.dropFirst(), radix: 16) else { return nil }
+        (red, green, blue) = (of >> 16 & 0xFF, of >> 8 & 0xFF, of & 0xFF)
+    }
+
+    #if canImport(UIKit)
+    var platform: Any { UIColor(red: CGFloat(red) / 255, green: CGFloat(green) / 255, blue: CGFloat(blue) / 255, alpha: 1) }
+    #else
+    var platform: Any { NSColor(srgbRed: CGFloat(red) / 255, green: CGFloat(green) / 255, blue: CGFloat(blue) / 255, alpha: 1) }
+    #endif
 
     var color: Color { Color(.sRGB, red: Double(red) / 255, green: Double(green) / 255, blue: Double(blue) / 255) }
 }

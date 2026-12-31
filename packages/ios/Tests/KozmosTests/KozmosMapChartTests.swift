@@ -108,6 +108,43 @@ final class KozmosMapChartTests: XCTestCase {
         XCTAssertEqual(three.map(\.colour.hex), [ramp[0], ramp[2], ramp[4]], "from one end of the ramp to the other")
     }
 
+    /// What MapLibre's own layer is given: its properties by their names in
+    /// Swift, which its docs list, and a colour that stands alone as the
+    /// platform's. It takes no words for one.
+    func testALayersPropertiesAreMapLibresOwn() throws {
+        #if canImport(UIKit)
+        typealias PlatformColour = UIColor
+        #else
+        typealias PlatformColour = NSColor
+        #endif
+        let walk = KozmosMapChartFlow(id: "w", label: "Walk", value: 9, path: [places[0].at, places[1].at])
+        let charts: [KozmosMapChart] = [
+            .spacesByValue(id: "v", source: "map", idProperty: "fid", spaces: values, colours: colours),
+            .heatmap(id: "h", points: [KozmosMapChartPoint(at: places[0].at)], rows: values, colours: colours),
+            .placesByValue(id: "p", places: places, colours: colours),
+            .flows(id: "f", flows: [walk], colours: colours),
+        ]
+        let layers = Dictionary(uniqueKeysWithValues: charts.flatMap(\.layers).map { ($0.id, $0.properties) })
+        XCTAssertEqual(layers.mapValues { $0.keys.sorted() }, [
+            "v-fill": ["fillColor"],
+            "v-edge": ["lineColor", "lineWidth"],
+            "h-heat": ["heatmapColor", "heatmapOpacity", "heatmapRadius", "heatmapWeight"],
+            "p-circles": ["circleColor", "circleOpacity", "circleRadius", "circleSortKey", "circleStrokeColor", "circleStrokeWidth"],
+            "f-edge": ["lineCap", "lineColor", "lineJoin", "lineSortKey", "lineWidth"],
+            "f-lines": ["lineCap", "lineColor", "lineJoin", "lineSortKey", "lineWidth"],
+        ])
+        for (id, properties) in layers {
+            for (name, value) in properties where name.hasSuffix("Color") && !(value is [Any]) {
+                XCTAssertTrue(value is PlatformColour, "\(id)'s \(name) is \(value)")
+            }
+        }
+        let mark = try XCTUnwrap(layers["p-circles"]?["circleColor"] as? PlatformColour)
+        XCTAssertEqual(Color(mark).hex, colours.mark.hex)
+        XCTAssertEqual(layers["f-lines"]?["lineCap"] as? String, "round")
+        XCTAssertEqual(layers["f-lines"]?["lineWidth"] as? [String], ["get", "width"], "an expression is as it was")
+        XCTAssertEqual((layers["v-fill"]?["fillColor"] as? [Any])?.last as? String, colours.empty.hex, "and its colours are words")
+    }
+
     /// A place's id is the app's own words.
     func testWhatIsInAnIdStaysInIt() throws {
         let name = "a \"b\" \\ c\n– é"

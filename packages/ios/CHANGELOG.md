@@ -19,7 +19,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - Numbers are written in the environment's language, or in `locale`, or by `formatValue`.
 - **Charts on a map** (GAP-038): `KozmosMapChart.spacesByValue`, `.heatmap`, `.placesByValue` and `.flows` reckon the
   sources (GeoJSON) and layers of a MapLibre style, and `KozmosMapChartLegend` says what the colours and sizes mean, or shows
-  the numbers as a table. Kozmos loads no map: your app adds the layers to the one it has. A map's layer cannot follow the
+  the numbers as a table. Kozmos loads no map: your app adds the layers to the one it has, and each layer's `properties` are
+  as MapLibre's own takes them, `fillColor` for `fill-color` and a `UIColor` for a colour. A map's layer cannot follow the
   colour scheme, so its colours are given for one, `KozmosMapChartColours(in: colorScheme)`: reckon the chart again when it
   changes.
 - **The assistant says what it is doing** (GAP-619). `KozmosAIMessage(status: .streaming, activity: "Looking through this
