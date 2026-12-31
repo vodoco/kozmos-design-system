@@ -171,7 +171,10 @@ const MAX_BUTTON_GZIP_KB = 2;
 // SDK S6, S7 and S8 and the Dashboard in Vue (the routing, guidance, assistant and
 // Dashboard parts drawn from recipes Vue's ports share, #753) measured 141.00 KB in CI's
 // bundle job, 1.30 over #750's 139.70, so 141.50.
-const MAX_TOTAL_GZIP_KB = 141.5;
+// The colour picker under a finger, the assistant's header, density and `ai` colours, a list
+// of words and the last small faults on the web (#754) come to 142.62 KB: 142.07 on a Mac,
+// which reads 0.55 under CI's bundle job. 1.62 over #753's 141.00, so 143.12.
+const MAX_TOTAL_GZIP_KB = 143.12;
 // Olcay approved 30.5 KB on 2026-10-02 for the SDK result presentation.
 // The candidate measured 30.12 KB CSS gzip; a lossless selector simplification
 // saved only 14 bytes. JavaScript total/per-export/Button limits stay unchanged.
@@ -270,7 +273,9 @@ const MIN_ESM_MODULES = 50;
 // measured 160.85 KB in CI's job, against main's 159.80, so 161.35.
 // SDK S6, S7 and S8 (the last eighteen parts: routing, guidance and the assistant,
 // native, #753) measured 175.45 KB in CI's job, against #750's 161.07, so 175.95.
-const MAX_VUE_GZIP_KB = 175.95;
+// The same additions and faults in Vue (#754) come to 177.09 KB: 176.61 on a Mac, which
+// reads 0.48 under CI's job. 1.64 over #753's 175.45, so 177.59.
+const MAX_VUE_GZIP_KB = 177.59;
 // KozmosButton alone, the canary for Vue's per-module output, as Button is
 // React's (MAX_BUTTON_GZIP_KB). While Vue's ES build was one file, with no
 // sideEffects declared and its top-level calls unmarked, every export alone
