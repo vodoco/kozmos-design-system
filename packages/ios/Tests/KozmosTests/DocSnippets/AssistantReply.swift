@@ -17,3 +17,18 @@ struct AssistantReply<Results: View>: View {
         })
     }
 }
+
+// An answer in steps. An item is added as it streams in; the list numbers it.
+struct AssistantSteps: View {
+    let steps: [String]
+    let status: KozmosAIMessageStatus
+
+    var body: some View {
+        KozmosAIMessage(status: status, content: {
+            "To book a desk for tomorrow:"
+            KozmosList(marker: .number) {
+                ForEach(steps, id: \.self) { KozmosListItem($0) }
+            }
+        })
+    }
+}

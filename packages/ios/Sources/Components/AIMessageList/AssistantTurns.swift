@@ -100,6 +100,39 @@ struct KozmosAssistantReplySaid: Equatable {
     }
 }
 
+/// What a reply built from words and lists says of itself, as it is drawn:
+/// each paragraph and each item of a list, in the order they are read, and
+/// its action cards' titles.
+struct KozmosAssistantReplyParts: Equatable {
+    var words: [String] = []
+    var cards: [String] = []
+
+    /// The paragraphs and items as one text, each its own sentence: "To book
+    /// a desk: 1. Open the map. 2. Press Book." Nil where there are none.
+    var text: String? {
+        guard var said = words.first else { return nil }
+        for next in words.dropFirst() {
+            said += (Self.pauses(said) ? " " : ". ") + next
+        }
+        return said
+    }
+
+    /// Whether `words` end on a mark a reader pauses at, "a window seat;" and
+    /// "To book a desk:" too, and need no full stop after them.
+    private static func pauses(_ words: String) -> Bool {
+        KozmosAssistantAnnouncement.endsASentence(words) || words.last?.isPunctuation == true
+    }
+}
+
+struct KozmosAssistantReplyPartsKey: PreferenceKey {
+    static let defaultValue = KozmosAssistantReplyParts()
+    static func reduce(value: inout KozmosAssistantReplyParts, nextValue: () -> KozmosAssistantReplyParts) {
+        let next = nextValue()
+        value.words += next.words
+        value.cards += next.cards
+    }
+}
+
 /// The titles of the action cards in a turn, which `KozmosActionCard`
 /// publishes and `KozmosAIMessage` reads, to say with the reply.
 struct KozmosActionCardTitlesKey: PreferenceKey {

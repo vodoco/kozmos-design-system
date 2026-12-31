@@ -2706,18 +2706,18 @@
     {
       "part": "List",
       "prop": "marker",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-502",
-      "why": "React's `marker` makes a List of words, numbered or bulleted, in place of a list of rows (GAP-502). Each native's List is rows in a frame only, and its AIMessage takes the reply as one string, so a reply there has no list."
+      "why": "React's `marker` makes a List of words, numbered or bulleted, in place of a list of rows (GAP-502). Compose's List is rows in a frame only, and its AIMessage takes the reply as one string, so a reply there has no list."
     },
     {
       "part": "List",
       "prop": "start",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-502",
-      "why": "The number a numbered List starts from. Each native's List is rows in a frame only, with no numbers to start (GAP-502)."
+      "why": "The number a numbered List starts from. Compose's List is rows in a frame only, with no numbers to start (GAP-502)."
     },
     {
       "part": "ListItem",

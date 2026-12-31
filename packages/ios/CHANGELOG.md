@@ -6,6 +6,17 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **Additions product teams asked for.** Every option is new and is off until you pass it: a call that compiled before
+  draws and says what it did.
+  - **`KozmosList(marker:start:)`** (GAP-502) is a list of words in place of a list of rows: `.number`, counted from
+    `start`, or `.bullet`. It has no frame, no row height and no scrolling of its own, and is read as the text around it,
+    14 on 20 in that text's colour. The numbers stand dot under dot to 99, at the right in a right-to-left app, and grow
+    with the text. `KozmosListItem("You can ask for:") { }` holds a list of its own under its words. VoiceOver reads the
+    number with the item, "2. Press Book.", and no bullet.
+  - **`KozmosAIMessage(content:)`** (GAP-502) is a reply built from its words and its lists, in place of one `text`: each
+    string is a paragraph, 8 from the list beside it, and it takes nothing else. Each paragraph and each item is a stop for
+    VoiceOver, the first after the speaker, and the thread says the whole reply once, as it completes, with its numbers.
+
 - **`KozmosSelect` tells a choice only when it is one** (GAP-617). The option already chosen, chosen again, closes the
   menu: your binding is not written and `select_value_changed` is not sent. In a `mixed` Select every option is told, the
   one your binding holds too. An option of yours in a `Menu` of your own follows the first rule.

@@ -61,6 +61,15 @@ for less motion (Reduce Motion, or the system's animations off). The bubble is
 one element, read as React's turn is read; the thread, not the turn,
 announces it, with an action card's title after the words.
 
+An answer in steps is built on SwiftUI with `content`, in place of `text`
+(GAP-502): its strings and its `KozmosList(marker:)`s, in the order they are
+read, and nothing else, so that all it shows can be read. Each string is a
+paragraph, 8 from what is over and under it. Each paragraph and each item is
+then a stop of its own for VoiceOver, the first after the speaker, and the
+thread says the whole of it once, as it completes, its numbers too. While it
+streams the dots stand before the first words, or on a line of their own over
+a list that comes first.
+
 One difference on SwiftUI is recorded, and kept: a streaming reply's words
 wrap in a column beside the dots, where React's and Compose's run on under
 them. The words are 14 on 20, as React's (decision 300), and grow with
@@ -103,6 +112,21 @@ struct AssistantReply<Results: View>: View {
     var body: some View {
         KozmosAIMessage(words, status: status, actionCard: {
             KozmosActionCard(title: "2 results", content: results)
+        })
+    }
+}
+
+// An answer in steps. An item is added as it streams in; the list numbers it.
+struct AssistantSteps: View {
+    let steps: [String]
+    let status: KozmosAIMessageStatus
+
+    var body: some View {
+        KozmosAIMessage(status: status, content: {
+            "To book a desk for tomorrow:"
+            KozmosList(marker: .number) {
+                ForEach(steps, id: \\.self) { KozmosListItem($0) }
+            }
         })
     }
 }

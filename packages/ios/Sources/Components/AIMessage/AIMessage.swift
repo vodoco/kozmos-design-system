@@ -18,8 +18,28 @@ import SwiftUI
 /// thread first appeared is announced once, and once more as it completes or
 /// times out; the words it grows by while it streams are not announced, so a
 /// reply is never read token by token (P07).
+///
+/// An answer in steps is built from its words and its lists, in the order they
+/// are read, in place of one text (GAP-502):
+///
+/// ```swift
+/// KozmosAIMessage(status: status, content: {
+///     "To book a desk for tomorrow:"
+///     KozmosList(marker: .number) {
+///         KozmosListItem("Open the map and choose the second floor.")
+///         KozmosListItem("Press Book.")
+///     }
+///     "The desk is held for fifteen minutes after its start."
+/// })
+/// ```
+///
+/// Each paragraph and each item is then an element of its own to VoiceOver,
+/// the first of them read after the speaker, and the thread announces the
+/// whole of it once, numbers too.
 public struct KozmosAIMessage<Trailing: View, ActionCard: View>: View {
     let text: String?
+    /// The reply's words and lists, where it was built from them.
+    let blocks: [KozmosAIMessageBlock]
     let status: KozmosAIMessageStatus
     let streamingLabel: String
     let timedOutLabel: String
@@ -54,6 +74,33 @@ public struct KozmosAIMessage<Trailing: View, ActionCard: View>: View {
         @ViewBuilder actionCard: () -> ActionCard
     ) {
         self.text = text
+        self.blocks = []
+        self.status = status
+        self.streamingLabel = streamingLabel
+        self.timedOutLabel = timedOutLabel
+        self.speakerLabel = speakerLabel
+        self.trailing = trailing()
+        self.actionCard = actionCard()
+    }
+
+    /// A reply built from its words and its lists, with the product's control
+    /// beside it and an action card under it.
+    ///
+    /// - Parameter content: The words, each string a paragraph of its own, and
+    ///   the `KozmosList(marker:)`s among them, 8 apart. Let it grow as the
+    ///   reply streams, an item at a time. Begin with a few words, so the dots
+    ///   have a line to stand on.
+    public init(
+        status: KozmosAIMessageStatus = .complete,
+        streamingLabel: String = "Assistant is replying",
+        timedOutLabel: String = "The assistant did not reply in time.",
+        speakerLabel: String = "Assistant said",
+        @KozmosAIMessageContentBuilder content: () -> [KozmosAIMessageBlock],
+        @ViewBuilder trailing: () -> Trailing,
+        @ViewBuilder actionCard: () -> ActionCard
+    ) {
+        self.text = nil
+        self.blocks = content()
         self.status = status
         self.streamingLabel = streamingLabel
         self.timedOutLabel = timedOutLabel
@@ -83,23 +130,64 @@ public struct KozmosAIMessage<Trailing: View, ActionCard: View>: View {
         // The voice where the action card's title is read, in the same
         // update as the card, so a reply that arrives with its card says it.
         .overlayPreferenceValue(KozmosActionCardTitlesKey.self) { cards in
+            Color.clear.preference(key: KozmosAssistantReplyPartsKey.self, value: KozmosAssistantReplyParts(cards: cards))
+        }
+        .overlayPreferenceValue(KozmosSaidWordsKey.self) { said in
+            Color.clear.preference(key: KozmosAssistantReplyPartsKey.self, value: KozmosAssistantReplyParts(words: said.map(\.words)))
+        }
+        .overlayPreferenceValue(KozmosAssistantReplyPartsKey.self) { parts in
             Color.clear
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
                 .modifier(KozmosAssistantTurnVoice(
-                    said: KozmosAssistantReplySaid(
-                        text: text, status: status, streamingLabel: streamingLabel,
-                        timedOutLabel: timedOutLabel, speakerLabel: speakerLabel, cards: cards),
+                    said: said(parts),
                     status: { $0.status },
                     arrival: { $0.arrival },
                     change: { from, said in said.change(from: from) }
                 ))
         }
-        // The cards are this turn's to say, not the thread's.
+        // The cards and the words are this turn's to say, not the thread's.
         .transformPreference(KozmosActionCardTitlesKey.self) { $0 = [] }
+        .transformPreference(KozmosSaidWordsKey.self) { $0 = [] }
+        .transformPreference(KozmosAssistantReplyPartsKey.self) { $0 = KozmosAssistantReplyParts() }
     }
 
-    private var bubble: some View {
+    private func said(_ parts: KozmosAssistantReplyParts) -> KozmosAssistantReplySaid {
+        KozmosAssistantReplySaid(
+            text: blocks.isEmpty ? text : parts.text, status: status, streamingLabel: streamingLabel,
+            timedOutLabel: timedOutLabel, speakerLabel: speakerLabel, cards: parts.cards)
+    }
+
+    @ViewBuilder private var bubble: some View {
+        if blocks.isEmpty {
+            card(line(words))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: spoken))
+        } else {
+            card(paragraphs)
+                .accessibilityElement(children: .contain)
+        }
+    }
+
+    /// 16 and 12 inside the bubble's line, which is drawn inside its frame.
+    private func card(_ inside: some View) -> some View {
+        inside
+            .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200 + 1)
+            .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing150 + 1)
+            .background(
+                RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer, style: .continuous)
+                    .fill(KozmosColors.primitivesColorsBackground0)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer, style: .continuous)
+                    .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
+            )
+    }
+
+    private var ink: Color { status == .timedOut ? KozmosColors.primitivesColorsForeground400 : KozmosInk.default }
+
+    /// The dots, while it streams, and words beside them.
+    private func line(_ words: String?) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: dotsEnd) {
             if status == .streaming {
                 // The dots' bottom on the words' baseline, as React's
@@ -109,8 +197,7 @@ public struct KozmosAIMessage<Trailing: View, ActionCard: View>: View {
             if let words {
                 Text(words)
                     .kozmosFont(.small)
-                    .foregroundColor(status == .timedOut ? KozmosColors.primitivesColorsForeground400
-                                     : KozmosInk.default)
+                    .foregroundColor(ink)
                     .fixedSize(horizontal: false, vertical: true)
             } else if status == .streaming {
                 // A line of the words' height and no width, so the bubble is
@@ -118,20 +205,82 @@ public struct KozmosAIMessage<Trailing: View, ActionCard: View>: View {
                 Text(verbatim: "\u{200B}").kozmosFont(.small)
             }
         }
-        // 16 and 12 inside the bubble's line, which is drawn inside its frame.
-        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200 + 1)
-        .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing150 + 1)
-        .background(
-            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer, style: .continuous)
-                .fill(KozmosColors.primitivesColorsBackground0)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer, style: .continuous)
-                .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
-        )
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: spoken))
     }
+
+    /// The words and the lists, one under the other. The first says who is
+    /// speaking before its own words; the dots stand before it, or on a line
+    /// of their own over a list.
+    private var paragraphs: some View {
+        let lead = KozmosAssistantAnnouncement.spoken(speakerLabel, status == .streaming ? streamingLabel : nil)
+        return VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+            if status == .streaming, blocks.first?.words == nil {
+                line(nil).accessibilityHidden(true)
+            }
+            ForEach(blocks.indices, id: \.self) { place in
+                paragraph(blocks[place], isFirst: place == 0, lead: place == 0 ? lead : nil)
+            }
+        }
+    }
+
+    @ViewBuilder private func paragraph(_ block: KozmosAIMessageBlock, isFirst: Bool, lead: String?) -> some View {
+        switch block.kind {
+        case .words(let words):
+            Group {
+                if isFirst {
+                    line(words)
+                } else {
+                    Text(words)
+                        .kozmosFont(.small)
+                        .foregroundColor(ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: KozmosAssistantAnnouncement.spoken(lead, words)))
+            .preference(key: KozmosSaidWordsKey.self, value: [KozmosSaidWords(words: words)])
+        case .list(let list):
+            list
+                .foregroundColor(ink)
+                .environment(\.kozmosListLead, lead)
+        }
+    }
+}
+
+/// A paragraph or a list of an assistant's reply, which
+/// `KozmosAIMessageContentBuilder` makes of a string or a `KozmosList`.
+public struct KozmosAIMessageBlock {
+    enum Kind {
+        case words(String)
+        case list(AnyView)
+    }
+
+    let kind: Kind
+
+    var words: String? {
+        if case .words(let words) = kind { return words }
+        return nil
+    }
+}
+
+/// Builds an assistant's reply from strings and `KozmosList(marker:)`s, in the
+/// order they are read, with `if`, `switch` and `for` among them. It takes
+/// nothing else, so that all a reply shows can also be read. An empty string is
+/// no paragraph: a reply that streams may start with one.
+@resultBuilder
+public enum KozmosAIMessageContentBuilder {
+    public static func buildExpression(_ words: String) -> [KozmosAIMessageBlock] {
+        words.isEmpty ? [] : [KozmosAIMessageBlock(kind: .words(words))]
+    }
+
+    public static func buildExpression<Items: View>(_ list: KozmosList<Items>) -> [KozmosAIMessageBlock] {
+        [KozmosAIMessageBlock(kind: .list(AnyView(list)))]
+    }
+
+    public static func buildBlock(_ blocks: [KozmosAIMessageBlock]...) -> [KozmosAIMessageBlock] { blocks.flatMap { $0 } }
+    public static func buildOptional(_ blocks: [KozmosAIMessageBlock]?) -> [KozmosAIMessageBlock] { blocks ?? [] }
+    public static func buildEither(first blocks: [KozmosAIMessageBlock]) -> [KozmosAIMessageBlock] { blocks }
+    public static func buildEither(second blocks: [KozmosAIMessageBlock]) -> [KozmosAIMessageBlock] { blocks }
+    public static func buildArray(_ blocks: [[KozmosAIMessageBlock]]) -> [KozmosAIMessageBlock] { blocks.flatMap { $0 } }
 }
 
 public extension KozmosAIMessage where Trailing == EmptyView, ActionCard == EmptyView {
@@ -145,6 +294,19 @@ public extension KozmosAIMessage where Trailing == EmptyView, ActionCard == Empt
     ) {
         self.init(text, status: status, streamingLabel: streamingLabel, timedOutLabel: timedOutLabel,
                   speakerLabel: speakerLabel, trailing: { EmptyView() }, actionCard: { EmptyView() })
+    }
+
+    /// A reply built from its words and its lists, with nothing beside or
+    /// under it.
+    init(
+        status: KozmosAIMessageStatus = .complete,
+        streamingLabel: String = "Assistant is replying",
+        timedOutLabel: String = "The assistant did not reply in time.",
+        speakerLabel: String = "Assistant said",
+        @KozmosAIMessageContentBuilder content: () -> [KozmosAIMessageBlock]
+    ) {
+        self.init(status: status, streamingLabel: streamingLabel, timedOutLabel: timedOutLabel,
+                  speakerLabel: speakerLabel, content: content, trailing: { EmptyView() }, actionCard: { EmptyView() })
     }
 }
 
@@ -161,6 +323,20 @@ public extension KozmosAIMessage where Trailing == EmptyView {
         self.init(text, status: status, streamingLabel: streamingLabel, timedOutLabel: timedOutLabel,
                   speakerLabel: speakerLabel, trailing: { EmptyView() }, actionCard: actionCard)
     }
+
+    /// A reply built from its words and its lists, with an action card under
+    /// it and nothing beside it.
+    init(
+        status: KozmosAIMessageStatus = .complete,
+        streamingLabel: String = "Assistant is replying",
+        timedOutLabel: String = "The assistant did not reply in time.",
+        speakerLabel: String = "Assistant said",
+        @KozmosAIMessageContentBuilder content: () -> [KozmosAIMessageBlock],
+        @ViewBuilder actionCard: () -> ActionCard
+    ) {
+        self.init(status: status, streamingLabel: streamingLabel, timedOutLabel: timedOutLabel,
+                  speakerLabel: speakerLabel, content: content, trailing: { EmptyView() }, actionCard: actionCard)
+    }
 }
 
 public extension KozmosAIMessage where ActionCard == EmptyView {
@@ -175,6 +351,20 @@ public extension KozmosAIMessage where ActionCard == EmptyView {
     ) {
         self.init(text, status: status, streamingLabel: streamingLabel, timedOutLabel: timedOutLabel,
                   speakerLabel: speakerLabel, trailing: trailing, actionCard: { EmptyView() })
+    }
+
+    /// A reply built from its words and its lists, with the product's control
+    /// beside it and nothing under it.
+    init(
+        status: KozmosAIMessageStatus = .complete,
+        streamingLabel: String = "Assistant is replying",
+        timedOutLabel: String = "The assistant did not reply in time.",
+        speakerLabel: String = "Assistant said",
+        @KozmosAIMessageContentBuilder content: () -> [KozmosAIMessageBlock],
+        @ViewBuilder trailing: () -> Trailing
+    ) {
+        self.init(status: status, streamingLabel: streamingLabel, timedOutLabel: timedOutLabel,
+                  speakerLabel: speakerLabel, content: content, trailing: trailing, actionCard: { EmptyView() })
     }
 }
 

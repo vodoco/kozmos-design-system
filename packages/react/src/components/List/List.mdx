@@ -239,9 +239,33 @@ import { KozmosList, KozmosListItem } from "@kozmos-ds/vue"
   </KozmosList>
 </template>
     `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+// Steps in order, and a list of choices inside one of them. The numbers are
+// the list's own: never type them. start: 4 would begin at 4.
+struct BookingSteps: View {
+    var body: some View {
+        KozmosList(marker: .number) {
+            KozmosListItem("Choose the second floor on the map.")
+            KozmosListItem("Press a desk that is free. You can ask for:") {
+                KozmosList(marker: .bullet) {
+                    KozmosListItem("a window seat;")
+                    KozmosListItem("two screens.")
+                }
+            }
+            KozmosListItem("Press Book.")
+        }
+    }
+}
+    `}
 />
 
-SwiftUI's and Compose's List has rows only.
+On iPhone the list is `KozmosList(marker:start:)`, and an item's own list is what its closure holds. An item's words are one
+string there, with no link or Tag among them. VoiceOver reads each item as a stop of its own, the number with its words,
+"2. Press Book."; SwiftUI has no way to say how many items a list has. Everything grows with the reader's text size, the
+room for the numbers too. Compose's List has rows only.
 
 ## Implementation
 

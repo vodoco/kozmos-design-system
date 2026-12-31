@@ -243,4 +243,23 @@ final class KozmosNativeOptionsCallFormsTests: XCTestCase {
         }
     }
     #endif
+
+    @ViewBuilder static func lists(press: @escaping () -> Void) -> some View {
+        let row: KozmosListItem = KozmosListItem("Atrium", description: "Ground floor", meta: "2 min", selected: true)
+        let _: KozmosList<KozmosListItem> = KozmosList(scrolls: false) { row }
+        KozmosList { row; KozmosListItem("Bridge").leading { KozmosIcon("clock") }.titleAddon { Text("New") }.metaContent { Text("2 min") }.trailing { Text("3") } }
+        KozmosList(scrolls: true, content: { KozmosListItem("Bridge") })
+        let _: [KozmosListItem] = ["Atrium", "Bridge"].map { KozmosListItem($0) }
+    }
+
+    @ViewBuilder static func replies(words: String?, press: @escaping () -> Void) -> some View {
+        let _: KozmosAIMessage<EmptyView, EmptyView> = KozmosAIMessage()
+        let _: KozmosAIMessage<EmptyView, EmptyView> = KozmosAIMessage(words, status: .streaming, streamingLabel: "Replying", timedOutLabel: "No reply", speakerLabel: "Assistant")
+        let _: KozmosAIMessage<EmptyView, Text> = KozmosAIMessage("Boots is on Level 1.", status: .complete, actionCard: { Text("2 results") })
+        let _: KozmosAIMessage<Text, EmptyView> = KozmosAIMessage(status: .complete, speakerLabel: "Assistant", trailing: { Text("Copy") })
+        KozmosAIMessage(words) { Text("Copy") } actionCard: { Text("2 results") }
+        KozmosAIMessage(status: .complete) { Text("Copy") } actionCard: { Text("2 results") }
+        KozmosAIMessage(status: .complete, trailing: { Text("Copy") }, actionCard: { Text("2 results") })
+        KozmosAIMessage("One moment", status: .streaming)
+    }
 }
