@@ -40,7 +40,18 @@ Give the link your own words with `readMoreLabel` and `readLessLabel`. The link 
 <DescriptionListItem label="Notes" value={unit.notes} maxLines={3} />
 ```
 
-In Vue it is `:max-lines="3"`. SwiftUI's and Compose's items show a value whole for now (GAP-331).
+In Vue it is `:max-lines="3"`. Compose's `KozmosDescriptionListItem` takes the same three for a value that is text.
+SwiftUI's items show a value whole for now (GAP-331).
+
+```kotlin
+import androidx.compose.runtime.Composable
+import com.kozmos.components.descriptionlist.KozmosDescriptionListItem
+
+@Composable
+fun UnitNotes(notes: String) {
+    KozmosDescriptionListItem(label = "Notes", value = notes, maxLines = 3)
+}
+```
 
 ## Accessibility
 

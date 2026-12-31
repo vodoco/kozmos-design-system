@@ -137,6 +137,7 @@
       "DrawerOverlay": "KozmosDrawer",
       "DrawerTitle": "KozmosDrawer",
       "EmptyStateDensity": "KozmosEmptyState",
+      "Hotspot": "kozmosHotspot",
       "MenuCheckboxItem": ["KozmosMenuItem", "KozmosMenu"],
       "MenuGroup": "KozmosMenu",
       "MenuLabel": "KozmosMenu",
@@ -194,7 +195,7 @@
       "DrawerPortal": "Radix's portal, which renders its content into another DOM node (`container`); a native presents its own window or overlay",
       "DrawerTrigger": "React's opener, Radix's wrapper round the caller's own control: KozmosDrawer opens from `isPresented`, which the caller's own control sets, and that control takes its own `.disabled()`",
       "DropZone": "React's second name for FileUpload (`const DropZone = FileUpload`), which is compared under that name",
-      "Hotspot": "a dot drawn over the page on the control to press: React and Vue build it first, and an iPhone's and an Android phone's is GAP-324's to say",
+      "Hotspot": "a dot drawn over the page on the control to press: React and Vue build it first, Compose too (`Modifier.kozmosHotspot`), and an iPhone's is GAP-324's to say",
       "ImageField": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "KeyValueList": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "KozmosTheme": "React's compatibility name for DesignConfigProvider (`KozmosTheme(props)` renders `<DesignConfigProvider {...props} />`), which is compared under that name",
@@ -219,7 +220,7 @@
         "row": "GAP-464"
       },
       "TooltipTrigger": "React's anchor, Radix's wrapper round the caller's own control: on SwiftUI the view `.kozmosTooltip` modifies is the anchor itself, the caller's own, with its own `.disabled()`",
-      "TreeSelect": "a field whose list is a tree: React and Vue build it first, and an iPhone's and an Android phone's is GAP-322's to say"
+      "TreeSelect": "a field whose list is a tree: React and Vue build it first, Compose too (`KozmosTreeSelect`), and an iPhone's is GAP-322's to say"
     },
     "android": {
       "BottomSheetClose": "React's closer, Radix's wrapper round the caller's own control: KozmosBottomSheet closes when the caller stops composing it, from its own control or `onDismissRequest`",
@@ -235,7 +236,6 @@
       "DrawerPortal": "Radix's portal, which renders its content into another DOM node (`container`); a native presents its own window or overlay",
       "DrawerTrigger": "React's opener, Radix's wrapper round the caller's own control: KozmosDrawer opens from `open` (or its `drawerState`), which the caller's own control sets, and that control takes its own `enabled`",
       "DropZone": "React's second name for FileUpload (`const DropZone = FileUpload`), which is compared under that name",
-      "Hotspot": "a dot drawn over the page on the control to press: React and Vue build it first, and an iPhone's and an Android phone's is GAP-324's to say",
       "ImageField": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "KeyValueList": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "KozmosTheme": "React's compatibility name for DesignConfigProvider (`KozmosTheme(props)` renders `<DesignConfigProvider {...props} />`), which is compared under that name",
@@ -248,8 +248,7 @@
       "PropertyPicker": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "RatingEditor": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "ResizeHandle": "a panel's edge dragged on a wide screen: React and Vue build it first, and whether an iPad's or a tablet's side panel takes one is GAP-530's to say",
-      "TooltipTrigger": "React's anchor, Radix's wrapper round the caller's own control: KozmosTooltip's `content` is the anchor itself, the caller's own, with its own `enabled`",
-      "TreeSelect": "a field whose list is a tree: React and Vue build it first, and an iPhone's and an Android phone's is GAP-322's to say"
+      "TooltipTrigger": "React's anchor, Radix's wrapper round the caller's own control: KozmosTooltip's `content` is the anchor itself, the caller's own, with its own `enabled`"
     }
   },
   "entries": [
@@ -1821,26 +1820,26 @@
     {
       "part": "DescriptionListItem",
       "prop": "maxLines",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-331",
-      "why": "React's `maxLines` holds a long value to its first lines, with a link under it that shows the rest (GAP-331). Each native's DescriptionListItem shows its value whole."
+      "why": "React's `maxLines` holds a long value to its first lines, with a link under it that shows the rest (GAP-331). SwiftUI's DescriptionListItem shows its value whole."
     },
     {
       "part": "DescriptionListItem",
       "prop": "readLessLabel",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-331",
-      "why": "The words of the link that folds a long value again, which React's DescriptionListItem draws with `maxLines` (GAP-331). Each native's DescriptionListItem has no such link."
+      "why": "The words of the link that folds a long value again, which React's DescriptionListItem draws with `maxLines` (GAP-331). SwiftUI's DescriptionListItem has no such link."
     },
     {
       "part": "DescriptionListItem",
       "prop": "readMoreLabel",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-331",
-      "why": "The words of the link that shows the rest of a long value, which React's DescriptionListItem draws with `maxLines` (GAP-331). Each native's DescriptionListItem has no such link."
+      "why": "The words of the link that shows the rest of a long value, which React's DescriptionListItem draws with `maxLines` (GAP-331). SwiftUI's DescriptionListItem has no such link."
     },
     {
       "part": "DesignConfigProvider",
@@ -2143,10 +2142,10 @@
     {
       "part": "EmptyState",
       "prop": "titleLevel",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-326",
-      "why": "React's `titleLevel` makes the title a heading, for an empty state that is a page's main message (GAP-326). Each native's EmptyState draws its title as text."
+      "why": "React's `titleLevel` makes the title a heading, for an empty state that is a page's main message (GAP-326). SwiftUI's EmptyState draws its title as text."
     },
     {
       "part": "FeedbackCard",
@@ -2473,6 +2472,14 @@
       "kind": "decided",
       "decision": 264,
       "why": "Decision 264, the owner's ruling of 19 Dec: layout and type on the natives are the platform's primitives, and placement and sizing are the parent's job. KozmosHeading's Text wraps, with no maxLines or overflow, and nothing outside sets them."
+    },
+    {
+      "part": "Hotspot",
+      "prop": "target",
+      "platform": "android",
+      "kind": "idiom",
+      "test": "packages/android/src/test/java/com/kozmos/components/hotspot/KozmosHotspotTest.kt#itGoesWhereItsControlGoesInTheSameFrame",
+      "why": "Compose's idiom: a modifier on the control itself, `Modifier.kozmosHotspot(visible)`, so the control it is put on is React's `target`. The dot reads where that is each time it is drawn, as the test shows."
     },
     {
       "part": "Icon",
@@ -3862,10 +3869,10 @@
     {
       "part": "PageHeader",
       "prop": "leading",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-327",
-      "why": "React's `leading` puts a client's logo or an Avatar before the page's title, outside its heading (GAP-327). Each native's PageHeader has no place there."
+      "why": "React's `leading` puts a client's logo or an Avatar before the page's title, outside its heading (GAP-327). SwiftUI's PageHeader has no place there."
     },
     {
       "part": "Pagination",
@@ -6481,6 +6488,22 @@
       "kind": "idiom",
       "alias": "value",
       "why": "SwiftUI's row draws its Node's `value` as its name."
+    },
+    {
+      "part": "TreeSelect",
+      "prop": "onOpenChange",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "onExpandedChange",
+      "why": "Compose's names it `onExpandedChange`: the list asks to open or close, held by the app or not."
+    },
+    {
+      "part": "TreeSelect",
+      "prop": "open",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "expanded",
+      "why": "Compose's names it `expanded`, with `defaultExpanded`; null, the field holds it itself."
     },
     {
       "part": "WayfindingInputRow",

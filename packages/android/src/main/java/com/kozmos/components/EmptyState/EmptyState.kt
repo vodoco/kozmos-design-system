@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.KozmosEmotion
+import com.kozmos.components.heading.KozmosHeadingLevel
 import com.kozmos.components.progress.KozmosProgress
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
@@ -91,6 +93,18 @@ data class KozmosEmptyStateProgress(
     val valueText: String? = null
 )
 
+/**
+ * What a screen, a list or a card says when it has nothing to show: an [icon],
+ * a [title], a [description], a [list] of what to try, a [progress] and an
+ * [action], each left out where it is not given.
+ *
+ * [titleLevel] makes the title a heading, for an empty state that is a page's
+ * main message, "Page not found" (GAP-326): TalkBack says "heading" after it
+ * and its headings navigation stops there. Compose's heading has no rank, so
+ * every level reads alike (decision 263), and none changes how the title
+ * looks. With none, the default, it is text, which is right in a list or a
+ * card that has a heading of its own.
+ */
 @Composable
 fun KozmosEmptyState(
     title: String,
@@ -102,7 +116,9 @@ fun KozmosEmptyState(
     progress: KozmosEmptyStateProgress? = null,
     list: List<String> = emptyList(),
     listLabel: String? = null,
-    tone: KozmosEmotion? = null
+    tone: KozmosEmotion? = null,
+    // Last, so a call by position still compiles.
+    titleLevel: KozmosHeadingLevel? = null
 ) {
     // A tone (decision 194, GAP-213) makes the empty state a card of its own:
     // the emotion's surface, edged 1 in the emotion's text colour, at the
@@ -169,7 +185,8 @@ fun KozmosEmptyState(
             color = titleInk,
             style = kozmosTextStyle(16.sp),
             fontWeight = FontWeight.Medium,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            modifier = if (titleLevel != null) Modifier.semantics { heading() } else Modifier
         )
         
         if (description != null) {

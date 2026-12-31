@@ -180,6 +180,14 @@ import com.kozmos.components.splitbutton.KozmosSplitButton
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.stepper.KozmosStepper
 import com.kozmos.components.stepper.KozmosStepperVariant
+import com.kozmos.components.emptystate.KozmosEmptyState
+import com.kozmos.components.emptystate.KozmosEmptyStateSize
+import com.kozmos.components.heading.KozmosHeadingLevel
+import com.kozmos.components.container.KozmosContainerInset
+import com.kozmos.components.pageheader.KozmosPageHeader
+import com.kozmos.components.pageheader.KozmosPageHeaderSize
+import com.kozmos.components.pageheader.KozmosPageHeaderTone
+import com.kozmos.components.descriptionlist.KozmosDescriptionListItem
 import org.junit.Test
 import kotlin.time.Duration
 
@@ -758,5 +766,29 @@ class KozmosNativePropsCallFormsTest {
         KozmosPOIResultList(results, "None", {}, presentationStyle = KozmosPOIResultPresentationStyle.Sdk, onOpen = {}, onHostAction = { _, _ -> })
         KozmosPOIResultList(results, "None", {}, header = { Text("Notice") }, scrollSelectedIntoView = true) { _, _ -> }
         KozmosPOIResultList(listOf(KozmosPOIResultListGroup("a", results)), "None", {}, showMoreLabel = { "$it" }, hideLabel = "Less", onGroupExpandedChange = { _, _ -> })
+    }
+
+    /** The parts before what product teams asked for next (GAP-326, 327, 331), by position and with a trailing lambda, and with it. */
+    @Composable
+    private fun ProductRequestForms() {
+        val slot: @Composable () -> Unit = { Text("Slot") }
+        KozmosEmptyState("None", "Try again", slot, slot, KozmosEmptyStateSize.Compact, Modifier, null, emptyList(), null, KozmosEmotion.Alert)
+        KozmosEmptyState("None", titleLevel = KozmosHeadingLevel.H2)
+        KozmosPageHeader("Settings", Modifier, "Words", KozmosPageHeaderTone.Default, KozmosPageHeaderSize.Lg, KozmosContainerInset.Window, slot, slot) { Text("Save") }
+        KozmosPageHeader("Settings", Modifier, "Words", KozmosPageHeaderTone.Default, KozmosPageHeaderSize.Lg, KozmosContainerInset.Window, slot, slot, { Text("Save") })
+        KozmosPageHeader("Settings") { Text("Save") }
+        KozmosPageHeader("Settings", { Text("Draft") })
+        KozmosPageHeader("Settings", slot, Modifier, "Words", KozmosPageHeaderTone.Default, KozmosPageHeaderSize.Lg, KozmosContainerInset.Window, slot, slot, { Text("Save") })
+        KozmosPageHeader("Settings", { Text("Draft") }) { Text("Save") }
+        KozmosPageHeader("Settings", titleAddon = slot, info = slot) { Text("Save") }
+        KozmosPageHeader("Settings", leading = slot) { Text("Save") }
+        KozmosPageHeader("Settings", leading = slot, titleAddon = slot, info = slot)
+        KozmosDescriptionListItem("Name", "Gate A12")
+        KozmosDescriptionListItem("Name", "Gate A12", Modifier, slot)
+        KozmosDescriptionListItem("Name", "Gate A12") { Text("Copy") }
+        KozmosDescriptionListItem("Featured", true, Modifier, "Oui", "Non", slot)
+        KozmosDescriptionListItem("Tags") { Text("Food") }
+        KozmosDescriptionListItem("Tags", Modifier, null, slot)
+        KozmosDescriptionListItem("Notes", "Long", maxLines = 3, readMoreLabel = "Plus", readLessLabel = "Moins") { Text("Copy") }
     }
 }

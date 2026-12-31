@@ -81,6 +81,7 @@ class KozmosFieldButtonHoverTest {
             KozmosInput("A12", {}, readOnly = true, action = KozmosInputAction.Toggle("Featured", bookmark, false) {})
         },
         Button("PasswordInput's reveal", "Show password") { KozmosPasswordInput("A12", {}) },
+        Button("a read-only PasswordInput's reveal", "Show password", onGrey = true) { KozmosPasswordInput("A12", {}, readOnly = true) },
         Button("Search's clear", "Clear search") { KozmosSearch("A12", {}, clearable = true) },
         Button("Combobox's clear", "Clear selection") { KozmosCombobox("a", { _, _ -> }, "Gate A", {}, gates) },
         Button("Combobox's open", "Open options") { KozmosCombobox("a", { _, _ -> }, "Gate A", {}, gates) },

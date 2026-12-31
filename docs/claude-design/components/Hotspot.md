@@ -6,7 +6,7 @@ A dot on the corner of the control to press: a tour's step that waits for a pres
 
 - **Import:** `import { Hotspot } from "@kozmos-ds/react";`
 - **Group:** Core
-- **Platforms:** React; not linked to Figma yet.
+- **Platforms:** React and Compose; not linked to Figma yet.
 - **Storybook:** <https://vodoco.github.io/kozmos-design-system/storybook/?path=/docs/core-overlays-hotspot--docs>
 
 ## Example
