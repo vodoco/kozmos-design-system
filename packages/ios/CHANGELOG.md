@@ -41,6 +41,9 @@ building")`, new: until the reply's first word is here the bubble holds those wo
     in the icon's colours. **A `switch` of yours over every case of `KozmosButtonVariant` or of `KozmosIconButtonVariant`
     stops compiling until it has one for `.ai`;** one with a `default` still compiles, and `.ai` takes that branch.
 
+- **Fixed: a fling that began near the top of `KozmosAdaptiveMapShell`'s sheet could be lost.** By the time it was known for a
+  drag the finger was over the sheet's edge, and it was taken for one on the map; a phone that was busy lost slower ones
+  too. A drag is the sheet's by where the finger came down.
 - **Changed look: a side drawer leaves 48 of the page beside it (decision 334, GAP-573).** A fixed `KozmosDrawer` at the
   left or right was 384 wide on any screen that has them, so a phone 384 wide or less had nothing left to press to close
   it. It is 384, or the page less 48: 354 on a 402-point iPhone, 312 on a 360-point screen. A press on the 48 closes it,

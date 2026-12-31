@@ -781,43 +781,64 @@ final class InteractionTests: XCTestCase {
         app.buttons["Show 249 more"].tap()
         let hide = app.buttons["Hide"], first = app.buttons["poi-result-1-0"]
         XCTAssertTrue(hide.waitForExistence(timeout: 3))
+        atRest(hide, first)
         XCTAssertTrue(hide.isHittable, "Hide is under the medium sheet's edge")
         var area: CGRect { CGRect(x: first.frame.minX, y: hide.frame.minY - 200, width: first.frame.width, height: 200) }
         let top = first.frame.minY
         drag(from: 0.8, to: -0.6, in: area)
         received("large")
+        atRest(hide, first)
         XCTAssertLessThan(first.frame.minY, top - 100, "the sheet did not grow")
         XCTAssertTrue(first.isHittable, "the drag that grew the sheet scrolled the group too")
         XCTAssertTrue(hide.isHittable)
         let grown = first.frame.minY, foot = hide.frame
         // At the largest detent the group takes the drag up, and the one down.
         drag(from: 0.9, to: -0.8, in: area)
+        atRest(hide, first)
         XCTAssertFalse(first.exists && first.isHittable, "the group did not scroll")
         XCTAssertEqual(hide.frame, foot)
         drag(from: 0.1, to: 0.7, in: area)
+        atRest(hide, first)
         received("large")
         XCTAssertFalse(first.exists && first.isHittable, "a short drag scrolled all of it back")
         // The handle takes it to medium with the group scrolled: a drag up is
         // the sheet's again, and the group stays where it was.
         app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Panel height'")).firstMatch.tap()
         received("large|medium")
+        atRest(hide, first)
         XCTAssertTrue(hide.isHittable)
         drag(from: 0.8, to: -0.6, in: area)
         received("large|medium|large")
+        atRest(hide, first)
         XCTAssertFalse(first.exists && first.isHittable, "below the largest detent a drag scrolled the group")
         for _ in 0..<4 where !(first.exists && first.isHittable && abs(first.frame.minY - grown) < 2) {
             drag(from: -0.6, to: 0.9, in: area)
+            atRest(hide, first)
         }
         XCTAssertEqual(first.frame.minY, grown, accuracy: 2, "the group did not scroll back to its first member")
         received("large|medium|large")
         // Then the list, which opening the group had scrolled, and only then
         // the sheet.
         drag(from: -0.6, to: 0.9, in: area)
+        atRest(hide, first)
         received("large|medium|large")
         XCTAssertTrue(app.buttons["poi-result-0-0"].isHittable, "the list did not scroll back")
         XCTAssertGreaterThan(first.frame.minY, grown + 100)
         drag(from: -0.9, to: 0.9, in: CGRect(x: area.minX, y: first.frame.minY + 200, width: area.width, height: 200))
         received("large|medium|large|medium")
+    }
+
+    /// A fling that begins just under the shell's sheet's top is over it before
+    /// it is known for a drag, and is the sheet's all the same.
+    func testAFlingFromTheTopOfTheShellsSheetIsNotLost() {
+        launch("result-groups-sheet")
+        let grip = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Panel height'")).firstMatch
+        XCTAssertTrue(grip.waitForExistence(timeout: 3))
+        // Beside the grip, which has a drag of its own.
+        let screen = app.coordinate(withNormalizedOffset: .zero), start = CGVector(dx: grip.frame.midX - 90, dy: grip.frame.maxY + 6)
+        screen.withOffset(start).press(forDuration: 0.05, thenDragTo: screen.withOffset(CGVector(dx: start.dx, dy: start.dy - 260)),
+                                       withVelocity: 3000, thenHoldForDuration: 0)
+        received("large")
     }
 
     /// The same with a group at the list's top, so the list itself has not
@@ -829,23 +850,22 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(hide.waitForExistence(timeout: 3))
         app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Panel height'")).firstMatch.tap()
         received("large")
-        // XCUI does not wait for the sheet's spring.
-        var top = first.frame.minY
-        for _ in 0..<20 {
-            let next = first.frame.minY
-            if abs(next - top) < 0.05 { break }
-            top = next
-        }
-        let foot = hide.frame
+        atRest(hide, first)
+        let top = first.frame.minY, foot = hide.frame
         let area = CGRect(x: first.frame.minX, y: foot.minY - 200, width: first.frame.width, height: 200)
-        for _ in 0..<4 where !(last.exists && last.isHittable) { drag(from: 0.9, to: -0.8, in: area) }
+        for _ in 0..<4 where !(last.exists && last.isHittable) {
+            drag(from: 0.9, to: -0.8, in: area)
+            atRest(hide, first)
+        }
         XCTAssertTrue(last.isHittable, "the group did not scroll")
         XCTAssertFalse(first.exists && first.isHittable)
         XCTAssertEqual(hide.frame.minY, foot.minY, accuracy: 1, "the list scrolled")
         drag(from: 0.1, to: 0.7, in: area)
+        atRest(hide, first)
         received("large")
         for _ in 0..<4 where !(first.exists && first.isHittable && abs(first.frame.minY - top) < 2) {
             drag(from: -0.6, to: 0.9, in: area)
+            atRest(hide, first)
         }
         XCTAssertEqual(first.frame.minY, top, accuracy: 2, "the group did not scroll back to its first member")
         received("large")
@@ -873,6 +893,20 @@ final class InteractionTests: XCTestCase {
 
     /// A drag that stops before the finger lifts, so nothing is flung, up and
     /// down `area` by shares of its height.
+    /// Waits until these have stood still for three tenths of a second, or are
+    /// gone: XCUI does not wait for a sheet's spring or a scroll's glide, and a
+    /// place read on the way is where the next drag then begins.
+    private func atRest(_ parts: XCUIElement..., file: StaticString = #filePath, line: UInt = #line) {
+        func places() -> [CGFloat?] { parts.map { $0.exists ? $0.frame.minY.rounded() : nil } }
+        var last = places(), since = Date()
+        let end = Date().addingTimeInterval(8)
+        while Date().timeIntervalSince(since) < 0.3 {
+            guard Date() < end else { return XCTFail("it never came to rest", file: file, line: line) }
+            let now = places()
+            if now != last { last = now; since = Date() }
+        }
+    }
+
     private func drag(from start: CGFloat, to end: CGFloat, in area: CGRect) {
         let screen = app.coordinate(withNormalizedOffset: .zero)
         func at(_ share: CGFloat) -> XCUICoordinate {

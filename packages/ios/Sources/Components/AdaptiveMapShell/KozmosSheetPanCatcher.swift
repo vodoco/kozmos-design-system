@@ -15,6 +15,12 @@ struct KozmosSheetPanCatcher: UIViewRepresentable {
     /// What scrolls inside the sheet's own scroll view: it asks by a point in
     /// this view's space, the sheet's.
     let inner: KozmosPanelInnerScrolls
+    /// Whether a drag is the sheet's or the content's and never both. The
+    /// bottom sheet's is: it holds what an app puts in it, whose scroll views
+    /// it cannot ask to stop while it moves, so each waits for the sheet to
+    /// leave it the drag, and whatever has the finger already keeps it. The
+    /// map shell's panel stops its own scroll view, and runs beside the rest.
+    var isAlone = false
     /// Whether the sheet takes the drag: the start point in the sheet's
     /// space and the first translation.
     let shouldBegin: (CGPoint, CGSize) -> Bool
@@ -34,6 +40,7 @@ struct KozmosSheetPanCatcher: UIViewRepresentable {
     }
 
     func updateUIView(_ view: CatcherView, context: Context) {
+        context.coordinator.isAlone = isAlone
         context.coordinator.shouldBegin = shouldBegin
         context.coordinator.changed = changed
         context.coordinator.ended = ended
@@ -45,12 +52,14 @@ struct KozmosSheetPanCatcher: UIViewRepresentable {
     }
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var isAlone = false
         var shouldBegin: (CGPoint, CGSize) -> Bool = { _, _ in false }
         var changed: (CGFloat) -> Void = { _ in }
         var ended: (CGFloat, CGFloat) -> Void = { _, _ in }
         weak var catcher: CatcherView?
         weak var host: UIView?
         var pan: UIPanGestureRecognizer?
+        private var start: CGPoint?
 
         func uninstall() {
             if let pan, let host { host.removeGestureRecognizer(pan) }
@@ -73,10 +82,17 @@ struct KozmosSheetPanCatcher: UIViewRepresentable {
             }
         }
 
+        // Where the finger comes down. By the time the drag is known for one it
+        // is elsewhere: a fling, or a phone that was busy, has it over the
+        // sheet's top, and the drag was taken for one that began on the map.
+        func gestureRecognizer(_ recognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            if recognizer.numberOfTouches == 0 { start = touch.location(in: host) }
+            return true
+        }
+
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard let pan = recognizer as? UIPanGestureRecognizer, let catcher, let host else { return false }
-            let start = pan.location(in: host)
-            let inSheet = catcher.convert(start, from: host)
+            let inSheet = catcher.convert(start ?? pan.location(in: host), from: host)
             guard catcher.bounds.contains(inSheet) else { return false }
             let translation = pan.translation(in: catcher)
             return shouldBegin(inSheet, CGSize(width: translation.x, height: translation.y))
@@ -87,7 +103,14 @@ struct KozmosSheetPanCatcher: UIViewRepresentable {
         func gestureRecognizer(
             _ gestureRecognizer: UIGestureRecognizer,
             shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
-        ) -> Bool { true }
+        ) -> Bool { !isAlone }
+
+        // It says at once whose the drag is, so a scroll view that waits for
+        // it starts where it would have.
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer,
+            shouldBeRequiredToFailBy other: UIGestureRecognizer
+        ) -> Bool { isAlone && (other.view as? UIScrollView)?.panGestureRecognizer === other }
     }
 
     final class CatcherView: UIView {
