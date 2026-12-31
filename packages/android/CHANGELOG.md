@@ -206,6 +206,20 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     the note, so the box is 8 taller, or 16 with a note. The note is in the card's black (it was the muted grey), a day and
     its hours keep 16 between them, and hours under their day are 4 below it.
 
+- **The theme takes what React's does.** Every option is new and off until you pass it: `KozmosThemeProvider { }` draws what
+  it did and remembers nothing.
+  - **`KozmosThemeProvider`** (GAP-462): `theme`, for an app that holds the theme itself, and `onThemeChange`, told what something
+    inside asks for with `LocalThemeManager.current.setThemeMode`; held by the app, that only asks. `storageKey` remembers the
+    theme chosen inside under your key, in the app's own preferences, as `light`, `dark` or `system`: it is read before the
+    first frame, and two screens with one key follow each other.
+  - **`tokens`**, a new `KozmosThemeTokenSets`: your own colours for the palette's, a set for each theme or one map for both,
+    `KozmosColors::primitivesColorsTheme500 to Color(…)`. A colour reaches every token that names it, so a brand's theme 500
+    is every prominent fill, the filled Button's too, and Material's own roles follow. Sizes, corners and type stay Kozmos's.
+  - **`initialConfig`, or `config` and `onConfigChange`, and `persistKey`**, for a new `KozmosDesignConfig`, read and set inside as
+    `LocalThemeManager.current.config`: `glassEnabled = false` or `reduceTransparency = true` draws a glass surface whole, and
+    `reduceMotion = true` keeps Kozmos's parts still, as the phone's own setting does. Material's own controls, a switch or a
+    bottom sheet, still follow the phone's setting alone.
+
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under

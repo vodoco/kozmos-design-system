@@ -10,6 +10,11 @@ import com.kozmos.components.accordion.KozmosAccordionContent
 import com.kozmos.components.accordion.KozmosAccordionTrigger
 import com.kozmos.components.accordion.KozmosAccordionVariant
 import com.kozmos.components.select.KozmosSelectItem
+import com.kozmos.components.themeprovider.KozmosDesignConfig
+import com.kozmos.components.themeprovider.KozmosThemeManager
+import com.kozmos.components.themeprovider.KozmosThemeMode
+import com.kozmos.components.themeprovider.KozmosThemeProvider
+import com.kozmos.tokens.KozmosThemeTokenSets
 import com.kozmos.components.radio.KozmosRadioGroup
 import com.kozmos.components.listbox.KozmosListbox
 import com.kozmos.components.listbox.KozmosListboxOption
@@ -175,6 +180,21 @@ import kotlin.time.Duration
 @Suppress("unused")
 class KozmosNativePropsCallFormsTest {
     @Test fun theFormsCompile() = Unit
+
+    @Composable
+    private fun ThemeForms(content: @Composable () -> Unit) {
+        KozmosThemeProvider { Text("Page") }
+        KozmosThemeProvider({ Text("Page") })
+        KozmosThemeProvider(content)
+        KozmosThemeProvider(content = content)
+        KozmosThemeManager()
+        KozmosThemeManager(KozmosThemeMode.DARK)
+        // The new ones.
+        KozmosThemeProvider(KozmosThemeMode.DARK) { Text("Page") }
+        KozmosThemeProvider(KozmosThemeMode.DARK, { it.name }, "appearance", KozmosThemeTokenSets()) { Text("Page") }
+        KozmosThemeProvider(initialConfig = KozmosDesignConfig(reduceMotion = true), persistKey = "design") { Text("Page") }
+        KozmosThemeProvider(config = KozmosDesignConfig(false), onConfigChange = { it.copy() }, content = content)
+    }
 
     @Composable
     private fun DrawerForms() {
