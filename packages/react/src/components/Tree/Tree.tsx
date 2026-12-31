@@ -1748,7 +1748,9 @@ const TreeItemRow = React.forwardRef<HTMLDivElement, TreeItemRowProps>(
         )}
         {actions !== undefined && actions !== null && (
           <span
-            className={cn(...treeActionsClasses(actionsVisibility))}
+            className={cn(
+              ...treeActionsClasses(actionsVisibility, density === "compact"),
+            )}
             onClick={stopActionPropagation}
             onDoubleClick={stopActionPropagation}
             onKeyDown={stopActionPropagation}

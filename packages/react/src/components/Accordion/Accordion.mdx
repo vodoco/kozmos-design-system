@@ -32,6 +32,14 @@ technology hears, not how the trigger looks. Vue's Accordion takes the same prop
 `KozmosAccordion` and `KozmosAccordionTrigger` take `headingLevel` too, a `KozmosHeadingLevel`, `.h3`
 unless you say otherwise. Compose's triggers are headings, with no level: Compose has none to set.
 
+## How many are open
+
+On SwiftUI the `selection` you give a `KozmosAccordionTrigger` and its `KozmosAccordionContent` says it. A `String?` is one
+at a time, and a second press closes it; `KozmosAccordion(collapsible: false)` keeps it open until another is opened, as
+React's single Accordion does without `collapsible`. It is drawn as any open one, and VoiceOver hears that it is dimmed
+and, from iOS 18, expanded. A `Set<String>`, given to every trigger and content of the accordion, is several at once: React's
+`type="multiple"`.
+
 ## Implementation
 
 <div className="subheading">Code</div>
@@ -140,6 +148,12 @@ fun StepFreeAccess() {
 }
 `}
 />
+
+On Compose the trigger's selection says how many can be open. With `selectedValue`, one string or null, it is
+one at a time, and a second press closes it; `KozmosAccordion(collapsible = false)` keeps it open until another
+is opened, as React's single Accordion does without `collapsible`, and TalkBack hears that it is "Expanded",
+or your `expandedLabel`, and disabled. With `selectedValues`, a set, and `onValuesChange` on every trigger, and
+the same set on every content, several are open at once: React's `type="multiple"`.
 
 ## Boxed
 

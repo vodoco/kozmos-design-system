@@ -92,7 +92,7 @@ class KozmosTreeMixedTest {
                         selectionMode = KozmosTreeSelectionMode.Multiple,
                         selectedIds = setOf("acme-hq", "globex"),
                         onSelectedIdsChange = {},
-                        expandedIds = emptySet(),
+                        initiallyExpandedIds = emptySet(),
                         checkable = true,
                         checkRule = independent
                     )

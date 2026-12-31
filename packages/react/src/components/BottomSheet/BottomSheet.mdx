@@ -20,8 +20,22 @@ Provide `title` for a visually hidden accessible name or render BottomSheetTitle
 
 ## On Compose
 
-`KozmosBottomSheet` draws the web's panel and handle, dragged and closed as Material's sheet is (decision 307). It draws no
-close: a swipe down, back or a tap outside closes it. The room round its contents is yours.
+`KozmosBottomSheet` draws the web's panel and handle, dragged and closed as Material's sheet is (decision 307): a swipe down,
+back or a tap outside closes it. The room round its contents is yours.
+
+`title` is what `BottomSheetTitle` is here: drawn 16 in at the sheet's top, level with the close, a heading, and the sheet's
+name to TalkBack. The contents start where it ends. `label` is what `BottomSheetContent`'s own `title` is: the name alone, for a
+sheet whose own words show it. `showCloseButton` draws the same close in the same corner, beside the handle, and is false unless you ask for
+it; `closeLabel` names it. It also closes a sheet that is not `dismissible`. A sheet that stays in place, or comes from another
+side, is `KozmosDrawer`.
+
+## On SwiftUI
+
+`KozmosBottomSheet` and `.kozmosBottomSheet` are the system's sheet on Kozmos's surface. `title` is drawn at its top,
+beside the grip, as BottomSheetTitle is, and is its name to VoiceOver; `label` is the name alone, as React's `title`, for
+contents that draw their own. `showsCloseButton` draws the close, which React does unless it is told not to, and
+`closeLabel` names it. The contents start where the title ends and the room round them is yours: 16 stands them as the
+web's. For a sheet from another side, or one in the page, use `KozmosDrawer`.
 
 ## Implementation
 
@@ -84,26 +98,21 @@ import SwiftUI
 import Kozmos
 
 // The system's sheet, with its drag indicator, at the medium and large
-// detents; a swipe down closes it. It draws no title, description, close
-// button or padding of its own: the content pads itself.
+// detents; a swipe down or its close closes it. Its title is drawn and is its
+// name to VoiceOver; the content under it pads itself.
 struct LocationDetailsSheet: View {
     @State private var isPresented = false
 
     var body: some View {
         KozmosButton("Show details") { isPresented = true }
-            .kozmosBottomSheet(isPresented: $isPresented) {
-                VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                    KozmosText("Location details", style: .headline)
-                    KozmosText("Reception is on the ground floor.", tone: .muted)
-                }
-                .padding(KozmosDimensions.primitivesLayoutSpacing300)
+            .kozmosBottomSheet(isPresented: $isPresented, title: "Location details", showsCloseButton: true) {
+                KozmosText("Reception is on the ground floor.", tone: .muted)
+                    .padding(KozmosDimensions.primitivesLayoutSpacing200)
             }
     }
 }
 `}
     kotlin={`
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -115,27 +124,26 @@ import androidx.compose.ui.Modifier
 import com.kozmos.components.bottomsheet.KozmosBottomSheet
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.text.KozmosText
-import com.kozmos.components.text.KozmosTextStyle
 import com.kozmos.tokens.KozmosDimensions
 
-// The sheet is open while it is composed; a swipe down or a tap outside asks
-// for it to close. It draws a drag handle, and no title, description, close
-// button or padding of its own: the content pads itself. KozmosText sets the
-// title in the headline style, as SwiftUI's; it takes no tone, so the
-// description is not muted as SwiftUI's is.
+// The sheet is open while it is composed; a swipe down, a tap outside or its
+// close asks for it to go. It draws a drag handle, its title and its close,
+// and no description or padding of its own: the content pads itself. KozmosText
+// takes no tone, so the description is not muted as SwiftUI's is.
 @Composable
 fun LocationDetailsSheet() {
     var isOpen by remember { mutableStateOf(false) }
     KozmosButton(onClick = { isOpen = true }) { Text("Show details") }
     if (isOpen) {
-        KozmosBottomSheet(onDismissRequest = { isOpen = false }) {
-            Column(
-                modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing300),
-                verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
-            ) {
-                KozmosText(text = "Location details", style = KozmosTextStyle.Headline)
-                KozmosText(text = "Reception is on the ground floor.")
-            }
+        KozmosBottomSheet(
+            onDismissRequest = { isOpen = false },
+            title = "Location details",
+            showCloseButton = true
+        ) {
+            KozmosText(
+                text = "Reception is on the ground floor.",
+                modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing200)
+            )
         }
     }
 }

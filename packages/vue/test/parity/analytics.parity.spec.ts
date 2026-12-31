@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import * as React from "react";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -31,11 +31,11 @@ afterEach(() => {
   vueApp?.unmount();
   reactRoot = undefined;
   vueApp = undefined;
+  vi.useRealTimers();
   document.body.replaceChildren();
 });
 
 const host = () => document.body.appendChild(document.createElement("div"));
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /** The events of each batch, without the time each was made. */
 const read = (batches: KozmosAnalyticsEvent[][]) =>
   batches.map((batch) =>
@@ -112,10 +112,11 @@ async function inVue(delay: number) {
   return { element, batches };
 }
 
-const press = async (element: HTMLElement) => {
+const PART = "button:not([data-own])";
+const press = async (element: HTMLElement, ...selectors: string[]) => {
   await act(async () => {
-    element.querySelector<HTMLElement>("button:not([data-own])")!.click();
-    element.querySelector<HTMLElement>("[data-own]")!.click();
+    for (const selector of selectors)
+      element.querySelector<HTMLElement>(selector)!.click();
   });
 };
 
@@ -123,12 +124,20 @@ describe("KozmosAnalyticsProvider batches as React's AnalyticsProvider", () => {
   it("hands on one batch of the same events, batchDelayMs after the first", async () => {
     const react = await inReact(30);
     const vue = await inVue(30);
-    await press(react.element);
-    await press(vue.element);
+    // The clock is held, so a slow machine cannot spend the delay between
+    // two presses.
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    await press(react.element, PART);
+    await press(vue.element, PART);
+    vi.advanceTimersByTime(20);
+    // A second event joins the batch and does not put it off.
+    await press(react.element, "[data-own]");
+    await press(vue.element, "[data-own]");
+    vi.advanceTimersByTime(9);
     // Nothing before the delay.
     expect(react.batches).toEqual([]);
     expect(vue.batches).toEqual([]);
-    await wait(60);
+    vi.advanceTimersByTime(1);
     expect(read(react.batches)).toEqual([
       [
         {
@@ -145,8 +154,8 @@ describe("KozmosAnalyticsProvider batches as React's AnalyticsProvider", () => {
   it("hands on what is left when it unmounts", async () => {
     const react = await inReact(60_000);
     const vue = await inVue(60_000);
-    await press(react.element);
-    await press(vue.element);
+    await press(react.element, PART, "[data-own]");
+    await press(vue.element, PART, "[data-own]");
     act(() => reactRoot!.unmount());
     vueApp!.unmount();
     reactRoot = undefined;

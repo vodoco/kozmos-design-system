@@ -35,6 +35,12 @@ enum class KozmosTagVariant {
     Outline
 }
 
+/**
+ * From the Tag's end to its words: the web's and Figma's line of 1 and 10 of
+ * padding, with an edge drawn or without.
+ */
+private val TagSide = 11.dp
+
 @Composable
 fun KozmosTag(
     text: String,
@@ -110,8 +116,8 @@ fun KozmosTag(
             // (decision 238): as far from the end as from the top and
             // bottom, the vertical padding.
             .padding(
-                start = KozmosDimensions.primitivesLayoutSpacing100,
-                end = if (onRemove != null) KozmosDimensions.primitivesLayoutSpacing50 else KozmosDimensions.primitivesLayoutSpacing100,
+                start = TagSide,
+                end = if (onRemove != null) KozmosDimensions.primitivesLayoutSpacing50 else TagSide,
                 top = KozmosDimensions.primitivesLayoutSpacing50,
                 bottom = KozmosDimensions.primitivesLayoutSpacing50
             ),

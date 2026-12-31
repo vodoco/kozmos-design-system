@@ -88,7 +88,8 @@ region. This behavior does not automatically extend to arbitrary custom popup ch
 `bottomControlsPadCamera` defaults to `false`. Enable it to reserve a conservative
 bottom camera band. React always includes the visible region's bounding envelope in
 `onLayoutChange().occlusions`; that envelope includes the space between corners.
-Native implementations report edge insets, not React's full rectangle snapshot.
+SwiftUI's `onLayoutChange` reports the map's and the panel's boxes, and Compose edge insets alone;
+neither reports occlusions.
 Caller insets are inputs—do not feed the resolved callback back into those inputs.
 
 SwiftUI and Compose expose the same slot names and opt-in flag. Native shells also
@@ -473,6 +474,7 @@ card says it is a surface of its own.
 `usableRegions` accepts host-provided hinge-free rectangles in shell-local CSS pixels.
 Auto mode can separate map and panel across those regions without remounting either.
 This is a geometry input, not automatic foldable-device detection.
+SwiftUI's shell takes the same `usableRegions`, as `CGRect`s, by the same rules.
 
 The `map` slot must be a real supported renderer; this component never draws substitute
 map geometry. `onLayoutChange` reports shell-local renderer/panel bounds and occlusions.
@@ -483,8 +485,48 @@ Resolved padding is **map-local**, exposed through `onCollisionInsetsChange` and
 do not subtract a keyboard again if it already resized the host. See
 `docs/adaptive-map-layout.md` for the full coordinate and fallback contract.
 
+On iPhone and iPad the shell takes these too, each off until you pass it:
+
+- `panelPresentation: .side` or `.bottom` has the panel beside the map or as a sheet at any width;
+  `.auto` goes by the horizontal size class.
+- `safeAreaInsets` keeps the map, the panel, the controls and the messages out of a strip along an
+  edge, such as your app's own banner. The device's safe areas are kept inside the strip, so a
+  banner 60 tall under the status bar is `KozmosMapCollisionInsets(top: 60, right: 0, bottom: 0, left: 0)`.
+- `onLayoutChange` is told a `KozmosAdaptiveMapLayout`: `mapBounds`, `panelBounds` (nil with no
+  panel) and `presentation`, in points from the shell's top left. It is told once as the shell is laid
+  out and once for each change; a sheet under a finger tells each step, and one let go tells where it
+  will rest, once.
+- `panelHandleLabel`, `panelDetentLabel` and `panelHandleHint` are the grip's name, its value and its
+  hint, for VoiceOver in your reader's language.
+
+A `controls` column too tall for its room is not drawn there, so it never runs past the 16 at the
+map's edge; give it a `ViewThatFits` to have it adapt.
+
 <Canvas of={Stories.PanelAtStart} />
 <Canvas of={Stories.PanelAtEnd} />
+
+### In Compose
+
+`KozmosAdaptiveMapShell` takes the same four, in dp from the shell's top left corner and physical in
+any reading direction:
+
+- `usableRegions`, a list of `DpRect`: read the fold with Jetpack WindowManager and pass what is
+  either side of it. The largest is the map's. A second one, at least 240 by 120, is the panel's,
+  which fills it with no grip: under the map on a half-folded phone, at `panelPlacement` on one opened
+  like a book. An empty list draws nothing, and keeps the map and the panel as they are for the next.
+- `safeAreaInsets`, a `KozmosMapCollisionInsets`: the shell is laid out in what it leaves, and keeps the
+  device's own safe areas in there as well.
+- `panelPresentation`: `Bottom` and `Side` override the choice by the width, which is 600 there.
+  Beside a narrow map the panel is 42 % of it.
+- `onLayoutChange`: a `KozmosAdaptiveMapLayout`, with `mapBounds`, `panelBounds` and `presentation`. It
+  is told once when the shell is first laid out, and once for each change. A sheet under a finger tells
+  each step, and where it will rest once it is let go.
+
+The panel's content is moved, not started again, when one of them puts it somewhere else. The sheet's
+grip is named by `panelHandleLabel`, and `panelDetentLabel` says where it is.
+
+A `controls` column too tall for the room over the sheet is not drawn there, with a logo or without. It
+is kept as it is, and is back once there is room.
 
 ## Registered attribution
 
@@ -541,7 +583,12 @@ On the web the on-screen keyboard overlays the page rather than resizing it. The
 (GAP-084), with no `safeAreaInsets` from you: the larger of the keyboard and
 `safeAreaInsets.bottom` wins, so a product that already passes the keyboard's height sees no change.
 A pinch zoom is not taken for a keyboard. Set `followsKeyboard={false}` to leave the keyboard to
-`safeAreaInsets` alone. SwiftUI and Compose follow the keyboard as their platforms do.
+`safeAreaInsets` alone. SwiftUI follows the keyboard as its platform does.
+
+Compose's shell does not unless `followsKeyboard = true` asks for it: the sheet stays where it is as the
+keyboard comes over it, and what it holds ends 16 above the keyboard. Asked to, the shell ends on the
+keyboard, as here. A window that the keyboard makes smaller (`adjustResize`, where the app is not drawn
+edge to edge) is all the shell has either way.
 
 ## Before its first measure
 

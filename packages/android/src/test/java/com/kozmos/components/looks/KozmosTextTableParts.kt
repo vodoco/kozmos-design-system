@@ -368,7 +368,7 @@ private val content = listOf(
         Box(Modifier.height(240.dp)) {
             KozmosTree(
                 listOf(KozmosTreeNode("s", "Structural", listOf(KozmosTreeNode("g", "Gate A12", meta = "Draft")), count = 7, section = true)),
-                metaPlacement = KozmosTreeMetaPlacement.Below, expandedIds = setOf("s")
+                metaPlacement = KozmosTreeMetaPlacement.Below, initiallyExpandedIds = setOf("s")
             )
         }
     },

@@ -407,6 +407,27 @@ class KozmosPOIDetailPanelDetailsTest {
         }
     }
 
+    /**
+     * The opened hours as the web and iOS space them: 4 over and under each
+     * day, 12 more before the note. The days began 4 nearer the summary, and
+     * the note 8 nearer the days.
+     */
+    @Test
+    fun theOpenHoursStandAsFarApartAsTheWebs() {
+        paparazzi.live(content = { Panel() }) {
+            val dp = view.resources.displayMetrics.density
+            val toggle = read().showing("Open · Closes 12:30 pm")
+            toggle.click!!.invoke()
+            frames(3)
+            val first = read().showing("Monday–Friday").frame
+            val second = read().showing("Sunday").frame
+            val note = read().showing("Venue-local hours.").frame
+            assertEquals("from the summary's row to the first day", 4f, (first.top - toggle.frame.bottom) / dp, 0.5f)
+            assertEquals("between two days", 8f, (second.top - first.bottom) / dp, 0.5f)
+            assertEquals("from the last day to the note", 16f, (note.top - second.bottom) / dp, 0.5f)
+        }
+    }
+
     /** The hours' row is drawn 44 tall; a finger has 48, two past each edge. */
     @Test
     fun aFingerJustOutsideTheHoursRowOpensThem() {

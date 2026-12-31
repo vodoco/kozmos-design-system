@@ -42,7 +42,7 @@ export const TABLE_ROW_HIGHLIGHT_CLASS = "kozmos-table-row-highlight";
 
 /** A header cell: 48, or 36 compact, and never under a control's 44 on touch. */
 export const TABLE_HEAD_CLASS =
-  "h-[max(var(--kozmos-table-head,3rem),var(--kozmos-tap-target,2.75rem))] px-4 text-left align-middle text-xs font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0";
+  "h-[max(var(--kozmos-table-head,3rem),var(--kozmos-tap-target,2.75rem))] px-4 text-start align-middle text-xs font-medium text-muted-foreground [&:has([role=checkbox])]:pe-0 [:where(&:has(.kozmos-table-select))]:w-px";
 /** A numeric column's header or cell (GAP-037). */
 export const TABLE_NUMERIC_CLASS = "text-end tabular-nums";
 
@@ -57,18 +57,25 @@ export const TABLE_SORT_ICON_CLASS = "h-4 w-4 shrink-0";
 /** The both-ways arrow of a header not yet sorted. */
 export const TABLE_SORT_ICON_UNSORTED_CLASS = "opacity-60";
 
+/**
+ * A cell. One that holds a selection checkbox is as wide as the box and the
+ * 16 before it (GAP-601): a table shares out its spare width, and gave that
+ * column some, so the words beside the box started further from it the wider
+ * the table was. The rule has no weight, so a width an app gives wins.
+ */
 export const TABLE_CELL_CLASS =
-  "px-4 py-[var(--kozmos-table-cell,1rem)] align-middle [&:has([role=checkbox])]:pr-0";
+  "px-4 py-[var(--kozmos-table-cell,1rem)] align-middle [&:has([role=checkbox])]:pe-0 [:where(&:has(.kozmos-table-select))]:w-px";
 export const TABLE_CAPTION_CLASS = "mt-4 text-sm text-muted-foreground";
 
 /**
  * The wrapper of a selection checkbox, in a header or a row's cell. The box
  * stands in a line of 44, and the wrapper gives back what the row does not
  * need: down to 20, a line of words, and on a compact row on touch to the 28
- * that make a row of 44, so no two rows' targets meet.
+ * that make a row of 44, so no two rows' targets meet. `kozmos-table-select`
+ * marks its cell for the width above.
  */
 export const TABLE_CHECKBOX_WRAPPER_CLASS =
-  "w-auto my-[calc((max(1.25rem,var(--kozmos-tap-target,2.75rem)-2*var(--kozmos-table-cell,1rem))-2.75rem)/2)]";
+  "kozmos-table-select w-auto my-[calc((max(1.25rem,var(--kozmos-tap-target,2.75rem)-2*var(--kozmos-table-cell,1rem))-2.75rem)/2)]";
 
 /** The polite status's words, by default (GAP-171). */
 export const defaultTableSelectionAnnouncement = (count: number): string =>

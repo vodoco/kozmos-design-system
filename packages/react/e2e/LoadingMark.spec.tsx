@@ -5,7 +5,8 @@ import { LoadingMarks } from "./LoadingMark.fixture";
 
 // While an IconButton or a FloatingActionButton loads, the spinner stands
 // where its icon was, as on the phones. It was drawn before the icon, so both
-// stood off the middle (GAP-594).
+// stood off the middle (GAP-594), and so did a Button of the size `icon`
+// (GAP-600).
 
 // A turning arc is another picture in every frame.
 test.use({ contextOptions: { reducedMotion: "reduce" } });
@@ -86,7 +87,7 @@ for (const { theme, dir, disabled } of [
       <LoadingMarks theme={theme} dir={dir} disabled={disabled} />,
     );
     const buttons = component.locator("button");
-    await expect(buttons).toHaveCount(24);
+    await expect(buttons).toHaveCount(26);
     const rest = new Map<string, Awaited<ReturnType<typeof boxes>>>();
     for (const button of await buttons.all())
       rest.set(
@@ -96,7 +97,7 @@ for (const { theme, dir, disabled } of [
     await component.update(
       <LoadingMarks theme={theme} dir={dir} disabled={disabled} loading />,
     );
-    await expect(component.locator(".kozmos-button-loader")).toHaveCount(24);
+    await expect(component.locator(".kozmos-button-loader")).toHaveCount(26);
     const wrong: string[] = [];
     for (const [id, before] of rest) {
       const button = component.getByTestId(id);

@@ -61,9 +61,142 @@ enum KozmosNativeOptionsCallForms {
         KozmosSplitButton(label: "Save", mainAction: press, items: [.action("Save a copy", action: press)], menuLabel: "More")
         KozmosSplitButton(label: "Save", mainAction: press) { Button("Save a copy", action: press) }
     }
+
+    @ViewBuilder static func menus(shown: Binding<Bool>, press: @escaping () -> Void) -> some View {
+        let item: KozmosMenuItem = KozmosMenuItem(id: "copy", text: "Copy", shortcut: "C", isChecked: true, isSelected: true, submenuItems: ["Here"], external: true, externalLabel: "Opens in your browser")
+        let content = KozmosMenuContent(label: "Gate", items: [item, KozmosMenuItem(text: "Move")], contentType: .basic)
+        let _: KozmosMenu = KozmosMenu(title: "Options", items: ["Copy"], onSelect: { _ in })
+        KozmosMenu(title: "Options", items: ["Copy"]) { word in _ = word.count }
+        KozmosMenu(title: "Options", content: content, onItemSelect: { _ in })
+        KozmosMenu(title: "Options", content: content) { item in _ = item.text }
+        KozmosMenu(title: "Options", content: content)
+        Text("Gate").kozmosContextMenu(content, onItemSelect: { _ in })
+        Text("Gate").kozmosContextMenu(content) { item in _ = item.text }
+        Text("Gate").kozmosContextMenu(content)
+        let _: KozmosDialog<EmptyView> = KozmosDialog(isPresented: shown, title: "Leave?", description: "It is not saved.", primaryActionTitle: "Leave", secondaryActionTitle: "Stay",
+                                                      showsCloseButton: true, closeLabel: "Close dialog", onPrimaryAction: press, onSecondaryAction: press, size: .default, dismissible: true,
+                                                      tone: .warning, toneLabel: "Warning", primaryActionVariant: .default)
+        KozmosDialog(isPresented: shown, title: "Leave?")
+        KozmosDialog(isPresented: shown) { Text("Leave?") }
+        let _: KozmosBottomSheet<Text> = KozmosBottomSheet(isPresented: shown, detents: [.medium], dragIndicator: .visible, dismissible: false, content: { Text("Hours") })
+        KozmosBottomSheet(isPresented: shown) { Text("Hours") }
+        Text("Gate").kozmosBottomSheet(isPresented: shown, detents: [.medium], dragIndicator: .hidden, dismissible: false) { Text("Hours") }
+        Text("Gate").kozmosBottomSheet(isPresented: shown) { Text("Hours") }
+        Text("Gate").modifier(KozmosBottomSheetModifier(isPresented: shown, dismissible: true) { Text("Hours") })
+        KozmosSidebar(variant: .rail, inset: .flush) { Text("Maps") }
+        KozmosSidebar { Text("Maps") }
+        KozmosSidebar(variant: .rail, inset: .flush, header: { Text("Work") }, navigation: { Text("Maps") }, tools: { Text("Help") }, footer: { Text("Account") })
+        KozmosSidebar { Text("Work") } navigation: { Text("Maps") } tools: { Text("Help") } footer: { Text("Account") }
+    }
+
+    struct Floor: Identifiable { let id: String }
+
+    @ViewBuilder static func tables(floors: [Floor], picked: Binding<Set<String>>) -> some View {
+        let _: KozmosTableCell = KozmosTableCell("Ground")
+        let _: KozmosTableHeaderCell = KozmosTableHeaderCell("Floor")
+        let _: [KozmosTableCell] = ["Ground", "Roof"].map(KozmosTableCell.init)
+        let _: [KozmosTableHeaderCell] = ["Floor", "POIs"].map(KozmosTableHeaderCell.init)
+        KozmosTable(floors, density: .compact) { KozmosTableCell($0.id) }
+        KozmosTable(floors, density: .compact) { KozmosTableCell($0.id) } header: { KozmosTableHeaderCell("Floor") }
+        KozmosTable(floors, selection: picked) { KozmosTableCell($0.id) }
+        KozmosTable(floors, selection: picked) { KozmosTableCell($0.id) } header: { KozmosTableHeaderCell("Floor") }
+        KozmosTable(floors, selection: picked, selectAllLabel: "All", rowSelectLabel: { $0.id }, selectionAnnouncement: { count, total in "\(count) of \(total)" }, density: .compact,
+                    rowContent: { KozmosTableCell($0.id) })
+        KozmosTable(floors, selection: picked, selectAllLabel: "All", rowSelectLabel: { $0.id }, selectionAnnouncement: { count, total in "\(count) of \(total)" }, density: .compact,
+                    rowContent: { KozmosTableCell($0.id) }, header: { KozmosTableHeaderCell("Floor") })
+    }
+
+    @ViewBuilder static func trees(picked: Binding<Set<String>>, asked: @escaping (KozmosTreeNode) -> Void) -> some View {
+        let leaf: KozmosTreeNode = KozmosTreeNode(id: "a", value: "Atrium", children: nil, meta: "Draft", count: "3", isSection: false, isDisabled: false, isCheckDisabled: true)
+        let nodes = [leaf, KozmosTreeNode(id: "b", value: "Bridge", children: [leaf], meta: "Draft", count: 3, isSection: false, isDisabled: true, isCheckDisabled: false), KozmosTreeNode(value: "Court")]
+        KozmosTree(nodes: nodes, density: .compact, divided: true, bleed: 16, selectionMode: .multiple, selection: picked, metaPlacement: .below, checkable: true, checkRule: .independent,
+                   disclosurePosition: .end, rowFill: .band, contextMenu: { _ in nil }, onContextMenuSelect: { _, _ in }, label: "Places")
+        KozmosTree(nodes: nodes)
+        // A lone trailing block is the row's menu, whatever it returns.
+        KozmosTree(nodes: nodes) { node in asked(node); return KozmosMenuContent(items: [KozmosMenuItem(text: "Move")]) }
+        KozmosTree(nodes: nodes) { node in asked(node); return nil }
+        KozmosTree(nodes: nodes) { _ in nil } onContextMenuSelect: { node, _ in asked(node) }
+    }
+
+    @ViewBuilder static func toasts(shown: Binding<Bool>, press: @escaping () -> Void) -> some View {
+        let _: KozmosToast = KozmosToast(isPresented: shown, title: "Saved", description: "Your route", actionTitle: "Undo", showsCloseButton: true, closeLabel: "Close", autoDismissAfter: 5, tone: .success,
+                                         onAction: press)
+        KozmosToast(isPresented: shown, title: "Saved", actionTitle: "Undo") { press() }
+        KozmosToast(isPresented: shown, message: "Saved")
+    }
+
+    @ViewBuilder static func accordions(open: Binding<String?>) -> some View {
+        let _: KozmosAccordion<Text> = KozmosAccordion(variant: .boxed, headingLevel: .h2, content: { Text("Hours") })
+        KozmosAccordion {
+            KozmosAccordionTrigger(value: "hours", title: "Hours", selection: open, label: "Today", loading: false, loadingLabel: "Loading", accessibilityIdentifier: "hours", headingLevel: .h4)
+            KozmosAccordionTrigger(value: "hours", title: "Hours", selection: open) { Text("H") }
+            KozmosAccordionTrigger(value: "hours", title: "Hours", selection: .constant(nil))
+            KozmosAccordionTrigger(value: "hours", title: "Hours", selection: .constant("hours"))
+            KozmosAccordionContent(value: "hours", selection: open) { Text("Nine to five") }
+            KozmosAccordionContent(value: "hours", selection: .constant("hours"), content: { Text("Nine to five") })
+        }
+    }
+    @ViewBuilder static func shells(detent: Binding<KozmosMapPanelDetent>) -> some View {
+        KozmosAdaptiveMapShell(
+            mapLabel: "Map", mapStatus: .ready, panelLabel: "Details", panelPlacement: .start, controlsPlacement: .top,
+            panelDetent: detent, panelDetents: [.collapsed, .large], panelSurface: .solid, collisionInsets: .zero,
+            onCollisionInsetsChange: { _ in }, bottomControlsPadCamera: true, attribution: AnyView(Text("Credits")), controlsLabel: "Controls",
+            bottomControlsLabel: "Corners", topControlsLabel: "Top", controlsPadCamera: true,
+            controlsBottomStart: { Text("a") }, controlsBottomEnd: { Text("b") }, status: { Text("c") },
+            controlsTopStart: { Text("d") }, controlsTopEnd: { Text("e") },
+            map: { Color.clear }, mapStatusContent: { Text("Loading") }, controls: { Text("f") }, topBar: { Text("g") },
+            panel: { Text("h") }, panelHeader: { Text("i") })
+        KozmosAdaptiveMapShell(controlsPadCamera: true, map: { Color.clear }, mapStatusContent: { EmptyView() }, controls: { Text("f") }, panel: { Text("h") })
+        KozmosAdaptiveMapShell(onCollisionInsetsChange: { _ in }, map: { Color.clear }, panel: { Text("h") })
+        KozmosAdaptiveMapShell(panelDetent: detent, map: { Color.clear }) { Text("h") }
+        KozmosAdaptiveMapShell { Color.clear } panel: { Text("h") }
+        KozmosAdaptiveMapShell { Color.clear } mapStatusContent: { EmptyView() } controls: { EmptyView() } topBar: { EmptyView() } panel: { Text("h") }
+        KozmosMapOverlay(position: .topEnd) { Text("Level 2") }
+        KozmosMapOverlay { Text("Level 2") }
+    }
+
+    @ViewBuilder static func places(items: [KozmosPOIResultListItem], chosen: Binding<[String]>, press: @escaping () -> Void) -> some View {
+        KozmosCategoryField(label: "Cafes", count: 3, countLabel: { "\($0)" }, tint: .init(accent: .red, fill: .init(fill: .red, ink: .white)),
+                            clearLabel: "Clear", onClear: press, icon: { KozmosIcon("coffee") })
+        KozmosCategoryField(label: "Cafes", onClear: press) { KozmosIcon("coffee") }
+        KozmosPOICard(title: "Atrium", category: "Cafe", imageContent: { Color.red }, descriptionContent: { Text("Coffee") },
+                      actionsContent: { KozmosButton("Go", action: press) }, closeLabel: "Close", onClose: press)
+        KozmosPOICard(title: "Atrium")
+        KozmosPOICard(title: "Atrium", category: "Cafe", onClose: press)
+        KozmosPOICard(title: "Atrium", descriptionContent: { Text("Coffee") })
+        KozmosPOICard(title: "Atrium", actionsContent: { Text("Go") }) { press() }
+        KozmosPOIResultList(items: items, resultCountLabel: "3 results", label: "Places", selectedPoiId: "a", featuredLabel: "Featured",
+                            currentFloorId: "1", actionsLabel: "Actions", travelTimeBandLabels: [:], numbered: true, onSelect: { _ in },
+                            onAction: { _, _ in }, languageNotListedLabel: "Not listed", presentationStyle: .sdk, onOpen: { _ in },
+                            openLabel: "Open", onHostAction: { _, _ in }, emptyState: { Text("None") })
+        KozmosPOIResultList(items: items, resultCountLabel: "3 results", onSelect: { _ in }) { Text("None") }
+        KozmosPOIResultList(items: items, resultCountLabel: "3 results", onSelect: { _ in }, onHostAction: { _, _ in })
+        KozmosPOIResultList(items: [], resultCountLabel: "No results", onSelect: { _ in })
+        let _: KozmosUserLocationMarker = KozmosUserLocationMarker(heading: 45, showHeading: true, label: "You", compact: true)
+        let _: KozmosUserLocationMarker = KozmosUserLocationMarker()
+        let _: KozmosListbox = KozmosListbox(
+            options: [.init(value: "a", label: "A")], selectedValues: chosen, multiple: true, disabled: false, maxHeight: 200,
+            actions: [.init(id: "new", label: "New", action: press)], emptyText: "None", embedded: true, activeValue: "a",
+            onValueChange: { _, _ in })
+        let _: KozmosListbox = KozmosListbox(options: [.init(value: "a", label: "A")], selectedValues: chosen) { values, option in _ = "\(values) \(option)" }
+    }
 }
 
 final class KozmosNativeOptionsCallFormsTests: XCTestCase {
     /// The forms above compiled, or this target would not have built.
     func testTheOldCallsCompile() {}
+
+    #if os(iOS)
+    /// A tree's lone trailing block was its rows' menu, and none of the blocks
+    /// that came after it takes it.
+    @MainActor func testATreesLoneTrailingBlockIsItsMenu() {
+        let nodes = [KozmosTreeNode(value: "Atrium")]
+        let trees: [KozmosTree] = [KozmosTree(nodes: nodes) { _ in KozmosMenuContent(items: []) }, KozmosTree(nodes: nodes) { _ in nil }]
+        for tree in trees {
+            XCTAssertNotNil(tree.contextMenu)
+            XCTAssertNil(tree.renderMeta)
+            XCTAssertNil(tree.renderActions)
+        }
+    }
+    #endif
 }

@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -90,6 +91,19 @@ enum class KozmosDialogTone {
     Critical,
     Success,
     Info
+}
+
+/** How a dialog's buttons are laid out, as React's `DialogFooter layout` (GAP-422). */
+enum class KozmosDialogFooterLayout {
+    /** A row that ends at the contents' end; where the two do not fit in one, the main one is on top. */
+    Responsive,
+
+    /**
+     * One under the other at every width, each as wide as the contents, the
+     * main one first: for a short choice of what to do next, "Try again" over
+     * "Explore map". TalkBack and the keyboard go through them in that order.
+     */
+    Stacked
 }
 
 /** What a tone draws and says. Internal so the tests read the same. */
@@ -162,7 +176,9 @@ data class KozmosDialogContent(
      * building". A [tone] draws the title and leaves the button as it is, so
      * say both of a critical dialog that deletes.
      */
-    val primaryActionVariant: KozmosButtonVariant = KozmosButtonVariant.Default
+    val primaryActionVariant: KozmosButtonVariant = KozmosButtonVariant.Default,
+    /** How the two buttons are laid out (GAP-422): see [KozmosDialogFooterLayout]. */
+    val footerLayout: KozmosDialogFooterLayout = KozmosDialogFooterLayout.Responsive
 )
 
 /** The window a dialog is drawn in: back and a tap outside close it only when [dismissible]. */
@@ -233,7 +249,9 @@ fun KozmosDialog(
     tone: KozmosDialogTone = KozmosDialogTone.Default,
     toneLabel: String? = null,
     // Destructive for what cannot be undone; a tone leaves the button as it is.
-    primaryActionVariant: KozmosButtonVariant = KozmosButtonVariant.Default
+    primaryActionVariant: KozmosButtonVariant = KozmosButtonVariant.Default,
+    // Stacked for one under the other at every width, the main one first (GAP-422).
+    footerLayout: KozmosDialogFooterLayout = KozmosDialogFooterLayout.Responsive
 ) {
     KozmosDialog(
         onDismissRequest = onDismissRequest,
@@ -250,7 +268,8 @@ fun KozmosDialog(
             dismissible = dismissible,
             tone = tone,
             toneLabel = toneLabel,
-            primaryActionVariant = primaryActionVariant
+            primaryActionVariant = primaryActionVariant,
+            footerLayout = footerLayout
         ),
         modifier = modifier,
         onPrimaryAction = onPrimaryAction,
@@ -368,7 +387,10 @@ internal fun KozmosDialogPanel(
                             style = titleStyle,
                             fontWeight = FontWeight.SemiBold,
                             color = KozmosInk.Default,
-                            modifier = titleModifier.heightIn(min = DialogTitleHeight).kozmosCornerTitle(titleStyle)
+                            modifier = titleModifier
+                                .heightIn(min = DialogTitleHeight)
+                                .kozmosCornerTitle(titleStyle)
+                                .semantics { heading() }
                         )
                     }
                     if (status == null) {
@@ -434,25 +456,33 @@ internal fun KozmosDialogPanel(
                     (content.secondaryActionText != null && onSecondaryAction != null)
                 ) {
                     Spacer(modifier = Modifier.defaultMinSize(minHeight = KozmosDimensions.primitivesLayoutSpacing300))
-                    KozmosDialogActions {
+                    val stacked = content.footerLayout == KozmosDialogFooterLayout.Stacked
+                    val button = (if (stacked) Modifier.fillMaxWidth() else Modifier).kozmosDrawnHeight().defaultMinSize(minHeight = 44.dp)
+                    val main = @Composable {
+                        if (content.primaryActionText != null && onPrimaryAction != null) {
+                            KozmosButton(modifier = button, onClick = onPrimaryAction, variant = content.primaryActionVariant) {
+                                Text(content.primaryActionText)
+                            }
+                        }
+                    }
+                    val other = @Composable {
                         if (content.secondaryActionText != null && onSecondaryAction != null) {
-                            KozmosButton(
-                                modifier = Modifier.kozmosDrawnHeight().defaultMinSize(minHeight = 44.dp),
-                                onClick = onSecondaryAction,
-                                variant = KozmosButtonVariant.Outline
-                            ) {
+                            KozmosButton(modifier = button, onClick = onSecondaryAction, variant = KozmosButtonVariant.Outline) {
                                 Text(content.secondaryActionText)
                             }
                         }
-
-                        if (content.primaryActionText != null && onPrimaryAction != null) {
-                            KozmosButton(
-                                modifier = Modifier.kozmosDrawnHeight().defaultMinSize(minHeight = 44.dp),
-                                onClick = onPrimaryAction,
-                                variant = content.primaryActionVariant
-                            ) {
-                                Text(content.primaryActionText)
-                            }
+                    }
+                    // Read in the order they are written, so the main one is
+                    // written where it is drawn: first, or last in the row.
+                    if (stacked) {
+                        Column(verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)) {
+                            main()
+                            other()
+                        }
+                    } else {
+                        KozmosDialogActions {
+                            other()
+                            main()
                         }
                     }
                 }

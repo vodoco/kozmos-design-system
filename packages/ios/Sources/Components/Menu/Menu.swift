@@ -22,6 +22,12 @@ public struct KozmosMenuItem: Identifiable, Hashable {
     /// What VoiceOver says after the item when `external`, as a hint:
     /// "Opens in your browser" by default. Empty, it says nothing more.
     public let externalLabel: String
+    /// The item is listed and cannot be chosen (GAP-437), as React's
+    /// `disabled`: the menu draws it in the system's own grey, VoiceOver says
+    /// it is dimmed, and a press chooses nothing. A submenu's row is drawn as
+    /// an item with no submenu, and does not open: the system has no disabled
+    /// submenu.
+    public let disabled: Bool
 
     public init(
         id: String? = nil,
@@ -31,7 +37,8 @@ public struct KozmosMenuItem: Identifiable, Hashable {
         isSelected: Bool = false,
         submenuItems: [String] = [],
         external: Bool = false,
-        externalLabel: String = "Opens in your browser"
+        externalLabel: String = "Opens in your browser",
+        disabled: Bool = false
     ) {
         self.id = id ?? text
         self.text = text
@@ -41,6 +48,7 @@ public struct KozmosMenuItem: Identifiable, Hashable {
         self.submenuItems = submenuItems
         self.external = external
         self.externalLabel = externalLabel
+        self.disabled = disabled
     }
 }
 
@@ -63,20 +71,28 @@ public struct KozmosMenuContent: Hashable {
 public struct KozmosMenu: View {
     let title: String
     let content: KozmosMenuContent
+    let disabled: Bool
     let onItemSelect: (KozmosMenuItem) -> Void
-    
-    public init(title: String, items: [String], onSelect: @escaping (String) -> Void) {
+
+    /// - Parameter disabled: The menu cannot be opened (GAP-437): its title is
+    ///   in the disabled grey, and VoiceOver says it is dimmed. `.disabled(true)`
+    ///   round the menu closes it too, in the system's fainter grey.
+    public init(title: String, items: [String], disabled: Bool = false, onSelect: @escaping (String) -> Void) {
         self.title = title
+        self.disabled = disabled
         self.content = KozmosMenuContent(items: items.map { KozmosMenuItem(text: $0) })
         self.onItemSelect = { item in onSelect(item.text) }
     }
 
+    /// - Parameter disabled: The menu cannot be opened, as above.
     public init(
         title: String,
         content: KozmosMenuContent,
+        disabled: Bool = false,
         onItemSelect: @escaping (KozmosMenuItem) -> Void = { _ in }
     ) {
         self.title = title
+        self.disabled = disabled
         self.content = content
         self.onItemSelect = onItemSelect
     }
@@ -95,17 +111,23 @@ public struct KozmosMenu: View {
         // The title alone, as iOS draws a Menu: a Mac drew AppKit's
         // pull-down button round it.
         .kozmosMenuTriggerStyle(hoverShape: Rectangle())
+        .disabled(disabled)
     }
 
     /// The title, in the tint, as iOS's Menu draws a title with no colour of
     /// its own: a Mac's menu is a button in Kozmos's borderless style, which
-    /// sets no colour, so there the title names the tint itself.
+    /// sets no colour, so there the title names the tint itself. Disabled, it
+    /// is Kozmos's one grey.
     @ViewBuilder private var label: some View {
-        #if os(iOS) && !targetEnvironment(macCatalyst)
-        Text(title)
-        #else
-        Text(title).foregroundStyle(.tint)
-        #endif
+        if disabled {
+            Text(title).foregroundColor(KozmosDisabledLook.ink)
+        } else {
+            #if os(iOS) && !targetEnvironment(macCatalyst)
+            Text(title)
+            #else
+            Text(title).foregroundStyle(.tint)
+            #endif
+        }
     }
 }
 
@@ -131,6 +153,7 @@ struct KozmosMenuRows: View {
 
         ForEach(content.items) { item in
             menuRow(for: item)
+                .disabled(item.disabled)
                 .modifier(KozmosMenuExternalHint(item: item))
         }
     }
@@ -163,7 +186,9 @@ struct KozmosMenuRows: View {
             }
             .accessibilityAddTraits(item.isSelected ? .isSelected : [])
         case .submenu:
-            if item.submenuItems.isEmpty {
+            // The system's submenu cannot be disabled: it stays black and
+            // opens. A disabled one is a row that chooses nothing.
+            if item.submenuItems.isEmpty || item.disabled {
                 if item.external {
                     Button {
                         onItemSelect(item)

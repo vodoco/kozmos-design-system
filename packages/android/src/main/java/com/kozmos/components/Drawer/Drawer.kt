@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
@@ -578,7 +579,7 @@ fun KozmosDrawerHeader(
                 style = titleStyle,
                 fontWeight = FontWeight.SemiBold,
                 color = KozmosInk.Default,
-                modifier = Modifier.kozmosCornerTitle(titleStyle)
+                modifier = Modifier.kozmosCornerTitle(titleStyle).semantics { heading() }
             )
 
             description?.let {

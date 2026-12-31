@@ -311,7 +311,10 @@ internal val controlTableParts: List<ControlPart> = listOf(
         KozmosNavigationItem("Places", placement = KozmosNavigationItemPlacement.Rail, content = KozmosNavigationItemContent.IconLabel, enabled = it.enabled, icon = { Pin() })
     },
     ControlPart("Menu item", words = { text("Rename") }) {
-        androidx.compose.foundation.layout.Column { KozmosMenuItems(KozmosMenuContent(items = listOf(KozmosMenuItem(text = "Rename"))), {}, {}) }
+        androidx.compose.foundation.layout.Column { KozmosMenuItems(KozmosMenuContent(items = listOf(KozmosMenuItem(text = "Rename", enabled = it.enabled))), {}, {}) }
+    },
+    ControlPart("Menu shortcut", words = { text("Ctrl R") }) {
+        androidx.compose.foundation.layout.Column { KozmosMenuItems(KozmosMenuContent(items = listOf(KozmosMenuItem(text = "Rename", shortcut = "Ctrl R", enabled = it.enabled))), {}, {}) }
     },
     ControlPart("Tree row", box = { node { "Gate 1" in it.texts } ?: drawing.extent() }, words = { text("Gate 1") }, mark = { text("3") }) { Places(it) },
     // Before the row's icon, which is 16 with 8 at either side of it.
@@ -339,7 +342,7 @@ internal val controlTableParts: List<ControlPart> = listOf(
         "Toast action",
         box = { text("Undo")?.let { words -> drawnIn(Rect(words.left - 20, words.center.y - 20, words.right + 20, words.center.y + 20), "semantics-border-subtle") } },
         words = { text("Undo") }
-    ) { Window(300.dp, 140.dp) { KozmosToast(KozmosToastContent("Saved", actionText = "Undo"), onAction = {}) } },
+    ) { Window(300.dp, 140.dp) { KozmosToast(KozmosToastContent("Saved", actionText = "Undo", actionEnabled = it.enabled), onAction = {}) } },
     ControlPart(
         "LocationPin",
         // Its pill, over the pointer under it, inside the shadow round both.

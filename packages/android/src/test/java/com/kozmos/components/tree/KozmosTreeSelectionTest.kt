@@ -80,7 +80,7 @@ class KozmosTreeSelectionTest {
                     onSelectedIdsChange = { selected = it; changes++ },
                     contextMenu = menu,
                     state = list ?: rememberLazyListState(),
-                    expandedIds = expanded,
+                    initiallyExpandedIds = expanded,
                     menuState = menuState
                 )
             } }

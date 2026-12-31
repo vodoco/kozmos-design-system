@@ -13,6 +13,7 @@ import {
   PhoneToasts,
   TabRows,
   Trail,
+  TreeWithActions,
 } from "./ListLooks.fixture";
 
 // How lists, notices and navigation look, held to one table: SwiftUI's and
@@ -625,8 +626,76 @@ for (const density of ["default", "compact"] as const)
     ).toBeFocused();
   });
 
+/** A row with actions beside one with none, and where its actions stand. */
+const readActions = async (page: Page) => {
+  const [first, second] = [0, 1].map((at) =>
+    page.getByRole("treeitem").nth(at),
+  );
+  await expect(second).toBeVisible();
+  const row = await boxOf(first);
+  const [edit, remove] = await Promise.all(
+    ["Edit", "Delete"].map((name) =>
+      boxOf(page.getByRole("button", { name, exact: true })),
+    ),
+  );
+  const words = await boxOf(first.getByText("Draft", { exact: true }));
+  return {
+    row: row.height,
+    plain: (await boxOf(second)).height,
+    // From the end of what stands before them to the first one's middle.
+    before: Math.max(across(edit) - words.right, words.left - across(edit)),
+    step: Math.abs(across(remove) - across(edit)),
+    // From the row's end, whichever side that is.
+    end: Math.min(across(remove) - row.left, row.right - across(remove)),
+    centred: Math.abs(middle(edit) - middle(row)),
+  };
+};
+
+for (const dir of ["ltr", "rtl"] as const)
+  for (const own of [false, true])
+    for (const density of ["default", "compact"] as const)
+      test(`${dir}, ${density}: a Tree's row is as tall with ${own ? "an app's own" : "Kozmos's"} actions as without, and a finger finds them 44 apart (GAP-607)`, async ({
+        mount,
+        page,
+      }) => {
+        await mount(<TreeWithActions density={density} own={own} dir={dir} />);
+        const read = await readActions(page);
+        expect(read.row).toBe(read.plain);
+        expect(read.row).toBe(44);
+        expect(read.centred).toBeLessThan(0.51);
+        expect(read.step).toBe(44);
+        expect(read.end).toBe(22);
+        expect(read.before).toBeCloseTo(22, 0);
+      });
+
 test.describe("under a mouse", () => {
   test.use({ hasTouch: false, isMobile: false });
+
+  test("a Tree's row is as tall as its actions at most, and they stand 4 apart (GAP-607)", async ({
+    mount,
+    page,
+  }) => {
+    for (const [density, own, row, step] of [
+      ["default", false, 44, 48],
+      ["default", true, 40, 32],
+      ["compact", false, 32, 32],
+      ["compact", true, 32, 32],
+    ] as const) {
+      const mounted = await mount(
+        <TreeWithActions
+          density={density}
+          compactPage={density === "compact"}
+          own={own}
+        />,
+      );
+      const read = await readActions(page);
+      const at = `${density}, ${own ? "an app's own" : "Kozmos's"}`;
+      expect(read.row, at).toBe(row);
+      expect(read.plain, at).toBe(density === "compact" ? 32 : 40);
+      expect(read.step, at).toBe(step);
+      await mounted.unmount();
+    }
+  });
 
   test("a compact Tree's rows are 32, as they were", async ({
     mount,
@@ -654,6 +723,24 @@ test("a disabled Accordion's title is not underlined under the pointer", async (
     const box = await boxOf(trigger);
     await page.mouse.move(box.left + 20, middle(box));
     await expect(trigger, state).toHaveCSS("text-decoration-line", line);
+    await mounted.unmount();
+  }
+});
+
+test("a disabled row that would open another menu is the disabled grey, as any disabled row", async ({
+  mount,
+  page,
+}) => {
+  for (const context of [undefined, true] as const) {
+    const mounted = await mount(
+      <MenuInAMenu dir="ltr" context={context} disabled />,
+    );
+    if (context) await page.getByText("Level 1").click({ button: "right" });
+    const row = page.getByRole("menuitem");
+    await expect(row).toHaveAttribute("data-disabled", "");
+    await expect(row).toHaveCSS("color", "rgb(93, 98, 111)");
+    await expect(row).toHaveCSS("pointer-events", "none");
+    await page.keyboard.press("Escape");
     await mounted.unmount();
   }
 });

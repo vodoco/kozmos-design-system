@@ -19,7 +19,9 @@ For short recovery choices, use `DialogFooter layout="stacked"`, put the primary
 
 In controlled recovery, use `onOpenAutoFocus` to focus the non-destructive recommended action. On close, restore to the screen actually revealed: the starting-point input, map action, or enabled calculation-cancel control. Escape and the close button dismiss the message without discarding confirmed places. Do not remove keyboard focus rings to simplify the appearance.
 
-See **Examples / Navigation journey** for five controlled failure states and actual callbacks. The stacked-footer prop is React's and Vue's; the native APIs below draw their primary and secondary actions in the same row at the end, and stack them, the primary one on top, when the two do not fit it. Do not treat a web preview as native modal parity.
+See **Examples / Navigation journey** for five controlled failure states and actual callbacks. The stacked-footer prop is React's and Vue's; the native APIs below draw their primary and secondary actions in the same row at the end, and stack them, the primary one on top, when the two do not fit it. SwiftUI's `KozmosDialog` takes the prop as `footerLayout: .stacked`: its two buttons one over the other at every width, the primary one on top and read first. Do not treat a web preview as native modal parity.
+
+Compose takes the stacked footer too: `footerLayout = KozmosDialogFooterLayout.Stacked` on `KozmosDialog`, or on `KozmosDialogContent`, draws the primary action first and the secondary under it, each as wide as the contents, and TalkBack and the keyboard go through them in that order.
 
 <Canvas>
   <Story of={DialogStories.Default} />

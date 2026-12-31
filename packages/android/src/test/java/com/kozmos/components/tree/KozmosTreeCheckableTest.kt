@@ -63,7 +63,7 @@ class KozmosTreeCheckableTest {
                     selectionMode = KozmosTreeSelectionMode.Multiple,
                     selectedIds = checked,
                     onSelectedIdsChange = { checked = it },
-                    expandedIds = expanded,
+                    initiallyExpandedIds = expanded,
                     checkable = true,
                     checkRule = rule,
                     disclosurePosition = position,

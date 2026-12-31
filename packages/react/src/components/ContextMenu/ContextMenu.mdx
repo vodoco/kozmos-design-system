@@ -24,7 +24,8 @@ at the item that has focus. Its parts are Menu's, named `ContextMenu…`, and dr
   menu from the keyboard.
 - **SwiftUI**: `.kozmosContextMenu(_:onItemSelect:)` is the system's context menu, with KozmosMenu's rows: a long press
   opens it on touch, a secondary click with a pointer, and VoiceOver offers it as the element's menu. The system draws
-  it, as it draws KozmosMenu.
+  it, as it draws KozmosMenu. `disabled: true` turns the menu off on that view, which is not disabled with it, and
+  an item takes `disabled` as KozmosMenu's do.
 - **Compose**: `KozmosContextMenuArea` opens KozmosMenu's items where the area is pressed: a long press on touch, a
   right click with a mouse, and the Menu key or Shift+F10 at what has focus. A long press opens it over a button or a
   row inside too, and their own tap still clicks them, so a pressable child needs no long press of its own; one given its own `onLongClick` as well
@@ -33,6 +34,9 @@ at the item that has focus. Its parts are Menu's, named `ContextMenu…`, and dr
   element's action and opens the menu at it. With nothing marked, the area is one stop named by its `label` ("More
   options" by default; pass the product's words) that offers the menu. The menu is Kozmos's own panel, the one
   KozmosMenu and a SplitButton open, with rows 48 tall (decision 307).
+  `enabled = false` turns the menu off on its area, to TalkBack too, and disables nothing in it. `onOpenChange` tells
+  you as the menu opens and closes. Give `expanded` as well and you hold it: a press asks in `onOpenChange`, and once
+  you say true the menu opens where the press was; opened with no press, it stands where the Menu key opens it.
 
 Touch has no right click, so a long press is the context menu everywhere: don't give a long press another meaning in
 the same place.

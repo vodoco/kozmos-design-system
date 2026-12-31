@@ -32,6 +32,16 @@ public enum KozmosToastTone: String, CaseIterable, Sendable {
     }
 }
 
+/// How a toast is said as it appears (GAP-464), as `toast()`'s `live` on the
+/// web and on Compose: React's `type` is `foreground` for assertive and
+/// `background` for polite.
+public enum KozmosToastLive: String, CaseIterable, Sendable {
+    /// After what VoiceOver is saying: news that can wait.
+    case polite
+    /// Over it, at once.
+    case assertive
+}
+
 public struct KozmosToast: View {
     @Binding var isPresented: Bool
     let title: String
@@ -42,6 +52,10 @@ public struct KozmosToast: View {
     let autoDismissAfter: TimeInterval?
     let onAction: (() -> Void)?
     let tone: KozmosToastTone
+    let live: KozmosToastLive
+    let actionAltText: String?
+    let actionDisabled: Bool
+    let closeDisabled: Bool
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -60,6 +74,17 @@ public struct KozmosToast: View {
         /// Its tone (GAP-167): a mark at the start in the tone's colour, or
         /// none for `.neutral`, the default. The surface stays the same.
         tone: KozmosToastTone = .neutral,
+        /// Said over what VoiceOver is saying, or after it with `.polite`.
+        live: KozmosToastLive = .assertive,
+        /// What the announcement says of the action, last, for a reader who
+        /// may not reach its button in time: another way to the same thing,
+        /// "Save again from the place's card". The button keeps its own words
+        /// as its name.
+        actionAltText: String? = nil,
+        /// The action is drawn in the disabled grey and takes no press.
+        actionDisabled: Bool = false,
+        /// The close is drawn in the disabled grey and takes no press.
+        closeDisabled: Bool = false,
         onAction: (() -> Void)? = nil
     ) {
         self._isPresented = isPresented
@@ -75,6 +100,10 @@ public struct KozmosToast: View {
         self.autoDismissAfter = autoDismissAfter
         self.onAction = onAction
         self.tone = tone
+        self.live = live
+        self.actionAltText = actionAltText
+        self.actionDisabled = actionDisabled
+        self.closeDisabled = closeDisabled
     }
 
     public var body: some View {
@@ -84,7 +113,9 @@ public struct KozmosToast: View {
                     toastSurface
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                         .onAppear {
-                            Self.post(Self.announcement(title: title, description: description))
+                            Self.post(Self.announcement(
+                                title: title, description: description,
+                                actionAltText: actionTitle != nil && onAction != nil ? actionAltText : nil, live: live))
                             scheduleAutoDismiss()
                         }
                 }
@@ -130,10 +161,11 @@ public struct KozmosToast: View {
                 } label: {
                     // Pointr's x-close at 16, as the web's (decision 253).
                     KozmosCloseMark(size: 16)
-                        .foregroundColor(KozmosColors.primitivesColorsForeground500)
+                        .foregroundColor(closeDisabled ? KozmosDisabledLook.ink : KozmosColors.primitivesColorsForeground400)
                         .frame(width: 44, height: 44)
                 }
                 .kozmosBorderlessButtonStyle(hoverShape: Circle())
+                .disabled(closeDisabled)
                 .accessibilityLabel(Text(verbatim: closeLabel))
                 // Its cross is 16 from what is before it, and its target, 14
                 // past the cross on every side, reaches into the toast's own
@@ -143,7 +175,8 @@ public struct KozmosToast: View {
             }
         }
         .padding(.leading, KozmosDimensions.primitivesLayoutSpacing300)
-        .padding(.trailing, showsCloseButton ? KozmosDimensions.primitivesLayoutSpacing100 : KozmosDimensions.primitivesLayoutSpacing300)
+        // The cross ends 24 in, as the words start: 14 of it is the target's.
+        .padding(.trailing, KozmosDimensions.primitivesLayoutSpacing300 - (showsCloseButton ? 14 : 0))
         .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing300)
         .frame(maxWidth: 420)
         .background(KozmosColors.primitivesColorsBackground0)
@@ -172,7 +205,7 @@ public struct KozmosToast: View {
         return Button(action: action) {
             Text(title)
                 .kozmosFont(.small, weight: .medium)
-                .foregroundColor(KozmosFieldLook.words(disabled: !isEnabled))
+                .foregroundColor(KozmosFieldLook.words(disabled: !isEnabled || actionDisabled))
                 .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
                 .padding(.vertical, 6)
                 .overlay(shape.strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
@@ -181,6 +214,7 @@ public struct KozmosToast: View {
                 .contentShape(Rectangle())
         }
         .kozmosBorderlessButtonStyle()
+        .disabled(actionDisabled)
         .padding(.vertical, -6)
     }
 
@@ -188,10 +222,12 @@ public struct KozmosToast: View {
     /// description, a line apart, said over what VoiceOver is saying rather
     /// than queued behind it, as React's default (foreground) Radix toast is
     /// announced through an assertive live region. It posted nothing until
-    /// 2026-10-21, so a toast came and went in silence.
-    static func announcement(title: String, description: String?) -> KozmosToastAnnouncement {
-        let words = [title, description].compactMap { $0 }.filter { !$0.isEmpty }
-        return KozmosToastAnnouncement(message: words.joined(separator: "\n"), queued: false)
+    /// 2026-10-21, so a toast came and went in silence. A polite one is queued,
+    /// and an action's `actionAltText` is said last.
+    static func announcement(title: String, description: String?, actionAltText: String? = nil,
+                             live: KozmosToastLive = .assertive) -> KozmosToastAnnouncement {
+        let words = [title, description, actionAltText].compactMap { $0 }.filter { !$0.isEmpty }
+        return KozmosToastAnnouncement(message: words.joined(separator: "\n"), queued: live == .polite)
     }
 
     /// Where the announcement goes: VoiceOver, or a test's record of it.

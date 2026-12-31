@@ -276,3 +276,11 @@ extension XCTestCase {
         }
     }
 }
+
+/// Two views drawn alike, but for one shade: a view drawn twice is a shade out
+/// at a few points of its letters now and then, and a look that changed is
+/// more.
+func assertDrawnAlike(_ one: DrawnPixels, _ other: DrawnPixels, _ message: String = "", file: StaticString = #filePath, line: UInt = #line) {
+    guard let apart = one.largestDifference(from: other) else { return XCTFail("not the same size. \(message)", file: file, line: line) }
+    XCTAssertLessThanOrEqual(apart, 1, message, file: file, line: line)
+}

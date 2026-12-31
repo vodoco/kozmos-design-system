@@ -34,6 +34,9 @@ public struct KozmosCheckbox: View {
     /// GAP-469).
     let required: Bool
     let requiredLabel: String
+    /// Room before the box that is its target too: a table's row, where the box
+    /// stands in from the edge and its words begin before a 44 target ends.
+    private var room: (leading: CGFloat, trailing: CGFloat) = (0, 0)
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.kozmosAnalytics) var trackEvent
 
@@ -120,6 +123,14 @@ public struct KozmosCheckbox: View {
         self.mixedLabel = mixedLabel
     }
 
+    /// The box alone, its target reaching `leading` before it and `trailing`
+    /// after it.
+    func target(leading: CGFloat, trailing: CGFloat) -> KozmosCheckbox {
+        var box = self
+        box.room = (leading, trailing)
+        return box
+    }
+
     /// Drawn disabled: by its own argument, or from outside it.
     private var drawsDisabled: Bool { disabled || !isEnabled }
 
@@ -169,6 +180,8 @@ public struct KozmosCheckbox: View {
             // shape, and the checkbox took a tap only on its box and its
             // label's words. Without a label the mark stays at the leading
             // edge of its 44pt square.
+            .padding(.leading, room.leading)
+            .padding(.trailing, room.trailing)
             .frame(minWidth: 44, minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
         }

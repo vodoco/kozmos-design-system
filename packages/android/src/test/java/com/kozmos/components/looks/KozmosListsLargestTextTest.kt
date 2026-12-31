@@ -96,7 +96,7 @@ class KozmosListsLargestTextTest {
         },
         Part("Tree", listOf("Ground floor", "12", "Gate A12", "Level 1", "Draft")) {
             Box(Modifier.height(400.dp)) {
-                KozmosTree(listOf(KozmosTreeNode("g", "Ground floor", listOf(KozmosTreeNode("a", "Gate A12")), count = 12), KozmosTreeNode("l", "Level 1", meta = "Draft")), expandedIds = setOf("g"), selectedIds = setOf("a"))
+                KozmosTree(listOf(KozmosTreeNode("g", "Ground floor", listOf(KozmosTreeNode("a", "Gate A12")), count = 12), KozmosTreeNode("l", "Level 1", meta = "Draft")), initiallyExpandedIds = setOf("g"), selectedIds = setOf("a"))
             }
         },
         Part("DescriptionList", listOf("Id", "f-1042", "Level", "Second floor")) {

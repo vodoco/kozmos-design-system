@@ -580,6 +580,20 @@ private struct InteractionFixture: View {
             // buttons beside the grip, under a credit that runs over the
             // sheet's middle and a map that says when it is pressed.
             SheetCornerFixture { events.append($0) }
+        case "poi-card-press":
+            // GAP-440: a card that is pressed, its close and its actions each
+            // with a press of their own.
+            KozmosPOICard(title: "Harbour Coffee", category: "Level 2", onClick: { events.append("card") }, selectionLabel: "Choose Harbour Coffee",
+                          imageContent: { Color.teal }, badgesContent: { KozmosBadge("Open") },
+                          descriptionContent: { Text("Coffee and refreshments.") },
+                          actionsContent: { KozmosButton("Share", variant: .outline, emotion: .neutral) { events.append("share") } },
+                          closeLabel: "Close card", onClose: { events.append("close") })
+        case "result-list-scroll":
+            // GAP-442: a list that brings its chosen result into view.
+            ResultListScrollFixture()
+        case "shell-layout":
+            // GAP-404: what the shell tells the app of its layout, counted.
+            ShellLayoutFixture()
         case "map-overlay-presses":
             // GAP-553: a control in an overlay's corner, over a map that says
             // when it is pressed.
@@ -1187,6 +1201,44 @@ private struct InteractionFixture: View {
             Text(controlAccessibilityReport).accessibilityIdentifier("control-accessibility-report")
                 // One poll per appearance, cancelled when the fixture goes.
                 .task { await reportMenuItems() }
+        case "menu-disabled", "context-menu-disabled-item":
+            // One item of a menu, and one of its submenus, that are listed and
+            // cannot be chosen (GAP-437, GAP-419).
+            let content = KozmosMenuContent(items: [
+                KozmosMenuItem(text: "Rename", disabled: true),
+                KozmosMenuItem(text: "Move to", submenuItems: ["Level 1"], disabled: true),
+                KozmosMenuItem(text: "Delete"),
+            ], contentType: .submenu)
+            if scenario == "menu-disabled" {
+                KozmosMenu(title: "Options", content: content) { events.append($0.text) }
+            } else {
+                Text("Gate A12").padding(24).kozmosContextMenu(content) { events.append($0.text) }
+            }
+        case "menus-off":
+            // A menu that cannot be opened, and a view whose context menu is
+            // off until the app turns it on; the button in it still works.
+            let content = KozmosMenuContent(items: [KozmosMenuItem(text: "Copy gate")])
+            KozmosMenu(title: "Options", content: content, disabled: true) { events.append($0.text) }
+            Button("Gate A12") { events.append("gate") }.padding(24)
+                .kozmosContextMenu(content, disabled: !replaced) { events.append($0.text) }
+            Button("Turn on") { replaced = true }
+        case "sheet-header":
+            Button("Open sheet") { replaced = true }
+                .kozmosBottomSheet(isPresented: $replaced, dismissible: false, title: "Reception", showsCloseButton: true) {
+                    ScrollView {
+                        VStack(alignment: .leading) { ForEach(1..<30) { KozmosText("Desk \($0)") } }.padding()
+                    }
+                }
+        case "sidebar-collapsible", "sidebar-still", "sidebar-reduced":
+            SidebarMotionFixture(collapsible: scenario != "sidebar-still", reduced: scenario == "sidebar-reduced")
+        case "table-sorting":
+            TableSortingFixture { events.append($0) }
+        case "tree-held", "tree-refused":
+            TreeHeldFixture(refuses: scenario == "tree-refused") { events.append($0) }
+        case "tree-actions", "tree-actions-auto":
+            TreeActionsFixture(auto: scenario == "tree-actions-auto") { events.append($0) }
+        case "accordion-stays-open":
+            AccordionStaysOpenFixture()
         case "menu-checked", "menu-chosen":
             // A menu of items that are on or off, and one where one of several
             // is chosen: what VoiceOver is told, beside the mark drawn.
@@ -1238,6 +1290,93 @@ private struct ResultGroupsFixture: View {
                 panel: { KozmosPanelScrollView { list } })
         } else {
             ScrollView { list }
+        }
+    }
+}
+
+/// GAP-442: sixty results, one chosen at once or a second and a half later,
+/// and how the list moved: `<moves> <moves back> <moves under a still finger>
+/// <points moved> <the longest move, in points>`.
+private struct ResultListScrollFixture: View {
+    @State private var chosen: String?
+    private static let still = [0, 0, 0, 0, 0]
+    @State private var moves = Self.still
+    @State private var watch: NSKeyValueObservation?
+
+    private let items: [KozmosPOIResultListEntry] = (0..<60).map { index in
+        let result = { (id: String) in
+            KozmosPOIResultListItem(poi: .init(id: id, name: "Pod \(id)"), result: .init(poiId: id, resultIndex: index + 1, actions: [.init(action: .navigate, label: "Go", primary: true)]))
+        }
+        return index == 50 ? .group(.init(id: "group", items: (0..<20).map { result("in \($0)") }, defaultExpanded: true)) : .result(result("\(index)"))
+    }
+
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack {
+                ForEach(["40", "2", "in 15"], id: \.self) { id in Button("Choose \(id)") { moves = Self.still; chosen = id } }
+                Button("Later") { moves = Self.still; DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { chosen = "30" } }
+            }
+            Text(moves.map(String.init).joined(separator: " ")).accessibilityIdentifier("list-moves")
+            ScrollView {
+                KozmosPOIResultList(items: items, resultCountLabel: "60 results", selectedPoiId: chosen, onSelect: { chosen = $0 },
+                                    onAction: { _, _ in }, scrollSelectedIntoView: true, header: { Text("Hours may differ today.").frame(maxWidth: .infinity, minHeight: 90) })
+                    .background(ScrollerFinder { list in
+                        var last = list.contentOffset.y
+                        watch = list.observe(\.contentOffset) { list, _ in
+                            MainActor.assumeIsolated {
+                                let now = list.contentOffset.y
+                                guard now != last else { return }
+                                moves[0] += 1
+                                if (chosen == "2") != (now < last) { moves[1] += 1 }
+                                if list.isTracking { moves[2] += 1 }
+                                moves[3] += Int(abs(now - last))
+                                moves[4] = max(moves[4], Int(abs(now - last)))
+                                last = now
+                            }
+                        }
+                    })
+            }
+            .accessibilityIdentifier("results")
+        }
+    }
+}
+
+/// Finds the scroll view round what it is behind.
+private struct ScrollerFinder: UIViewRepresentable {
+    let found: (UIScrollView) -> Void
+
+    final class Finder: UIView {
+        var found: ((UIScrollView) -> Void)?
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            var above = superview
+            while let view = above, !(view is UIScrollView) { above = view.superview }
+            guard window != nil, let list = above as? UIScrollView else { return }
+            DispatchQueue.main.async { [found] in found?(list) }
+        }
+    }
+
+    func makeUIView(context: Context) -> Finder { Finder() }
+    func updateUIView(_ view: Finder, context: Context) { view.found = found }
+}
+
+/// GAP-404: a shell that fills the screen, a field in its sheet, and each
+/// layout it tells of as `<how> <map width>x<map height> <panel height>`.
+private struct ShellLayoutFixture: View {
+    @State private var detent = KozmosMapPanelDetent.medium
+    @State private var words = ""
+    @State private var told: [String] = []
+
+    var body: some View {
+        VStack(spacing: 4) {
+            KozmosAdaptiveMapShell(
+                panelDetent: $detent, panelDetents: [.medium, .large],
+                panelHandleLabel: "Resize the places", panelPresentation: .bottom,
+                onLayoutChange: {
+                    told.append("\($0.presentation.rawValue) \(Int($0.mapBounds.width))x\(Int($0.mapBounds.height)) \(Int($0.panelBounds?.height ?? 0))")
+                },
+                map: { Color.yellow }, panel: { TextField("Search", text: $words).padding(16) })
+            Text(told.joined(separator: "|")).font(.system(size: 4)).lineLimit(1).frame(height: 8).accessibilityIdentifier("told-layouts")
         }
     }
 }
@@ -1907,6 +2046,111 @@ private struct FingerWatch: UIViewRepresentable {
             guard event.allTouches?.allSatisfy({ $0.phase == .ended || $0.phase == .cancelled }) ?? true else { return }
             report(false)
             state = .failed
+        }
+    }
+}
+
+/// GAP-453: a sidebar that becomes a rail and back, and how many widths
+/// between the two were drawn on the way: many where it moves, none where it
+/// jumps. The words in it are drawn in their new place at once.
+private struct SidebarMotionFixture: View {
+    let collapsible: Bool
+    let reduced: Bool
+    @State private var rail = false
+    @State private var between = 0
+    @State private var width: CGFloat = 0
+
+    var body: some View {
+        VStack {
+            Button(rail ? "Expand" : "Collapse") { between = 0; rail.toggle() }
+            Text("\(Int(width.rounded())), \(between == 0 ? "at once" : between > 2 ? "moved" : "\(between) between")").accessibilityIdentifier("sidebar-width")
+            KozmosSidebar(variant: rail ? .rail : .expanded, collapsible: collapsible) {
+                Color.blue.frame(height: 40).background(GeometryReader { room in
+                    Color.clear.onAppear { width = room.size.width }.onChange(of: room.size.width) { now in
+                        width = now
+                        // The rail's own room is 95 and the expanded one's 223.
+                        if now > 96, now < 222 { between += 1 }
+                    }
+                })
+            }
+            .frame(height: 300)
+            .environment(\._accessibilityReduceMotion, reduced)
+        }
+    }
+}
+
+/// GAP-458 and GAP-601: a table whose first name sorts it, with one row whose
+/// checkbox is disabled, and a button in the first cell beside each checkbox.
+private struct TableSortingFixture: View {
+    struct Floor: Identifiable { let id: String }
+    let event: (String) -> Void
+    @State private var picked: Set<String> = []
+    @State private var direction = KozmosTableSortDirection.none
+
+    var body: some View {
+        KozmosTable([Floor(id: "Roof"), Floor(id: "Hall")], selection: $picked, rowSelectLabel: { "Select \($0.id)" }, rowSelectDisabled: { $0.id == "Roof" }) { floor in
+            KozmosTableRow { Button(floor.id) { event(floor.id) }; KozmosTableCell("88", numeric: true) }
+        } header: {
+            KozmosTableRow {
+                KozmosTableHeaderCell("Floor", sortDirection: direction) { direction = direction == .ascending ? .descending : .ascending; event(direction.rawValue) }
+                KozmosTableHeaderCell("POIs", numeric: true)
+            }
+        }
+        .onChange(of: picked) { event("[" + $0.sorted().joined(separator: "+") + "]") }
+    }
+}
+
+/// GAP-467: a tree whose open rows the app holds, and one whose app says no.
+private struct TreeHeldFixture: View {
+    let refuses: Bool
+    let event: (String) -> Void
+    @State private var open: Set<String> = []
+    @State private var picked: Set<String> = ["cafe"]
+
+    var body: some View {
+        KozmosTree(nodes: [KozmosTreeNode(id: "west", value: "West Wing", children: [KozmosTreeNode(id: "cafe", value: "Cafe")]), KozmosTreeNode(id: "roof", value: "Roof")],
+                   selectionMode: .multiple, selection: $picked,
+                   expandedIds: Binding(get: { open }, set: { asked in event("asked " + (asked.isEmpty ? "none" : asked.sorted().joined(separator: "+"))); if !refuses { open = asked } }))
+            .frame(height: 200)
+        Text(picked.sorted().joined(separator: "+")).accessibilityIdentifier("tree-picked")
+    }
+}
+
+/// GAP-467: a row with a chevron at its end and three actions, the last one
+/// disabled, and, `auto`, one whose actions are hidden until it is selected.
+private struct TreeActionsFixture: View {
+    let auto: Bool
+    let event: (String) -> Void
+    @State private var picked: Set<String> = []
+
+    var body: some View {
+        KozmosTree(
+            nodes: [KozmosTreeNode(id: "west", value: "West Wing", children: [KozmosTreeNode(id: "cafe", value: "Cafe")])], selection: Binding(get: { picked }, set: { picked = $0; event("picked") }),
+            disclosurePosition: .end,
+            renderActions: { node in
+                node.id == "cafe" ? nil : AnyView(Group {
+                    KozmosIconButton(iconName: "eye") { event("show") }.accessibilityLabel("Show")
+                    KozmosIconButton(iconName: "trash-01", isDisabled: true) { event("delete") }.accessibilityLabel("Delete")
+                    KozmosButton("Lock", variant: .outline) { event("lock") }
+                })
+            },
+            actionsVisibility: auto ? .auto : .always)
+            .frame(height: 200)
+    }
+}
+
+/// GAP-403: an accordion that keeps one section open.
+private struct AccordionStaysOpenFixture: View {
+    @State private var open: String? = "hours"
+
+    var body: some View {
+        KozmosAccordion(collapsible: false) {
+            ForEach([("hours", "Opening hours", "Nine to five"), ("access", "Step-free access", "Lifts at both ends")], id: \.0) { value, title, words in
+                KozmosAccordionItem {
+                    KozmosAccordionTrigger(value: value, title: title, selection: $open)
+                    KozmosAccordionContent(value: value, selection: $open) { Text(words) }
+                }
+            }
         }
     }
 }
