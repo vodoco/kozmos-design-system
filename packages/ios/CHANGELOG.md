@@ -29,10 +29,6 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     icon Kozmos's or an SF Symbol, and `KozmosSplitButton(variant: .ai)` has one edge round its two halves and its arrow
     in the icon's colours. **A `switch` of yours over every case of `KozmosButtonVariant` or of `KozmosIconButtonVariant`
     stops compiling until it has one for `.ai`;** one with a `default` still compiles, and `.ai` takes that branch.
-  - **`KozmosNavigationItem(variant: .ai)`** (GAP-529) marks the assistant's own place: its icon, and the bar of a selected
-    item in a rail, in the same colours. Any icon drawn in the foreground style takes them, a `KozmosIcon`, an SF Symbol,
-    a template image or a shape of yours; an image with colours of its own keeps them. Its label, its badge and its states
-    are any item's.
 
 - **Changed look: a loading `KozmosButton` keeps its icon.** `isLoading` drew the spinner in the icon's place; it draws the
   spinner and then the icon, 8 apart and in its variant's colour, as the web and Android do. A loading button with a

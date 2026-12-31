@@ -252,15 +252,6 @@ final class KozmosNativeOptionsCallFormsTests: XCTestCase {
         let _: [KozmosListItem] = ["Atrium", "Bridge"].map { KozmosListItem($0) }
     }
 
-    @ViewBuilder static func navigation(press: @escaping () -> Void) -> some View {
-        KozmosNavigationItem(label: "Home", placement: .side, density: .compact, content: .label, state: .default, selected: true, disabled: false, focusVisible: false, action: press)
-        KozmosNavigationItem(label: "Home") { press() }
-        KozmosNavigationItem(label: "Home", placement: .rail, selected: true) { KozmosIcon("home-line") }
-        KozmosNavigationItem(label: "Home", placement: .rail, action: press) { KozmosIcon("home-line") }
-        KozmosNavigationItem(label: "Home", placement: .rail, badgeVariant: .count, action: press) { KozmosIcon("home-line") } badge: { Text("3") }
-        KozmosNavigationItem(label: "Home", action: press) { KozmosIcon("home-line") } trailing: { KozmosIcon("chevron-right") }
-    }
-
     @ViewBuilder static func assistants(open: Binding<Bool>, focus: @escaping () -> Bool, press: @escaping () -> Void) -> some View {
         let _: KozmosAICompanionPanel<EmptyView, Text> = KozmosAICompanionPanel { Text("Thread") }
         let _: KozmosAICompanionPanel<Text, Text> = KozmosAICompanionPanel(open: open, title: "Assistant", titleLevel: .h3, onClose: press, closeLabel: "Close",

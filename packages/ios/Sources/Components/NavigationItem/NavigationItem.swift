@@ -34,15 +34,6 @@ public enum KozmosNavigationItemBadgeVariant: Sendable, Hashable, CaseIterable {
     case dot
 }
 
-/// Whose place an item leads to, as React's `variant` (GAP-529).
-public enum KozmosNavigationItemVariant: Sendable, Hashable, CaseIterable {
-    case `default`
-    /// The assistant's: AISearchButton's colours, still, on the icon, and on
-    /// the bar of a selected item in a rail. The label, the badge and every
-    /// state are an item's.
-    case ai
-}
-
 public enum KozmosNavigationItemState {
     case `default`
     case hover
@@ -60,7 +51,6 @@ public struct KozmosNavigationItem: View {
     let selected: Bool
     let disabled: Bool
     let focusVisible: Bool
-    let variant: KozmosNavigationItemVariant
     let action: () -> Void
     @Environment(\.isEnabled) private var isEnabled
     private let icon: AnyView?
@@ -68,9 +58,6 @@ public struct KozmosNavigationItem: View {
     private let badgeVariant: KozmosNavigationItemBadgeVariant
     private let trailing: AnyView?
 
-    /// - Parameter variant: `.ai` for the assistant's own item (GAP-529): any
-    ///   icon you give it takes the assistant's colours, drawn in the
-    ///   foreground style, and an image with colours of its own keeps them.
     public init(
         label: String? = nil,
         placement: KozmosNavigationItemPlacement = .side,
@@ -80,7 +67,6 @@ public struct KozmosNavigationItem: View {
         selected: Bool = false,
         disabled: Bool = false,
         focusVisible: Bool = false,
-        variant: KozmosNavigationItemVariant = .default,
         action: @escaping () -> Void = {}
     ) {
         self.init(
@@ -92,7 +78,6 @@ public struct KozmosNavigationItem: View {
             selected: selected,
             disabled: disabled,
             focusVisible: focusVisible,
-            variant: variant,
             icon: nil,
             badge: nil,
             trailing: nil,
@@ -109,7 +94,6 @@ public struct KozmosNavigationItem: View {
         selected: Bool = false,
         disabled: Bool = false,
         focusVisible: Bool = false,
-        variant: KozmosNavigationItemVariant = .default,
         action: @escaping () -> Void = {},
         @ViewBuilder icon: () -> Icon
     ) {
@@ -122,7 +106,6 @@ public struct KozmosNavigationItem: View {
             selected: selected,
             disabled: disabled,
             focusVisible: focusVisible,
-            variant: variant,
             icon: AnyView(icon()),
             badge: nil,
             trailing: nil,
@@ -142,7 +125,6 @@ public struct KozmosNavigationItem: View {
         disabled: Bool = false,
         focusVisible: Bool = false,
         badgeVariant: KozmosNavigationItemBadgeVariant = .pill,
-        variant: KozmosNavigationItemVariant = .default,
         action: @escaping () -> Void = {},
         @ViewBuilder icon: () -> Icon,
         @ViewBuilder badge: () -> Badge
@@ -156,7 +138,6 @@ public struct KozmosNavigationItem: View {
             selected: selected,
             disabled: disabled,
             focusVisible: focusVisible,
-            variant: variant,
             icon: AnyView(icon()),
             badge: AnyView(badge()),
             badgeVariant: badgeVariant,
@@ -173,7 +154,6 @@ public struct KozmosNavigationItem: View {
         selected: Bool = false,
         disabled: Bool = false,
         focusVisible: Bool = false,
-        variant: KozmosNavigationItemVariant = .default,
         action: @escaping () -> Void = {},
         @ViewBuilder icon: () -> Icon,
         @ViewBuilder trailing: () -> Trailing
@@ -187,7 +167,6 @@ public struct KozmosNavigationItem: View {
             selected: selected,
             disabled: disabled,
             focusVisible: focusVisible,
-            variant: variant,
             icon: AnyView(icon()),
             badge: nil,
             trailing: AnyView(trailing()),
@@ -204,7 +183,6 @@ public struct KozmosNavigationItem: View {
         selected: Bool,
         disabled: Bool,
         focusVisible: Bool,
-        variant: KozmosNavigationItemVariant,
         icon: AnyView?,
         badge: AnyView?,
         badgeVariant: KozmosNavigationItemBadgeVariant = .pill,
@@ -219,7 +197,6 @@ public struct KozmosNavigationItem: View {
         self.selected = selected
         self.disabled = disabled
         self.focusVisible = focusVisible
-        self.variant = variant
         self.icon = icon
         self.badge = badge
         self.badgeVariant = badgeVariant
@@ -253,7 +230,7 @@ public struct KozmosNavigationItem: View {
             .overlay(alignment: .trailing) {
                 if placement == .rail && isSelected && !isDisabled {
                     Rectangle()
-                        .fill(variant == .ai ? AnyShapeStyle(KozmosAIColors.bar) : AnyShapeStyle(KozmosColors.primitivesColorsTheme600))
+                        .fill(KozmosColors.primitivesColorsTheme600)
                         .frame(width: 2)
                 }
             }
@@ -277,19 +254,10 @@ public struct KozmosNavigationItem: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    /// The icon in the item's own colour, or in the assistant's.
-    @ViewBuilder private var inkedIcon: some View {
-        if variant == .ai {
-            icon.modifier(KozmosAIMark(ink: isDisabled ? foregroundColor : nil))
-        } else {
-            icon
-        }
-    }
-
     private var rowContent: some View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-            if shouldRenderIcon {
-                inkedIcon
+            if shouldRenderIcon, let icon = icon {
+                icon
                     .frame(width: 20, height: 20)
             }
 
@@ -328,8 +296,8 @@ public struct KozmosNavigationItem: View {
     // React's is 11px on 14px.
     private var railContent: some View {
         VStack(spacing: 6) {
-            if shouldRenderIcon {
-                inkedIcon
+            if shouldRenderIcon, let icon = icon {
+                icon
                     .frame(width: 24, height: 24)
                     .overlay(alignment: badgeVariant == .dot ? .topTrailing : .topLeading) { iconMark }
             }

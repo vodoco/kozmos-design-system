@@ -3722,10 +3722,10 @@
     {
       "part": "NavigationItem",
       "prop": "variant",
-      "platform": "android",
+      "platform": ["ios", "android"],
       "kind": "gap",
       "row": "GAP-529",
-      "why": "React's `variant=\"ai\"` draws the assistant's icon, and its selected bar on a rail, in AISearchButton's colours (GAP-529). Compose's NavigationItem draws its icon in the item's one ink."
+      "why": "React's `variant=\"ai\"` draws the assistant's icon, and its selected bar on a rail, in AISearchButton's colours (GAP-529). Each native's NavigationItem draws its icon in the item's one ink."
     },
     {
       "part": "Notice",
