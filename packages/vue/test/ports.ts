@@ -2320,6 +2320,7 @@ export const PORTS: Port[] = [
     elsewhere: {
       Default: "parity/file-upload.parity.spec.ts",
       Multiple: "parity/file-upload.parity.spec.ts",
+      HeldFiles: "parity/file-upload.parity.spec.ts",
       Error: "parity/file-upload.parity.spec.ts",
       ImagePreview: "parity/file-upload.parity.spec.ts",
       ImagePreviewEmpty: "parity/file-upload.parity.spec.ts",
