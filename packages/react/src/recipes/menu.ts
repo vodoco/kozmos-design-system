@@ -140,7 +140,7 @@ export const splitButtonClass = (variant: ButtonVariant | null | undefined) =>
  * disabled grey, outranks the first (GAP-595).
  */
 export const SPLIT_BUTTON_MAIN_CLASS =
-  "rounded-e-none border-e border-e-[color-mix(in_srgb,currentColor_32%,transparent)] disabled:border-e-[color-mix(in_srgb,currentColor_32%,transparent)] focus:z-10";
+  "rounded-e-none border-e [--kz-button-edge-end:0px] border-e-[color-mix(in_srgb,currentColor_32%,transparent)] disabled:border-e-[color-mix(in_srgb,currentColor_32%,transparent)] focus:z-10";
 /**
  * The menu half: an icon button's width in the density, 44 on touch, and no
  * edge at its start, where an outline would draw a second line. No padding

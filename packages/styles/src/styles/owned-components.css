@@ -2526,6 +2526,12 @@
   .kozmos-button-destructive {
     @apply bg-[var(--components-primary-buttons-danger-button-background-idle)] text-[var(--components-primary-buttons-danger-button-foreground-content-idle)] hover:bg-[var(--components-primary-buttons-danger-button-background-hover)] focus-visible:bg-[var(--components-primary-buttons-danger-button-background-focus)] active:bg-[var(--components-primary-buttons-danger-button-background-pressed)];
   }
+  /* An edge stands inside the padding, as SwiftUI's, Compose's and Figma's
+     do: the button is as wide as a filled one (GAP-626). */
+  .kozmos-button-outline,
+  .kozmos-button-glass {
+    --kz-button-edge: 1px;
+  }
   .kozmos-button-outline {
     @apply border border-[var(--components-secondary-buttons-themed-button-foreground-content-idle)] bg-background text-[var(--components-secondary-buttons-themed-button-foreground-content-idle)] hover:border-[var(--components-secondary-buttons-themed-button-foreground-content-hover)] hover:text-[var(--components-secondary-buttons-themed-button-foreground-content-hover)];
   }
@@ -2663,17 +2669,23 @@
      button's own ink until 2026-12-24. `fit-content`, not `auto`, so a row
      taller than the button still does not stretch it. */
   .kozmos-button-size-default {
-    @apply px-4 py-2;
+    @apply py-2;
+    padding-inline: calc(1rem - var(--kz-button-edge, 0px))
+      calc(1rem - var(--kz-button-edge-end, var(--kz-button-edge, 0px)));
     height: fit-content;
     min-height: var(--density-control-height-md, 2.75rem);
   }
   .kozmos-button-size-sm {
-    @apply rounded-control px-3 py-1;
+    @apply rounded-control py-1;
+    padding-inline: calc(0.75rem - var(--kz-button-edge, 0px))
+      calc(0.75rem - var(--kz-button-edge-end, var(--kz-button-edge, 0px)));
     height: fit-content;
     min-height: var(--density-control-height-sm, 2.75rem);
   }
   .kozmos-button-size-lg {
-    @apply rounded-control px-8 py-2;
+    @apply rounded-control py-2;
+    padding-inline: calc(2rem - var(--kz-button-edge, 0px))
+      calc(2rem - var(--kz-button-edge-end, var(--kz-button-edge, 0px)));
     height: fit-content;
     min-height: var(--density-control-height-lg, 2.75rem);
   }
