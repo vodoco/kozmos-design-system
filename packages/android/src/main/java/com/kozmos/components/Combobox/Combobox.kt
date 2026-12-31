@@ -14,7 +14,6 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.runtime.SideEffect
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.BackHandler
-import com.kozmos.components.fieldwrapper.kozmosFieldButton
 import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
 import com.kozmos.components.fieldwrapper.kozmosFieldName
@@ -38,9 +37,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,7 +55,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.semantics
@@ -75,6 +70,8 @@ import com.kozmos.components.fieldwrapper.kozmosFieldLook
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.fieldwrapper.KozmosFieldButton
+import com.kozmos.components.fieldwrapper.kozmosFieldButton
 import com.kozmos.components.fieldwrapper.KozmosFieldSays
 
 /** Where Combobox's open list goes, as React's `popupLayout` (GAP-417). */
@@ -501,7 +498,10 @@ fun KozmosCombobox(
             )
 
             if (clearable && inputValue.isNotEmpty() && enabled && !readOnly) {
-                IconButton(
+                // Pointr's x-close at 16, as the web's (decision 253).
+                KozmosFieldButton(
+                    icon = KozmosPointrIcons.XClose,
+                    label = controlLabels.clear,
                     onClick = {
                         // Mixed, there is no choice to clear, only the query:
                         // an empty choice would read as an edit that empties
@@ -510,15 +510,14 @@ fun KozmosCombobox(
                         onInputValueChange("")
                         setExpanded(false)
                     },
-                    modifier = Modifier.kozmosFieldButton(),
-                    colors = IconButtonDefaults.iconButtonColors(contentColor = KozmosThemeTokens.primitivesColorsForeground400)
-                ) {
-                    // Pointr's x-close at 16, as the web's (decision 253).
-                    Icon(KozmosPointrIcons.XClose, contentDescription = controlLabels.clear, modifier = Modifier.size(16.dp))
-                }
+                    modifier = Modifier.kozmosFieldButton()
+                )
             }
 
-            IconButton(
+            KozmosFieldButton(
+                icon = KozmosPointrIcons.ChevronDown,
+                label = if (isExpanded && !entersList) controlLabels.close else controlLabels.open,
+                turned = if (isExpanded) 180f else 0f,
                 onClick = {
                     if (enabled && !readOnly) {
                         listTakesFocus = entersList
@@ -527,20 +526,8 @@ fun KozmosCombobox(
                     }
                 },
                 enabled = enabled && !readOnly,
-                modifier = Modifier.kozmosFieldButton(),
-                colors = IconButtonDefaults.iconButtonColors(
-                    contentColor = colors.mark,
-                    disabledContentColor = colors.mark
-                )
-            ) {
-                Icon(
-                    imageVector = KozmosPointrIcons.ChevronDown,
-                    contentDescription = if (isExpanded && !entersList) controlLabels.close else controlLabels.open,
-                    modifier = Modifier
-                        .size(16.dp)
-                        .rotate(if (isExpanded) 180f else 0f)
-                )
-            }
+                modifier = Modifier.kozmosFieldButton()
+            )
 
             // In the row, which it is anchored to; it takes no room there.
             // With nothing in it, there is no list, as on the web.

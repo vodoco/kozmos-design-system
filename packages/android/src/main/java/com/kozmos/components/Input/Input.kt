@@ -3,6 +3,9 @@ package com.kozmos.components.input
 import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
 import com.kozmos.components.fieldwrapper.kozmosFieldState
+import com.kozmos.components.fieldwrapper.KozmosFieldButton
+import com.kozmos.components.fieldwrapper.KozmosFieldButtonFill
+import com.kozmos.components.fieldwrapper.KozmosFieldButtonIcon
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.KozmosCharacterCount
 import com.kozmos.components.fieldwrapper.KozmosFieldLabel
@@ -29,7 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
@@ -46,7 +50,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -148,9 +151,6 @@ sealed interface KozmosInputAction {
         val onEdit: () -> Unit
     ) : KozmosInputAction
 }
-
-/** Decision 164: what a field-end button draws is 4 in from its edges, with the control radius less 4. */
-internal val KozmosFieldActionInset = 4.dp
 
 /** How long the copy's check stays, as the web's. */
 internal const val KozmosCopiedMillis = 2000L
@@ -327,7 +327,6 @@ fun KozmosInput(
  */
 @Composable
 private fun KozmosInputActionButton(action: KozmosInputAction, value: String, enabled: Boolean) {
-    val fillShape = RoundedCornerShape((KozmosDimensions.semanticsRadiusControl - KozmosFieldActionInset).coerceAtLeast(0.dp))
     when (action) {
         is KozmosInputAction.Copy -> {
             val clipboard = LocalClipboardManager.current
@@ -340,28 +339,19 @@ private fun KozmosInputActionButton(action: KozmosInputAction, value: String, en
                 said = ""
             }
             Box(Modifier.size(44.dp)) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .clickable(enabled = enabled, role = Role.Button) {
-                            clipboard.setText(AnnotatedString(value))
-                            // The same words twice are not read twice: a
-                            // second copy changes them by a no-break space, as
-                            // the web's.
-                            said = if (said == action.copiedLabel) "${action.copiedLabel}\u00a0" else action.copiedLabel
-                            copies += 1
-                            action.onCopy?.invoke(value)
-                        }
-                        .semantics { contentDescription = action.label },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = if (copies > 0) KozmosPointrIcons.Check else KozmosPointrIcons.Copy01,
-                        contentDescription = null,
-                        tint = if (enabled) KozmosThemeTokens.primitivesColorsForeground400 else KozmosDisabled.Ink,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
+                KozmosFieldButton(
+                    icon = if (copies > 0) KozmosPointrIcons.Check else KozmosPointrIcons.Copy01,
+                    label = action.label,
+                    enabled = enabled,
+                    onClick = {
+                        clipboard.setText(AnnotatedString(value))
+                        // The same words twice are not read twice: a second
+                        // copy changes them by a no-break space, as the web's.
+                        said = if (said == action.copiedLabel) "${action.copiedLabel}\u00a0" else action.copiedLabel
+                        copies += 1
+                        action.onCopy?.invoke(value)
+                    }
+                )
                 // What it says once copied, in a polite live region beside
                 // the button, there from the start so the change is read, as
                 // the web's status.
@@ -374,29 +364,20 @@ private fun KozmosInputActionButton(action: KozmosInputAction, value: String, en
 
         is KozmosInputAction.Edit -> {
             // Drawn as the copy is: the field's muted icon in its 44 end.
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clickable(enabled = enabled, role = Role.Button, onClick = action.onEdit)
-                    .semantics { contentDescription = action.label },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = KozmosPointrIcons.Pencil01,
-                    contentDescription = null,
-                    tint = if (enabled) KozmosThemeTokens.primitivesColorsForeground400 else KozmosDisabled.Ink,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
+            KozmosFieldButton(KozmosPointrIcons.Pencil01, action.label, action.onEdit, enabled = enabled)
         }
 
         is KozmosInputAction.Toggle -> {
             val pressed = action.pressed
+            val source = remember { MutableInteractionSource() }
+            val hovered = source.collectIsHoveredAsState().value && enabled
             Box(
                 modifier = Modifier
                     .size(44.dp)
                     .toggleable(
                         value = pressed,
+                        interactionSource = source,
+                        indication = null,
                         enabled = enabled,
                         // As ToggleButton's: no role, so TalkBack reads it
                         // as a toggle, on or off, with its own name.
@@ -405,30 +386,23 @@ private fun KozmosInputActionButton(action: KozmosInputAction, value: String, en
                     .semantics { contentDescription = action.label },
                 contentAlignment = Alignment.Center
             ) {
-                Box(
-                    Modifier
-                        .matchParentSize()
-                        .padding(KozmosFieldActionInset)
-                        .background(
-                            when {
-                                !pressed -> Color.Transparent
-                                // The field is the disabled fill: pressed stands on it.
-                                !enabled -> KozmosDisabled.FillOnFill
-                                else -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle
-                            },
-                            fillShape
-                        )
+                KozmosFieldButtonFill(
+                    source,
+                    when {
+                        // The field is the disabled fill: pressed stands on it.
+                        pressed && !enabled -> KozmosDisabled.FillOnFill
+                        pressed && hovered -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundHover
+                        pressed -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle
+                        hovered -> KozmosThemeTokens.semanticsHoverFill
+                        else -> Color.Transparent
+                    }
                 )
-                Icon(
+                if (pressed && enabled) Icon(
                     imageVector = action.icon,
                     contentDescription = null,
-                    tint = when {
-                        !enabled -> KozmosDisabled.Ink
-                        pressed -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle
-                        else -> KozmosThemeTokens.primitivesColorsForeground400
-                    },
+                    tint = KozmosThemeTokens.componentsPrimaryButtonsThemedButtonForegroundContentIdle,
                     modifier = Modifier.size(16.dp)
-                )
+                ) else KozmosFieldButtonIcon(action.icon, enabled, hovered)
             }
         }
     }

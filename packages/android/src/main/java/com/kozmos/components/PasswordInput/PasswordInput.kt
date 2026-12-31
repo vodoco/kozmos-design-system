@@ -19,13 +19,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -48,6 +44,7 @@ import com.kozmos.components.input.kozmosAutofill
 import com.kozmos.components.fieldwrapper.kozmosFieldLook
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import com.kozmos.components.fieldwrapper.KozmosFieldButton
 
 @Composable
 fun KozmosPasswordInput(
@@ -102,9 +99,6 @@ fun KozmosPasswordInput(
     // The message keeps the status, or foreground/400 at rest, disabled or
     // not, as React's FieldWrapper draws it: only the field dims.
     val helperColor = kozmosFieldMessageColor(effectiveStatus)
-    // The show and hide toggle: foreground 400 in every status, an action
-    // icon, as React's is (decision 255).
-    val toggleColor = look.mark
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -188,7 +182,9 @@ fun KozmosPasswordInput(
             )
 
             if (showToggle) {
-                IconButton(
+                KozmosFieldButton(
+                    icon = if (isVisible) KozmosPointrIcons.EyeOff else KozmosPointrIcons.Eye,
+                    label = if (isVisible) hidePasswordLabel else showPasswordLabel,
                     // The other state, asked for (GAP-485): held by the
                     // caller, theirs to set from `onVisibleChange`.
                     onClick = {
@@ -196,19 +192,8 @@ fun KozmosPasswordInput(
                         if (visible == null) internalVisible = next
                         onVisibleChange?.invoke(next)
                     },
-                    enabled = enabled && !readOnly,
-                    modifier = Modifier.size(44.dp),
-                    colors = IconButtonDefaults.iconButtonColors(
-                        contentColor = toggleColor,
-                        disabledContentColor = toggleColor
-                    )
-                ) {
-                    Icon(
-                        imageVector = if (isVisible) KozmosPointrIcons.EyeOff else KozmosPointrIcons.Eye,
-                        contentDescription = if (isVisible) hidePasswordLabel else showPasswordLabel,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
+                    enabled = enabled && !readOnly
+                )
             }
         }
 

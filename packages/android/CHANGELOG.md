@@ -38,6 +38,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   under the dim.
 - **"No results found" is said to TalkBack** (GAP-224), once and politely, as typing leaves nothing in the list of a
   `KozmosCombobox`, a `KozmosMultiSelect` or a `KozmosRouteLocationField`. For every app. If yours announces it itself, take that out.
+- **A button at a field's end keeps the field's edge whole under a mouse** (GAP-227): the copy, edit and toggle of
+  `KozmosInput`, `KozmosPasswordInput`'s eye, `KozmosSearch`'s clear and the clear and open of `KozmosCombobox` and
+  `KozmosMultiSelect` draw a hover and a press in a square 4 in from their edges, as the web's do. They were a grey square
+  over the field's corner and past it, or a circle. Nothing at rest moves.
 - **TalkBack hears `KozmosFileUpload`'s second line** (GAP-579), "Max 2.0 MB" or your `emptyDescription`, with the drop
   area's name. It was drawn and never read.
 - **What product teams asked for, as React has it.** Every option is new, comes after those that were there and before a part's

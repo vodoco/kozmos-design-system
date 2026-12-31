@@ -15,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
 import com.kozmos.components.fieldwrapper.KozmosFieldState
-import com.kozmos.components.fieldwrapper.kozmosFieldButton
 import com.kozmos.components.fieldwrapper.rememberKozmosHeldText
 
 import com.kozmos.components.fieldwrapper.kozmosFieldEdge
@@ -26,8 +25,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -59,6 +56,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.components.input.KozmosAutoComplete
 import com.kozmos.components.input.kozmosAutofill
+import com.kozmos.components.fieldwrapper.KozmosFieldButton
+import com.kozmos.components.fieldwrapper.kozmosFieldButton
 
 /**
  * A search field. With [clearable], a clear button at its end while it holds
@@ -232,14 +231,8 @@ fun KozmosSearch(
                     inner()
                 }
                 if (canClear) {
-                    IconButton(
-                        onClick = clear,
-                        modifier = Modifier.kozmosFieldButton(),
-                        colors = IconButtonDefaults.iconButtonColors(contentColor = KozmosThemeTokens.primitivesColorsForeground400)
-                    ) {
-                        // Pointr's x-close at 16, as the web's (decision 253).
-                        Icon(KozmosPointrIcons.XClose, contentDescription = clearLabel, modifier = Modifier.size(16.dp))
-                    }
+                    // Pointr's x-close at 16, as the web's (decision 253).
+                    KozmosFieldButton(KozmosPointrIcons.XClose, clearLabel, clear, Modifier.kozmosFieldButton())
                 }
             }
         }
