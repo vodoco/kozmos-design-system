@@ -180,11 +180,55 @@ enum KozmosNativeOptionsCallForms {
             onValueChange: { _, _ in })
         let _: KozmosListbox = KozmosListbox(options: [.init(value: "a", label: "A")], selectedValues: chosen) { values, option in _ = "\(values) \(option)" }
     }
+
+    /// The slider's, with its lone trailing closure the words of its value.
+    @ViewBuilder static func sliders(value: Binding<Double>, words: @escaping (Double) -> String, optional: ((Double) -> String)?) -> some View {
+        KozmosSlider(value: value)
+        KozmosSlider(value: value, range: 0...100, showValue: true)
+        KozmosSlider(value: value, range: 0...100, showValue: true, label: "Volume", error: true, errorMessage: nil, formatValue: { "\($0)%" })
+        KozmosSlider(value: value, range: 0...100, showValue: true, label: "Volume", error: true, errorMessage: "Too loud", formatValue: words)
+        KozmosSlider(value: value, formatValue: optional)
+        KozmosSlider(value: value) { "\(Int($0))%" }
+        KozmosSlider(value: value, range: 0...100, label: "Volume") { value in
+            let whole = Int(value)
+            return "\(whole)%"
+        }
+    }
+
+    /// The provider given its content alone, by its label and trailing, and
+    /// with each of the settings that stand before it.
+    @ViewBuilder static func themes(mode: Binding<KozmosThemeMode>, config: Binding<KozmosDesignConfig>, content: @escaping () -> Text) -> some View {
+        let _: KozmosThemeProvider<Text> = KozmosThemeProvider { Text("Map") }
+        let _: KozmosThemeProvider<Text> = KozmosThemeProvider(content: content)
+        KozmosThemeProvider(theme: mode) { Text("Map") }
+        KozmosThemeProvider(storageKey: "theme", persistKey: "design") { Text("Map") }
+        KozmosThemeProvider(storageKey: nil, initialConfig: KozmosDesignConfig(reduceMotion: true)) { Text("Map") }
+        KozmosThemeProvider(theme: mode, config: config, content: content)
+    }
+
+    /// The new ones, each with a closure at the end where one can stand.
+    @ViewBuilder static func newSliders(value: Binding<Double>, values: Binding<[Double]>, range: Binding<ClosedRange<Double>>) -> some View {
+        KozmosSlider(value: value, range: 0...100, step: 5, showValueTooltip: true, inverted: true)
+        KozmosSlider(value: value, range: 0...100, step: 5) { told in _ = told + 1 }
+        KozmosSlider(value: value, formatValue: { "\($0)" }) { told in _ = told + 1 }
+        KozmosSlider(value: value) { "\($0)" } onValueCommit: { told in _ = told + 1 }
+        KozmosSlider(values: values, range: 0...100) { "\($0)" }
+        KozmosSlider(values: values, minStepsBetweenThumbs: 1, thumbLabels: ["Least", "Most"], onValueCommit: { told in _ = told.count })
+        KozmosSlider(value: range, range: 0...100) { "\($0)" }
+        KozmosSlider(value: range, range: 0...100, onValueCommit: { told in _ = told.lowerBound })
+    }
 }
 
 final class KozmosNativeOptionsCallFormsTests: XCTestCase {
     /// The forms above compiled, or this target would not have built.
     func testTheOldCallsCompile() {}
+
+    /// The slider's lone trailing closure is still the words of its value.
+    @MainActor func testASlidersLoneTrailingClosureIsItsWords() {
+        XCTAssertEqual(KozmosSlider(value: .constant(0.5)) { "\(Int($0 * 100))%" }.readout, "50%")
+        XCTAssertNil((KozmosSlider(value: .constant(0.5)) { "\($0)" }).onValueCommit)
+        XCTAssertEqual(KozmosSlider(values: .constant([1, 2])) { "\(Int($0)) m" }.readout, "1 m – 2 m")
+    }
 
     #if os(iOS)
     /// A tree's lone trailing block was its rows' menu, and none of the blocks

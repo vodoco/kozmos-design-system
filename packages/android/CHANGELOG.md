@@ -6,6 +6,8 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **TalkBack hears `KozmosFileUpload`'s second line** (GAP-579), "Max 2.0 MB" or your `emptyDescription`, with the drop
+  area's name. It was drawn and never read.
 - **What product teams asked for, as React has it.** Every option is new, comes after those that were there and before a part's
   content, and is off until you pass it: a call that compiled before draws and says what it did, but for a
   checkable tree's menus and a tree's words below a name.
@@ -205,6 +207,50 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **For every app: a place's opening hours, opened, stand as the web's do.** 4 over and under each day and 12 more before
     the note, so the box is 8 taller, or 16 with a note. The note is in the card's black (it was the muted grey), a day and
     its hours keep 16 between them, and hours under their day are 4 below it.
+
+- **The theme takes what React's does.** Every option is new and off until you pass it: `KozmosThemeProvider { }` draws what
+  it did and remembers nothing.
+  - **`KozmosThemeProvider`** (GAP-462): `theme`, for an app that holds the theme itself, and `onThemeChange`, told what something
+    inside asks for with `LocalThemeManager.current.setThemeMode`; held by the app, that only asks. `storageKey` remembers the
+    theme chosen inside under your key, in the app's own preferences, as `light`, `dark` or `system`: it is read before the
+    first frame, and two screens with one key follow each other.
+  - **`tokens`**, a new `KozmosThemeTokenSets`: your own colours for the palette's, a set for each theme or one map for both,
+    `KozmosColors::primitivesColorsTheme500 to Color(…)`. A colour reaches every token that names it, so a brand's theme 500
+    is every prominent fill, the filled Button's too, and Material's own roles follow. Sizes, corners and type stay Kozmos's.
+  - **`initialConfig`, or `config` and `onConfigChange`, and `persistKey`**, for a new `KozmosDesignConfig`, read and set inside as
+    `LocalThemeManager.current.config`: `glassEnabled = false` or `reduceTransparency = true` draws a glass surface whole, and
+    `reduceMotion = true` keeps Kozmos's parts still, as the phone's own setting does. Material's own controls, a switch or a
+    bottom sheet, still follow the phone's setting alone.
+
+- **A short word's button is as wide as its word.** `KozmosButton` is its words and its padding wide, never under 44 and 48 to
+  touch, as React's: "Go" is 50 (58, Material's least width). A button wider than 58 is as it was (GAP-612).
+  `KozmosRouteSummary`'s "End" is 48 (58), still 8 from the card's edge. Screenshot tests of a short button change.
+
+- **The slider takes what React's does.** Every option is new and off until you pass it; the call with one `value` compiles as
+  it did, and draws the same but in error.
+  - **`KozmosSlider`** (GAP-454): `step`; `inverted`, the least value at the end; `showValueTooltip`, the value in a bubble over
+    the thumb while it is touched, dragged, pointed at or has the keyboard; and `onValueCommit`, told the value once as a drag, a
+    key or a TalkBack adjustment ends, for what is slow or saved.
+  - **Several thumbs:** a second function takes `values` and `onValuesChange`, a thumb for each, with `minStepsBetweenThumbs`
+    and `thumbLabels`, what TalkBack calls each; a third takes a range, `value = 20f..80f`.
+  - **For every app: in error the track's line is danger 600,** as its range and its thumb's ring are, and there is no box round
+    the slider (GAP-397). Screenshot tests of a slider in error change.
+  - **For every app: the arrow keys, Page Up, Page Down, Home and End move a slider,** and `slider_value_changed` is sent
+    only when the value is not what it was before the drag; it was sent at every touch.
+
+- **For every app: `KozmosColorPicker`'s open panel looks and works as React's does.** No option is new, and a call compiles
+  as it did. Screenshot tests of an open picker change.
+  - **Its hue and its opacity are painted sliders:** every hue, and clear to the colour. They were filled in the theme's colour.
+    Each is told to your app in whole numbers.
+  - **The hue is held on a grey and on black (GAP-604),** and comes back with the colour, whichever control moved it. It went to
+    red. A new colour from your app brings its own hue, and a dark colour's hue no longer slips as it is moved.
+  - **The format and the palette are `KozmosSelect`'s own lists,** 36 tall and 44 to touch. The format was a box that moved on at
+    each press; now a press lists HEX, RGB and HSL, and the one chosen already, chosen again, tells your app nothing.
+  - **The numbers fill the panel's width in one row,** 8 apart (6), and wrap where large text needs it. The opacity is "100", with no
+    "%" after it. TalkBack hears each by its name, "Hue value", where it heard a bare number.
+  - **The square's handle is a ring round the colour itself,** its middle on it (up to 9 off), cut by the square at its edges.
+  - The panel is 8 under the field (6) and its contents 13 in (12), and TalkBack hears a preset as "Use #135BEC", and which is
+    chosen; it heard a button without a name.
 
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they

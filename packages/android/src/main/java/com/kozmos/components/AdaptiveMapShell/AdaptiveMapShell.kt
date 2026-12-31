@@ -11,6 +11,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
+import com.kozmos.components.motion.kozmosMoving
 import kotlin.math.roundToInt
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -1268,7 +1269,7 @@ private fun BottomSheet(
     val animatedSettled by key(measures == KozmosPanelMeasures()) {
         animateDpAsState(
             targetValue = settled,
-            animationSpec = if (follows) snap() else KozmosTransitions.standard(),
+            animationSpec = if (follows) snap() else kozmosMoving(KozmosTransitions.standard()),
             label = "kozmos-sheet-detent"
         )
     }

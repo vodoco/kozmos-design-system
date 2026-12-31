@@ -49,7 +49,7 @@ enum KozmosTabsMetrics {
 /// the tabs as one set and each tab's place in it.
 public struct KozmosTabsList<Content: View>: View {
     let content: Content
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
     /// The selected tab's value, as its trigger reports it.
     @State private var selected: String?
     /// Whether the scrolling list has shown its selected tab once: the first

@@ -558,7 +558,8 @@ struct SavedLabel: View {
    }
    ```
 
-   Inside it, `LocalThemeManager.current.setThemeMode(KozmosThemeMode.DARK)` switches the theme.
+   Inside it, `LocalThemeManager.current.setThemeMode(KozmosThemeMode.DARK)` switches the theme. Where
+   the app passes the provider a `theme`, that only asks: change what is passed in `onThemeChange`.
 
 2. **Read `KozmosThemeTokens`:** it follows `LocalKozmosUseDarkTokens`, or the system's theme
    without a provider. `KozmosColors` and `KozmosColorsDark` hold one theme each, so a composable

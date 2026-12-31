@@ -449,7 +449,8 @@ internal fun KozmosFillSurface(
 
 /**
  * Material's filled `Button`, drawn on [KozmosFillSurface]: the label's type,
- * its minimum size and padding, centred in a row.
+ * its least height and padding, centred in a row. Its least width is not
+ * Material's 58 but its caller's (GAP-612).
  */
 @Composable
 internal fun KozmosFillButton(
@@ -476,7 +477,7 @@ internal fun KozmosFillButton(
         ProvideTextStyle(value = MaterialTheme.typography.labelLarge) {
             Row(
                 Modifier
-                    .defaultMinSize(minWidth = ButtonDefaults.MinWidth, minHeight = ButtonDefaults.MinHeight)
+                    .defaultMinSize(minHeight = ButtonDefaults.MinHeight)
                     .padding(contentPadding),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,

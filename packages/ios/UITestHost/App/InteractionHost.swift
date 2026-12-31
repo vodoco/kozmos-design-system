@@ -1153,10 +1153,17 @@ private struct InteractionFixture: View {
             ], selection: Binding(get: { treeChecked }, set: { treeChecked = $0; events.append("checked \($0.sorted().joined(separator: ","))") }),
                 checkable: true)
                 .frame(height: 180)
+        case "sliders":
+            SlidersFixture { events.append($0) }
         case "color-format", "color-format-disabled", "color-format-readonly":
             KozmosColorPicker(value: $colour, format: .hex, defaultOpen: true,
-                disabled: scenario == "color-format-disabled", readOnly: scenario == "color-format-readonly")
+                disabled: scenario == "color-format-disabled", readOnly: scenario == "color-format-readonly",
+                onFormatChange: { events.append("format \($0)") })
                 .frame(width: 320)
+        case "color-hue":
+            // The painted hue, and a grey for it to be held on (GAP-604).
+            KozmosColorPicker(value: Binding(get: { colour }, set: { colour = $0; events.append($0) }), presets: ["#808080"], defaultOpen: true)
+                .frame(width: 338)
         case "color-typed":
             // A hex typed in the field, with no panel (GAP-416).
             KozmosColorPicker(value: $colour, label: "Brand colour", format: .hex, required: true, placeholder: "#2563EB",
@@ -1184,6 +1191,14 @@ private struct InteractionFixture: View {
                 KozmosSelectItem(value: "cafes", label: "Cafes", count: 12, selection: choice, disabled: true)
                 KozmosSelectItem(value: "toilets", label: "Toilets", selection: choice)
             }
+        case "select-again", "select-again-mixed":
+            // Gates is what the binding holds: chosen, or one of several (GAP-617).
+            let choice = Binding(get: { selectCategory }, set: { selectCategory = $0; events.append($0) })
+            KozmosSelect(value: "Gates", placeholder: "Choose", label: "Category", mixed: scenario == "select-again-mixed") {
+                KozmosSelectItem(value: "gates", label: "Gates", selection: choice)
+                KozmosSelectItem(value: "toilets", label: "Toilets", selection: choice)
+            }
+            .environment(\.kozmosAnalytics) { events.append($0.eventName) }
         case "menu-external", "context-menu-external":
             // An item that leaves the app beside one that stays, in the
             // system's menu: SwiftUI's Menu, or a long press's context menu.
@@ -1257,6 +1272,48 @@ private struct InteractionFixture: View {
     }
 }
 
+/// GAP-454, GAP-568: sliders at the top of a page that scrolls, as an app has
+/// them in its settings. One of one value with its bubble, one of two, two
+/// that stand on one point, and one by tens in a language read from the right.
+/// Each is reported once it is told, in whole numbers.
+private struct SlidersFixture: View {
+    let event: (String) -> Void
+    @State private var volume = 50.0
+    @State private var price = 30.0...70.0
+    @State private var meet = [50.0, 50.0]
+    @State private var depth = 50.0
+    /// Which of them has the keyboard, the app's to give.
+    @FocusState private var keyboard: String?
+
+    private static func whole(_ value: Double) -> String { "\(Int(value.rounded()))" }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 40) {
+                KozmosSlider(value: $volume, range: 0...100, label: "Volume", formatValue: { Self.whole($0) + "%" }, showValueTooltip: true) {
+                    event("volume " + Self.whole($0))
+                }
+                .focused($keyboard, equals: "volume")
+                KozmosSlider(value: $price, range: 0...100, label: "Price", formatValue: Self.whole, thumbLabels: ["Least", "Most"]) {
+                    event("price \(Self.whole($0.lowerBound)) \(Self.whole($0.upperBound))")
+                }
+                KozmosSlider(values: $meet, range: 0...100, label: "Meet", formatValue: Self.whole, thumbLabels: ["First", "Second"]) {
+                    event("meet " + $0.map(Self.whole).joined(separator: " "))
+                }
+                KozmosSlider(value: $depth, range: 0...100, label: "Depth", formatValue: Self.whole, step: 10) { event("depth " + Self.whole($0)) }
+                    .focused($keyboard, equals: "depth")
+                    .environment(\.layoutDirection, .rightToLeft)
+                ForEach(1..<40) { Text("Row \($0)") }
+            }
+            .padding(.top, 40)
+        }
+        HStack {
+            Button("Keyboard to volume") { keyboard = "volume" }
+            Button("Keyboard to depth") { keyboard = "depth" }
+        }
+    }
+}
+
 /// Decision 293: three result groups, of 12, 250 and 12 members, in a list
 /// that scrolls: in the shell's sheet, whose detent is reported each time it
 /// changes, or on its own.
@@ -1296,12 +1353,14 @@ private struct ResultGroupsFixture: View {
 
 /// GAP-442: sixty results, one chosen at once or a second and a half later,
 /// and how the list moved: `<moves> <moves back> <moves under a still finger>
-/// <points moved> <the longest move, in points>`.
+/// <points moved> <the longest move, in points> <the time that one had: from
+/// the frame before it, in ms>`.
 private struct ResultListScrollFixture: View {
     @State private var chosen: String?
-    private static let still = [0, 0, 0, 0, 0]
+    private static let still = [0, 0, 0, 0, 0, 0]
     @State private var moves = Self.still
     @State private var watch: NSKeyValueObservation?
+    @State private var frames = FrameTimes()
 
     private let items: [KozmosPOIResultListEntry] = (0..<60).map { index in
         let result = { (id: String) in
@@ -1330,7 +1389,10 @@ private struct ResultListScrollFixture: View {
                                 if (chosen == "2") != (now < last) { moves[1] += 1 }
                                 if list.isTracking { moves[2] += 1 }
                                 moves[3] += Int(abs(now - last))
-                                moves[4] = max(moves[4], Int(abs(now - last)))
+                                if Int(abs(now - last)) > moves[4] {
+                                    moves[4] = Int(abs(now - last))
+                                    moves[5] = Int(1000 * (CACurrentMediaTime() - frames.before))
+                                }
                                 last = now
                             }
                         }
@@ -1338,6 +1400,23 @@ private struct ResultListScrollFixture: View {
             }
             .accessibilityIdentifier("results")
         }
+    }
+}
+
+/// When the app drew its last two frames: a machine that stalls draws one late.
+@MainActor
+private final class FrameTimes: NSObject {
+    private(set) var before = CACurrentMediaTime()
+    private var last = CACurrentMediaTime()
+
+    override init() {
+        super.init()
+        CADisplayLink(target: self, selector: #selector(frame)).add(to: .main, forMode: .common)
+    }
+
+    @objc private func frame() {
+        before = last
+        last = CACurrentMediaTime()
     }
 }
 

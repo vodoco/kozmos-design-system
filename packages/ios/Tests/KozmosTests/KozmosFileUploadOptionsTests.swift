@@ -65,6 +65,22 @@ final class KozmosFileUploadOptionsTests: XCTestCase {
         }
     }
 
+    /// GAP-579: the line is drawn in the button, whose name hides it, so
+    /// VoiceOver hears it after the name; the button variant draws none.
+    @MainActor func testTheDropAreaSaysItsSecondLine() async throws {
+        func hint(_ part: KozmosFileUpload) async throws -> String? {
+            var said: String?
+            try await inspectAccessibility(part.frame(maxHeight: .infinity, alignment: .top)) { window in
+                said = try accessibilityElement(named: "Add", in: window).accessibilityHint
+            }
+            return said
+        }
+        let limit = try await hint(KozmosFileUpload(browseLabel: "Add", maxSizeLabel: KozmosFileUpload.defaultMaxSizeLabel, maxSize: 2_097_152))
+        XCTAssertEqual(limit, "Max 2.0 MB")
+        let button = try await hint(KozmosFileUpload(browseLabel: "Add", variant: .button, emptyDescription: "PDF"))
+        XCTAssertEqual(button ?? "", "", "the button draws no line")
+    }
+
     /// React's hint class: 4 under the words, 12 on a 20 line, muted; the
     /// disabled grey, disabled.
     @MainActor func testTheSecondLineIsDrawnAsReacts() async throws {

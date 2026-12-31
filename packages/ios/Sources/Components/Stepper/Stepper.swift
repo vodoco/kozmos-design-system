@@ -22,7 +22,7 @@ public struct KozmosStepper: View {
     let currentStep: Int
     let variant: KozmosStepperVariant
     let positionLabel: (Int, Int) -> String
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
 
     public init(
         steps: [String],

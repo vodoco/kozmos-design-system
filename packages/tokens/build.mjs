@@ -575,6 +575,41 @@ const COMPOSE_IS_DARK_DOC =
 const COMPOSE_DARK_LOCAL_DOC =
   "Which palette `KozmosThemeTokens` reads: true for dark, false for light, null to follow the system. `KozmosThemeProvider` provides it from its theme mode.";
 
+const COMPOSE_TOKEN_SETS_DOC = [
+  "An app's own colours for the palette's, one set for each theme: from a colour of [KozmosColors] to the app's.",
+  "```\nKozmosThemeTokenSets(\n    light = mapOf(KozmosColors::primitivesColorsTheme600 to Color(0xFF096650)),\n    dark = mapOf(KozmosColors::primitivesColorsTheme600 to Color(0xFF2FAE86))\n)\n```",
+  "A colour given here reaches every token that names it, as an override does on the web: theme 500 is the filled Button's too. A token of its own, given beside it, stands over that. The contrast of what is given is the app's to check.",
+];
+
+const COMPOSE_TOKEN_SETS_LOCAL_DOC =
+  "The app's own colours, which `KozmosThemeTokens` reads before the palette's: `KozmosThemeProvider` provides them from its `tokens`. Null draws the palette's alone.";
+
+const COMPOSE_REFERENCES_DOC =
+  "The colour each token names, in each theme, by its name in the palettes: what an app's own colour for the one reaches. The web's stylesheet holds the same as `var(--…)`.";
+
+// The colour a token names, by its Kotlin name, from its source value: an
+// alias alone, `{Primitives.Colors.theme.500}`, as the stylesheet keeps one as
+// a reference. A value of its own names none.
+function composeColorReferences(file) {
+  const names = new Map();
+  const walk = (node, at) => {
+    if (!node || typeof node !== "object") return;
+    const value = node.$value ?? node.value;
+    if (value !== undefined) {
+      const alias = String(value)
+        .trim()
+        .match(/^\{([^{}]+)\}$/);
+      if (alias)
+        names.set(toCamelCase(at), toCamelCase(alias[1].trim().split(".")));
+      return;
+    }
+    for (const key of Object.keys(node))
+      if (!key.startsWith("$")) walk(node[key], [...at, key]);
+  };
+  walk(JSON.parse(fs.readFileSync(file, "utf8")), []);
+  return names;
+}
+
 StyleDictionary.registerFormat({
   name: "android-compose/themed",
   format: ({ dictionary }) => {
@@ -597,21 +632,77 @@ StyleDictionary.registerFormat({
           `    val ${name}: Color`,
           `        @Composable @ReadOnlyComposable get() = themed(`,
           `            KozmosColors.${name},`,
-          `            KozmosColorsDark.${name}`,
+          `            KozmosColorsDark.${name},`,
+          `            "${name}"`,
           `        )`,
         ].join("\n");
       });
+    const colours = new Set(
+      dictionary.allTokens
+        .filter(isComposeColorToken)
+        .map((token) => toCamelCase(token.path)),
+    );
+    const references = (file) =>
+      [...composeColorReferences(file)]
+        .filter(([name, named]) => colours.has(name) && colours.has(named))
+        .map(([name, named]) => `        "${name}" to "${named}"`)
+        .join(",\n");
     return `// Do not edit directly, this file was auto-generated.
 package com.kozmos.tokens
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
+import kotlin.reflect.KProperty0
 
 ${doc(COMPOSE_DARK_LOCAL_DOC, "")}
 val LocalKozmosUseDarkTokens = compositionLocalOf<Boolean?> { null }
+
+/**
+${COMPOSE_TOKEN_SETS_DOC.map((part) =>
+  part.startsWith("```")
+    ? part
+        .split("\n")
+        .map((line) => ` * ${line}`)
+        .join("\n")
+    : wrapWords(part, 76)
+        .map((line) => ` * ${line}`)
+        .join("\n"),
+).join("\n *\n")}
+ */
+@Immutable
+data class KozmosThemeTokenSets(
+    val light: Map<KProperty0<Color>, Color> = emptyMap(),
+    val dark: Map<KProperty0<Color>, Color> = emptyMap()
+) {
+    /** One set for both themes. */
+    constructor(both: Map<KProperty0<Color>, Color>) : this(both, both)
+
+    private val lightByName = light.mapKeys { it.key.name }
+    private val darkByName = dark.mapKeys { it.key.name }
+
+    /** These over [around], what is not given here being what it is there. */
+    internal fun over(around: KozmosThemeTokenSets?): KozmosThemeTokenSets =
+        if (around == null) this else KozmosThemeTokenSets(around.light + light, around.dark + dark)
+
+    /** The app's colour for the token [name], or for the nearest one it names. */
+    internal fun colour(name: String, isDark: Boolean): Color? {
+        val own = if (isDark) darkByName else lightByName
+        val references = if (isDark) KozmosColorReferences.dark else KozmosColorReferences.light
+        var at: String? = name
+        while (at != null) {
+            own[at]?.let { return it }
+            at = references[at]
+        }
+        return null
+    }
+}
+
+${doc(COMPOSE_TOKEN_SETS_LOCAL_DOC, "")}
+internal val LocalKozmosThemeTokenSets = compositionLocalOf<KozmosThemeTokenSets?> { null }
 
 ${doc(COMPOSE_THEMED_DOC, "")}
 object KozmosThemeTokens {
@@ -622,9 +713,23 @@ ${doc(COMPOSE_IS_DARK_DOC, "    ")}
 
     @Composable
     @ReadOnlyComposable
-    private fun themed(light: Color, dark: Color): Color = if (isDark) dark else light
+    private fun themed(light: Color, dark: Color, name: String): Color {
+        val isDark = isDark
+        return LocalKozmosThemeTokenSets.current?.colour(name, isDark) ?: if (isDark) dark else light
+    }
 
 ${accessors.join("\n\n")}
+}
+
+${doc(COMPOSE_REFERENCES_DOC, "")}
+internal object KozmosColorReferences {
+    val light: Map<String, String> = mapOf(
+${references("src/tokens-light.json")}
+    )
+
+    val dark: Map<String, String> = mapOf(
+${references("src/tokens-dark.json")}
+    )
 }
 `;
   },
@@ -1678,6 +1783,32 @@ async function build() {
         ...only(light, themed).map((n) => `${n} has no themed accessor`),
         ...only(themed, light).map((n) => `${n} is themed but in no palette`),
       ];
+      // And what an app's own colour reaches is what an override reaches on the
+      // web: each theme names the colours its stylesheet writes as `var(--…)`.
+      const kotlin = fs.readFileSync(dir + "KozmosThemeTokens.kt", "utf8");
+      const plain = (name) => name.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+      const colours = new Set([...themed].map(plain));
+      for (const theme of ["light", "dark"]) {
+        const [, block] = kotlin.match(
+          new RegExp(`val ${theme}: Map<String, String> = mapOf\\(\n([^)]*)\\)`),
+        );
+        const named = [...block.matchAll(/"(\w+)" to "(\w+)"/g)]
+          .map(([, from, to]) => `${plain(from)} names ${plain(to)}`)
+          .sort();
+        const web = [
+          ...fs
+            .readFileSync(`dist/css/variables-${theme}.css`, "utf8")
+            .matchAll(/^\s*(--[\w-]+):\s*var\((--[\w-]+)\);/gm),
+        ]
+          .map(([, from, to]) => [plain(from), plain(to)])
+          .filter((pair) => pair.every((name) => colours.has(name)))
+          .map(([from, to]) => `${from} names ${to}`)
+          .sort();
+        problems.push(
+          ...web.filter((r) => !named.includes(r)).map((r) => `${theme}: ${r} on the web alone`),
+          ...named.filter((r) => !web.includes(r)).map((r) => `${theme}: ${r} in Compose alone`),
+        );
+      }
       if (problems.length)
         throw new Error(
           `The Compose palettes disagree (${problems.length}): ${problems.join("; ")}`,

@@ -62,7 +62,7 @@ public struct KozmosAIMessageList<Content: View>: View {
     @State private var jump = KozmosThreadJump()
     @FocusState private var keyboard: KozmosThreadFocus?
     @State private var handOff = KozmosThreadHandOff()
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
 
     /// - Parameters:
     ///   - label: What VoiceOver calls the thread.

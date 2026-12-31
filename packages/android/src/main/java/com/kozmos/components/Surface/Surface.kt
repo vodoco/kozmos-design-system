@@ -51,6 +51,14 @@ enum class KozmosSurfaceStyle {
  */
 val LocalKozmosSurfaceStyle = compositionLocalOf<KozmosSurfaceStyle?> { null }
 
+/**
+ * Whether glass is drawn whole, with nothing showing through it: a theme
+ * provider's configuration asks for it with `glassEnabled` or
+ * `reduceTransparency`, as React's does with
+ * `--kozmos-surface-glass-opacity: 1`.
+ */
+internal val LocalKozmosGlassIsWhole = compositionLocalOf { false }
+
 /** Contrasting text inherited by instructions and itineraries on theme guidance. */
 internal val LocalKozmosGuidanceForeground = compositionLocalOf<Color?> { null }
 
@@ -77,15 +85,23 @@ internal fun kozmosMutedForeground(surface: KozmosSurfaceStyle? = LocalKozmosSur
  * light edge in the dark.
  */
 object KozmosSurfaceDefaults {
-    /** The fill in `background`: whole for solid, at the token's opacity for glass. */
+    /**
+     * The fill in `background`: whole for solid, at the token's opacity for
+     * glass. It is worked out outside a composition, so it does not know what
+     * a theme provider asks for: `tint(style)` does, in the theme's colour,
+     * which an app sets with the provider's `tokens`.
+     */
     fun tint(style: KozmosSurfaceStyle, background: Color): Color = when (style) {
         KozmosSurfaceStyle.Solid -> background
         KozmosSurfaceStyle.Glass -> background.copy(alpha = KozmosEffects.semanticsEffectGlass.opacity)
     }
 
-    /** The fill, in the theme's background colour. */
+    /** The fill, in the theme's background colour: whole for glass too, where the theme provider's configuration asks. */
     @Composable
-    fun tint(style: KozmosSurfaceStyle): Color = tint(style, KozmosThemeTokens.primitivesColorsBackground0)
+    fun tint(style: KozmosSurfaceStyle): Color = tint(
+        if (LocalKozmosGlassIsWhole.current) KozmosSurfaceStyle.Solid else style,
+        KozmosThemeTokens.primitivesColorsBackground0
+    )
 
     /**
      * The edge: the subtle border, or for glass the glass edge's colour token,

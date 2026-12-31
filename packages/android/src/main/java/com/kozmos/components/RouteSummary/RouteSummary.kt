@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -317,7 +318,9 @@ fun KozmosRouteSummary(
                     onClick = onEndRoute,
                     variant = KozmosButtonVariant.Outline,
                     emotion = KozmosButtonEmotion.Danger,
-                    size = KozmosButtonSize.Sm
+                    size = KozmosButtonSize.Sm,
+                    // As wide as its target, so it is laid out as it is drawn.
+                    modifier = Modifier.widthIn(min = KozmosCorner.Target)
                 ) {
                     Text(endLabel)
                 }
@@ -376,15 +379,14 @@ private fun RouteSummaryHead(
     val picture = images.firstOrNull()?.measure(loose)
     val start = picture?.let { it.width + gap } ?: 0
     val button = ends.firstOrNull()?.measure(loose)
-    val beside = button?.let { with(KozmosCorner) { beyondDrawing(it.width) } } ?: 0
     val over = button?.let { with(KozmosCorner) { beyondDrawing(it.height) } } ?: 0
     // In the corner it reaches out of the row's 16 to 8 from the card's edges.
     val out = if (corner) (KozmosCorner.Pad - KozmosCorner.Gap).roundToPx() else 0
-    val taken = button?.let { it.width - 2 * beside - out + KozmosCorner.Before.roundToPx() } ?: 0
+    val taken = button?.let { it.width - out + KozmosCorner.Before.roundToPx() } ?: 0
     val row = constraints.maxWidth
     val under = button != null && constraints.hasBoundedWidth && (
         row - start - taken < NameBesideEnd.roundToPx() ||
-            besideHandle && button.width - 2 * beside > row / 2 + (KozmosCorner.Pad - KozmosCorner.Gap - KozmosCorner.Target / 2).roundToPx()
+            besideHandle && button.width > row / 2 + (KozmosCorner.Pad - KozmosCorner.Gap - KozmosCorner.Target / 2).roundToPx()
         )
     val room = if (!constraints.hasBoundedWidth) loose
         else (row - start - if (under) 0 else taken).coerceAtLeast(0).let { loose.copy(minWidth = it, maxWidth = it) }
@@ -404,9 +406,9 @@ private fun RouteSummaryHead(
         text.placeRelative(start, top(text.height))
         when {
             button == null -> Unit
-            under -> button.placeRelative(-beside, first + gap - over)
-            corner -> button.placeRelative(width + out - button.width + beside, -out - over)
-            else -> button.placeRelative(width - button.width + beside, top(drawn) - over)
+            under -> button.placeRelative(0, first + gap - over)
+            corner -> button.placeRelative(width + out - button.width, -out - over)
+            else -> button.placeRelative(width - button.width, top(drawn) - over)
         }
     }
 }

@@ -378,8 +378,8 @@ private fun ControlDrawing.day(name: String): Rect? = node { name in it.descript
 /** A month's button, 32 across: it has no edge and no fill to be found by. */
 private fun ControlDrawing.monthButton(label: String): Rect? = node { it.description == label }?.center?.let { Rect(it.x - 16, it.y - 16, it.x + 16, it.y + 16) }
 
-/** A slider's own box, without the ring round it in error. */
-private fun ControlDrawing.slider(): Rect? = drawing.extent()?.let { if (state.error) it.deflate(1f) else it }
+/** A slider's own box. */
+private fun ControlDrawing.slider(): Rect? = drawing.extent()
 
 /** The columns of [within] drawn on tallest: a thumb on its track. */
 private fun ControlDrawing.tallest(within: Rect): Rect? {

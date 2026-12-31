@@ -635,6 +635,27 @@ describe(
       await heardAlike(drawn);
     });
 
+    it("a grey from a preset or a typed hex keeps the hue of the colour before it", async () => {
+      const drawn = await drawBoth({
+        label: "Brand",
+        defaultOpen: true,
+        defaultValue: "#0F766E",
+        presets: ["#0F766E", "#808080", "#C2410C"],
+      });
+      const choose = (preset: string) =>
+        inBoth(drawn, (root) =>
+          labelled<HTMLButtonElement>(root, `Use ${preset}`).click(),
+        );
+      await choose("#808080");
+      expect(at(drawn, "Hue")).toEqual(["175", "175"]);
+      alike(drawn);
+      await choose("#C2410C");
+      for (const text of ["#80", "#8080", "#808080"])
+        await inBoth(drawn, (root) => fill(field(root), text));
+      expect(at(drawn, "Hue")).toEqual(["17", "17"]);
+      alike(drawn);
+    });
+
     it.each([
       ["the hue slider", "Hue"],
       ["the Hue value field", "Hue value"],
