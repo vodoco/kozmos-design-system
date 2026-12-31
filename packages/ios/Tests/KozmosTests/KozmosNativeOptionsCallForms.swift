@@ -252,6 +252,19 @@ final class KozmosNativeOptionsCallFormsTests: XCTestCase {
         let _: [KozmosListItem] = ["Atrium", "Bridge"].map { KozmosListItem($0) }
     }
 
+    @ViewBuilder static func assistants(open: Binding<Bool>, focus: @escaping () -> Bool, press: @escaping () -> Void) -> some View {
+        let _: KozmosAICompanionPanel<EmptyView, Text> = KozmosAICompanionPanel { Text("Thread") }
+        let _: KozmosAICompanionPanel<Text, Text> = KozmosAICompanionPanel(open: open, title: "Assistant", titleLevel: .h3, onClose: press, closeLabel: "Close",
+                                                                          onOpenAutoFocus: focus, onCloseAutoFocus: focus) { Text("Offline") } content: { Text("Thread") }
+        KozmosAICompanionPanel(onClose: press) { Text("Thread") }
+        KozmosAICompanionPanel(open: open, onClose: press, onCloseAutoFocus: focus) { Text("Thread") }
+        KozmosAICompanionPanel(onClose: press, banner: { Text("Offline") }, content: { Text("Thread") })
+        KozmosAICompanionPanel(onClose: press) { Text("Offline") } content: { Text("Thread") }
+        Color.clear.kozmosAICompanionPanel(open: open, onClose: press) { Text("Thread") }
+        Color.clear.kozmosAICompanionPanel(open: open, title: "Assistant", titleLevel: .h3, onClose: press, closeLabel: "Close",
+                                           onOpenAutoFocus: focus, onCloseAutoFocus: focus) { Text("Offline") } content: { Text("Thread") }
+    }
+
     @ViewBuilder static func replies(words: String?, press: @escaping () -> Void) -> some View {
         let _: KozmosAIMessage<EmptyView, EmptyView> = KozmosAIMessage()
         let _: KozmosAIMessage<EmptyView, EmptyView> = KozmosAIMessage(words, status: .streaming, streamingLabel: "Replying", timedOutLabel: "No reply", speakerLabel: "Assistant")

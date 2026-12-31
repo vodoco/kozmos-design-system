@@ -23,3 +23,22 @@ struct AssistantPanel<Covered: View>: View {
         }
     }
 }
+
+// Beside a page and not over it, with New conversation before the close.
+struct AssistantBesideThePage: View {
+    let startAgain: () -> Void
+    let close: () -> Void
+    @State private var question = ""
+
+    var body: some View {
+        KozmosAICompanionPanel(onClose: close) {
+            KozmosAIMessageList {
+                KozmosAIMessage("What are you looking for?")
+            }
+            KozmosAIInputBar(text: $question, onSubmit: { _ in question = "" })
+        } actions: {
+            KozmosIconButton(iconName: "plus", variant: .ghost, action: startAgain)
+                .accessibilityLabel("New conversation")
+        }
+    }
+}

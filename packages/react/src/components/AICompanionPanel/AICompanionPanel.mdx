@@ -78,6 +78,11 @@ calls `preventDefault()`, and in `AdaptiveMapShell`'s panel the assistant fills
 the panel as React's does. Compose's headings have no level, so `titleLevel` is
 SwiftUI's alone.
 
+On SwiftUI `actions` is a block after `content`, laid out in the header as here.
+At the accessibility text sizes the title takes every line it needs, so the
+actions have a line of their own under it, and are still reached before the
+close. Compose's header has no `actions` yet.
+
 Closing, SwiftUI sets a bound `open` to `false` itself and then calls
 `onClose`, where React only calls `onClose`. SwiftUI hands VoiceOver's focus
 back to what had it as the panel opened, or to what took its place on screen;
@@ -151,6 +156,25 @@ struct AssistantPanel<Covered: View>: View {
                 KozmosAIMessage("Boots, on Level 1, about 2 minutes' walk.")
             }
             KozmosAIInputBar(text: $question, onSubmit: { _ in question = "" })
+        }
+    }
+}
+
+// Beside a page and not over it, with New conversation before the close.
+struct AssistantBesideThePage: View {
+    let startAgain: () -> Void
+    let close: () -> Void
+    @State private var question = ""
+
+    var body: some View {
+        KozmosAICompanionPanel(onClose: close) {
+            KozmosAIMessageList {
+                KozmosAIMessage("What are you looking for?")
+            }
+            KozmosAIInputBar(text: $question, onSubmit: { _ in question = "" })
+        } actions: {
+            KozmosIconButton(iconName: "plus", variant: .ghost, action: startAgain)
+                .accessibilityLabel("New conversation")
         }
     }
 }

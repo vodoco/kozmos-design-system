@@ -4,8 +4,8 @@ import UIKit
 #endif
 
 /// The assistant's panel, as React's AICompanionPanel (decision 70,
-/// GAP-141): a header with the assistant's mark, its `title` and, given
-/// `onClose`, the details card's close (decision 73); a `banner` under it if
+/// GAP-141): a header with the assistant's mark, its `title`, the product's
+/// `actions` and, given `onClose`, the details card's close (decision 73); a `banner` under it if
 /// there is one; then the content, a `KozmosAIMessageList` and a
 /// `KozmosAIInputBar`, in that order. It fills the box it is given, in the
 /// page's background colour, as React's does even on a glass shell panel.
@@ -41,12 +41,15 @@ public struct KozmosAICompanionPanel<Banner: View, Content: View>: View {
     let closeLabel: String
     let onOpenAutoFocus: (() -> Bool)?
     let onCloseAutoFocus: (() -> Bool)?
+    /// The product's buttons in the header, or nil where it gave none.
+    let actions: AnyView?
     let banner: Banner
     let content: Content
 
     @Environment(\.kozmosPanelInsetTop) private var panelInsetTop
     @Environment(\.kozmosPanelClearanceTop) private var panelClearanceTop
     @Environment(\.kozmosAICompanionFocusEvent) private var focusEvent
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AccessibilityFocusState private var titleFocused: Bool
     @State private var wasOpen: Bool?
     @State private var memory = KozmosAICompanionFocusMemory()
@@ -79,6 +82,48 @@ public struct KozmosAICompanionPanel<Banner: View, Content: View>: View {
         @ViewBuilder banner: () -> Banner,
         @ViewBuilder content: () -> Content
     ) {
+        self.init(open: open, title: title, titleLevel: titleLevel, onClose: onClose, closeLabel: closeLabel,
+                  onOpenAutoFocus: onOpenAutoFocus, onCloseAutoFocus: onCloseAutoFocus,
+                  headerActions: nil, banner: banner(), content: content())
+    }
+
+    /// A panel with buttons of the product's own in its header (GAP-501).
+    ///
+    /// - Parameter actions: At the header's end, before the close and reached
+    ///   before it: one or two ghost `KozmosIconButton`s, New conversation
+    ///   say, or one small ghost `KozmosButton` with words. The title gives
+    ///   way to them, cut short; in a panel too narrow for them all they wrap
+    ///   at the header's end. At the accessibility text sizes the title takes
+    ///   every line it needs, so they have a line of their own under it.
+    public init<Actions: View>(
+        open: Binding<Bool>? = nil,
+        title: String = "Assistant",
+        titleLevel: AccessibilityHeadingLevel = .h2,
+        onClose: (() -> Void)? = nil,
+        closeLabel: String = "Close assistant",
+        onOpenAutoFocus: (() -> Bool)? = nil,
+        onCloseAutoFocus: (() -> Bool)? = nil,
+        @ViewBuilder banner: () -> Banner,
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder actions: () -> Actions
+    ) {
+        self.init(open: open, title: title, titleLevel: titleLevel, onClose: onClose, closeLabel: closeLabel,
+                  onOpenAutoFocus: onOpenAutoFocus, onCloseAutoFocus: onCloseAutoFocus,
+                  headerActions: AnyView(actions()), banner: banner(), content: content())
+    }
+
+    private init(
+        open: Binding<Bool>?,
+        title: String,
+        titleLevel: AccessibilityHeadingLevel,
+        onClose: (() -> Void)?,
+        closeLabel: String,
+        onOpenAutoFocus: (() -> Bool)?,
+        onCloseAutoFocus: (() -> Bool)?,
+        headerActions: AnyView?,
+        banner: Banner,
+        content: Content
+    ) {
         self.open = open
         self.title = title
         self.titleLevel = titleLevel
@@ -86,8 +131,9 @@ public struct KozmosAICompanionPanel<Banner: View, Content: View>: View {
         self.closeLabel = closeLabel
         self.onOpenAutoFocus = onOpenAutoFocus
         self.onCloseAutoFocus = onCloseAutoFocus
-        self.banner = banner()
-        self.content = content()
+        self.actions = headerActions
+        self.banner = banner
+        self.content = content
     }
 
     private var isOpen: Bool { open?.wrappedValue ?? true }
@@ -156,32 +202,62 @@ public struct KozmosAICompanionPanel<Banner: View, Content: View>: View {
     }
 
     private var header: some View {
-        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-            KozmosIcon("stars-01", size: .sm, color: .primary)
-                .frame(width: 32, height: 32)
-                .overlay(Circle().strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
-                .accessibilityHidden(true)
-            Text(title)
-                .kozmosFont(.body, weight: .semibold)
-                .kozmosLines()
-                .truncationMode(.tail)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityHeading(titleLevel)
-                .accessibilityFocused($titleFocused)
-            if onClose != nil {
-                // Black in the pale edge, as a place's close (decision 319).
-                KozmosIconButton(closeMarkSize: 20, variant: .outline, action: close)
-                    .forPlace()
-                    .accessibilityLabel(closeLabel)
-                    .accessibilityIdentifier("ai-companion-close")
+        headerRow
+            .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
+            .padding(.top, Self.headerTop(insetTop: panelInsetTop, clearanceTop: panelClearanceTop))
+            .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing150 + 1)
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .bottom) { KozmosHairline() }
+    }
+
+    @ViewBuilder private var headerRow: some View {
+        if let actions {
+            KozmosAICompanionHeaderLayout(actionsUnder: dynamicTypeSize.isAccessibilitySize) {
+                mark.layoutValue(key: KozmosAICompanionHeaderPart.self, value: .fixed)
+                titleWords.clipped().layoutValue(key: KozmosAICompanionHeaderPart.self, value: .title)
+                    .accessibilitySortPriority(3)
+                FlowLayout(spacing: KozmosDimensions.primitivesLayoutSpacing100, alignment: .center, atEnd: true) { actions }
+                    .accessibilityElement(children: .contain)
+                    .layoutValue(key: KozmosAICompanionHeaderPart.self, value: .actions)
+                    .accessibilitySortPriority(2)
+                closeButton.layoutValue(key: KozmosAICompanionHeaderPart.self, value: .fixed)
+                    .accessibilitySortPriority(1)
+            }
+        } else {
+            HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                mark
+                titleWords
+                closeButton
             }
         }
-        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
-        .padding(.top, Self.headerTop(insetTop: panelInsetTop, clearanceTop: panelClearanceTop))
-        .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing150 + 1)
-        .frame(maxWidth: .infinity)
-        .overlay(alignment: .bottom) { KozmosHairline() }
+    }
+
+    private var mark: some View {
+        KozmosIcon("stars-01", size: .sm, color: .primary)
+            .frame(width: 32, height: 32)
+            .overlay(Circle().strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
+            .accessibilityHidden(true)
+    }
+
+    private var titleWords: some View {
+        Text(title)
+            .kozmosFont(.body, weight: .semibold)
+            .kozmosLines()
+            .truncationMode(.tail)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityHeading(titleLevel)
+            .accessibilityFocused($titleFocused)
+    }
+
+    @ViewBuilder private var closeButton: some View {
+        if onClose != nil {
+            // Black in the pale edge, as a place's close (decision 319).
+            KozmosIconButton(closeMarkSize: 20, variant: .outline, action: close)
+                .forPlace()
+                .accessibilityLabel(closeLabel)
+                .accessibilityIdentifier("ai-companion-close")
+        }
     }
 
     private func close() {
@@ -213,6 +289,82 @@ public struct KozmosAICompanionPanel<Banner: View, Content: View>: View {
     }
 }
 
+/// What a view in the header is to its layout: of its own width, the title,
+/// which gives way, or the product's actions.
+private struct KozmosAICompanionHeaderPart: LayoutValueKey {
+    enum Part { case fixed, title, actions }
+    static let defaultValue = Part.fixed
+}
+
+/// The assistant's header with the product's actions in it (GAP-501), as the
+/// web's: 8 between two parts, each centred on the row, the actions as wide as
+/// they are and the title in what is left; where even that is not enough the
+/// actions wrap in the room beside the mark and the close. `actionsUnder` puts
+/// them on a line of their own, at its end. Actions that draw nothing (an `if`
+/// that leaves its button out) take no room and no gap. They are read before
+/// the close either way, by their sort priorities: VoiceOver would read a line
+/// under it after it.
+private struct KozmosAICompanionHeaderLayout: Layout {
+    let actionsUnder: Bool
+    private static let gap = KozmosDimensions.primitivesLayoutSpacing100
+
+    private struct Arrangement {
+        /// Each part's size, and none for one that is not in the row.
+        var sizes: [CGSize]
+        var row: CGFloat = 0
+        var under: CGSize = .zero
+    }
+
+    private func part(_ subview: LayoutSubview) -> KozmosAICompanionHeaderPart.Part { subview[KozmosAICompanionHeaderPart.self] }
+
+    private func arrange(width: CGFloat?, _ subviews: Subviews) -> Arrangement {
+        var sizes = subviews.map { part($0) == .title ? CGSize.zero : $0.sizeThatFits(.unspecified) }
+        var arrangement = Arrangement(sizes: sizes)
+        let title = subviews.firstIndex { part($0) == .title }
+        let actions = subviews.firstIndex { part($0) == .actions && $0.sizeThatFits(.unspecified).width > 0 }
+        let inRow = subviews.indices.filter { $0 == title || (sizes[$0].width > 0 && !(actionsUnder && $0 == actions)) }
+        let taken = inRow.filter { $0 != title && $0 != actions }.reduce(CGFloat(0)) { $0 + sizes[$1].width }
+        let room = width.map { max(0, $0 - taken - Self.gap * CGFloat(max(0, inRow.count - 1))) }
+        if let actions {
+            let offer = actionsUnder ? width : room
+            sizes[actions] = subviews[actions].sizeThatFits(ProposedViewSize(width: offer, height: nil))
+            if actionsUnder { arrangement.under = sizes[actions] }
+        }
+        if let title {
+            let beside = actionsUnder ? 0 : actions.map { sizes[$0].width } ?? 0
+            let left = room.map { max(0, $0 - beside) }
+            let words = subviews[title].sizeThatFits(ProposedViewSize(width: left, height: nil))
+            sizes[title] = CGSize(width: left ?? words.width, height: words.height)
+        }
+        arrangement.sizes = sizes
+        arrangement.row = inRow.map { sizes[$0].height }.max() ?? 0
+        return arrangement
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let arrangement = arrange(width: proposal.width, subviews)
+        let widths = arrangement.sizes.map(\.width).filter { $0 > 0 }
+        let own = widths.reduce(0, +) + Self.gap * CGFloat(max(0, widths.count - 1))
+        let under = arrangement.under.height > 0 ? Self.gap + arrangement.under.height : 0
+        return CGSize(width: proposal.width ?? own, height: arrangement.row + under)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let arrangement = arrange(width: bounds.width, subviews)
+        var x = bounds.minX
+        for (index, subview) in subviews.enumerated() {
+            let size = arrangement.sizes[index]
+            if part(subview) == .actions, arrangement.under.height > 0 {
+                subview.place(at: CGPoint(x: bounds.maxX, y: bounds.minY + arrangement.row + Self.gap), anchor: .topTrailing,
+                              proposal: ProposedViewSize(size))
+                continue
+            }
+            subview.place(at: CGPoint(x: x, y: bounds.minY + arrangement.row / 2), anchor: .leading, proposal: ProposedViewSize(size))
+            if size.width > 0 || part(subview) == .title { x += size.width + Self.gap }
+        }
+    }
+}
+
 public extension KozmosAICompanionPanel where Banner == EmptyView {
     /// A panel with no banner.
     init(
@@ -228,6 +380,23 @@ public extension KozmosAICompanionPanel where Banner == EmptyView {
         self.init(open: open, title: title, titleLevel: titleLevel, onClose: onClose, closeLabel: closeLabel,
                   onOpenAutoFocus: onOpenAutoFocus, onCloseAutoFocus: onCloseAutoFocus,
                   banner: { EmptyView() }, content: content)
+    }
+
+    /// A panel with buttons of the product's own in its header, and no banner.
+    init<Actions: View>(
+        open: Binding<Bool>? = nil,
+        title: String = "Assistant",
+        titleLevel: AccessibilityHeadingLevel = .h2,
+        onClose: (() -> Void)? = nil,
+        closeLabel: String = "Close assistant",
+        onOpenAutoFocus: (() -> Bool)? = nil,
+        onCloseAutoFocus: (() -> Bool)? = nil,
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder actions: () -> Actions
+    ) {
+        self.init(open: open, title: title, titleLevel: titleLevel, onClose: onClose, closeLabel: closeLabel,
+                  onOpenAutoFocus: onOpenAutoFocus, onCloseAutoFocus: onCloseAutoFocus,
+                  banner: { EmptyView() }, content: content, actions: actions)
     }
 }
 
@@ -270,6 +439,46 @@ public extension View {
             open: open, title: title, titleLevel: titleLevel, onClose: onClose, closeLabel: closeLabel,
             onOpenAutoFocus: onOpenAutoFocus, onCloseAutoFocus: onCloseAutoFocus,
             banner: { EmptyView() }, content: content)
+    }
+
+    /// Lays `KozmosAICompanionPanel` over this view with buttons of the
+    /// product's own in its header (GAP-501): see the overload without them.
+    func kozmosAICompanionPanel<Actions: View, Banner: View, Content: View>(
+        open: Binding<Bool>,
+        title: String = "Assistant",
+        titleLevel: AccessibilityHeadingLevel = .h2,
+        onClose: (() -> Void)? = nil,
+        closeLabel: String = "Close assistant",
+        onOpenAutoFocus: (() -> Bool)? = nil,
+        onCloseAutoFocus: (() -> Bool)? = nil,
+        @ViewBuilder banner: () -> Banner,
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder actions: () -> Actions
+    ) -> some View {
+        let panel = KozmosAICompanionPanel(
+            open: open, title: title, titleLevel: titleLevel, onClose: onClose, closeLabel: closeLabel,
+            onOpenAutoFocus: onOpenAutoFocus, onCloseAutoFocus: onCloseAutoFocus,
+            banner: banner, content: content, actions: actions)
+        return modifier(KozmosAICompanionCovering(open: open.wrappedValue, panel: panel))
+    }
+
+    /// Lays `KozmosAICompanionPanel`, with buttons in its header and no
+    /// banner, over this view.
+    func kozmosAICompanionPanel<Actions: View, Content: View>(
+        open: Binding<Bool>,
+        title: String = "Assistant",
+        titleLevel: AccessibilityHeadingLevel = .h2,
+        onClose: (() -> Void)? = nil,
+        closeLabel: String = "Close assistant",
+        onOpenAutoFocus: (() -> Bool)? = nil,
+        onCloseAutoFocus: (() -> Bool)? = nil,
+        @ViewBuilder content: () -> Content,
+        @ViewBuilder actions: () -> Actions
+    ) -> some View {
+        kozmosAICompanionPanel(
+            open: open, title: title, titleLevel: titleLevel, onClose: onClose, closeLabel: closeLabel,
+            onOpenAutoFocus: onOpenAutoFocus, onCloseAutoFocus: onCloseAutoFocus,
+            banner: { EmptyView() }, content: content, actions: actions)
     }
 }
 

@@ -16,6 +16,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosAIMessage(content:)`** (GAP-502) is a reply built from its words and its lists, in place of one `text`: each
     string is a paragraph, 8 from the list beside it, and it takes nothing else. Each paragraph and each item is a stop for
     VoiceOver, the first after the speaker, and the thread says the whole reply once, as it completes, with its numbers.
+  - **`KozmosAICompanionPanel(actions:)`** (GAP-501), and `.kozmosAICompanionPanel(open:actions:)`, put one or two buttons
+    of yours in the header, before the close and reached before it: New conversation, say. A long title is cut short
+    before them, and too many for the panel wrap at the header's end. At the accessibility text sizes they have a line of
+    their own under the title.
 
 - **`KozmosSelect` tells a choice only when it is one** (GAP-617). The option already chosen, chosen again, closes the
   menu: your binding is not written and `select_value_changed` is not sent. In a `mixed` Select every option is told, the

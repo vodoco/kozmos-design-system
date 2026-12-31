@@ -276,10 +276,10 @@
     {
       "part": "AICompanionPanel",
       "prop": "actions",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-501",
-      "why": "React's `actions` stand in the header before the close (GAP-501). Each native's AICompanionPanel header holds its mark, its title and its close only."
+      "why": "React's `actions` stand in the header before the close (GAP-501). Compose's AICompanionPanel header holds its mark, its title and its close only."
     },
     {
       "part": "AICompanionPanel",
