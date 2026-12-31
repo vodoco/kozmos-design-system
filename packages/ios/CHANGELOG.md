@@ -6,6 +6,17 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **The assistant says what it is doing** (GAP-619). `KozmosAIMessage(status: .streaming, activity: "Looking through this
+building")`, new: until the reply's first word is here the bubble holds those words, with a light in the assistant's
+  colours passing over them from the reading side. They are plain and still under Reduce Motion, and from the first word
+  the reply stands alone.
+  - **Changed look, for every app:** the three pulsing dots are gone, before the first word and beside the words. A
+    streaming turn with no `activity` and no words says "Thinking".
+  - **"Thinking" is English.** Pass `activity` in your product's language. It is drawn and not read: VoiceOver hears
+    `streamingLabel` as before.
+  - In a `KozmosAIMessageList` the activity is read after "Assistant is replying", and again each time it changes.
+  - If you streamed an acknowledgement as the reply's first words, pass it as `activity`: as words of the reply it is
+    drawn as an answer is.
 - **Additions product teams asked for.** Every option is new and is off until you pass it: a call that compiled before
   draws and says what it did.
   - **`KozmosList(marker:start:)`** (GAP-502) is a list of words in place of a list of rows: `.number`, counted from

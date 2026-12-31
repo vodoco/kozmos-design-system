@@ -235,16 +235,17 @@ final class KozmosListOfWordsTests: XCTestCase {
         XCTAssertEqual(one, ["Assistant said, Boots is on Level 1."], "a reply of one text is one stop, as it was")
     }
 
-    /// The dots stand before the first words, and on a line of their own over a
-    /// list that comes first.
-    @MainActor func testTheDotsStandBeforeTheWordsOrOverTheList() throws {
-        let words = DrawnTexts.read(Steps(status: .streaming))
-        let still = DrawnTexts.read(KozmosAIMessage("To book a desk:", status: .streaming).environment(\.kozmosAssistantMotion, false))
-        XCTAssertEqual(words[0].x, still[0].x, accuracy: 0.1, "the dots are not where a reply's are")
-        XCTAssertGreaterThan(words[0].x, 30)
-        let list = try text("Open the map.", in: DrawnTexts.read(Steps(status: .streaming, opens: false)))
-        XCTAssertEqual(list.x, 45, accuracy: 0.6, "the dots moved the list")
-        XCTAssertEqual(list.baselines[0] - words[0].baselines[0], 28, accuracy: 0.1, "the list is not 8 under the dots' line")
+    /// While it streams nothing is added to it: its words and its list are where
+    /// they will be when it is done, over the line that comes last.
+    @MainActor func testAStreamingReplyStandsAsItWillWhenItIsDone() throws {
+        for opens in [true, false] {
+            let streaming = DrawnTexts.read(Steps(status: .streaming, opens: opens)), done = DrawnTexts.read(Steps(opens: opens))
+            XCTAssertEqual(streaming.map(\.words) + ["It is held for a while"], done.map(\.words))
+            for (one, other) in zip(streaming, done) {
+                XCTAssertEqual(one.x, other.x, accuracy: 0.1, one.words)
+                XCTAssertEqual(one.baselines[0], other.baselines[0], accuracy: 0.1, one.words)
+            }
+        }
     }
 
     @MainActor private final class Reply: ObservableObject {
@@ -285,13 +286,15 @@ final class KozmosListOfWordsTests: XCTestCase {
         XCTAssertEqual(ear.take(), ["Assistant said, To book a desk: 1. Open the map. 2. Press Book. It is held for a while"])
     }
 
-    /// Nothing built is a reply with no words yet, as a text of nil is: the
-    /// dots, then, timed out, the words for that.
+    /// Nothing built is a reply with no words yet, as a text of nil is: what
+    /// the assistant is doing, then, timed out, the words for that.
     @MainActor func testAReplyWithNothingInItYetIsAsOneWithoutText() async throws {
         let none = KozmosAIMessage(status: .timedOut, content: { "" })
         XCTAssertEqual(DrawnTexts.read(none).map(\.words), ["The assistant did not reply in time."])
         XCTAssertEqual(none.spoken, "Assistant said, The assistant did not reply in time.")
-        XCTAssertEqual(KozmosAIMessage(status: .streaming, content: { "" }).spoken, "Assistant said, Assistant is replying")
+        let begun = KozmosAIMessage(status: .streaming, activity: "Looking", content: { "" })
+        XCTAssertEqual(begun.spoken, "Assistant said, Assistant is replying, Looking")
+        XCTAssertEqual(DrawnTexts.read(begun.environment(\.kozmosAssistantMotion, false)).map(\.words), ["Looking"])
     }
 }
 #endif

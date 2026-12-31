@@ -274,5 +274,7 @@ final class KozmosNativeOptionsCallFormsTests: XCTestCase {
         KozmosAIMessage(status: .complete) { Text("Copy") } actionCard: { Text("2 results") }
         KozmosAIMessage(status: .complete, trailing: { Text("Copy") }, actionCard: { Text("2 results") })
         KozmosAIMessage("One moment", status: .streaming)
+        KozmosAIMessage(words, status: .streaming, activity: "Looking", speakerLabel: "Assistant") { Text("Copy") } actionCard: { Text("2 results") }
+        KozmosAIMessage(status: .streaming, activity: "Looking", content: { "Yes." }, trailing: { Text("Copy") })
     }
 }

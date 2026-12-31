@@ -614,7 +614,7 @@ private struct KozmosThreadFollower: ViewModifier {
         KozmosUserMessage("Where is the nearest pharmacy?")
         KozmosAIMessage("Boots is on Level 1, about 2 minutes' walk.")
         KozmosUserMessage("Is it open now?")
-        KozmosAIMessage(status: .streaming)
+        KozmosAIMessage(status: .streaming, activity: "Checking the opening hours")
     }
     .frame(height: 420)
 }

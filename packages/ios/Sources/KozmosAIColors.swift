@@ -26,6 +26,10 @@ enum KozmosAIColors {
     static let round: [Color] = six.map(\.color) + [six[0].color]
     /// As a mark takes them.
     static let onMark: [Color] = six.map { mixed($0.color, share: $0.share) }
+    /// As words take them, more ink in the pale ones than a mark needs: every
+    /// colour a word is drawn in reads 4.6 to 1 or more on a bubble, in light
+    /// and dark. The web's `kozmos-ai-activity` mixes the same.
+    static let onWords: [Color] = zip(six, [1, 0.8, 0.64, 0.87, 1, 1]).map { mixed($0.color, share: $1) }
 
     /// How wide the edge is, inside the button's own.
     static let edgeWidth: CGFloat = 2
