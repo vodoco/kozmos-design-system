@@ -552,32 +552,36 @@ test("a reader who moves up while the jump control's scroll is on its way stops 
   const log = component.getByRole("log");
   const jump = component.getByRole("button", { name: "Jump to latest" });
   await expect.poll(() => distanceToEnd(log)).toBeLessThanOrEqual(1);
-  await log.evaluate((node) => {
-    node.scrollTop = 0;
-  });
-  await expect(jump).toBeVisible();
-  await frames(log);
   // Activated, and caught on its way once it has come 120 down: the reader
-  // moves 30 up, which ends the browser's scroll there.
-  const caught = await log.evaluate(async (node) => {
-    const frame = () =>
-      new Promise((done) => requestAnimationFrame(() => done(null)));
-    const [control] = node.ownerDocument.querySelectorAll("button");
-    control.click();
-    while (node.scrollTop < 120) await frame();
-    node.scrollTop -= 30;
-    await frame();
-    await frame();
-    return {
-      place: node.scrollTop,
-      fromEnd: node.scrollHeight - node.clientHeight - node.scrollTop,
-    };
-  });
-  expect(caught.fromEnd, "on its way").toBeGreaterThan(100);
+  // moves 30 up, which ends the browser's scroll there. A slow machine's one
+  // frame can carry it to its end (Linux WebKit, two runs in five): there it
+  // is caught again.
+  let place = 0;
+  await expect(async () => {
+    await log.evaluate((node) => {
+      node.scrollTop = 0;
+    });
+    await expect(jump).toBeVisible();
+    await frames(log);
+    const caught = await log.evaluate(async (node) => {
+      const frame = () =>
+        new Promise((done) => requestAnimationFrame(() => done(null)));
+      const [control] = node.ownerDocument.querySelectorAll("button");
+      control.click();
+      while (node.scrollTop < 120) await frame();
+      node.scrollTop -= 30;
+      await frame();
+      await frame();
+      return {
+        place: node.scrollTop,
+        fromEnd: node.scrollHeight - node.clientHeight - node.scrollTop,
+      };
+    });
+    expect(caught.fromEnd, "on its way").toBeGreaterThan(100);
+    place = caught.place;
+  }).toPass({ timeout: 10_000 });
   await frames(log);
-  expect(await log.evaluate((node) => node.scrollTop), "stopped").toBe(
-    caught.place,
-  );
+  expect(await log.evaluate((node) => node.scrollTop), "stopped").toBe(place);
 
   const before = await height(log);
   await growTurn(log, -1);
@@ -586,7 +590,7 @@ test("a reader who moves up while the jump control's scroll is on its way stops 
   expect(
     await log.evaluate((node) => node.scrollTop),
     "the reader kept their place",
-  ).toBe(caught.place);
+  ).toBe(place);
   await expect(jump).toHaveAccessibleDescription("New messages below");
 });
 
