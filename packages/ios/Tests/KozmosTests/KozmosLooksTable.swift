@@ -108,11 +108,15 @@ class KozmosLooksTableTestCase: XCTestCase {
         }
         /// What the row says something about.
         var fields: [String] {
-            [("width", width != nil), ("height", height != nil), ("corner", corner != nil), ("edge", edge != nil), ("fill", fill != nil),
-             ("words", words != nil), ("mark", mark != nil), ("apart", apart != nil), ("side", side != nil), ("end", end != nil), ("gap", gap != nil),
-             ("rows", rows != nil), ("share", share != nil),
-             ("markSize", markSize != nil), ("type", type != nil), ("underline", underline != nil), ("shadow", shadow != nil),
-             ("line", line != nil), ("band", band != nil), ("measures", measures != nil)].filter(\.1).map(\.0)
+            // One at a time: a list of twenty comparisons, each of its own type, is slow for the compiler.
+            var said: [String] = []
+            func add<Value>(_ name: String, _ value: Value?) { if value != nil { said.append(name) } }
+            add("width", width); add("height", height); add("corner", corner); add("edge", edge); add("fill", fill)
+            add("words", words); add("mark", mark); add("apart", apart); add("side", side); add("end", end); add("gap", gap)
+            add("rows", rows); add("share", share)
+            add("markSize", markSize); add("type", type); add("underline", underline); add("shadow", shadow)
+            add("line", line); add("band", band); add("measures", measures)
+            return said
         }
         /// The roles it names.
         var roles: [String] { [solid, fill, words, mark, edge?.role, line?.role, band?.role].compactMap { $0 }.map { laid($0).name } }
