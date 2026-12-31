@@ -260,8 +260,16 @@ const ADDED_SCOPES_BY_PATH = new Map([
   // marks alias: a word, an icon's stroke, a mark on the theme fill.
   ["Primitives/Colors/white", ["TEXT_FILL", "STROKE_COLOR"]],
   ["Semantics/Surface/0", ["STROKE_COLOR"]],
-  // Rating's filled star is outlined in its own fill.
+  // Rating's filled star is outlined in its own fill. These five data colours
+  // and the success ramp's green are the assistant's: its ring round a button
+  // is an edge, and its icon is drawn in lines (GAP-532).
   ["Semantics/Data/Yellow", ["STROKE_COLOR"]],
+  ["Semantics/Data/Red", ["STROKE_COLOR"]],
+  ["Semantics/Data/Teal", ["STROKE_COLOR"]],
+  ["Semantics/Data/Blue", ["STROKE_COLOR"]],
+  ["Semantics/Data/Purple", ["STROKE_COLOR"]],
+  ["Primitives/Colors/emotional/success/500", ["STROKE_COLOR"]],
+  ["Primitives/Colors/emotional/success/700", ["STROKE_COLOR"]],
   // A button's content is its label and its icon, and the Outline button's
   // edge and the SplitButton's divider are drawn in it.
   [

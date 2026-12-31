@@ -38,7 +38,7 @@ token was declined, so this is not a gap to close.
 | Variations that are compositional only    | 57     |
 | Components with variant gaps — iOS        | 8/78   |
 | Components with variant gaps — Android    | 9/78   |
-| Components with variant gaps — Figma      | 29/78  |
+| Components with variant gaps — Figma      | 27/78  |
 | Components with variant gaps — Vue        | 0/78   |
 | Components absent entirely — iOS          | 3/135  |
 | Components absent entirely — Android      | 3/135  |
@@ -80,8 +80,6 @@ BottomNavigation
   - ios missing axes -> density (default, compact)
   - android missing axes -> density (default, compact)
   - figma missing axes -> density (default, compact)
-Button
-  - figma missing values -> variant: ai
 Combobox
   - figma missing axes -> popupLayout (overlay, inline)
 DynamicIsland
@@ -102,7 +100,6 @@ LanguageSwitcher
 List
   - ios missing axes -> density (default, compact)
   - android missing axes -> density (default, compact)
-  - figma missing axes -> marker (number, bullet)
 ManoeuvreCard
   - figma missing axes -> surface (solid, glass)
 MapControlButton

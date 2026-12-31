@@ -16212,7 +16212,13 @@
           "status": "linked",
           "issues": [],
           "connectedComponents": ["AICompanionPanel"],
-          "mappedProps": ["banner", "open", "title"],
+          "mappedProps": [
+            "actions",
+            "banner",
+            "headerVariant",
+            "open",
+            "title"
+          ],
           "unmappedProps": []
         },
         "props": [
@@ -18472,7 +18478,7 @@
           "status": "linked",
           "issues": [],
           "connectedComponents": ["List"],
-          "mappedProps": ["density"],
+          "mappedProps": ["density", "marker"],
           "unmappedProps": []
         },
         "props": [

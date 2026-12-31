@@ -3158,7 +3158,8 @@ const ROUTE_PARTS = {
         over: box(["Header", "Close"]).y,
         words: box(["Header", "Title Text"]).x,
       }),
-      { words: ["Header", "Title Text"] },
+      // A side panel's header is another look: GAP-506, below.
+      { v: "Header=Default", words: ["Header", "Title Text"] },
     ),
   },
   "AICompanionPanel line": {
@@ -3170,7 +3171,7 @@ const ROUTE_PARTS = {
           box(["Header"]).height -
           1,
       }),
-      { sides: "bottom" },
+      { v: "Header=Default", sides: "bottom" },
     ),
     "under the banner": companion(
       ["Banner"],
@@ -3191,7 +3192,7 @@ const ROUTE_PARTS = {
         start: box(["Header", "Mark"]).x,
         level: level(box(["Header", "Mark"]), box(["Header", "Title Text"])),
       }),
-      { mark: ["Header", "Mark", "Icon"] },
+      { v: "Header=Default", mark: ["Header", "Mark", "Icon"] },
     ),
   },
   "AICompanionPanel close": {
@@ -3868,7 +3869,9 @@ const TEXT = {
       /^(Origin|Destination) Field Text$/,
     ]),
   },
-  AICompanionPanel: { title: at("AICompanionPanel", ["Header", "Title Text"]) },
+  AICompanionPanel: {
+    title: at("AICompanionPanel", ["Header", "Title Text"], "Header=Default"),
+  },
   AIInputBar: { words: at("AIInputBar", ["Field", / Text$/]) },
   AIMessage: {
     words: at("AIMessage", ["Bubble", / Text$/]),
@@ -5163,6 +5166,192 @@ for (const [status, ink] of [
       }),
     }),
   );
+await hold(
+  "GAP-501: the panel's actions stand 8 before its close and level with it, one of them drawn, 44 wide",
+  { measures: { apart: 8, level: 0, first: 44, words: 8 } },
+  {
+    set: "AICompanionPanel",
+    v: "",
+    on: "Show Actions",
+    measures: ({ box }) => {
+      const actions = box(["Header", "Actions"]);
+      const close = box(["Header", "Close"]);
+      const title = box(["Header", "Title Text"]);
+      return {
+        apart: close.x - actions.x - actions.width,
+        level: level(actions, close),
+        first: box(["Header", "Actions", "Actions Slot", "Action"]).width,
+        words: actions.x - title.x - title.width,
+      };
+    },
+  },
+);
+await hold(
+  "GAP-506: a side panel's header is its title alone, 18 on 28 and bold, 16 in and 16 down with no line under it",
+  {
+    type: { size: 18, line: 28, weight: 700 },
+    words: "primitives-colors-foreground-0",
+    measures: { start: 16, over: 16, under: 12, mark: 0, line: 0 },
+  },
+  {
+    set: "AICompanionPanel",
+    v: "Header=Panel",
+    words: ["Header", "Title Text"],
+    measures: ({ box, variant }) => {
+      const header = box(["Header"]);
+      const close = box(["Header", "Close"]);
+      return {
+        start: box(["Header", "Title Text"]).x,
+        over: close.y,
+        under: header.y + header.height - close.y - close.height,
+        mark: layersAt(variant, ["Header", "Mark"]).length,
+        line: header.node.strokes.length,
+      };
+    },
+  },
+);
+for (const [marker, start, mark, wide] of [
+  ["Number", 28, "Number", null],
+  ["Bullet", 20, "Bullet", 5],
+])
+  await hold(
+    `GAP-502: a list of words with a ${marker.toLowerCase()} before each is on no frame, its words ${start} in and 4 apart`,
+    {
+      type: { size: 14, line: 20, weight: 400 },
+      words: "primitives-colors-foreground-0",
+      measures: { start, apart: 4, frame: 0, mark: wide ?? 4 },
+    },
+    {
+      set: "List",
+      v: `Marker=${marker}`,
+      words: [/^List Item \d$/, /^Item \d Text$/],
+      measures: ({ boxes, variant }) => {
+        const items = boxes([/^List Item \d$/]);
+        const [words] = boxes([/^List Item \d$/, /^Item \d Text$/]);
+        const [sign] = boxes([/^List Item \d$/, "Mark", mark]);
+        return {
+          start: words.x,
+          apart: items[1].y - items[0].y - items[0].height,
+          frame: variant.strokes.length + variant.fills.length,
+          // A number ends 4 before the words; a bullet is 5 across.
+          mark: wide ? sign.width : words.x - sign.x - sign.width,
+        };
+      },
+    },
+  );
+{
+  // The assistant's buttons (GAP-532). The ring's colours are read from the
+  // stylesheet, in its order, as AISearchButton's are drawn.
+  const css = fs.readFileSync(
+    path.join(ROOT, "packages/styles/src/styles/owned-components.css"),
+    "utf8",
+  );
+  const [, turn] = css.match(
+    /\.kozmos-button-ai\.kozmos-button-ai::before,[\s\S]*?conic-gradient\(\s*from 90deg,([\s\S]*?)\n {4}\);/,
+  );
+  const ring = [...turn.matchAll(/var\((--kozmos-ai-[a-z]+)\)/g)].map(
+    ([, name]) =>
+      figmaNameOf.get(
+        css.match(new RegExp(`${name}: var\\((--[a-z0-9-]+)\\)`))[1],
+      ),
+  );
+  const stopsOf = (paint) =>
+    ((paint && paint.gradientStops) || []).map((stop) =>
+      boundVariableName({ boundVariables: stop.boundVariables }),
+    );
+  const mark = ring.slice(0, -1);
+  // Green is mixed with the page's ink on an icon: the ramp's next step.
+  mark[2] = "Colors/emotional/success/700";
+  for (const [set, states, icon] of [
+    ["Button", "Default|Loading", "Size=Icon, State=Default"],
+    ["IconButton", "Default|Loading", "State=Default"],
+    ["SplitButton", "Default|Focus", "State=Default|Focus"],
+  ]) {
+    const wrong = [];
+    const variants = variantsOf(setOf(set), `Variant=AI, State=${states}`);
+    for (const variant of variants) {
+      const [paint] = visiblePaints(variant.strokes);
+      const share = variant.height / variant.width;
+      const got = [
+        variant.fills.length,
+        cornerOf(variant),
+        shownNumber(variant, "strokeWeight"),
+        variant.strokeAlign,
+        variant.strokesIncludedInLayout,
+        paint && paint.type,
+        stopsOf(paint).join(" "),
+        // The sweep turns by true angles, whatever the button's shape.
+        paint && JSON.stringify(paint.gradientTransform),
+      ].join(", ");
+      const want = [
+        0,
+        16,
+        2,
+        "INSIDE",
+        false,
+        "GRADIENT_ANGULAR",
+        ring.join(" "),
+        JSON.stringify([
+          [1, 0, 0],
+          [0, share, (1 - share) / 2],
+        ]),
+      ].join(", ");
+      if (got !== want) wrong.push(`${variant.name}: ${got}, not ${want}`);
+    }
+    ok(
+      variants.length > 0 && ring.length === 7 && wrong.length === 0,
+      `GAP-532: ${set}'s AI wears the ring of the stylesheet's ${ring.length - 1} colours, 2 wide inside its corner of 16, on no fill (${wrong[0] || `on ${variants.length} variant(s)`})`,
+    );
+    const icons = variantsOf(setOf(set), `Variant=AI, ${icon}`).flatMap(
+      (variant) =>
+        layersAt(
+          variant,
+          set === "SplitButton" ? ["Menu Trigger", "Icon"] : ["Icon"],
+        ),
+    );
+    const drawn = icons.map((node) =>
+      node
+        .findAll((layer) => layer.type === "VECTOR")
+        .flatMap((layer) => visiblePaints(layer.strokes))
+        .map((paint) => `${paint.type} ${stopsOf(paint).join(" ")}`)
+        .join("; "),
+    );
+    ok(
+      drawn.length > 0 &&
+        drawn.every((words) => words === `GRADIENT_LINEAR ${mark.join(" ")}`),
+      `GAP-532: ${set}'s AI draws its icon in the same colours, its green a step deeper (${drawn[0] || "no icon"}, on ${drawn.length})`,
+    );
+    await hold(
+      `GAP-532: ${set}'s AI disabled is the disabled pair, with no ring`,
+      {
+        fill: "semantics-disabled-fill",
+        measures: { ring: 0 },
+      },
+      {
+        set,
+        v: "Variant=AI, State=Disabled",
+        box: [],
+        measures: ({ variant }) => ({ ring: variant.strokes.length }),
+      },
+    );
+  }
+  await hold(
+    "GAP-532: the assistant's words are the page's",
+    { words: "primitives-colors-foreground-0" },
+    [
+      {
+        set: "Button",
+        v: "Variant=AI, Size=Default|Small|Large, State=Default|Loading",
+        words: ["Label Text"],
+      },
+      {
+        set: "SplitButton",
+        v: "Variant=AI, State=Default|Focus",
+        words: ["Main Action", "Label Text"],
+      },
+    ],
+  );
+}
 
 // --- What a decision settles and no table holds ----------------------------------
 
@@ -5624,17 +5813,24 @@ section("What an Update must not move");
 {
   // Each axis at the value that draws what the set drew without it.
   const AXES_ADDED = {
+    AICompanionPanel: "Header=Default",
     Dialog: "Tone=Default",
+    List: "Marker=None",
     Rating: "Size=Default, ThumbsUpFirst=False",
     RouteSummary: "Layout=Estimate, LiveStatus=None",
     Tag: "Emotion=None",
   };
   const VARIANTS_ADDED = {
+    AICompanionPanel: 1,
+    Button: 12,
     ChipInput: 4,
     ContextMenu: 1,
     Dialog: 8,
+    IconButton: 9,
+    List: 2,
     Rating: 29,
     RouteSummary: 5,
+    SplitButton: 9,
     Tag: 24,
   };
   const SETS_ADDED = ["ResizeHandle"];
@@ -5643,6 +5839,7 @@ section("What an Update must not move");
   const shownAndSaid = (names) =>
     names.flatMap((name) => [name, `${name} Text`]);
   const PROPERTIES_ADDED = {
+    AICompanionPanel: ["Actions Slot", "Show Actions"],
     AIMessage: ["Activity Text"],
     NavigationItem: ["Rail Count", "Rail Dot", "Rail Count Text"],
     POIResultCard: [

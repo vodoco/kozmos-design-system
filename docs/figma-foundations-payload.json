@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T12:36:55.686Z",
+  "generatedAt": "2026-12-31T12:47:00.214Z",
   "target": {
     "fileKey": null,
     "fileName": "Kozmos DS - Core Library",
@@ -2267,7 +2267,7 @@
         "ios": "primitivesColorsEmotionalSuccess500",
         "android": "primitivesColorsEmotionalSuccess500"
       },
-      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL"],
+      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL", "STROKE_COLOR"],
       "values": {
         "light": {
           "kind": "raw",
@@ -2315,7 +2315,7 @@
         "ios": "primitivesColorsEmotionalSuccess700",
         "android": "primitivesColorsEmotionalSuccess700"
       },
-      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL"],
+      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL", "STROKE_COLOR"],
       "values": {
         "light": {
           "kind": "raw",
@@ -8166,7 +8166,7 @@
         "ios": "semanticsDataBlue",
         "android": "semanticsDataBlue"
       },
-      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL"],
+      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL", "STROKE_COLOR"],
       "values": {
         "light": {
           "kind": "raw",
@@ -8190,7 +8190,7 @@
         "ios": "semanticsDataPurple",
         "android": "semanticsDataPurple"
       },
-      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL"],
+      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL", "STROKE_COLOR"],
       "values": {
         "light": {
           "kind": "raw",
@@ -8214,7 +8214,7 @@
         "ios": "semanticsDataTeal",
         "android": "semanticsDataTeal"
       },
-      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL"],
+      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL", "STROKE_COLOR"],
       "values": {
         "light": {
           "kind": "raw",
@@ -8262,7 +8262,7 @@
         "ios": "semanticsDataRed",
         "android": "semanticsDataRed"
       },
-      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL"],
+      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL", "STROKE_COLOR"],
       "values": {
         "light": {
           "kind": "raw",

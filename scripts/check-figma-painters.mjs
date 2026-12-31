@@ -15330,14 +15330,19 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
       updated &&
         updated.updated === true &&
         updated.variantsUpdated === 63 &&
+        // The assistant's nine (GAP-532), drawn after them.
+        updated.variantsCreated === 9 &&
         updated.variantsMissing === 0 &&
-        liveSet.children.length === 63 &&
+        liveSet.children.length === 72 &&
+        liveSet.children
+          .slice(63)
+          .every((child) => child.name.startsWith("Variant=AI, ")) &&
         kept &&
         liveSet.children.every((child) => {
           const counter = child.children.find((c) => c.name === "Counter");
           return counter && counter.visible === false;
         }),
-      `Update keeps the 63 IconButtons, id for id, each with a hidden counter (${updated ? `${updated.variantsUpdated} updated, ${updated.variantsMissing} missing` : "threw"}, ${liveSet.children.length} children)`,
+      `Update keeps the 63 IconButtons, id for id, and adds the assistant's nine after them, each with a hidden counter (${updated ? `${updated.variantsUpdated} updated, ${updated.variantsCreated} created, ${updated.variantsMissing} missing` : "threw"}, ${liveSet.children.length} children)`,
     );
     ok(
       updated &&
@@ -24719,10 +24724,18 @@ section(
   );
 
   // Ghost too (the owner, 17 Nov): a disabled ghost takes the pair's fill,
-  // so it never reads as an enabled grey ghost.
-  const FILLED = ["Default", "Destructive", "Secondary", "Subtle", "Ghost"];
+  // so it never reads as an enabled grey ghost. So does the assistant's, whose
+  // ring goes (GAP-532).
+  const FILLED = [
+    "Default",
+    "Destructive",
+    "Secondary",
+    "Subtle",
+    "Ghost",
+    "AI",
+  ];
   // What a disabled variant stands on: the pair's fill under a filled one or
-  // a ghost, the page under an outline, nothing under link, and under glass
+  // a ghost or the assistant's, the page under an outline, nothing under link, and under glass
   // its own glass and edge, which are layers (GAP-229), not the frame's paint.
   const groundOf = (variant) =>
     FILLED.includes(variant)
@@ -27228,6 +27241,7 @@ loadButtonFonts = async () => (${JSON.stringify(FONTS)});
 // so the thread and the panel nest the sets painted before them.
 const aiIconNames = [
   "search-md",
+  "plus",
   "stars-01",
   "x-close",
   "send-01",
@@ -27243,7 +27257,7 @@ for (const name of aiIconNames) {
   aiIcons.appendChild(aiGlyph[name]);
 }
 const aiIconButtonLooks = [];
-for (const variant of ["Default", "Outline"])
+for (const variant of ["Default", "Outline", "Ghost"])
   for (const [size, box, mark] of [
     ["Default", 44, 16],
     ["Large", 48, 20],
@@ -27320,12 +27334,13 @@ const aiRefs = (set, field, key) =>
  * Paint every combination of a set, combine and configure it as Build does.
  * Returns the set, its variants and every warning the run left.
  */
-async function aiBuild(name, values, seconds, update, configure) {
+async function aiBuild(name, values, seconds, update, configure, has) {
   const variants = [];
   const warnings = [];
   if (typeof update !== "function") return { set: null, variants, warnings };
   for (const value of values)
     for (const second of seconds || [null]) {
+      if (has && !has(value, second)) continue;
       const component = aiFigma.createComponent();
       const stats = freshStats();
       await withAutoLayout(() =>
@@ -27866,17 +27881,25 @@ section("GAP-206: AICompanionPanel draws the assistant surface");
 const aiPanel = await aiBuild(
   "AICompanionPanel",
   ai.AI_COMPANION_PANEL_CONTENT || [],
-  null,
+  ai.AI_COMPANION_PANEL_HEADERS,
   ai.updateAICompanionPanelVariant,
   ai.configureAICompanionPanelProperties,
+  ai.aiCompanionPanelHasCombination,
 );
 {
   const sequence = aiRegistered("AICompanionPanel", {
     Content: ["Conversation", "Streaming", "TimedOut"],
+    Header: ["Default", "Panel"],
   });
-  ok(aiPanel.variants.length === 3, "AICompanionPanel: three threads");
+  ok(
+    aiPanel.variants.map((variant) => variant.name).join("; ") ===
+      "Content=Conversation, Header=Default; Content=Conversation, Header=Panel; Content=Streaming, Header=Default; Content=TimedOut, Header=Default",
+    `AICompanionPanel: three threads, and the first under a side panel's header (${aiPanel.variants.map((variant) => variant.name).join("; ")})`,
+  );
   for (const variant of aiPanel.variants) {
-    const content = variant.name.replace("Content=", "");
+    const content = variant.name.match(/Content=(\w+)/)[1];
+    // A side panel's header (GAP-506): the words alone, larger, on no line.
+    const plain = variant.name.endsWith("Header=Panel");
     ok(
       variant.width === 360 &&
         variant.height === 560 &&
@@ -27891,43 +27914,73 @@ const aiPanel = await aiBuild(
     ok(
       header &&
         header.paddingLeft === 16 &&
-        header.paddingTop === 12 &&
+        header.paddingTop === (plain ? 16 : 12) &&
+        header.paddingBottom === 12 &&
         header.itemSpacing === 8 &&
         aiBound(header, "paddingLeft") ===
           "AICompanionPanel/header/padding/x" &&
-        aiBound(header, "paddingTop") === "AICompanionPanel/header/padding/y" &&
+        aiBound(header, "paddingTop") ===
+          (plain
+            ? "AICompanionPanel/header/panel/padding/top"
+            : "AICompanionPanel/header/padding/y") &&
         aiBound(header, "itemSpacing") === "AICompanionPanel/header/gap" &&
-        aiStroke(header) === "Border/Subtle" &&
-        header.strokeBottomWeight === 1 &&
-        header.strokeTopWeight === 0 &&
-        aiChildNames(header) === "Mark,Title Text,Close",
-      `AICompanionPanel ${variant.name}: the header 16 across, 12 down, 8 apart, an edge under it: the mark, the title, the close (${header && `${header.paddingLeft}/${header.paddingTop} ${aiChildNames(header)}`})`,
+        (plain
+          ? header.strokes.length === 0
+          : aiStroke(header) === "Border/Subtle" &&
+            header.strokeBottomWeight === 1 &&
+            header.strokeTopWeight === 0) &&
+        aiChildNames(header) ===
+          (plain
+            ? "Title Text,Actions,Close"
+            : "Mark,Title Text,Actions,Close"),
+      `AICompanionPanel ${variant.name}: the header 16 across, ${plain ? "16 down, no edge: " : "12 down, an edge under it: the mark, "}the title, the actions, the close, 8 apart (${header && `${header.paddingLeft}/${header.paddingTop} ${aiChildNames(header)}`})`,
+    );
+    // The panel's actions (GAP-501), hidden until Show Actions: one live
+    // ghost IconButton in a slot, before the close.
+    const actions = header && named(header, "Actions");
+    const actionsSlot = actions && named(actions, "Actions Slot");
+    const action =
+      actionsSlot && actionsSlot.findOne((node) => node.type === "INSTANCE");
+    ok(
+      actions &&
+        actions.visible === false &&
+        actionsSlot &&
+        actionsSlot.type === "SLOT" &&
+        action &&
+        action.mainComponent.parent === aiIconButtonSet &&
+        action.mainComponent.name ===
+          "Variant=Ghost, Size=Large, State=Default" &&
+        action.width === 44 &&
+        named(action, "Icon").width === 20,
+      `AICompanionPanel ${variant.name}: the actions hidden, a slot holding one live ghost IconButton (${actions && actions.visible}, ${actionsSlot && actionsSlot.type}, ${action && action.mainComponent && action.mainComponent.name})`,
     );
     const mark = header && named(header, "Mark");
     const stars = mark && named(mark, "Icon");
     ok(
-      mark &&
-        mark.width === 32 &&
-        aiBound(mark, "width") === "AICompanionPanel/mark/size" &&
-        mark.cornerRadius === ai.KOZMOS_RADIUS.pill &&
-        aiStroke(mark) === "Border/Subtle" &&
-        stars &&
-        stars.mainComponent === aiGlyph["stars-01"] &&
-        stars.width === 16 &&
-        aiStroke(stars.findOne((node) => node.type === "VECTOR")) ===
-          "Colors/theme/600",
-      `AICompanionPanel ${variant.name}: the mark a 32 bordered circle, stars-01 at 16 in the theme's 600 (${mark && mark.width}, ${stars && stars.mainComponent && stars.mainComponent.name})`,
+      plain
+        ? !mark
+        : mark &&
+            mark.width === 32 &&
+            aiBound(mark, "width") === "AICompanionPanel/mark/size" &&
+            mark.cornerRadius === ai.KOZMOS_RADIUS.pill &&
+            aiStroke(mark) === "Border/Subtle" &&
+            stars &&
+            stars.mainComponent === aiGlyph["stars-01"] &&
+            stars.width === 16 &&
+            aiStroke(stars.findOne((node) => node.type === "VECTOR")) ===
+              "Colors/theme/600",
+      `AICompanionPanel ${variant.name}: ${plain ? "no mark" : "the mark a 32 bordered circle, stars-01 at 16 in the theme's 600"} (${mark && mark.width}, ${stars && stars.mainComponent && stars.mainComponent.name})`,
     );
     const title = header && named(header, "Title Text");
     ok(
       title &&
         title.characters === "Assistant" &&
-        title.fontSize === 16 &&
-        title.lineHeight.value === 24 &&
-        title.fontName === FONTS.semibold &&
+        title.fontSize === (plain ? 18 : 16) &&
+        title.lineHeight.value === (plain ? 28 : 24) &&
+        title.fontName === (plain ? FONTS.bold : FONTS.semibold) &&
         aiFill(title) === "Colors/foreground/0" &&
         title.layoutSizingHorizontal === "FILL",
-      `AICompanionPanel ${variant.name}: the title 16/24 semibold in the foreground, filling the header (${title && `${title.fontSize}/${title.lineHeight.value} ${title.fontName && title.fontName.style}`})`,
+      `AICompanionPanel ${variant.name}: the title ${plain ? "18/28 bold" : "16/24 semibold"} in the foreground, filling the header (${title && `${title.fontSize}/${title.lineHeight.value} ${title.fontName && title.fontName.style}`})`,
     );
     const close = header && named(header, "Close");
     const x =
@@ -27996,22 +28049,29 @@ const aiPanel = await aiBuild(
     const close = aiProperty(aiPanel.set, "Show Close", "BOOLEAN");
     const banner = aiProperty(aiPanel.set, "Show Banner", "BOOLEAN");
     const slot = aiProperty(aiPanel.set, "Banner Slot", "SLOT");
+    const actions = aiProperty(aiPanel.set, "Show Actions", "BOOLEAN");
+    const actionsSlot = aiProperty(aiPanel.set, "Actions Slot", "SLOT");
     ok(
       title &&
-        aiRefs(aiPanel.set, "characters", title).length === 3 &&
+        aiRefs(aiPanel.set, "characters", title).length === 4 &&
         close &&
         defs[close].defaultValue === true &&
         aiRefs(aiPanel.set, "visible", close).every(
           (node) => node.name === "Close",
         ) &&
-        aiRefs(aiPanel.set, "visible", close).length === 3 &&
+        aiRefs(aiPanel.set, "visible", close).length === 4 &&
         banner &&
         defs[banner].defaultValue === false &&
-        aiRefs(aiPanel.set, "visible", banner).length === 3 &&
+        aiRefs(aiPanel.set, "visible", banner).length === 4 &&
         slot &&
-        aiRefs(aiPanel.set, "slot", slot).length === 3 &&
+        aiRefs(aiPanel.set, "slot", slot).length === 4 &&
+        actions &&
+        defs[actions].defaultValue === false &&
+        aiRefs(aiPanel.set, "visible", actions).length === 4 &&
+        actionsSlot &&
+        aiRefs(aiPanel.set, "slot", actionsSlot).length === 4 &&
         propertiesBoundToNoLayer(aiPanel.set).length === 0,
-      `AICompanionPanel: Title Text, Show Close (on) on the close, Show Banner (off) on the banner and Banner Slot on its slot, in all three; none bound to nothing (${Object.keys(defs).join(", ")})`,
+      `AICompanionPanel: Title Text, Show Close (on) on the close, Show Banner (off) on the banner and Banner Slot on its slot, Show Actions (off) and Actions Slot the same, in all four; none bound to nothing (${Object.keys(defs).join(", ")})`,
     );
   } else ok(false, "AICompanionPanel has a painter");
   ok(
@@ -28022,6 +28082,122 @@ const aiPanel = await aiBuild(
   ok(
     aiPanel.warnings.length === 0,
     `AICompanionPanel: no warning (${aiPanel.warnings.join("; ")})`,
+  );
+}
+
+// --- GAP-532: the assistant's colours on an icon ----------------------------------
+
+section(
+  "GAP-532: an icon takes the assistant's colours once, corner to corner",
+);
+{
+  // Two shapes in one icon of 16: a square of 12 and, under it, a flat line.
+  const iconNode = () => {
+    const icon = new MockNode("INSTANCE", "Icon");
+    icon.resize(16, 16);
+    const source = new MockNode("FRAME", "Pointr Source");
+    source.resize(14, 14);
+    source.x = 1;
+    source.y = 1;
+    source.fills = [];
+    icon.appendChild(source);
+    for (const [x, y, width, height] of [
+      [1, 1, 12, 12],
+      [2, 9, 8, 0],
+    ]) {
+      const vector = new MockNode("VECTOR", "Vector");
+      Object.assign(vector, { x, y, width, height });
+      vector.fills = [];
+      vector.strokes = [
+        { type: "SOLID", color: { r: 0, g: 0, b: 0 }, visible: true },
+      ];
+      source.appendChild(vector);
+    }
+    return icon;
+  };
+  const icon = iconNode();
+  const stats = freshStats();
+  const paint = ai.paintAssistantIcon || (() => {});
+  paint(icon, "IconButton", aiTokens.variableByName, stats);
+  const vectors = icon.findAll((node) => node.type === "VECTOR");
+  // Where along the gradient a point of the icon is, by the shape's own paint.
+  const along = (vector, x, y) => {
+    const [row] = (vector.strokes[0] || {}).gradientTransform || [[NaN]];
+    const [u, v] = [
+      (x - 1 - vector.x) / vector.width,
+      (y - 1 - vector.y) / (vector.height || 0.01),
+    ];
+    return Math.round((row[0] * u + row[1] * v + row[2]) * 1000) / 1000;
+  };
+  const read = vectors.map((vector) =>
+    [
+      along(vector, 2, 14),
+      along(vector, 8, 8),
+      along(vector, 14, 2),
+      along(vector, 3, 10),
+    ].join(" "),
+  );
+  ok(
+    read.length === 2 &&
+      read.every((words) => words === "0 0.5 1 0.208") &&
+      stats.warnings.length === 0,
+    `both shapes read the one gradient: 0 an eighth in from the bottom left, 1 an eighth in from the top right (${read.join("; ")}; ${stats.warnings.join("; ") || "no warning"})`,
+  );
+  // An Update that finds the icon black again, as a reset leaves it, paints
+  // the colours back, and leaves one that has them alone.
+  const page = new MockNode("PAGE", "Components");
+  page.appendChild(icon);
+  const namespace = ai.RUN_NAMESPACE;
+  icon.setSharedPluginData(namespace, "kind", "icon-slot-instance");
+  icon.setSharedPluginData(
+    namespace,
+    "foreground-token",
+    "Colors/foreground/0",
+  );
+  icon.setSharedPluginData(namespace, "foreground-fallback", "#000000");
+  const repair = () =>
+    ai.repairIconSlotTints(page, aiTokens.variableByName, freshStats());
+  const kept = repair();
+  for (const vector of vectors)
+    vector.strokes = [
+      { type: "SOLID", color: { r: 0, g: 0, b: 0 }, visible: true },
+    ];
+  const repaired = repair();
+  ok(
+    kept.repaired === 0 &&
+      repaired.repaired === 1 &&
+      vectors.every((vector) => vector.strokes[0].type === "GRADIENT_LINEAR"),
+    `an icon that lost them has them painted back, and one that has them is left (${kept.repaired}, ${repaired.repaired}; ${vectors.map((vector) => vector.strokes[0].type).join(", ")})`,
+  );
+  // Where Figma keeps the paint and drops what its stops are bound to, the run
+  // says so, on an edge as on a fill.
+  const button = aiFigma.createComponent();
+  button.resize(112, 44);
+  const dropped = freshStats();
+  let strokes = [];
+  Object.defineProperty(button, "strokes", {
+    configurable: true,
+    get: () => strokes,
+    set: (paints) => {
+      strokes = paints.map((entry) =>
+        Object.assign({}, entry, {
+          gradientStops: (entry.gradientStops || []).map((stop) => ({
+            position: stop.position,
+            color: stop.color,
+          })),
+        }),
+      );
+    },
+  });
+  if (ai.paintAssistantRing)
+    ai.paintAssistantRing(button, "Button", aiTokens.variableByName, dropped);
+  ok(
+    dropped.warnings.some(
+      (warning) =>
+        warning.startsWith("Button: ") &&
+        warning.includes("not its stops' bindings"),
+    ),
+    `a ring whose stops lost their variables is said (${dropped.warnings.join("; ") || "nothing said"})`,
   );
 }
 
@@ -28687,7 +28863,8 @@ section("The settled looks, over the file the last plugin drew");
     const was = before.get(name);
     // The first value of an axis that is new ends each name a set had, and its
     // other values come after them: Dialog's Tone (GAP-531) and RouteSummary's
-    // Layout and LiveStatus (GAP-371).
+    // Layout and LiveStatus (GAP-371). So do an old axis's new values,
+    // IconButton's AI (GAP-532).
     const more =
       name === "Dialog"
         ? ", Tone=Default"
@@ -28697,7 +28874,7 @@ section("The settled looks, over the file the last plugin drew");
     return (
       set.id !== was.id ||
       set.children
-        .slice(0, more ? was.ids.length : undefined)
+        .slice(0, more || name === "IconButton" ? was.ids.length : undefined)
         .map((variant) => `${variant.id} ${variant.name}`)
         .join("|") !== was.ids.map((variant) => `${variant}${more}`).join("|")
     );

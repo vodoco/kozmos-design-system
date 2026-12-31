@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "117d793dab2c";
+const PLUGIN_BUILD = "a37f5efefce4";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -406,10 +406,11 @@ const BUTTON_VARIANTS = [
   "Link",
   "Glass",
   "Subtle",
+  "AI",
 ];
-// IconButton keeps the seven it had: the subtle variant (GAP-200) is the
-// labelled Button's, Pointr Cloud's "+ Add additional field" and Delete
-// Feature, and no board draws an icon-only one.
+// IconButton leaves the subtle variant (GAP-200) out: it is the labelled
+// Button's, Pointr Cloud's "+ Add additional field" and Delete Feature, and
+// no board draws an icon-only one. The assistant's (GAP-532) it has.
 const ICON_BUTTON_VARIANTS = [
   "Default",
   "Destructive",
@@ -418,6 +419,7 @@ const ICON_BUTTON_VARIANTS = [
   "Ghost",
   "Link",
   "Glass",
+  "AI",
 ];
 const BUTTON_SIZES = ["Default", "Small", "Large", "Icon"];
 const BUTTON_STATES = ["Default", "Disabled", "Loading"];
@@ -453,6 +455,7 @@ const SPLIT_BUTTON_VARIANTS = [
   "Secondary",
   "Destructive",
   "Outline",
+  "AI",
 ];
 const SPLIT_BUTTON_SIZES = ["Small", "Default", "Large"];
 const SPLIT_BUTTON_STATES = ["Default", "Disabled", "Focus"];
@@ -1110,6 +1113,13 @@ const CARD_HEADER_ACTIONS_GAP = 16;
 const CARD_HEADER_ACTION_SPACING = 8;
 const CARD_TITLE_LINE_HEIGHT = 24;
 const LIST_DENSITIES = ["Default", "Compact"];
+// GAP-502: React's `marker`. Number and Bullet are a list of words, not of
+// rows, so they have no density and are drawn on Default alone.
+const LIST_MARKERS = ["None", "Number", "Bullet"];
+
+function listHasCombination(density, marker) {
+  return !marker || marker === "None" || density === "Default";
+}
 const TABLE_DENSITIES = ["Default", "Compact"];
 // Product / SDK lane. These compose Core primitives and stay domain-specific,
 // so they are not promoted into Core, which stays domain-neutral.
@@ -3084,15 +3094,21 @@ const COMPONENT_DOCS = [
       "Use over the search sheet; closing it returns the visitor to the search they left.",
       "Show Banner for the Story 14 notice or an offline EmptyState.",
       "Turn Show Close off where nothing can close it (Story 18).",
+      "Header=Panel for an assistant that takes its turn with a product's other side panels.",
+      "Show Actions for one or two of the panel's own, New conversation say.",
     ],
     api: [
       "Title Text maps to title; Show Close to onClose; Show Banner and Banner Slot to banner.",
+      "Show Actions and Actions Slot map to actions (GAP-501); Header maps to headerVariant (GAP-506).",
       "Content picks the thread's Content; the thread and the bar are exposed instances.",
-      "open, titleLevel and the focus handlers are behaviour.",
+      "open, titleLevel, density and the focus handlers are behaviour.",
     ],
     properties: [
       "Content: Conversation, Streaming, TimedOut",
+      "Header: Default, Panel (on Conversation)",
       "Title Text",
+      "Show Actions",
+      "Actions Slot",
       "Show Close",
       "Show Banner",
       "Banner Slot",
@@ -4691,15 +4707,17 @@ const COMPONENT_DOCS = [
       "Use Default for the main action in a local context.",
       "Use Destructive only when the action can remove or damage user data.",
       "Use Ghost, Link, or Glass when the surrounding surface already carries visual weight.",
+      "Use AI only for what calls the assistant.",
     ],
     api: [
       "Variant maps to Button.variant.",
+      "AI is the assistant's: the page's words on no fill, in a still ring 2 wide of AISearchButton's colours, its icon in the same ones. Disabled it is the disabled pair, with no ring.",
       "Size maps to Button.size.",
       "State maps to disabled and isLoading in Code Connect.",
       "Label Text maps to children and Icon is an instance-swap slot.",
     ],
     properties: [
-      "Variant: Default, Destructive, Outline, Secondary, Ghost, Link, Glass",
+      "Variant: Default, Destructive, Outline, Secondary, Ghost, Link, Glass, Subtle, AI",
       "Size: Default, Small, Large, Icon",
       "State: Default, Disabled, Loading",
       "Label Text, Icon, Focus Visible",
@@ -4720,9 +4738,11 @@ const COMPONENT_DOCS = [
       "Use for dense toolbars, map controls, and repeated actions.",
       "Prefer a text Button when the action is uncommon or ambiguous.",
       "Swap the Icon property with a curated icon source.",
+      "Use AI only for what calls the assistant.",
     ],
     api: [
       "Variant maps to IconButton.variant.",
+      "AI is the assistant's: no fill, a still ring 2 wide of AISearchButton's colours, the icon in the same ones. Disabled it is the disabled pair, with no ring.",
       "Size maps to IconButton.size: Default to icon, Small to sm, Large to lg.",
       "Every size is a rounded square on the control radius; FloatingActionButton is the round one.",
       "State maps to disabled and isLoading in Code Connect.",
@@ -4730,7 +4750,7 @@ const COMPONENT_DOCS = [
       "Counter shows IconButton.counter, a brand Counter over the icon's top-end corner; Counter Text is its count.",
     ],
     properties: [
-      "Variant: Default, Destructive, Outline, Secondary, Ghost, Link, Glass",
+      "Variant: Default, Destructive, Outline, Secondary, Ghost, Link, Glass, AI",
       "Size: Default, Small, Large",
       "State: Default, Disabled, Loading",
       "Icon, Counter, Counter Text, Focus Visible",
@@ -4781,15 +4801,17 @@ const COMPONENT_DOCS = [
       "Use when one action is clearly primary and related alternatives belong behind a menu.",
       "Prefer a normal Button when there is only one meaningful action.",
       "Keep menu items short and aligned to the primary action context.",
+      "Use AI only for what calls the assistant.",
     ],
     api: [
       "Variant maps to SplitButton.variant.",
+      "AI is the assistant's: no fill, one still ring 2 wide of AISearchButton's colours round both halves, the chevron in the same ones. Disabled it is the disabled pair, with no ring.",
       "Size maps to SplitButton.size.",
       "State maps to disabled and focus examples in Code Connect.",
       "Label Text maps to children; the chevron trigger remains part of the component anatomy.",
     ],
     properties: [
-      "Variant: Default, Secondary, Destructive, Outline",
+      "Variant: Default, Secondary, Destructive, Outline, AI",
       "Size: Small, Default, Large",
       "State: Default, Disabled, Focus",
       "Label Text, Focus Visible",
@@ -5024,14 +5046,17 @@ const COMPONENT_DOCS = [
       "Use for simple grouped options, settings, and scannable item lists.",
       "Keep POI rows, taxonomy rows, and dashboard records as product compositions.",
       "Use Compact only where surrounding density is already high.",
+      "Use Marker=Number for steps in their order and Bullet for things in none: words in a page or an answer, not rows.",
     ],
     api: [
       "Density maps to the row spacing example in Code Connect.",
+      "Marker maps to marker (GAP-502): a list of words has no frame and no density, so it is drawn on Default.",
       "Item text properties map to ListItem children.",
       "Product-specific leading icons, metadata, and actions remain composition concerns.",
     ],
     properties: [
       "Density: Default, Compact",
+      "Marker: None, Number, Bullet (on Default)",
       "Item 1 Text, Item 2 Text, Item 3 Text",
     ],
     accessibility: [
@@ -7717,6 +7742,8 @@ const COMPONENT_FLOAT_TOKENS = [
     alias: "Border Width/sm",
     scopes: ["STROKE_FLOAT"],
   },
+  // The assistant's ring (GAP-532).
+  { name: "Button/ai/stroke/width", value: 2, scopes: ["STROKE_FLOAT"] },
   { name: "Button/label/font-size", value: 14, scopes: ["FONT_SIZE"] },
   { name: "Button/label/line-height", value: 20, scopes: ["LINE_HEIGHT"] },
   {
@@ -7768,6 +7795,12 @@ const COMPONENT_FLOAT_TOKENS = [
     name: "IconButton/stroke/width",
     value: 1,
     alias: "Border Width/sm",
+    scopes: ["STROKE_FLOAT"],
+  },
+  {
+    name: "IconButton/ai/stroke/width",
+    value: 2,
+    alias: "Button/ai/stroke/width",
     scopes: ["STROKE_FLOAT"],
   },
   { name: "ToggleButton/width/small", value: 96, scopes: ["WIDTH_HEIGHT"] },
@@ -7882,6 +7915,12 @@ const COMPONENT_FLOAT_TOKENS = [
     name: "SplitButton/stroke/width",
     value: 1,
     alias: "Border Width/sm",
+    scopes: ["STROKE_FLOAT"],
+  },
+  {
+    name: "SplitButton/ai/stroke/width",
+    value: 2,
+    alias: "Button/ai/stroke/width",
     scopes: ["STROKE_FLOAT"],
   },
   {
@@ -8429,6 +8468,16 @@ const COMPONENT_FLOAT_TOKENS = [
   { name: "List/width/default", value: 360, scopes: ["WIDTH_HEIGHT"] },
   { name: "List/item/height/default", value: 48, scopes: ["WIDTH_HEIGHT"] },
   { name: "List/item/height/compact", value: 40, scopes: ["WIDTH_HEIGHT"] },
+  // A list of words (GAP-502): from its start to its words, room for 99 and
+  // its dot, or for a bullet; and between two items.
+  { name: "List/words/number/width", value: 28, scopes: ["WIDTH_HEIGHT"] },
+  { name: "List/words/bullet/width", value: 20, scopes: ["WIDTH_HEIGHT"] },
+  {
+    name: "List/words/gap",
+    value: 4,
+    alias: "Layout/spacing/50",
+    scopes: ["GAP"],
+  },
   {
     name: "List/item/padding/x",
     value: 16,
@@ -8731,6 +8780,12 @@ const COMPONENT_FLOAT_TOKENS = [
     name: "AICompanionPanel/header/padding/y",
     value: 12,
     alias: "Layout/spacing/150",
+    scopes: ["GAP"],
+  },
+  {
+    name: "AICompanionPanel/header/panel/padding/top",
+    value: 16,
+    alias: "Layout/spacing/200",
     scopes: ["GAP"],
   },
   {
@@ -21658,6 +21713,7 @@ function expectedVariantAxesForComponentSetName(name) {
   if (canonicalName === "AICompanionPanel") {
     return {
       Content: AI_COMPANION_PANEL_CONTENT,
+      Header: AI_COMPANION_PANEL_HEADERS,
     };
   }
 
@@ -22041,6 +22097,7 @@ function expectedVariantAxesForComponentSetName(name) {
   if (canonicalName === "List") {
     return {
       Density: LIST_DENSITIES,
+      Marker: LIST_MARKERS,
     };
   }
 
@@ -31299,6 +31356,9 @@ function bindButtonGeometryVariables(
       stats,
     );
   }
+  if (config && config.assistant) {
+    paintAssistantRing(component, "Button", variableByName, stats);
+  }
 }
 
 function bindIconButtonGeometryVariables(
@@ -31366,6 +31426,9 @@ function bindIconButtonGeometryVariables(
       variableByName,
       stats,
     );
+  }
+  if (config && config.assistant) {
+    paintAssistantRing(component, "IconButton", variableByName, stats);
   }
 }
 
@@ -31463,6 +31526,9 @@ function bindSplitButtonGeometryVariables(
       variableByName,
       stats,
     );
+  }
+  if (config && config.assistant) {
+    paintAssistantRing(component, "SplitButton", variableByName, stats);
   }
 
   if (mainAction) {
@@ -35668,6 +35734,7 @@ async function buildButtonComponent() {
   applyComponentSetDescription(componentSet, "Button", false, [
     "Kozmos Button component set generated from React Button API.",
     "Variant maps to Button.variant.",
+    "AI is the assistant's: the page's words on no fill, in a still ring 2 wide of AISearchButton's colours, its icon in the same ones. Disabled it is the disabled pair, with no ring.",
     "Size maps to Button.size.",
     "State maps to disabled/isLoading in Code Connect.",
     "Focus follows the React focus-visible ring; documented in metadata for v1.",
@@ -35725,6 +35792,7 @@ async function updateButtonComponent() {
   applyComponentSetDescription(existing, "Button", true, [
     "Kozmos Button component set generated from React Button API.",
     "Variant maps to Button.variant.",
+    "AI is the assistant's: the page's words on no fill, in a still ring 2 wide of AISearchButton's colours, its icon in the same ones. Disabled it is the disabled pair, with no ring.",
     "Size maps to Button.size.",
     "State maps to disabled/isLoading in Code Connect.",
     "Focus follows the React focus-visible ring; documented in metadata for v1.",
@@ -35868,6 +35936,7 @@ async function buildIconButtonComponent() {
   applyComponentSetDescription(componentSet, "IconButton", false, [
     "Kozmos IconButton component set generated from React IconButton API.",
     "Variant maps to IconButton.variant.",
+    "AI is the assistant's: no fill, a still ring 2 wide of AISearchButton's colours, the icon in the same ones. Disabled it is the disabled pair, with no ring.",
     "Size maps to IconButton.size: Default maps to icon, Small maps to sm, Large maps to lg. Every size is a rounded square on the control radius (decision 302).",
     "State maps to disabled/isLoading in Code Connect.",
     "Icon is an instance-swap slot. Swap with Pointr Icon Library symbols.",
@@ -35902,6 +35971,7 @@ async function updateIconButtonComponent() {
     componentSetId: null,
     urlNodeId: null,
     variantsUpdated: 0,
+    variantsCreated: 0,
     variantsMissing: 0,
     iconSlotsBound: 0,
     warnings: [],
@@ -35935,6 +36005,7 @@ async function updateIconButtonComponent() {
   applyComponentSetDescription(existing, "IconButton", true, [
     "Kozmos IconButton component set generated from React IconButton API.",
     "Variant maps to IconButton.variant.",
+    "AI is the assistant's: no fill, a still ring 2 wide of AISearchButton's colours, the icon in the same ones. Disabled it is the disabled pair, with no ring.",
     "Size maps to IconButton.size: Default maps to icon, Small maps to sm, Large maps to lg. Every size is a rounded square on the control radius (decision 302).",
     "State maps to disabled/isLoading in Code Connect.",
     "Icon is an instance-swap slot. Swap with Pointr Icon Library symbols.",
@@ -35966,17 +36037,32 @@ async function updateIconButtonComponent() {
     stats.variantsUpdated += 1;
   }
 
+  // A variant the set does not have yet is drawn where Build would have put
+  // it, as Button's Update does, and those already there keep their node ids.
+  let index = 0;
   for (const variant of ICON_BUTTON_VARIANTS) {
     for (const size of ICON_BUTTON_SIZES) {
       for (const state of BUTTON_STATES) {
         const key = `${variant}/${size}/${state}`;
         if (!seenKeys[key]) {
-          stats.variantsMissing += 1;
-          stats.warnings.push(`Missing IconButton variant ${key}.`);
+          const component = await createIconButtonVariant({
+            variant,
+            size,
+            state,
+            variableByName,
+            fonts,
+            stats,
+          });
+          component.x = (index % 9) * 120;
+          component.y = Math.floor(index / 9) * 88;
+          existing.appendChild(component);
+          stats.variantsCreated += 1;
         }
+        index += 1;
       }
     }
   }
+  if (stats.variantsCreated > 0) resizeComponentSetToContainChildren(existing);
 
   stats.updated = true;
   stats.componentSetId = existing.id;
@@ -36237,6 +36323,7 @@ async function buildSplitButtonComponent() {
   applyComponentSetDescription(componentSet, "SplitButton", false, [
     "Kozmos SplitButton component set generated from React SplitButton API.",
     "Variant maps to SplitButton.variant.",
+    "AI is the assistant's: no fill, one still ring 2 wide of AISearchButton's colours round both halves, the chevron in the same ones. Disabled it is the disabled pair, with no ring.",
     "Size maps to SplitButton.size.",
     "State maps to disabled and focus examples in Code Connect.",
     "Label Text maps to children; the chevron trigger remains component anatomy.",
@@ -36291,6 +36378,7 @@ async function updateSplitButtonComponent() {
   applyComponentSetDescription(existing, "SplitButton", true, [
     "Kozmos SplitButton component set generated from React SplitButton API.",
     "Variant maps to SplitButton.variant.",
+    "AI is the assistant's: no fill, one still ring 2 wide of AISearchButton's colours round both halves, the chevron in the same ones. Disabled it is the disabled pair, with no ring.",
     "Size maps to SplitButton.size.",
     "State maps to disabled and focus examples in Code Connect.",
     "Label Text maps to children; the chevron trigger remains component anatomy.",
@@ -38525,6 +38613,10 @@ async function buildListComponent() {
     componentSetName: "List",
     axisName: "Density",
     values: LIST_DENSITIES,
+    axis2Name: "Marker",
+    axis2Values: LIST_MARKERS,
+    hasCombination: listHasCombination,
+    yStep: 200,
     x: 80,
     y: 4300,
     xStep: 420,
@@ -38534,6 +38626,7 @@ async function buildListComponent() {
     description: [
       "Kozmos List component set generated from React List API.",
       "Density maps to default and compact row spacing examples.",
+      "Marker maps to List.marker (GAP-502): Number or Bullet is a list of words, with no frame and no density.",
       "Item text properties map to ListItem children.",
       "Domain-specific row content remains a composition concern.",
     ],
@@ -38546,6 +38639,10 @@ async function updateListComponent() {
     componentSetName: "List",
     axisName: "Density",
     values: LIST_DENSITIES,
+    axis2Name: "Marker",
+    axis2Values: LIST_MARKERS,
+    hasCombination: listHasCombination,
+    yStep: 200,
     xStep: 420,
     createVariant: createListVariant,
     updateVariant: updateListVariant,
@@ -38555,6 +38652,7 @@ async function updateListComponent() {
     description: [
       "Kozmos List component set generated from React List API.",
       "Density maps to default and compact row spacing examples.",
+      "Marker maps to List.marker (GAP-502): Number or Bullet is a list of words, with no frame and no density.",
       "Item text properties map to ListItem children.",
       "Domain-specific row content remains a composition concern.",
       "Updated in place to preserve the Code Connect node ID.",
@@ -57896,11 +57994,12 @@ const AI_SEARCH_BUTTON_RING_STOPS = [
 
 /**
  * Whether Figma kept the bound stops of the gradient just written to `node`'s
- * fills. It may keep the paint and drop a stop's binding without throwing,
+ * fills, or its strokes. It may keep the paint and drop a stop's binding without throwing,
  * which would leave plain colours unremarked, so a painter reads them back.
  */
-function gradientStopBindingsKept(node, gradient) {
-  const kept = node.fills && node.fills[0] && node.fills[0].gradientStops;
+function gradientStopBindingsKept(node, gradient, property) {
+  const paints = node[property || "fills"];
+  const kept = paints && paints[0] && paints[0].gradientStops;
   return gradient.gradientStops.every(
     (stop, index) =>
       !stop.boundVariables ||
@@ -57941,6 +58040,136 @@ function angularGradientFromVariables(stops, variableByName, stats) {
     ],
     gradientStops,
   };
+}
+
+/**
+ * Writes a gradient of bound stops to `node`'s fills or strokes. Figma may
+ * refuse the bindings, or keep the paint and drop them: the colours are plain
+ * then, and the run says so.
+ */
+function writeBoundGradient(node, property, gradient, owner, stats) {
+  try {
+    node[property] = [gradient];
+    if (!gradientStopBindingsKept(node, gradient, property)) {
+      stats.warnings.push(
+        `${owner}: Figma kept the gradient but not its stops' bindings; the colours are plain.`,
+      );
+    }
+  } catch (_error) {
+    node[property] = [
+      Object.assign({}, gradient, {
+        gradientStops: gradient.gradientStops.map((stop) => ({
+          position: stop.position,
+          color: stop.color,
+        })),
+      }),
+    ];
+    stats.warnings.push(
+      `${owner}: the gradient's stops could not bind to variables; plain colours used.`,
+    );
+  }
+}
+
+/**
+ * The assistant's ring round a button (GAP-532), React's .kozmos-button-ai:
+ * AISearchButton's colours, as an edge 2 wide inside the button, with no fill
+ * under it. The stylesheet's gradient turns by true angles, where Figma's
+ * fits its box, so the paint is squared to the button: at a wide one's ends
+ * the colours stand where the web's do.
+ */
+function paintAssistantRing(node, owner, variableByName, stats) {
+  const gradient = angularGradientFromVariables(
+    AI_SEARCH_BUTTON_RING_STOPS,
+    variableByName,
+    stats,
+  );
+  const share = node.height / node.width;
+  gradient.gradientTransform = [
+    [1, 0, 0],
+    [0, share, (1 - share) / 2],
+  ];
+  writeBoundGradient(node, "strokes", gradient, owner, stats);
+  node.strokeWeight = 2;
+  node.strokeAlign = "INSIDE";
+  keepStrokeOutOfLayout(node);
+  bindFloatVariable(
+    node,
+    "strokeWeight",
+    `${owner}/ai/stroke/width`,
+    variableByName,
+    stats,
+  );
+}
+
+/**
+ * An icon in the assistant's colours, from its bottom left corner to its top
+ * right (React's recipes/ai-colors.ts). There each colour is mixed with the
+ * page's ink where it is too pale for a mark; a bound stop is a variable
+ * whole, so green is its next step, success/700, which is that mix within a
+ * hair in both modes, and yellow and teal are the ring's own.
+ */
+const ASSISTANT_ICON_STOPS = [
+  { name: "Data/Red", fallback: "#DC2626" },
+  { name: "Data/Yellow", fallback: "#D97706" },
+  { name: "Colors/emotional/success/700", fallback: "#1E995B" },
+  { name: "Data/Teal", fallback: "#0D9488" },
+  { name: "Data/Blue", fallback: "#2563EB" },
+  { name: "Data/Purple", fallback: "#9333EA" },
+];
+const ASSISTANT_ICON_MARK = "icon-in-assistant-colours";
+
+/**
+ * Paints what an icon draws, its lines and its fills, with one gradient run
+ * across the whole icon: given to each shape as it is, it would start again
+ * in each. The first and the last colour stand an eighth in from the corners.
+ */
+function paintAssistantIcon(icon, owner, variableByName, stats) {
+  if (!icon) return;
+  const size = icon.width || 16;
+  const stops = angularGradientFromVariables(
+    ASSISTANT_ICON_STOPS,
+    variableByName,
+    stats,
+  ).gradientStops;
+  const visible = (paints) =>
+    Array.isArray(paints) &&
+    paints.some((paint) => paint && paint.visible !== false);
+  let painted = 0;
+  const walk = (node, x, y) => {
+    const properties = ["fills", "strokes"].filter((property) =>
+      visible(node[property]),
+    );
+    if (properties.length > 0) {
+      // A straight line has no height, or no width: a hair keeps its paint's
+      // transform one that can be turned round.
+      const wide = (2 * Math.max(node.width, 0.01)) / (3 * size);
+      const tall = (2 * Math.max(node.height, 0.01)) / (3 * size);
+      const gradient = {
+        type: "GRADIENT_LINEAR",
+        gradientTransform: [
+          [wide, -tall, (2 * (x - y)) / (3 * size) + 1 / 2],
+          [wide, tall, (2 * (x + y)) / (3 * size) - 1 / 6],
+        ],
+        gradientStops: stops,
+      };
+      for (const property of properties) {
+        writeBoundGradient(node, property, gradient, owner, stats);
+        painted += 1;
+      }
+    }
+    for (const child of node.children || []) {
+      walk(child, x + child.x, y + child.y);
+    }
+  };
+  walk(icon, 0, 0);
+  if (painted === 0) {
+    stats.warnings.push(
+      `${owner}: the icon draws nothing the assistant's colours could go on.`,
+    );
+  }
+  if (icon.setSharedPluginData) {
+    icon.setSharedPluginData(RUN_NAMESPACE, ASSISTANT_ICON_MARK, "true");
+  }
 }
 
 async function createAISearchButtonVariant(args) {
@@ -58000,27 +58229,13 @@ async function updateAISearchButtonVariant(
       paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
     ];
   } else {
-    try {
-      gradientRing.fills = [gradient];
-      if (!gradientStopBindingsKept(gradientRing, gradient)) {
-        stats.warnings.push(
-          "AISearchButton: Figma kept the ring's gradient but not its stops' bindings; the colours are plain.",
-        );
-      }
-    } catch (_error) {
-      // A runtime that refuses bound stops takes the plain colours.
-      gradientRing.fills = [
-        Object.assign({}, gradient, {
-          gradientStops: gradient.gradientStops.map((stop) => ({
-            position: stop.position,
-            color: stop.color,
-          })),
-        }),
-      ];
-      stats.warnings.push(
-        "AISearchButton: the gradientRing's stops could not bind to variables; plain colours used.",
-      );
-    }
+    writeBoundGradient(
+      gradientRing,
+      "fills",
+      gradient,
+      "AISearchButton",
+      stats,
+    );
   }
   gradientRing.strokes = [];
   component.appendChild(gradientRing);
@@ -58161,6 +58376,13 @@ const AI_INPUT_BAR_VOICES = [
   "Error",
 ];
 const AI_COMPANION_PANEL_CONTENT = ["Conversation", "Streaming", "TimedOut"];
+// GAP-506: React's `headerVariant`. Panel is the header of a product's own
+// side panel, over the same thread, so it is drawn on Conversation alone.
+const AI_COMPANION_PANEL_HEADERS = ["Default", "Panel"];
+
+function aiCompanionPanelHasCombination(value, header) {
+  return header !== "Panel" || value === "Conversation";
+}
 
 const AI_PANEL_WIDTH = 360;
 const AI_PANEL_HEIGHT = 560;
@@ -58193,6 +58415,8 @@ const AI_PANEL_MARK_ICON_SIZE = 16;
 const AI_PANEL_BANNER_PADDING_TOP = 16;
 const AI_ACTION_CARD_SLOT = "Action Card Slot";
 const AI_PANEL_BANNER_SLOT = "Banner Slot";
+// GAP-501: the header's actions, before the close.
+const AI_PANEL_ACTIONS_SLOT = "Actions Slot";
 
 const AI_WORDS = {
   greeting:
@@ -59415,7 +59639,10 @@ async function rebuildAIInputBarComponent() {
 // (16 across, 16 above, 12 below, an edge under it), a slot Show Banner shows;
 // then the thread, a live AIMessageList filling the height, and a live
 // AIInputBar. Content picks the thread's Content; the thread and the bar are
-// exposed, so their states are picked from the panel.
+// exposed, so their states are picked from the panel. Header=Panel (GAP-506)
+// heads it as a product's side panel is headed: no mark, no edge, the title
+// 18/28 bold and 16 over it. Show Actions (GAP-501) shows a slot 8 before the
+// close, at the header's end, so it is the title that gives way.
 
 async function createAICompanionPanelVariant(args) {
   const component = figma.createComponent();
@@ -59424,7 +59651,18 @@ async function createAICompanionPanelVariant(args) {
 }
 
 function parseAICompanionPanelVariantName(name) {
-  return productSdkVariantValues(name, "Content", AI_COMPANION_PANEL_CONTENT);
+  const base = productSdkVariantValues(
+    name,
+    "Content",
+    AI_COMPANION_PANEL_CONTENT,
+  );
+  if (!base) return null;
+  // One drawn before the Header axis has the assistant's own header, so
+  // Update renames it and its node id survives.
+  const header = variantAxisValue(name, "Header") || "Default";
+  if (AI_COMPANION_PANEL_HEADERS.indexOf(header) === -1) return null;
+  if (!aiCompanionPanelHasCombination(base.value, header)) return null;
+  return { value: base.value, second: header };
 }
 
 /** A frame with a 1 edge under it, as React's border-b draws one. */
@@ -59463,10 +59701,7 @@ async function aiNestedPart(componentSetName, variantProperties, owner, stats) {
 
 async function aiPanelHeader(
   component,
-  keptTitle,
-  variableByName,
-  fonts,
-  stats,
+  { keptTitle, plain, actionsSlot, variableByName, fonts, stats },
 ) {
   const header = productSdkFrame("Header", {
     direction: "horizontal",
@@ -59476,17 +59711,22 @@ async function aiPanelHeader(
     spacing: AI_PANEL_HEADER_GAP,
     paddingLeft: AI_PANEL_HEADER_PADDING_X,
     paddingRight: AI_PANEL_HEADER_PADDING_X,
-    paddingTop: AI_PANEL_HEADER_PADDING_Y,
+    paddingTop: plain ? AI_PANEL_HEADER_PADDING_X : AI_PANEL_HEADER_PADDING_Y,
     paddingBottom: AI_PANEL_HEADER_PADDING_Y,
     width: AI_PANEL_WIDTH,
-    height: 69,
+    height: plain ? 72 : 69,
   });
-  aiEdgeBelow(header, variableByName, stats);
+  if (!plain) aiEdgeBelow(header, variableByName, stats);
   for (const [property, token] of [
     ["itemSpacing", "AICompanionPanel/header/gap"],
     ["paddingLeft", "AICompanionPanel/header/padding/x"],
     ["paddingRight", "AICompanionPanel/header/padding/x"],
-    ["paddingTop", "AICompanionPanel/header/padding/y"],
+    [
+      "paddingTop",
+      plain
+        ? "AICompanionPanel/header/panel/padding/top"
+        : "AICompanionPanel/header/padding/y",
+    ],
     ["paddingBottom", "AICompanionPanel/header/padding/y"],
   ]) {
     bindFloatVariable(header, property, token, variableByName, stats);
@@ -59495,45 +59735,49 @@ async function aiPanelHeader(
   setLayoutSizingHorizontal(header, "FILL");
   setLayoutSizingVertical(header, "HUG");
 
-  const mark = productSdkFrame("Mark", {
-    direction: "horizontal",
-    primarySizing: "FIXED",
-    counterSizing: "FIXED",
-    primaryAlign: "CENTER",
-    counterAlign: "CENTER",
-    width: AI_PANEL_MARK_SIZE,
-    height: AI_PANEL_MARK_SIZE,
-  });
-  mark.cornerRadius = KOZMOS_RADIUS.pill;
-  mark.strokes = [aiPaint(AI_EDGE, variableByName, stats)];
-  mark.strokeWeight = 1;
-  bindSizeVariables(
-    mark,
-    "AICompanionPanel/mark/size",
-    "AICompanionPanel/mark/size",
-    variableByName,
-    stats,
-  );
-  const stars = await productSdkIconInstance({
-    iconName: "stars-01",
-    token: AI_PRIMARY,
-    size: AI_PANEL_MARK_ICON_SIZE,
-    sizeToken: "AICompanionPanel/mark/icon/size",
-    variableByName,
-    stats,
-    owner: "AICompanionPanel",
-  });
-  if (stars) appendWithSizing(mark, stars, "FIXED", "FIXED");
-  appendWithSizing(header, mark, "FIXED", "FIXED");
+  if (!plain) {
+    const mark = productSdkFrame("Mark", {
+      direction: "horizontal",
+      primarySizing: "FIXED",
+      counterSizing: "FIXED",
+      primaryAlign: "CENTER",
+      counterAlign: "CENTER",
+      width: AI_PANEL_MARK_SIZE,
+      height: AI_PANEL_MARK_SIZE,
+    });
+    mark.cornerRadius = KOZMOS_RADIUS.pill;
+    mark.strokes = [aiPaint(AI_EDGE, variableByName, stats)];
+    mark.strokeWeight = 1;
+    bindSizeVariables(
+      mark,
+      "AICompanionPanel/mark/size",
+      "AICompanionPanel/mark/size",
+      variableByName,
+      stats,
+    );
+    const stars = await productSdkIconInstance({
+      iconName: "stars-01",
+      token: AI_PRIMARY,
+      size: AI_PANEL_MARK_ICON_SIZE,
+      sizeToken: "AICompanionPanel/mark/icon/size",
+      variableByName,
+      stats,
+      owner: "AICompanionPanel",
+    });
+    if (stars) appendWithSizing(mark, stars, "FIXED", "FIXED");
+    appendWithSizing(header, mark, "FIXED", "FIXED");
+  }
 
   const title = await productSdkText({
     name: "Title Text",
     characters: keptTitle || AI_WORDS.title,
-    styleKey: textStyleKeyForText("Base", "Semibold"),
+    styleKey: plain
+      ? textStyleKeyForText("Large", "Bold")
+      : textStyleKeyForText("Base", "Semibold"),
     fonts,
-    weight: "Semibold",
-    fontSize: 16,
-    lineHeight: 24,
+    weight: plain ? "Bold" : "Semibold",
+    fontSize: plain ? 18 : 16,
+    lineHeight: plain ? 28 : 24,
     colorToken: AI_INK.name,
     colorFallback: AI_INK.fallback,
     variableByName,
@@ -59543,6 +59787,47 @@ async function aiPanelHeader(
   header.appendChild(title);
   setHorizontalFillTextSizing(title);
   setTextAutoResize(title, "TRUNCATE");
+
+  // GAP-501: as wide as what is in them, and hidden until a design has some.
+  const actions = productSdkFrame("Actions", {
+    direction: "horizontal",
+    primarySizing: "AUTO",
+    counterSizing: "AUTO",
+    counterAlign: "CENTER",
+    spacing: 0,
+    width: AI_CONTROL_SIZE,
+    height: AI_CONTROL_SIZE,
+  });
+  appendWithSizing(header, actions, "HUG", "HUG");
+  const shell = createOrReuseShellSlot({
+    component,
+    reusableSlot: actionsSlot,
+    ownerName: "AICompanionPanel",
+    stats,
+    slotName: AI_PANEL_ACTIONS_SLOT,
+    width: AI_CONTROL_SIZE,
+    height: AI_CONTROL_SIZE,
+    layoutMode: "HORIZONTAL",
+    itemSpacing: 8,
+  });
+  actions.appendChild(shell.node);
+  setNodePropertyIfSupported(shell.node, "counterAxisAlignItems", "CENTER");
+  setLayoutSizingHorizontal(shell.node, "HUG");
+  setLayoutSizingVertical(shell.node, "HUG");
+  if (!shell.reusedContent) {
+    const action = await aiIconButton({
+      name: "Action",
+      role: "ai-companion-panel-action",
+      variant: "Ghost",
+      state: "Default",
+      iconName: "plus",
+      owner: "AICompanionPanel",
+      variableByName,
+      stats,
+    });
+    appendWithSizing(shell.node, action, "FIXED", "FIXED");
+  }
+  actions.visible = false;
 
   const close = await blackCloseButton({
     name: "Close",
@@ -59556,8 +59841,9 @@ async function aiPanelHeader(
 
 async function updateAICompanionPanelVariant(
   component,
-  { value, variableByName, fonts, stats },
+  { value, second, variableByName, fonts, stats },
 ) {
+  const plain = second === "Panel";
   // The title is read before the header is drawn again.
   const keptTitle = firstDescendantTextCharactersByName(
     component,
@@ -59569,10 +59855,16 @@ async function updateAICompanionPanelVariant(
     "AICompanionPanel",
     stats,
   );
+  const actionsSlot = aiReusableSlot(
+    component,
+    AI_PANEL_ACTIONS_SLOT,
+    "AICompanionPanel",
+    stats,
+  );
   aiVariantRoot(
     component,
     "AICompanionPanel",
-    `Content=${value}`,
+    `Content=${value}, Header=${plain ? "Panel" : "Default"}`,
     {
       primarySizing: "FIXED",
       counterSizing: "FIXED",
@@ -59580,7 +59872,7 @@ async function updateAICompanionPanelVariant(
       height: AI_PANEL_HEIGHT,
       clip: true,
     },
-    slot ? [slot] : [],
+    [slot, actionsSlot].filter(Boolean),
   );
   component.fills = [aiPaint(AI_PANEL_FILL, variableByName, stats)];
   bindSizeVariables(
@@ -59591,7 +59883,14 @@ async function updateAICompanionPanelVariant(
     stats,
   );
 
-  await aiPanelHeader(component, keptTitle, variableByName, fonts, stats);
+  await aiPanelHeader(component, {
+    keptTitle,
+    plain,
+    actionsSlot,
+    variableByName,
+    fonts,
+    stats,
+  });
 
   const banner = productSdkFrame("Banner", {
     primarySizing: "AUTO",
@@ -59684,7 +59983,18 @@ function configureAICompanionPanelProperties(componentSet, stats) {
     true,
     stats,
   );
-  configureSharedSlotProperties(componentSet, [AI_PANEL_BANNER_SLOT], stats);
+  configureSharedSlotProperties(
+    componentSet,
+    [AI_PANEL_BANNER_SLOT, AI_PANEL_ACTIONS_SLOT],
+    stats,
+  );
+  configureNamedBooleanProperty(
+    componentSet,
+    "Actions",
+    "Show Actions",
+    false,
+    stats,
+  );
   configureNamedBooleanProperty(
     componentSet,
     "Banner",
@@ -59698,7 +60008,9 @@ const AI_COMPANION_PANEL_DESCRIPTION = [
   "Kozmos AICompanionPanel generated from the React AICompanionPanel API (GAP-206): the assistant surface, 360 by 560 as the stories frame it.",
   "Title Text maps to title; Show Close to onClose (the close is a live IconButton, the neutral outline with x-close, decision 73); Show Banner shows Banner Slot, banner: the Story 14 notice or an offline EmptyState.",
   "Content picks the thread: Conversation, Streaming and TimedOut, the stories'. children are a live AIMessageList, filling the height, and a live AIInputBar, both exposed so their states are picked here.",
-  "open, titleLevel, closeLabel and the focus handlers are behaviour and are not drawn.",
+  "Header maps to headerVariant (GAP-506): Panel, a product's own side panel's, has no mark and no line and the title in 18/28 bold; it is drawn on Conversation, whose thread's Content is picked on the thread.",
+  "Show Actions shows Actions Slot, actions, before the close (GAP-501): one or two ghost IconButtons or small Buttons.",
+  "open, titleLevel, closeLabel, density and the focus handlers are behaviour and are not drawn.",
 ];
 
 async function buildAICompanionPanelComponent() {
@@ -59707,6 +60019,10 @@ async function buildAICompanionPanelComponent() {
     componentSetName: "AICompanionPanel",
     axisName: "Content",
     values: AI_COMPANION_PANEL_CONTENT,
+    axis2Name: "Header",
+    axis2Values: AI_COMPANION_PANEL_HEADERS,
+    hasCombination: aiCompanionPanelHasCombination,
+    yStep: AI_PANEL_HEIGHT + 40,
     x: 80,
     y: 17000,
     xStep: AI_PANEL_WIDTH + 40,
@@ -59723,6 +60039,10 @@ async function updateAICompanionPanelComponent() {
     componentSetName: "AICompanionPanel",
     axisName: "Content",
     values: AI_COMPANION_PANEL_CONTENT,
+    axis2Name: "Header",
+    axis2Values: AI_COMPANION_PANEL_HEADERS,
+    hasCombination: aiCompanionPanelHasCombination,
+    yStep: AI_PANEL_HEIGHT + 40,
     xStep: AI_PANEL_WIDTH + 40,
     createVariant: createAICompanionPanelVariant,
     updateVariant: updateAICompanionPanelVariant,
@@ -71193,6 +71513,9 @@ async function updateSplitButtonVariant(
     16,
     "SplitButton/icon/size",
   );
+  if (config.assistant) {
+    paintAssistantIcon(icon, "SplitButton", variableByName, stats);
+  }
   trigger.appendChild(icon);
 
   component.appendChild(mainAction);
@@ -74714,10 +75037,17 @@ async function updateCardVariant(
   });
 }
 
-async function createListVariant({ value, variableByName, fonts, stats }) {
+async function createListVariant({
+  value,
+  second,
+  variableByName,
+  fonts,
+  stats,
+}) {
   const component = figma.createComponent();
   await updateListVariant(component, {
     value,
+    second,
     variableByName,
     fonts,
     stats,
@@ -74737,12 +75067,20 @@ function parseListVariantName(name) {
     values[key] = value;
   }
 
-  if (LIST_DENSITIES.indexOf(values.Density) === -1) {
+  // One drawn before the Marker axis is a list of rows, so Update renames it
+  // and its node id survives.
+  const marker = values.Marker || "None";
+  if (
+    LIST_DENSITIES.indexOf(values.Density) === -1 ||
+    LIST_MARKERS.indexOf(marker) === -1 ||
+    !listHasCombination(values.Density, marker)
+  ) {
     return null;
   }
 
   return {
     value: values.Density,
+    second: marker,
   };
 }
 
@@ -74756,14 +75094,118 @@ function listMetrics(density) {
   };
 }
 
+/**
+ * GAP-502: a list of words, numbered or bulleted, as React's List with a
+ * `marker`: no frame, 14 on 20, 4 between two items, and each item's mark in
+ * the colour of its words. A number ends 4 before them, 28 from the list's
+ * start, dot under dot to 99; a bullet is 5, 4 from the start, its middle 4
+ * over the line's baseline. A wrapped line hangs under its own words.
+ */
+async function updateWordsListVariant(
+  component,
+  { marker, metrics, variableByName, fonts, stats },
+) {
+  const numbered = marker === "Number";
+  const room = numbered ? 28 : 20;
+  const ink = () =>
+    paintFromVariable("Colors/foreground/0", "#000000", variableByName, stats);
+  component.itemSpacing = 4;
+  bindFloatVariable(
+    component,
+    "itemSpacing",
+    "List/words/gap",
+    variableByName,
+    stats,
+  );
+  component.resizeWithoutConstraints(metrics.width, 68);
+  component.primaryAxisSizingMode = "AUTO";
+  component.cornerRadius = 0;
+  component.clipsContent = false;
+  component.fills = [];
+  component.strokes = [];
+  component.strokeWeight = 0;
+  bindFloatVariable(
+    component,
+    "width",
+    "List/width/default",
+    variableByName,
+    stats,
+  );
+  component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
+  component.setSharedPluginData(RUN_NAMESPACE, "component", "List");
+  removeDirectChildren(component);
+
+  for (let index = 0; index < 3; index += 1) {
+    const item = productSdkFrame(`List Item ${index + 1}`, {
+      direction: "horizontal",
+      primarySizing: "FIXED",
+      counterSizing: "AUTO",
+      spacing: 0,
+      width: metrics.width,
+      height: 20,
+    });
+    item.setSharedPluginData(RUN_NAMESPACE, "kind", "list-item");
+    const mark = productSdkFrame("Mark", {
+      direction: "horizontal",
+      primarySizing: "FIXED",
+      counterSizing: "FIXED",
+      primaryAlign: numbered ? "MAX" : "MIN",
+      counterAlign: numbered ? "CENTER" : "MIN",
+      spacing: 0,
+      paddingLeft: numbered ? 0 : 4,
+      paddingRight: numbered ? 4 : 0,
+      paddingTop: numbered ? 0 : 8.5,
+      width: room,
+      height: 20,
+    });
+    bindFloatVariable(
+      mark,
+      "width",
+      numbered ? "List/words/number/width" : "List/words/bullet/width",
+      variableByName,
+      stats,
+    );
+    if (numbered) {
+      const number = figma.createText();
+      number.name = "Number";
+      await applyListItemTypography(number, fonts, variableByName, stats);
+      number.characters = `${index + 1}.`;
+      number.textAlignHorizontal = "RIGHT";
+      number.fills = [ink()];
+      setTextAutoResize(number, "WIDTH_AND_HEIGHT");
+      mark.appendChild(number);
+    } else {
+      const bullet = figma.createEllipse();
+      bullet.name = "Bullet";
+      bullet.resizeWithoutConstraints(5, 5);
+      bullet.fills = [ink()];
+      bullet.strokes = [];
+      mark.appendChild(bullet);
+    }
+    appendWithSizing(item, mark, "FIXED", "FIXED");
+
+    const text = figma.createText();
+    text.name = `Item ${index + 1} Text`;
+    await applyListItemTypography(text, fonts, variableByName, stats);
+    text.characters = `Item ${index + 1}`;
+    text.textAlignHorizontal = "LEFT";
+    text.fills = [ink()];
+    item.appendChild(text);
+    setLayoutSizingHorizontal(text, "FILL");
+    setTextAutoResize(text, "HEIGHT");
+    appendWithSizing(component, item, "FILL", "HUG");
+  }
+}
+
 async function updateListVariant(
   component,
-  { value, variableByName, fonts, stats },
+  { value, second, variableByName, fonts, stats },
 ) {
   const metrics = listMetrics(value);
   const itemCount = 3;
+  const marker = second || "None";
 
-  component.name = `Density=${value}`;
+  component.name = `Density=${value}, Marker=${marker}`;
   component.layoutMode = "VERTICAL";
   component.primaryAxisSizingMode = "AUTO";
   component.counterAxisSizingMode = "FIXED";
@@ -74774,6 +75216,16 @@ async function updateListVariant(
   component.paddingRight = 0;
   component.paddingTop = 0;
   component.paddingBottom = 0;
+  if (marker !== "None") {
+    await updateWordsListVariant(component, {
+      marker,
+      metrics,
+      variableByName,
+      fonts,
+      stats,
+    });
+    return;
+  }
   component.resizeWithoutConstraints(
     metrics.width,
     metrics.rowHeight * itemCount,
@@ -102428,6 +102880,13 @@ function repairIconSlotTints(root, variableByName, stats) {
           if (!hasTintableIconPaint(node)) {
             result.paintless += 1;
           } else if (
+            !insideInstance &&
+            node.getSharedPluginData(RUN_NAMESPACE, ASSISTANT_ICON_MARK)
+          ) {
+            // A reset took the assistant's colours off (GAP-532).
+            paintAssistantIcon(node, root.name, variableByName, stats);
+            result.repaired += 1;
+          } else if (
             !iconSlotPaintIsExpected(
               node,
               (insideInstance && ink) || {
@@ -102495,6 +102954,7 @@ function syncIconSlotInstance(
   // reset had dropped the override while the plugin data stayed), and an
   // Update that trusted the label skipped them. The paint decides.
   const paintRepair =
+    !config.assistant &&
     existingToken === config.foreground &&
     existingFallback === config.foregroundFallback &&
     !iconSlotPaintIsExpected(icon, config, variableByName);
@@ -102530,6 +102990,8 @@ function syncIconSlotInstance(
 
   if (icon.type === "INSTANCE") {
     icon.name = "Icon";
+    // The assistant's icon is painted by its slot's own set.
+    if (config.assistant) return;
     if (shouldRetint) {
       tintIconSlotMark(icon, config, variableByName, stats);
     } else {
@@ -103308,6 +103770,9 @@ async function configureButtonIconSlot(componentSet, variableByName, stats) {
         metrics.iconSizeToken,
       );
     }
+    if (config.assistant) {
+      paintAssistantIcon(icon, "Button", variableByName, stats);
+    }
     child.appendChild(icon);
     bindInstanceSwapProperty(icon, propertyName, stats);
     stats.iconSlotsBound += 1;
@@ -103419,6 +103884,9 @@ async function configureIconButtonSlot(
         metrics.iconSize,
         metrics.iconSizeToken,
       );
+    }
+    if (config.assistant) {
+      paintAssistantIcon(icon, "IconButton", variableByName, stats);
     }
     child.appendChild(icon);
     bindInstanceSwapProperty(icon, propertyName, stats);
@@ -105336,6 +105804,14 @@ function buttonConfig(variant, state) {
       foreground: "Subtle Buttons/themed/button/foreground/content/idle",
       backgroundFallback: "#F1F5FE",
       foregroundFallback: "#1051E8",
+    },
+    // The assistant's (GAP-532): the page's words on no fill, in the ring of
+    // its colours (paintAssistantRing), its icon in the same ones
+    // (paintAssistantIcon). Disabled it is the disabled pair, with no ring.
+    AI: {
+      foreground: "Colors/foreground/0",
+      foregroundFallback: "#000000",
+      assistant: true,
     },
   };
 

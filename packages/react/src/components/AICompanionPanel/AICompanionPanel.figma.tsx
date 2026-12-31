@@ -13,7 +13,8 @@ declare const closeAssistant: NonNullable<AICompanionPanelProps["onClose"]>;
  * @url https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=2606-18482
  *
  * Title Text is title; Show Close is onClose; Show Banner shows the Banner
- * Slot, banner. Content picks the thread drawn: the AIMessageList and the
+ * Slot, banner, and Show Actions the Actions Slot, actions (GAP-501); Header
+ * is headerVariant (GAP-506). Content picks the thread drawn: the AIMessageList and the
  * AIInputBar are instances, which show their own code. open, titleLevel and
  * the focus handlers are behaviour.
  */
@@ -31,10 +32,25 @@ figma.connect(
         true: figma.slot("Banner Slot"),
         false: undefined,
       }),
+      actions: figma.boolean("Show Actions", {
+        true: figma.slot("Actions Slot"),
+        false: undefined,
+      }),
+      headerVariant: figma.enum("Header", {
+        Default: undefined,
+        Panel: "panel",
+      }),
       children: figma.children(["AIMessageList", "AIInputBar"]),
     },
-    example: ({ title, onClose, banner, children }) => (
-      <AICompanionPanel title={title} onClose={onClose} banner={banner} open>
+    example: ({ title, onClose, banner, actions, headerVariant, children }) => (
+      <AICompanionPanel
+        title={title}
+        headerVariant={headerVariant}
+        actions={actions}
+        onClose={onClose}
+        banner={banner}
+        open
+      >
         {children}
       </AICompanionPanel>
     ),

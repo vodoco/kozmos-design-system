@@ -1852,7 +1852,7 @@
           build: "build-ai-companion-panel",
           update: "update-ai-companion-panel",
           rebuild: "rebuild-ai-companion-panel",
-          hint: "Build creates AICompanionPanel (GAP-206) after AIMessageList, AIInputBar, IconButton and Curated Icons: the 360 by 560 assistant surface, its header (stars-01 mark, Title Text, a neutral outline IconButton close shown by Show Close), a Banner Slot shown by Show Banner, a live AIMessageList and AIInputBar, in Conversation, Streaming and TimedOut Content variants. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates AICompanionPanel (GAP-206) after AIMessageList, AIInputBar, IconButton and Curated Icons: the 360 by 560 assistant surface, its header (stars-01 mark, Title Text, a neutral outline IconButton close shown by Show Close), an Actions Slot shown by Show Actions, a Banner Slot shown by Show Banner, a live AIMessageList and AIInputBar, in Conversation, Streaming and TimedOut Content variants, and Header=Panel, a side panel's plain header. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         adaptiveMapShell: {
           label: "AdaptiveMapShell",
@@ -2055,14 +2055,14 @@
           build: "build-button",
           update: "update-button",
           rebuild: "rebuild-button",
-          hint: "Build creates Button once. Update patches it in place to preserve the current Code Connect node ID. Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates Button once, its AI variant in the assistant's ring. Update patches it in place to preserve the current Code Connect node ID and adds the variants it lacks. Rebuild removes the current set and creates a fresh node ID.",
         },
         iconButton: {
           label: "IconButton",
           build: "build-icon-button",
           update: "update-icon-button",
           rebuild: "rebuild-icon-button",
-          hint: "Build creates IconButton once. Update preserves node-id=19-757 and refreshes icon slots. Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates IconButton once, its AI variant in the assistant's ring. Update preserves node-id=19-757, adds the variants it lacks and refreshes icon slots. Rebuild removes the current set and creates a fresh node ID.",
         },
         toggleButton: {
           label: "ToggleButton",
@@ -2076,7 +2076,7 @@
           build: "build-split-button",
           update: "update-split-button",
           rebuild: "rebuild-split-button",
-          hint: "Build creates SplitButton with Variant, Size, and State axes plus editable Label Text and a fixed chevron menu trigger. Update preserves its future Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates SplitButton with Variant, Size, and State axes plus editable Label Text and a fixed chevron menu trigger; its AI variant wears the assistant's ring round both halves. Update preserves its future Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         floatingActionButton: {
           label: "FloatingActionButton",
@@ -2153,7 +2153,7 @@
           build: "build-list",
           update: "update-list",
           rebuild: "rebuild-list",
-          hint: "Build creates List with Default and Compact density variants plus editable item text. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates List with Default and Compact density variants, and as a list of words with a Number or a Bullet before each, plus editable item text. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         listItem: {
           label: "ListItem",
