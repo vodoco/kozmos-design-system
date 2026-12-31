@@ -1102,8 +1102,8 @@ assertContains(
 assertContains(
   files.reactCheckboxRecipe,
   source.reactCheckboxRecipe,
-  "min-h-11",
-  "React Checkbox 44px row target",
+  "min-h-icon-control",
+  "React Checkbox row target: 44 on touch, 32 compact",
 );
 assertContains(
   files.reactCheckboxRecipe,
@@ -1120,8 +1120,8 @@ assertContains(
 assertContains(
   files.reactRadioRecipe,
   source.reactRadioRecipe,
-  "min-h-11",
-  "React Radio 44px row target",
+  "min-h-icon-control",
+  "React Radio row target: 44 on touch, 32 compact",
 );
 assertContains(
   files.reactRadioRecipe,
@@ -1144,8 +1144,8 @@ assertContains(
 assertContains(
   files.reactSwitchRecipe,
   source.reactSwitchRecipe,
-  "min-h-11",
-  "React Switch 44px row target",
+  "min-h-icon-control",
+  "React Switch row target: 44 on touch, 32 compact",
 );
 assertContains(
   files.reactSwitchRecipe,
@@ -6391,29 +6391,31 @@ assertNotContains(
   "var(--primitives-radius-md)",
   "React SegmentedControl radius must not inherit the 16px primitive md radius",
 );
+// The track is as tall as its segments and 8 (e2e/CompactControls.spec.tsx
+// measures it at both densities).
 assertContains(
   files.reactSegmentedControlRecipe,
   source.reactSegmentedControlRecipe,
-  'sm: "min-h-[52px]"',
-  "React SegmentedControl small outer height",
+  'border bg-muted p-[3px]',
+  "React SegmentedControl 1 of edge and 3 of room round its segments",
 );
 assertContains(
   files.reactSegmentedControlRecipe,
   source.reactSegmentedControlRecipe,
-  'default: "min-h-[52px]"',
-  "React SegmentedControl default outer height",
+  'sm: "min-h-icon-control-sm px-3 text-xs"',
+  "React SegmentedControl small item target: 44 on touch, 28 compact",
 );
 assertContains(
   files.reactSegmentedControlRecipe,
   source.reactSegmentedControlRecipe,
-  'lg: "min-h-[56px]"',
-  "React SegmentedControl large outer height",
+  'default: "min-h-icon-control px-4 text-sm"',
+  "React SegmentedControl default item target: 44 on touch, 32 compact",
 );
 assertContains(
   files.reactSegmentedControlRecipe,
   source.reactSegmentedControlRecipe,
-  'sm: "min-h-11 px-3 text-xs"',
-  "React SegmentedControl small item target",
+  'lg: "min-h-icon-control-lg px-5 text-sm"',
+  "React SegmentedControl large item target: 48 on touch, 40 compact",
 );
 assertContains(
   files.reactSegmentedControlRecipe,

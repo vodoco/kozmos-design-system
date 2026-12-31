@@ -10,8 +10,9 @@ import { cn } from "../utils";
 /** A control's size: `sm` and `default` are 52 tall, `lg` 56. */
 export type SegmentedControlSize = "sm" | "default" | "lg";
 
-// The track, its edge inside its 52 or 56: 1 of edge and 3 of room round
-// the segments. A line comment: React's declarations name this recipe, and a
+// The track, 1 of edge and 3 of room round the segments, so as tall as they
+// are and 8: 52, or 56 large; in compact density 36, 40 and 48, as a small
+// button, a field and a large button are there (GAP-146). A line comment: React's declarations name this recipe, and a
 // doc comment here would be written into them.
 export const segmentedControlVariants = cva(
   "inline-flex max-w-full overflow-x-auto items-center justify-start rounded-[16px] border bg-muted p-[3px] text-muted-foreground transition-colors aria-[invalid=true]:border-destructive aria-[invalid=true]:ring-1 aria-[invalid=true]:ring-destructive data-[disabled=true]:bg-disabled data-[disabled=true]:text-disabled-foreground",
@@ -22,9 +23,9 @@ export const segmentedControlVariants = cva(
         false: "w-fit",
       },
       size: {
-        sm: "min-h-[52px]",
-        default: "min-h-[52px]",
-        lg: "min-h-[56px]",
+        sm: "",
+        default: "",
+        lg: "",
       },
     },
     defaultVariants: {
@@ -56,9 +57,9 @@ export const segmentedControlItemVariants = cva(
         false: "shrink",
       },
       size: {
-        sm: "min-h-11 px-3 text-xs",
-        default: "min-h-11 px-4 text-sm",
-        lg: "min-h-12 px-5 text-sm",
+        sm: "min-h-icon-control-sm px-3 text-xs",
+        default: "min-h-icon-control px-4 text-sm",
+        lg: "min-h-icon-control-lg px-5 text-sm",
       },
     },
     // The minimum widths, 97, 117 and 137, less each size's padding, 12,

@@ -233,7 +233,7 @@
 @kozmos-owned {
   /* OTPInput: each cell a 44 square at any density, the digit centred. */
   .kozmos-input.kozmos-otp-cell {
-    @apply h-11 w-11 shrink-0 p-0 text-center text-lg;
+    @apply h-field w-field shrink-0 p-0 text-center text-lg;
   }
   /* ColorPicker: the swatch over the field's start, 10 from its inline start
      (a physical left-2 left it at the end of a right-to-left field, over the

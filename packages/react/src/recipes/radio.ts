@@ -24,7 +24,10 @@ export const RADIO_GROUP_CLASS = "grid gap-2";
  * middle.
  */
 export function radioRowClass(described: boolean) {
-  return cn("flex min-h-11 gap-2", described ? "items-start" : "items-center");
+  return cn(
+    "flex min-h-icon-control gap-2",
+    described ? "items-start" : "items-center",
+  );
 }
 
 /**

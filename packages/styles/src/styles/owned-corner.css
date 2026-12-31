@@ -70,10 +70,6 @@
     inset-block-start: var(--kozmos-corner-inset);
     inset-inline-end: var(--kozmos-corner-inset);
   }
-  /* A bottom sheet's is 44 at any density. */
-  .kozmos-corner-close.kozmos-bottom-sheet-close {
-    --kozmos-corner-inset: var(--kozmos-corner-gap);
-  }
   /* A button, or a row of them, in the flow at the end of the card's first
      row: it reaches out of the card's 16. */
   .kozmos-corner-end {

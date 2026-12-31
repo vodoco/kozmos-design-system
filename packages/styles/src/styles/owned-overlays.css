@@ -204,7 +204,7 @@
     padding-inline-end: var(--kozmos-corner-room);
   }
   .kozmos-bottom-sheet-close {
-    @apply box-border inline-flex h-11 w-11 items-center justify-center rounded-control border-0 p-0 text-muted-foreground transition-colors hover:bg-hover-fill hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none;
+    @apply box-border inline-flex h-icon-control w-icon-control items-center justify-center rounded-control border-0 p-0 text-muted-foreground transition-colors hover:bg-hover-fill hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none;
   }
   .kozmos-bottom-sheet-close > :where(svg) {
     @apply h-4 w-4;
