@@ -5337,6 +5337,63 @@ final class InteractionTests: XCTestCase {
         received("values none|MultiSelect option_removed value=lift|values lift|MultiSelect option_selected value=lift")
     }
 
+    /// A press on the scrim, a drag to the foot and a press beside it close a
+    /// dialog, a drawer and a sheet, and each says so once, before the app is
+    /// asked; `dismiss` in the sheet is the app's own and says nothing. One
+    /// that refuses them says nothing until its close.
+    func testAnOverlayTheVisitorClosesSaysSoOnce() {
+        launch("overlays-refused", arguments: ["-analytics"])
+        let title = app.staticTexts["Leave the route?"], levels = app.staticTexts["Levels"], body = app.staticTexts["Sheet body"]
+        app.buttons["Open dismissible dialog"].tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 3))
+        tapAbove()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 2))
+        var told = "Dialog dialog_closed"
+        received(told)
+        app.buttons["Open dialog"].tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 3))
+        tapAbove()
+        received(told)
+        app.buttons["Close dialog"].tap()
+        told += "|Dialog dialog_closed"
+        XCTAssertTrue(title.waitForNonExistence(timeout: 2))
+        received(told)
+
+        app.buttons["Open dismissible drawer"].tap()
+        XCTAssertTrue(levels.waitForExistence(timeout: 3))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+        XCTAssertTrue(levels.waitForNonExistence(timeout: 2))
+        told += "|Drawer drawer_closed"
+        received(told)
+
+        app.buttons["Open dismissible sheet"].tap()
+        XCTAssertTrue(body.waitForExistence(timeout: 3))
+        dragSheetDown(body)
+        XCTAssertTrue(body.waitForNonExistence(timeout: 2))
+        told += "|Drawer drawer_closed"
+        received(told)
+        app.buttons["Open sheet"].tap()
+        XCTAssertTrue(body.waitForExistence(timeout: 3))
+        dragSheetDown(body)
+        app.buttons["Close sheet"].tap()
+        XCTAssertTrue(body.waitForNonExistence(timeout: 2))
+        received(told)
+
+        launch("own-sheet-over", arguments: ["-analytics"])
+        app.buttons["Open sheet"].tap()
+        XCTAssertTrue(sheetClose.waitForExistence(timeout: 5), "no sheet")
+        settled()
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 60, dy: mediumTop - 150)).tap()
+        XCTAssertTrue(sheetClose.waitForNonExistence(timeout: 3))
+        received("open|Drawer drawer_closed|closed")
+        app.buttons["Open sheet"].tap()
+        XCTAssertTrue(sheetClose.waitForExistence(timeout: 5), "no sheet")
+        settled()
+        app.buttons["Leave by dismiss"].tap()
+        XCTAssertTrue(sheetClose.waitForNonExistence(timeout: 3))
+        received("open|Drawer drawer_closed|closed|open|closed")
+    }
+
     /// A picker's day is its calendar's, and then its own, as on the web; the
     /// day it has already is no change of its own. A time is the picker's.
     func testAPickersChoiceIsItsCalendarsAndThenItsOwn() {

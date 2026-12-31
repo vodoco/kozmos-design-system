@@ -73,6 +73,7 @@ public enum KozmosDialogFooterLayout: String, CaseIterable, Sendable {
 public struct KozmosDialog<Content: View>: View {
     @Binding var isPresented: Bool
     @KozmosReduceMotion private var reduceMotion
+    @Environment(\.kozmosAnalytics) private var trackEvent
     let title: String?
     let description: String?
     let bodyText: String?
@@ -216,7 +217,7 @@ public struct KozmosDialog<Content: View>: View {
                     .kozmosCoversHotspots()
                     .edgesIgnoringSafeArea(.all)
                     .onTapGesture {
-                        if dismissible { isPresented = false }
+                        if dismissible { close() }
                     }
 
                 dialogSurface
@@ -228,7 +229,7 @@ public struct KozmosDialog<Content: View>: View {
                     .accessibilityElement(children: .contain)
                     .accessibilityAddTraits(.isModal)
                     .accessibilityAction(.escape) {
-                        if dismissible { withAnimation { isPresented = false } }
+                        if dismissible { close() }
                     }
                     // The window less 16 each side, as the web's; full is
                     // all of that (decision 202).
@@ -376,11 +377,15 @@ public struct KozmosDialog<Content: View>: View {
     /// named by `closeLabel`. `showsCloseButton: false` draws none; a tap on the scrim,
     /// VoiceOver's escape and the dialog's own actions still close it.
     private var closeButton: some View {
-        KozmosModalCloseButton(label: closeLabel) {
-            withAnimation {
-                isPresented = false
-            }
-        }
+        KozmosModalCloseButton(label: closeLabel, action: close)
+    }
+
+    /// The visitor closes it: the tracker hears `dialog_closed`, then the app
+    /// is asked. What the app closes by itself is not told.
+    private func close() {
+        guard isPresented else { return }
+        trackEvent(KozmosAnalyticsEvent(eventName: "dialog_closed", component: "Dialog"))
+        withAnimation { isPresented = false }
     }
 
     /// The media, inside the padding or, bleeding, out to the dialog's edges

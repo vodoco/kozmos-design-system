@@ -127,6 +127,7 @@ struct KozmosBottomSheetPage<Content: View>: View {
     @State private var cover = KozmosBottomSheetCover()
     @KozmosReduceMotion private var reduceMotion
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.kozmosAnalytics) private var trackEvent
 
     var body: some View {
         GeometryReader { space in
@@ -288,7 +289,14 @@ struct KozmosBottomSheetPage<Content: View>: View {
     /// Asked for at a touch, never while the page is drawn (`isHeld`).
     private var mayClose: Bool { options.dismissible && !cover.isHeld }
 
-    private func close() { isPresented = false }
+    /// The visitor closes it: the tracker hears `drawer_closed`, as from the
+    /// web's sheet, which is a Drawer, then the app is asked. What the app
+    /// closes, or what it holds with `dismiss`, does not come here.
+    private func close() {
+        guard isPresented else { return }
+        trackEvent(KozmosAnalyticsEvent(eventName: "drawer_closed", component: "Drawer"))
+        isPresented = false
+    }
 
     /// What is asked for from outside it: whether it closed.
     @discardableResult private func dismiss() -> Bool {

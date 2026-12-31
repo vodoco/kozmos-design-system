@@ -118,8 +118,8 @@ public struct KozmosBottomSheetModifier<SheetContent: View>: ViewModifier {
         #else
         // A Mac has no full-screen cover to draw ours in: the system's sheet,
         // which stands in the window as Mac sheets do.
-        host.sheet(isPresented: $isPresented) {
-            KozmosSheetBody(header: options.header, close: { isPresented = false }) { sheetContent }
+        host.sheet(isPresented: Binding(get: { isPresented }, set: { if !$0 { close() } })) {
+            KozmosSheetBody(header: options.header, close: close) { sheetContent }
                 .modifier(KozmosSheetSurface())
                 .presentationDetents(KozmosBottomSheetDetent.systems(options.detents))
                 .presentationDragIndicator(options.dragIndicator)
@@ -127,6 +127,18 @@ public struct KozmosBottomSheetModifier<SheetContent: View>: ViewModifier {
         }
         #endif
     }
+
+    #if !os(iOS)
+    @Environment(\.kozmosAnalytics) private var trackEvent
+
+    /// Its close, and the system's own dismissal, which does not say whether
+    /// the visitor asked for it or what the sheet holds did.
+    private func close() {
+        guard isPresented else { return }
+        trackEvent(KozmosAnalyticsEvent(eventName: "drawer_closed", component: "Drawer"))
+        isPresented = false
+    }
+    #endif
 }
 
 public struct KozmosBottomSheet<SheetContent: View>: View {

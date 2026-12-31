@@ -92,6 +92,7 @@ struct KozmosDrawerShape: InsettableShape {
 public struct KozmosDrawer<Content: View>: View {
     @Binding private var isPresented: Bool
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.kozmosAnalytics) private var trackEvent
     @KozmosReduceMotion private var reduceMotion
     private let side: KozmosDrawerSide
     private let placement: KozmosDrawerPlacement
@@ -245,7 +246,7 @@ public struct KozmosDrawer<Content: View>: View {
         .accessibilityLabel(label ?? "")
         // VoiceOver's escape, from inside the panel only: it is the panel's.
         .accessibilityAction(.escape) {
-            if dismissible { withAnimation { isPresented = false } }
+            if dismissible { close() }
         }
         return GeometryReader { region in
             Group {
@@ -285,6 +286,14 @@ public struct KozmosDrawer<Content: View>: View {
         }
     }
 
+    /// The visitor closes it: the tracker hears `drawer_closed`, then the app
+    /// is asked. What the app closes by itself is not told.
+    private func close() {
+        guard isPresented else { return }
+        trackEvent(KozmosAnalyticsEvent(eventName: "drawer_closed", component: "Drawer"))
+        withAnimation { isPresented = false }
+    }
+
     // MARK: - Fixed
 
     private var fixedBody: some View {
@@ -294,10 +303,7 @@ public struct KozmosDrawer<Content: View>: View {
                     .kozmosCoversHotspots()
                     .edgesIgnoringSafeArea(.all)
                     .onTapGesture {
-                        guard dismissible else { return }
-                        withAnimation {
-                            isPresented = false
-                        }
+                        if dismissible { close() }
                     }
 
                 drawerSurface
@@ -310,7 +316,7 @@ public struct KozmosDrawer<Content: View>: View {
                     .accessibilityElement(children: .contain)
                     .accessibilityAddTraits(.isModal)
                     .accessibilityAction(.escape) {
-                        if dismissible { withAnimation { isPresented = false } }
+                        if dismissible { close() }
                     }
                     .transition(.move(edge: side.transitionEdge))
             }
@@ -417,11 +423,7 @@ public struct KozmosDrawer<Content: View>: View {
                alignment: .topLeading)
         .overlay(alignment: .topTrailing) {
             if showsCloseButton {
-                KozmosModalCloseButton(label: closeLabel) {
-                    withAnimation {
-                        isPresented = false
-                    }
-                }
+                KozmosModalCloseButton(label: closeLabel, action: close)
                 .kozmosCornerButton(beside: title == nil ? nil : .overlayTitle)
             }
         }

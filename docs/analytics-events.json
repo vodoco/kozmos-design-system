@@ -58,25 +58,25 @@
     "dialog_closed": {
       "components": ["Dialog"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's Dialog sends no dialog_closed; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     },
     "dialog_opened": {
       "components": ["Dialog"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's Dialog sends no dialog_opened; a follow-up of GAP-234.",
+      "swiftui": "Never sent: the app opens it, there is no trigger part.",
       "compose": "Never sent: the app opens it, there is no trigger part."
     },
     "drawer_closed": {
       "components": ["Drawer"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's Drawer sends no drawer_closed; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     },
     "drawer_opened": {
       "components": ["Drawer"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's Drawer sends no drawer_opened; a follow-up of GAP-234.",
+      "swiftui": "Never sent: the app opens it, there is no trigger part.",
       "compose": "Never sent: the app opens it, there is no trigger part."
     },
     "entry_added": {

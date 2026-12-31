@@ -89,8 +89,13 @@ building")`, new: until the reply's first word is here the bubble holds those wo
     `KozmosPOIResultCard`'s actions, `KozmosFeedbackCard`'s Submit, `KozmosFileUpload`'s buttons, and `KozmosWayfindingCard`'s close, which
     sends `wayfinding_card_closed`. `KozmosMapControlsGroup`'s controls and a collapsible `KozmosFloorSelector`'s tile send both, as the
     web's do: count by the component.
+  - `KozmosDialog` sends `dialog_closed`, and `KozmosDrawer` and `KozmosBottomSheet` send `drawer_closed`, for the close, a press on the
+    scrim, a drag down, VoiceOver's escape and a keyboard's Escape. What your app closes, with `isPresented` or `dismiss()`, sends
+    nothing, and so does opening one. On a Mac, where the bottom sheet is the system's, `dismiss()` counts as the visitor's.
   - `KozmosLink` sends `link_clicked` with its `href`, and so do `KozmosMapAttribution`'s credits and `KozmosMapInfoPanel`'s links. It opens
     as it did, by your own `openURL` where you set one.
+- **`KozmosProgressTrack`'s gradient starts where the reader does on macOS 27 too.** That system turns a gradient round in a right-to-left
+  layout and the ones before it do not, so the track, which turned it itself, had it backwards.
 - **`KozmosPasswordInput`'s reveal works in a read-only field** (GAP-639), for every app. It was disabled there, so a
   password that is only to be read could not be. In a disabled field it is disabled, as it was.
 - **Changed look: a read-only `KozmosPasswordInput`'s dots are the system field's**, as large, as far apart and on the same line as
