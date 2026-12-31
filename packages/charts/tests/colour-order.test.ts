@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SERIES_ORDER } from "../src";
+import { SERIES_ORDER } from "../src/core";
 
 /**
  * The order's promise, measured on the tokens as they are: neighbours differ

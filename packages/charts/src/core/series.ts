@@ -21,7 +21,7 @@ export type ChartTone =
   | "success"
   | "alert"
   | "danger"
-  | "info"
+  | "informative"
   | "neutral";
 
 export interface ColouredSeries {

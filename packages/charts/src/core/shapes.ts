@@ -52,6 +52,10 @@ export function barPath(
   }
 }
 
+/** A point's dot, 4 round it. */
+export const dotPath = (x: number, y: number) =>
+  `M${n(x)},${n(y - 4)}A4,4 0 0 1 ${n(x)},${n(y + 4)}A4,4 0 0 1 ${n(x)},${n(y - 4)}`;
+
 export type LinePoint = readonly [x: number, y: number] | null;
 
 /** The unbroken runs of a line: a missing value ends one. */

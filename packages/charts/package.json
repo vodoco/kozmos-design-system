@@ -4,7 +4,9 @@
   "private": true,
   "description": "Kozmos's charts: donut, bars and lines, and charts on a MapLibre map. Internal until its owner decides on a first release.",
   "license": "MIT",
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "type": "module",
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -20,6 +22,16 @@
         "default": "./dist/index.cjs"
       }
     },
+    "./vue": {
+      "import": {
+        "types": "./dist/vue/index.d.mts",
+        "default": "./dist/vue/index.js"
+      },
+      "require": {
+        "types": "./dist/vue/index.d.cts",
+        "default": "./dist/vue/index.cjs"
+      }
+    },
     "./map": {
       "import": {
         "types": "./dist/map/index.d.mts",
@@ -30,6 +42,7 @@
         "default": "./dist/map/index.cjs"
       }
     },
+    "./style.css": "./dist/style.css",
     "./package.json": "./package.json"
   },
   "files": [
@@ -38,15 +51,36 @@
   "scripts": {
     "build": "tsc --noEmit && node build.mjs",
     "test": "vitest run",
-    "lint": "eslint src tests",
+    "test:browser": "playwright test",
+    "lint": "eslint src tests e2e",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit"
   },
+  "peerDependencies": {
+    "react": "^18.2.0 || ^19.0.0",
+    "vue": "^3.5.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@axe-core/playwright": "4.11.1",
+    "@kozmos-ds/styles": "workspace:*",
     "@maplibre/maplibre-gl-style-spec": "27.7.0",
     "@microsoft/api-extractor": "7.43.0",
+    "@playwright/test": "1.58.2",
+    "@types/react": "^18.2.66",
+    "@types/react-dom": "^18.2.22",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
     "typescript": "^5.3.0",
     "unplugin-dts": "1.1.2",
     "vite": "^6.4.6",
-    "vitest": "^4.1.11"
+    "vitest": "^4.1.11",
+    "vue": "^3.5.42"
   }
 }

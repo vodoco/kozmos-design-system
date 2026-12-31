@@ -7,8 +7,8 @@ import {
   barPath,
   foldSmall,
   linePath,
-  namedEvery,
   nearestStep,
+  placedNames,
   placeOnAxis,
   pointPlaces,
   ringSegments,
@@ -18,7 +18,7 @@ import {
   stackEnds,
   stepForKey,
   valueAxis,
-} from "../src";
+} from "../src/core";
 
 describe("the value axis", () => {
   it.each([
@@ -118,9 +118,30 @@ describe("the steps of a chart", () => {
   });
 
   it("leaves names out before they run into each other", () => {
-    expect(namedEvery(20, 30)).toBe(1);
-    expect(namedEvery(24, 30)).toBe(2);
-    expect(namedEvery(90, 0)).toBe(1);
+    const steps = (width: number, before?: number) =>
+      placedNames(Array(5).fill(width), [15, 45, 75, 105, 135], 150, {
+        before,
+      }).map(({ step, centre }) => [step, centre]);
+    expect(steps(20)).toEqual([
+      [0, 15],
+      [1, 45],
+      [2, 75],
+      [3, 105],
+      [4, 135],
+    ]);
+    // Moved in at both ends, or out over the axis's numbers at the start.
+    expect(steps(40)).toEqual([
+      [0, 20],
+      [2, 75],
+      [4, 130],
+    ]);
+    expect(steps(40, 8)).toEqual([
+      [0, 15],
+      [2, 75],
+      [4, 130],
+    ]);
+    expect(placedNames([], [], 100)).toEqual([]);
+    expect(placedNames([400], [50], 100)).toEqual([{ step: 0, centre: 50 }]);
   });
 
   it("follows the arrows the way the page reads", () => {
@@ -135,6 +156,11 @@ describe("the steps of a chart", () => {
     expect(stepForKey("Home", 3, 5, across)).toBe(0);
     expect(stepForKey("ArrowDown", 1, 5, { along: "down" })).toBe(2);
     expect(stepForKey("ArrowDown", 1, 5, across)).toBeUndefined();
+    const both = { along: "both" } as const;
+    expect(stepForKey("ArrowDown", 1, 5, both)).toBe(2);
+    expect(stepForKey("ArrowRight", 1, 5, both)).toBe(2);
+    expect(stepForKey("ArrowRight", 1, 5, { ...both, rtl: true })).toBe(0);
+    expect(stepForKey("ArrowUp", 1, 5, { ...both, rtl: true })).toBe(0);
     expect(stepForKey("a", 1, 5, across)).toBeUndefined();
     expect(stepForKey("End", -1, 0, across)).toBeUndefined();
   });

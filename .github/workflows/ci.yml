@@ -844,6 +844,16 @@ jobs:
           ADAPTIVE_BROWSER=webkit pnpm test:control-props
           ADAPTIVE_BROWSER=firefox pnpm test:control-props
 
+      # @kozmos-ds/charts: React's and Vue's charts are the same elements, read
+      # by mouse, touch and the arrows, in both directions, light and dark, at
+      # 320 wide and twice the text size (packages/charts/e2e).
+      - name: Verify The Charts
+        if: matrix.shard.part == 'keyboard-themes'
+        run: |
+          ADAPTIVE_BROWSER=chromium pnpm test:charts
+          ADAPTIVE_BROWSER=webkit pnpm test:charts
+          ADAPTIVE_BROWSER=firefox pnpm test:charts
+
       # Keep the original WebKit form regression and independently test the
       # migrated slice with every native @scope rule removed.
       - name: Verify Built Form Control Compatibility

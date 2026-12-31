@@ -12,7 +12,7 @@ import {
   stack,
   valueAxis,
   type ColouredSeries,
-} from "../src";
+} from "../src/core";
 import { flows, heatmap, placesByValue, spacesByValue } from "../src/map";
 
 /**
