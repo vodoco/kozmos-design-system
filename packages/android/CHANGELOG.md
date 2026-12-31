@@ -12,6 +12,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     `KozmosSlider` or `KozmosFileUpload` that has no label of its own, and is said right before any other control. If you named such a control yourself to make up for it, take one of the two away, or it is
     heard twice.
   - **`KozmosSearch`** (GAP-490) says "Read only" when it is, as every field does; `readOnlyLabel`, new, says it in your words.
+- **`KozmosPOIDetailPanel`'s gallery can be translated** (GAP-487): `mediaPreviousLabel`, `mediaNextLabel`,
+  `mediaControlsLabel` and `mediaUnavailableLabel`, new, and the English words it had until you pass them.
 - **TalkBack hears `KozmosFileUpload`'s second line** (GAP-579), "Max 2.0 MB" or your `emptyDescription`, with the drop
   area's name. It was drawn and never read.
 - **What product teams asked for, as React has it.** Every option is new, comes after those that were there and before a part's

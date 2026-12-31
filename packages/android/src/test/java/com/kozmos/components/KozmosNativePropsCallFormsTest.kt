@@ -434,6 +434,12 @@ class KozmosNativePropsCallFormsTest {
             "Access", "Services", KozmosPOIDetailPanelPresentation.Inline, KozmosPOIDetailsPresentation(),
             emptyMap(), null, "More", "Less", "Tags", "Loading", emptyMap(), null, { Text("More") }
         )
+        KozmosPOIDetailPanel(
+            poi, emptyMap(), { _, _ -> }, Modifier, emptyMap(), null, "Close", null, { a, b -> "$a/$b" },
+            "Access", "Services", KozmosPOIDetailPanelPresentation.Inline, KozmosPOIDetailsPresentation(),
+            emptyMap(), null, "More", "Less", "Tags", "Loading", emptyMap(), null, "Actions du lieu", { Text("More") }
+        )
+        KozmosPOIDetailPanel(poi, emptyMap(), { _, _ -> }) { Text("More") }
         KozmosToaster(Modifier, "", kotlin.time.Duration.INFINITE, 3, "Dismiss")
         KozmosMapControlsGroup(Modifier, 0f, {}, {})
         // The new ones.

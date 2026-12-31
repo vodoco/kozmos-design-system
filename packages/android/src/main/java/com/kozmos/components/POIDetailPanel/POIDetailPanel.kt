@@ -199,6 +199,11 @@ enum class KozmosPOIDetailPanelPresentation {
  * with the product's words as its `loadingLabel`, "Finding your location…"
  * and then "Finding your route…" ([KozmosPOIActionState] says why these).
  *
+ * The gallery's words are yours to translate (GAP-487), each the gallery's own
+ * by default: [mediaPreviousLabel] and [mediaNextLabel] name its arrows,
+ * [mediaControlsLabel] their group, "<[mediaLabel]> controls", and
+ * [mediaUnavailableLabel] is what a photo that cannot be loaded says.
+ *
  * [content] is the product's own, drawn last in the body, inside its padding
  * and its scroll, after everything Kozmos draws (GAP-131): a place's QR code
  * on a desktop or kiosk, as the web's `children` and SwiftUI's `content`.
@@ -229,6 +234,10 @@ fun KozmosPOIDetailPanel(
     // The action strip's name, as React's `actionsLabel` names its group
     // (decision 271). Before the content, as a trailing lambda must be last.
     actionsLabel: String = "Place actions",
+    mediaPreviousLabel: String = "Previous image",
+    mediaNextLabel: String = "Next image",
+    mediaUnavailableLabel: String = "Image unavailable",
+    mediaControlsLabel: String? = null,
     content: (@Composable ColumnScope.() -> Unit)? = null
 ) {
     val radius = KozmosCorner.Radius
@@ -520,7 +529,11 @@ fun KozmosPOIDetailPanel(
                     KozmosPOIMediaGallery(
                         media = poi.media,
                         label = mediaLabel ?: "${poi.name} photos",
-                        positionLabel = mediaPositionLabel
+                        positionLabel = mediaPositionLabel,
+                        previousLabel = mediaPreviousLabel,
+                        nextLabel = mediaNextLabel,
+                        controlsLabel = mediaControlsLabel,
+                        unavailableLabel = mediaUnavailableLabel
                     )
 
                     val services = poi.services
@@ -582,6 +595,40 @@ fun KozmosPOIDetailPanel(
     mediaPositionLabel, accessRestrictionsHeading, servicesHeading, presentation, details,
     supplementaryActionStates, onSupplementaryAction, readMoreLabel, readLessLabel, tagsLabel,
     loadingLabel, hostActionStates, onHostAction, "Place actions", content
+)
+
+/** The signature before the gallery's four words (GAP-487), kept as the one before it is. */
+@Composable
+fun KozmosPOIDetailPanel(
+    poi: KozmosPOIPresentation,
+    actionLabels: Map<KozmosPOIAction, String>,
+    onAction: (KozmosPOIAction, String) -> Unit,
+    modifier: Modifier,
+    actionStates: Map<KozmosPOIAction, KozmosPOIActionState>,
+    onClose: (() -> Unit)?,
+    closeLabel: String,
+    mediaLabel: String?,
+    mediaPositionLabel: (Int, Int) -> String,
+    accessRestrictionsHeading: String,
+    servicesHeading: String,
+    presentation: KozmosPOIDetailPanelPresentation,
+    details: KozmosPOIDetailsPresentation,
+    supplementaryActionStates: Map<KozmosPOISupplementaryAction, KozmosPOIActionState>,
+    onSupplementaryAction: ((KozmosPOISupplementaryAction, String) -> Unit)?,
+    readMoreLabel: String,
+    readLessLabel: String,
+    tagsLabel: String,
+    loadingLabel: String,
+    hostActionStates: Map<String, KozmosPOIActionState>,
+    onHostAction: ((String, String) -> Unit)?,
+    actionsLabel: String,
+    content: (@Composable ColumnScope.() -> Unit)?
+) = KozmosPOIDetailPanel(
+    poi, actionLabels, onAction, modifier, actionStates, onClose, closeLabel, mediaLabel,
+    mediaPositionLabel, accessRestrictionsHeading, servicesHeading, presentation, details,
+    supplementaryActionStates, onSupplementaryAction, readMoreLabel, readLessLabel, tagsLabel,
+    loadingLabel, hostActionStates, onHostAction, actionsLabel,
+    mediaControlsLabel = null, content = content
 )
 
 /**

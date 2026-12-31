@@ -3802,38 +3802,6 @@
     },
     {
       "part": "POIDetailPanel",
-      "prop": "mediaControlsLabel",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-487",
-      "why": "Compose's gallery names its controls \"<label> controls\" in English, and the panel passes it no words."
-    },
-    {
-      "part": "POIDetailPanel",
-      "prop": "mediaNextLabel",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-487",
-      "why": "Compose's panel passes its gallery only the media, its name and its position words, so the gallery's Next button keeps its English default."
-    },
-    {
-      "part": "POIDetailPanel",
-      "prop": "mediaPreviousLabel",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-487",
-      "why": "Compose's panel passes its gallery only the media, its name and its position words, so the gallery's Previous button keeps its English default."
-    },
-    {
-      "part": "POIDetailPanel",
-      "prop": "mediaUnavailableLabel",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-487",
-      "why": "Compose's gallery has no unavailable image to name (POIMediaGallery's row), and the panel passes it no words."
-    },
-    {
-      "part": "POIDetailPanel",
       "prop": "titleLevel",
       "platform": "android",
       "kind": "decided",
