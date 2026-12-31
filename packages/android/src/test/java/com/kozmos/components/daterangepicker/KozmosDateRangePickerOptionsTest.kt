@@ -1,7 +1,10 @@
 package com.kozmos.components.daterangepicker
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import com.kozmos.components.KeptFrames
 import com.kozmos.components.PartDrawing
 import com.kozmos.components.drawPart
@@ -73,6 +76,26 @@ class KozmosDateRangePickerOptionsTest {
             day.click!!()
             frames(3)
             assertEquals("a day chosen starts a range anew", KozmosDateRangeValue(LocalDate.of(2026, 5, 12), null), heard)
+        }
+    }
+
+    /** At large text a half row cut "Start date" to "St…": the two stand one under the other, as on an iPhone (GAP-581). */
+    @Test fun atLargeTextTheFieldsStandOneUnderTheOther() {
+        for (value in listOf(KozmosDateRangeValue(), stay)) {
+            fun at(scale: Float) = paparazzi.drawPart(frames, zoom = 1f) {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale)) {
+                    KozmosDateRangePicker(value, {}, label = "Stay", hideFieldLabels = true)
+                }
+            }
+            val usual = at(1f)
+            for (drawn in listOf(usual, at(1.3f))) {
+                assertEquals("side by side", drawn.field("Start date").top, drawn.field("End date").top, 0.5f)
+                assertEquals("equal halves", drawn.field("Start date").width, drawn.field("End date").width, 0.5f)
+            }
+            val (start, end) = at(2f).let { it.field("Start date") to it.field("End date") }
+            assertEquals("12 under it", 12f, end.top - start.bottom, 0.5f)
+            assertEquals("each the whole width", usual.field("End date").right, start.right, 0.5f)
+            assertEquals(start.width, end.width, 0.5f)
         }
     }
 

@@ -24,7 +24,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.KozmosPickerField
 import com.kozmos.components.calendar.KozmosCalendar
@@ -56,6 +58,13 @@ data class KozmosDateRangeValue(
     val start: LocalDate? = null,
     val end: LocalDate? = null
 )
+
+/**
+ * From this text size the two fields stand one under the other: past the
+ * largest an iPhone has outside its accessibility sizes (1.35), where the
+ * iPhone's stack too. Half a phone's width cuts "Start date" there.
+ */
+private const val STACKED_FROM = 1.5f
 
 /**
  * Two dates, a start and an end, in two Kozmos fields that open one
@@ -187,18 +196,13 @@ fun KozmosDateRangePicker(
 
         // The calendar anchors to the pair, as React's to its group.
         Box {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150),
-                verticalAlignment = Alignment.Top
-            ) {
+            RangeEnds(stacked = fontScale >= STACKED_FROM) {
                 // Either field opens the one calendar: a range is one choice.
                 KozmosPickerField(
                     label = startLabel,
                     value = value.start?.format(dates),
                     icon = KozmosPointrIcons.Calendar,
                     onOpen = { setOpen(true, end = false) },
-                    modifier = Modifier.weight(1f),
                     chevron = false,
                     status = status,
                     enabled = enabled,
@@ -219,7 +223,6 @@ fun KozmosDateRangePicker(
                     value = value.end?.format(dates),
                     icon = KozmosPointrIcons.Calendar,
                     onOpen = { setOpen(true, end = true) },
-                    modifier = Modifier.weight(1f),
                     chevron = false,
                     status = status,
                     enabled = enabled,
@@ -293,6 +296,40 @@ fun KozmosDateRangePicker(
                 style = MaterialTheme.typography.bodyMedium,
                 color = helperColor
             )
+        }
+    }
+}
+
+/**
+ * The range's two fields, 12 apart: side by side in equal halves, or
+ * [stacked], each the whole width. One layout for both, so a field keeps its
+ * focus when the reader's text size changes under it.
+ */
+@Composable
+private fun RangeEnds(stacked: Boolean, fields: @Composable () -> Unit) {
+    Layout(content = fields, modifier = Modifier.fillMaxWidth()) { measurables, constraints ->
+        val gap = KozmosDimensions.primitivesLayoutSpacing150.roundToPx()
+        val whole = constraints.maxWidth
+        // An odd pixel is the end's, as a Row's weights give it.
+        val half = ((whole - gap) / 2).coerceAtLeast(0)
+        val widths = when {
+            !constraints.hasBoundedWidth -> List(2) { Constraints.Infinity }
+            stacked -> List(2) { whole }
+            else -> listOf(half, (whole - gap - half).coerceAtLeast(0))
+        }
+        val (start, end) = measurables.mapIndexed { index, field ->
+            field.measure(Constraints(maxWidth = widths[index]))
+        }
+        if (stacked) {
+            layout(maxOf(start.width, end.width), start.height + gap + end.height) {
+                start.placeRelative(0, 0)
+                end.placeRelative(0, start.height + gap)
+            }
+        } else {
+            layout(start.width + gap + end.width, maxOf(start.height, end.height)) {
+                start.placeRelative(0, 0)
+                end.placeRelative(start.width + gap, 0)
+            }
         }
     }
 }

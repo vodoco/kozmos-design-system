@@ -138,9 +138,6 @@ public struct KozmosButton: View {
                     shape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                 )
                 .padding(reach)
-                // iOS's borderless style takes a press in all of its frame; a
-                // Mac's is our own, and takes one only where there is a shape.
-                .background { if isOnALabelsLine { Color.clear.contentShape(Rectangle()) } }
             }
         }
         .disabled(isDisabled || isLoading)

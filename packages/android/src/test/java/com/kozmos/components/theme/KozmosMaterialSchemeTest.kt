@@ -84,7 +84,7 @@ class KozmosMaterialSchemeTest {
         Role("onPrimary", "primitivesColorsForeground1000", 0xFFFFFFFF, 0xFF000000) { it.onPrimary },
         Role("primaryContainer", "semanticsEmotionThemedSurface", 0xFFCAD9FC, 0xFF082975) { it.primaryContainer },
         Role("onPrimaryContainer", "semanticsEmotionThemedOnsurface", 0xFF082975, 0xFFCAD9FC) { it.onPrimaryContainer },
-        Role("inversePrimary", "primitivesColorsTheme400", 0xFF5887F3, 0xFF1051E8) { it.inversePrimary },
+        Role("inversePrimary", "primitivesColorsTheme300", 0xFF7EA2F6, 0xFF0D44C2) { it.inversePrimary },
         Role("secondary", "primitivesColorsTheme700", 0xFF0D44C2, 0xFF7EA2F6) { it.secondary },
         Role("onSecondary", "primitivesColorsForeground1000", 0xFFFFFFFF, 0xFF000000) { it.onSecondary },
         Role("secondaryContainer", "primitivesColorsTheme100", 0xFFCAD9FC, 0xFF082975) { it.secondaryContainer },
@@ -100,7 +100,7 @@ class KozmosMaterialSchemeTest {
         Role("surfaceVariant", "semanticsSurface200", 0xFFE9ECEF, 0xFF2E3138) { it.surfaceVariant },
         Role("onSurfaceVariant", "primitivesColorsForeground400", 0xFF5D626F, 0xFFA29D90) { it.onSurfaceVariant },
         Role("surfaceTint", "primitivesColorsBackground0", 0xFFFFFFFF, 0xFF000000) { it.surfaceTint },
-        Role("inverseSurface", "primitivesColorsForeground100", 0xFF17191C, 0xFFE8E6E3) { it.inverseSurface },
+        Role("inverseSurface", "semanticsInverseSurface", 0xFF2E3138, 0xFFD1CEC7) { it.inverseSurface },
         Role("inverseOnSurface", "primitivesColorsBackground0", 0xFFFFFFFF, 0xFF000000) { it.inverseOnSurface },
         Role("error", "primitivesColorsEmotionalDanger600", 0xFFD41C42, 0xFFE95A77) { it.error },
         Role("onError", "primitivesColorsForeground1000", 0xFFFFFFFF, 0xFF000000) { it.onError },
@@ -194,6 +194,34 @@ class KozmosMaterialSchemeTest {
 
     @Test
     fun materialsRolesAreKozmosTokensInDark() = rolesIn(dark = true)
+
+    /** The words of each role on its surface, at the 4.5:1 `KozmosThemeProvider` says they read at. */
+    @Test
+    fun everyPairReadsAt4AndAHalfToOne() {
+        fun luminance(colour: Color): Double {
+            fun part(value: Float) = if (value <= 0.03928f) value / 12.92 else Math.pow((value + 0.055) / 1.055, 2.4)
+            return 0.2126 * part(colour.red) + 0.7152 * part(colour.green) + 0.0722 * part(colour.blue)
+        }
+        for (dark in listOf(false, true)) {
+            val scheme = provided(dark).scheme
+            val pairs = with(scheme) {
+                listOf(
+                    "primary" to (onPrimary to primary), "primaryContainer" to (onPrimaryContainer to primaryContainer),
+                    "secondary" to (onSecondary to secondary), "secondaryContainer" to (onSecondaryContainer to secondaryContainer),
+                    "tertiary" to (onTertiary to tertiary), "tertiaryContainer" to (onTertiaryContainer to tertiaryContainer),
+                    "error" to (onError to error), "errorContainer" to (onErrorContainer to errorContainer),
+                    "background" to (onBackground to background), "surface" to (onSurface to surface),
+                    "surfaceVariant" to (onSurfaceVariant to surfaceVariant),
+                    "inverseSurface" to (inverseOnSurface to inverseSurface), "inversePrimary" to (inversePrimary to inverseSurface)
+                )
+            }
+            for ((name, pair) in pairs) {
+                val (low, high) = listOf(luminance(pair.first), luminance(pair.second)).sorted()
+                val ratio = (high + 0.05) / (low + 0.05)
+                assertTrue("$name in ${mode(dark)}: %.2f:1".format(ratio), ratio >= 4.5)
+            }
+        }
+    }
 
     private fun rolesIn(dark: Boolean) {
         val scheme = provided(dark).scheme

@@ -285,9 +285,10 @@ async function frames(page, part, config) {
   return page.evaluate(() => window.drawnFrames);
 }
 /**
- * A browser short of time draws the 400 a part is open in as few as one
- * frame, which shows neither that it moves nor that it does not: 20 or more
- * are drawn otherwise. Such a reading is no reading, and is taken again.
+ * Linux's WebKit draws the first part that moves in a page in as few as one
+ * frame of the 400 ms it is open, which shows neither that it moves nor that
+ * it does not: 20 or more are drawn otherwise. Such a reading is no reading,
+ * and is taken again, in the same page, where it draws more each turn.
  */
 const ENOUGH_FRAMES = 6;
 async function enoughFrames(page, part, config) {

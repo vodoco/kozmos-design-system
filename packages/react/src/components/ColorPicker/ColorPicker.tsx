@@ -5,22 +5,30 @@ import { useKozmosAnalytics } from "../../utils/analytics";
 import { FieldWrapper } from "../FieldWrapper";
 import { inputVariants, type InputStatus } from "../Input/inputVariants";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../Select";
+import { Slider } from "../Slider";
+import {
   COLOR_PICKER_AREA_CLASS,
   COLOR_PICKER_AREA_THUMB_CLASS,
   COLOR_PICKER_CLASS,
   COLOR_PICKER_CONTROL_CLASS,
   COLOR_PICKER_DEFAULT_PRESETS,
   COLOR_PICKER_HEX_PATTERN,
-  COLOR_PICKER_HUE_BACKGROUND,
+  COLOR_PICKER_FORMAT_CLASS,
+  COLOR_PICKER_HEX_TARGET_CLASS,
+  COLOR_PICKER_HUE_PAINT,
   COLOR_PICKER_INPUT_CLASS,
   COLOR_PICKER_INPUT_ROOM_CLASS,
-  COLOR_PICKER_PALETTE_CLASS,
   COLOR_PICKER_PANEL_CLASS,
   COLOR_PICKER_PRESET_COLUMNS,
   COLOR_PICKER_PRESETS_CLASS,
-  COLOR_PICKER_RANGE_CLASS,
-  COLOR_PICKER_RANGE_LABEL_CLASS,
   COLOR_PICKER_ROW_CLASS,
+  COLOR_PICKER_SLIDER_CLASS,
   COLOR_PICKER_SWATCH_CLASS,
   COLOR_PICKER_SWATCH_LABEL_CLASS,
   COLOR_PICKER_TARGET_CLASS,
@@ -32,28 +40,29 @@ import {
   colorPickerAreaBackground,
   colorPickerAreaKey,
   colorPickerAreaPoint,
+  colorPickerBoundHsl,
   colorPickerClamp as clamp,
   colorPickerDescribedBy,
   colorPickerFieldText,
-  colorPickerHeldHue,
+  colorPickerHeldHsl,
   colorPickerHueColor,
-  colorPickerOpacityBackground,
+  colorPickerOpacityPaint,
   colorPickerPresetClass,
-  colorPickerValueColumns,
+  colorPickerSelectClass,
   hexToRgb,
   hslToRgb,
   isHexColor,
   normalizeHexColor,
   rgbToHex,
-  rgbToHsl,
   type ColorPickerDraft,
+  type ColorPickerHsl,
 } from "../../recipes/color-picker";
 
 const DEFAULT_PRESETS = COLOR_PICKER_DEFAULT_PRESETS;
 
-/** A panel control in the label that holds its touch target (GAP-523). */
-const held = (control: React.ReactNode) => (
-  <label className={COLOR_PICKER_TARGET_CLASS}>{control}</label>
+/** A value's box in the label that holds its touch target (GAP-523). */
+const held = (box: React.ReactNode, className?: string) => (
+  <label className={cn(COLOR_PICKER_TARGET_CLASS, className)}>{box}</label>
 );
 
 export type ColorPickerFormat = "hex" | "rgb" | "hsl";
@@ -62,7 +71,9 @@ export interface ColorPickerProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
   "defaultValue" | "onChange" | "type" | "value"
 > {
+  /** The opacity, 0 to 100. */
   alpha?: number;
+  /** The opacity to start from, 0 to 100, where the picker keeps its own. */
   defaultAlpha?: number;
   defaultFormat?: ColorPickerFormat;
   defaultOpen?: boolean;
@@ -164,12 +175,11 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
     const currentFormat = format ?? internalFormat;
     const isOpen = Boolean(open ?? internalOpen);
     const currentRgb = hexToRgb(currentValue);
-    // The hue last chosen, which a grey's hex cannot keep (GAP-319).
-    const [chosenHue, setChosenHue] = React.useState<number | null>(null);
-    const currentHsl = colorPickerHeldHue(
-      rgbToHsl(hexToRgb(currentValue)),
-      chosenHue,
+    // The HSL last chosen, which its hex cannot always keep (GAP-319, 604).
+    const [chosenHsl, setChosenHsl] = React.useState<ColorPickerHsl | null>(
+      null,
     );
+    const currentHsl = colorPickerHeldHsl(currentValue, chosenHsl);
     const hueColor = colorPickerHueColor(currentHsl);
     const compactControlClassName = COLOR_PICKER_CONTROL_CLASS;
     const describedBy = colorPickerDescribedBy({
@@ -228,9 +238,10 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
       onFormatChange?.(nextFormat);
     };
 
-    const commitHsl = (nextHsl: { h: number; s: number; l: number }) => {
-      setChosenHue(nextHsl.h);
-      commitValue(rgbToHex(hslToRgb(nextHsl)));
+    const commitHsl = (nextHsl: ColorPickerHsl) => {
+      const bound = colorPickerBoundHsl(nextHsl);
+      setChosenHsl(bound);
+      commitValue(rgbToHex(hslToRgb(bound)));
     };
 
     const commitRgb = (nextRgb: { r: number; g: number; b: number }) => {
@@ -372,70 +383,54 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
                 />
               </button>
 
-              <label className={COLOR_PICKER_RANGE_LABEL_CLASS}>
-                <span>Hue</span>
-                <input
-                  type="range"
-                  min={0}
-                  max={360}
-                  value={currentHsl.h}
-                  disabled={pickerDisabled}
-                  aria-label="Hue"
-                  className={COLOR_PICKER_RANGE_CLASS}
-                  style={{
-                    accentColor: currentValue,
-                    background: COLOR_PICKER_HUE_BACKGROUND,
-                  }}
-                  onChange={(event) =>
-                    commitHsl({
-                      ...currentHsl,
-                      h: Number(event.currentTarget.value),
-                    })
-                  }
-                />
-              </label>
+              <Slider
+                label="Hue"
+                min={0}
+                max={360}
+                value={[currentHsl.h]}
+                disabled={pickerDisabled}
+                className={COLOR_PICKER_SLIDER_CLASS}
+                style={COLOR_PICKER_HUE_PAINT as React.CSSProperties}
+                onValueChange={([hue]) =>
+                  commitHsl({ ...currentHsl, h: hue ?? currentHsl.h })
+                }
+              />
 
-              <label className={COLOR_PICKER_RANGE_LABEL_CLASS}>
-                <span>Opacity</span>
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={currentAlpha}
-                  disabled={pickerDisabled}
-                  aria-label="Opacity"
-                  className={COLOR_PICKER_RANGE_CLASS}
-                  style={{
-                    accentColor: currentValue,
-                    background: colorPickerOpacityBackground(currentValue),
-                  }}
-                  onChange={(event) =>
-                    setAlpha(Number(event.currentTarget.value))
-                  }
-                />
-              </label>
+              <Slider
+                label="Opacity"
+                min={0}
+                max={100}
+                value={[currentAlpha]}
+                disabled={pickerDisabled}
+                className={COLOR_PICKER_SLIDER_CLASS}
+                style={
+                  colorPickerOpacityPaint(currentValue) as React.CSSProperties
+                }
+                onValueChange={([opacity]) => setAlpha(opacity ?? currentAlpha)}
+              />
 
-              <div
-                className={COLOR_PICKER_VALUES_CLASS}
-                style={{
-                  gridTemplateColumns: colorPickerValueColumns(currentFormat),
-                }}
-              >
-                {held(
-                  <select
+              <div className={COLOR_PICKER_VALUES_CLASS}>
+                <Select
+                  value={currentFormat}
+                  disabled={pickerDisabled}
+                  onValueChange={(next) => setFormat(next as ColorPickerFormat)}
+                >
+                  <SelectTrigger
                     aria-label="Color format"
-                    className={compactControlClassName}
-                    value={currentFormat}
-                    disabled={pickerDisabled}
-                    onChange={(event) =>
-                      setFormat(event.currentTarget.value as ColorPickerFormat)
-                    }
+                    className={colorPickerSelectClass({
+                      format: true,
+                      readOnly,
+                    })}
+                    wrapperClassName={COLOR_PICKER_FORMAT_CLASS}
                   >
-                    <option value="hex">HEX</option>
-                    <option value="rgb">RGB</option>
-                    <option value="hsl">HSL</option>
-                  </select>,
-                )}
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="hex">HEX</SelectItem>
+                    <SelectItem value="rgb">RGB</SelectItem>
+                    <SelectItem value="hsl">HSL</SelectItem>
+                  </SelectContent>
+                </Select>
 
                 {currentFormat === "hex" ? (
                   held(
@@ -459,6 +454,7 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
                         sayTyped(nextValue);
                       }}
                     />,
+                    COLOR_PICKER_HEX_TARGET_CLASS,
                   )
                 ) : currentFormat === "rgb" ? (
                   <>
@@ -585,20 +581,17 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
                 )}
               </div>
 
-              {held(
-                <select
+              <Select value={paletteLabel} disabled={pickerDisabled}>
+                <SelectTrigger
                   aria-label="Color palette"
-                  className={cn(
-                    compactControlClassName,
-                    COLOR_PICKER_PALETTE_CLASS,
-                  )}
-                  value={paletteLabel}
-                  disabled={pickerDisabled}
-                  onChange={() => undefined}
+                  className={colorPickerSelectClass({ readOnly })}
                 >
-                  <option value={paletteLabel}>{paletteLabel}</option>
-                </select>,
-              )}
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={paletteLabel}>{paletteLabel}</SelectItem>
+                </SelectContent>
+              </Select>
 
               {showPresets && presetValues.length > 0 && (
                 <div

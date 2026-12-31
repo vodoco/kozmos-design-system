@@ -6,6 +6,26 @@ import { ColorPicker } from "./ColorPicker";
 
 afterEach(cleanup);
 
+/** Opens one of the panel's lists and chooses a row in it. */
+const choose = (list: string, row: string) => {
+  fireEvent.keyDown(screen.getByRole("combobox", { name: list }), {
+    key: "Enter",
+  });
+  fireEvent.keyDown(screen.getByRole("option", { name: row }), {
+    key: "Enter",
+  });
+};
+/** Presses a key on one of the panel's sliders. */
+const press = (slider: string, key: string, times = 1) => {
+  for (let index = 0; index < times; index++)
+    fireEvent.keyDown(screen.getByRole("slider", { name: slider }), { key });
+};
+/** What one of the panel's sliders says it is at. */
+const at = (slider: string) =>
+  Number(
+    screen.getByRole("slider", { name: slider }).getAttribute("aria-valuenow"),
+  );
+
 describe("ColorPicker", () => {
   it("keeps popup state on the toggle, not the textbox, and merges descriptions", () => {
     render(
@@ -86,25 +106,19 @@ describe("ColorPicker", () => {
     expect(
       screen.getByRole("button", { name: "Choose saturation and lightness" }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Hue")).toBeInTheDocument();
-    expect(screen.getByLabelText("Color palette")).toHaveValue(
-      "Kozmos Design System 2.0",
-    );
+    expect(screen.getByRole("slider", { name: "Hue" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: "Color palette" }),
+    ).toHaveTextContent("Kozmos Design System 2.0");
     expect(screen.queryByLabelText("Hex value")).toBeNull();
 
-    fireEvent.change(screen.getByLabelText("Opacity"), {
-      target: { value: "72" },
-    });
-    fireEvent.change(screen.getByLabelText("Color format"), {
-      target: { value: "rgb" },
-    });
+    press("Opacity", "ArrowLeft", 28);
+    choose("Color format", "RGB");
 
-    expect(onAlphaChange).toHaveBeenCalledWith(72);
+    expect(onAlphaChange).toHaveBeenLastCalledWith(72);
     expect(onFormatChange).toHaveBeenCalledWith("rgb");
 
-    fireEvent.change(screen.getByLabelText("Color format"), {
-      target: { value: "hex" },
-    });
+    choose("Color format", "HEX");
 
     expect(screen.getByLabelText("Hex value")).toHaveValue("#135BEC");
   });
@@ -232,9 +246,13 @@ describe("ColorPicker's hue on a grey (GAP-319)", () => {
           onValueChange={onValueChange}
         />,
       );
-      const hue = screen.getByLabelText(name, { selector: "input" });
-      fireEvent.change(hue, { target: { value: "200" } });
-      expect(hue).toHaveValue(name === "Hue" ? "200" : 200);
+      if (name === "Hue") press("Hue", "PageUp", 20);
+      else
+        fireEvent.change(screen.getByLabelText(name), {
+          target: { value: "200" },
+        });
+      expect(at("Hue")).toBe(200);
+      expect(screen.getByLabelText("Hue value")).toHaveValue(200);
       fireEvent.keyDown(
         screen.getByRole("button", { name: "Choose saturation and lightness" }),
         { key: "ArrowRight", shiftKey: true },
@@ -244,6 +262,99 @@ describe("ColorPicker's hue on a grey (GAP-319)", () => {
       expect(Math.abs(hueOf(raised) - 200)).toBeLessThanOrEqual(3);
     },
   );
+});
+
+// Eight bits a channel hold fewer colours than HSL has steps: read back from
+// its hex, a step on a dark or a pale colour was the step before it.
+describe("ColorPicker keeps the step it was given (GAP-604)", () => {
+  it.each(["#111827", "#747B8B", "#C7CAD1", "#374151"])(
+    "moves %s's hue by every press of an arrow key, both ways",
+    (defaultValue) => {
+      render(
+        <ColorPicker label="Theme" defaultValue={defaultValue} defaultOpen />,
+      );
+      const start = at("Hue");
+      press("Hue", "ArrowRight", 12);
+      expect(at("Hue")).toBe(start + 12);
+      press("Hue", "ArrowLeft", 24);
+      expect(at("Hue")).toBe(start - 12);
+    },
+  );
+
+  it("moves a dark colour's saturation, and keeps it at black", () => {
+    render(<ColorPicker label="Theme" defaultValue="#111827" defaultOpen />);
+    const area = screen.getByRole("button", {
+      name: "Choose saturation and lightness",
+    });
+    for (let index = 0; index < 5; index++)
+      fireEvent.keyDown(area, { key: "ArrowRight" });
+    expect(screen.getByLabelText("Saturation value")).toHaveValue(44);
+    for (let index = 0; index < 2; index++)
+      fireEvent.keyDown(area, { key: "ArrowDown", shiftKey: true });
+    expect(screen.getByRole("textbox", { name: "Theme" })).toHaveValue(
+      "#000000",
+    );
+    expect(screen.getByLabelText("Saturation value")).toHaveValue(44);
+  });
+
+  it("stays at the end of the hues, which is red as their start is", () => {
+    render(<ColorPicker label="Theme" defaultOpen />);
+    press("Hue", "End");
+    expect(at("Hue")).toBe(360);
+    press("Hue", "ArrowRight");
+    expect(at("Hue")).toBe(360);
+  });
+
+  it("follows a colour that is set another way", () => {
+    render(<ColorPicker label="Theme" defaultValue="#111827" defaultOpen />);
+    press("Hue", "ArrowRight", 3);
+    fireEvent.click(screen.getByRole("button", { name: "Use #0F766E" }));
+    expect(at("Hue")).toBe(175);
+  });
+});
+
+describe("ColorPicker's sliders and lists are Kozmos's (GAP-525)", () => {
+  it("draws no engine's own range or select", () => {
+    const { container } = render(<ColorPicker label="Theme" defaultOpen />);
+    expect(container.querySelectorAll("input[type=range]")).toHaveLength(0);
+    // Radix keeps a hidden <select> in a form alone.
+    expect(container.querySelectorAll("select")).toHaveLength(0);
+    expect(screen.getAllByRole("slider")).toHaveLength(2);
+    expect(screen.getAllByRole("combobox")).toHaveLength(2);
+  });
+
+  it("paints the hues on one slider and the colour's ramp on the other", () => {
+    render(<ColorPicker label="Theme" defaultValue="#0F766E" defaultOpen />);
+    const paint = (name: string) =>
+      screen
+        .getByRole("slider", { name })
+        .closest<HTMLElement>(".kozmos-slider")!
+        .style.getPropertyValue("--kozmos-slider-paint");
+    expect(paint("Hue").match(/#[0-9a-f]{6}/g)).toHaveLength(7);
+    expect(paint("Opacity")).toContain("transparent calc(0% + 0.625rem)");
+    expect(paint("Opacity")).toContain("#0F766E calc(100% + -0.625rem)");
+  });
+
+  it.each([
+    ["disabled", { disabled: true }],
+    ["read-only", { readOnly: true }],
+  ])("moves nothing while it is %s", (_, props) => {
+    const onValueChange = vi.fn();
+    render(
+      <ColorPicker
+        label="Theme"
+        defaultOpen
+        onValueChange={onValueChange}
+        {...props}
+      />,
+    );
+    press("Hue", "ArrowRight");
+    press("Opacity", "ArrowLeft");
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(at("Opacity")).toBe(100);
+    for (const name of ["Color format", "Color palette"])
+      expect(screen.getByRole("combobox", { name })).toBeDisabled();
+  });
 });
 
 describe("ColorPicker's colour-area thumb (GAP-317)", () => {

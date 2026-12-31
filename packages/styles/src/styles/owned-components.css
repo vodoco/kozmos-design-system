@@ -3533,6 +3533,13 @@
         calc((1.25rem - var(--kozmos-tap-target, 2.75rem)) / 2)
       );
     }
+    /* Chrome gives a finger's press to the nearest thing it takes for one to
+       press: a control that takes focus, or one that changes when pressed. A
+       slider's track is neither, so a press under it went to a button 12
+       away (GAP-606). A rule for the press makes it one. */
+    .kozmos-slider:not([data-disabled]):active {
+      cursor: pointer;
+    }
     /* A Tree row's actions stand 44 apart, and the last one's target ends
        where the row does, as the phones draw them (GAP-607): an app's own, 28
        in Kozmos's stories, has 8 at each side, and an IconButton what its own

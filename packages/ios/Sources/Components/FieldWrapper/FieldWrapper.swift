@@ -190,8 +190,10 @@ public struct KozmosFieldWrapper<Content: View>: View {
         }
     }
 
+    /// `errorMessage` alone is an error too, as in every other field: React's
+    /// `error` is the words themselves (GAP-581).
     private var effectiveStatus: KozmosInputStatus {
-        error ? .error : status
+        KozmosFieldState.inError(error, message: errorMessage) ? .error : status
     }
 
     /// The count, then the message, on one line: React's FieldWrapper.
