@@ -55,6 +55,18 @@
       "swiftui": "Not sent yet: SwiftUI's Calendar and DatePicker send no date_selected; a follow-up of GAP-234.",
       "compose": "sent"
     },
+    "dialog_closed": {
+      "components": ["Dialog"],
+      "react": "Sent, from its onOpenChange; the reader of this check does not see it yet, as the name there is one of two.",
+      "swiftui": "Not sent yet: SwiftUI's Dialog sends no dialog_closed; a follow-up of GAP-234.",
+      "compose": "sent"
+    },
+    "drawer_closed": {
+      "components": ["Drawer"],
+      "react": "Sent, from its onOpenChange; the reader of this check does not see it yet, as the name there is one of two.",
+      "swiftui": "Not sent yet: SwiftUI's Drawer sends no drawer_closed; a follow-up of GAP-234.",
+      "compose": "sent"
+    },
     "entry_added": {
       "components": ["ChipInput"],
       "react": "sent",
