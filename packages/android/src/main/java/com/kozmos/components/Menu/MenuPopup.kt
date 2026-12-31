@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,6 +44,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -77,9 +79,10 @@ internal fun KozmosMenuPopup(
     modifier: Modifier = Modifier,
     fromEnd: Boolean = false,
     gap: Dp = KozmosDimensions.primitivesLayoutSpacing50,
+    level: KozmosMenuLevel? = null,
     content: @Composable ColumnScope.() -> Unit
-) = KozmosPanelPopup(expanded, onDismissRequest, fromEnd, gap) { surface ->
-    KozmosMenuPanel(modifier = modifier, surface = surface, content = content)
+) = KozmosPanelPopup(expanded, onDismissRequest, fromEnd, gap, level = level) { surface ->
+    KozmosMenuPanel(modifier = modifier, surface = surface, scroll = level?.scroll ?: rememberScrollState(), content = content)
 }
 
 /**
@@ -94,6 +97,10 @@ internal fun KozmosMenuPopup(
  * Material's would when that has no room, [margin] clear of the window's top
  * and bottom, and 16 of its sides ([KozmosPanelSideMargin]): the panel is given
  * no more width than that leaves, so its words take another line there.
+ *
+ * Where the panel shows a list of a menu's in place of another, which [level]
+ * holds, Back goes back to the first, and the panel stays at the corner it
+ * opened at, whatever the size of the one that comes.
  */
 @Composable
 internal fun KozmosPanelPopup(
@@ -103,6 +110,7 @@ internal fun KozmosPanelPopup(
     gap: Dp = KozmosDimensions.primitivesLayoutSpacing50,
     margin: Dp = KozmosPanelWindowMargin,
     anchor: () -> IntRect? = { null },
+    level: KozmosMenuLevel? = null,
     panel: @Composable (surface: Modifier) -> Unit
 ) {
     // Still here while it fades away.
@@ -112,11 +120,13 @@ internal fun KozmosPanelPopup(
 
     var corner by remember { mutableStateOf(TransformOrigin.Center) }
     val density = LocalDensity.current
-    val position = remember(density, fromEnd, gap, margin, anchor) {
-        with(density) { KozmosMenuPosition(gap.roundToPx(), margin.roundToPx(), KozmosPanelSideMargin.roundToPx(), fromEnd, anchor) { corner = it } }
+    val position = remember(density, fromEnd, gap, margin, anchor, level) {
+        with(density) {
+            KozmosMenuPosition(gap.roundToPx(), margin.roundToPx(), KozmosPanelSideMargin.roundToPx(), fromEnd, anchor, { level?.changed == true }) { corner = it }
+        }
     }
     val animationsOn = rememberKozmosAnimationsOn()
-    KozmosShadowPopup(MenuShadow, position, onDismissRequest) {
+    KozmosShadowPopup(MenuShadow, position, onDismissRequest, onBack = level?.let { it::back }) {
         val shown by updateTransition(open, label = "menu").animateFloat(
             transitionSpec = { if (animationsOn) KozmosTransitions.quick() else snap() },
             label = "shown"
@@ -147,6 +157,7 @@ internal fun KozmosPanelPopup(
 internal fun KozmosMenuPanel(
     modifier: Modifier = Modifier,
     surface: Modifier = Modifier,
+    scroll: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit
 ) = KozmosMenuSurface(surface) {
     Column(
@@ -154,7 +165,7 @@ internal fun KozmosMenuPanel(
             .widthIn(min = KozmosPanelMinWidth)
             .kozmosInsideEdge()
             .width(IntrinsicSize.Max)
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scroll)
             .padding(KozmosDimensions.primitivesLayoutSpacing150),
         content = content
     )
@@ -184,23 +195,26 @@ internal fun KozmosMenuSurface(
  * menu whose rows can be ticked, with 8 before it and 10 after; [icon] takes
  * 16 with 8 after it; [end] is at the row's end, 8 after the words or more.
  * [state] is what TalkBack hears of a row that is ticked or not, as its mark
- * is drawn and says nothing.
+ * is drawn and says nothing; [name] is what it hears for the words, where
+ * they say less than what is drawn.
  */
 @Composable
 internal fun KozmosMenuRow(
     text: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     enabled: Boolean = true,
     clickLabel: String? = null,
     mark: (@Composable () -> Unit)? = null,
     icon: (@Composable () -> Unit)? = null,
     end: (@Composable () -> Unit)? = null,
-    state: (SemanticsPropertyReceiver.() -> Unit)? = null
+    state: (SemanticsPropertyReceiver.() -> Unit)? = null,
+    name: String? = null
 ) {
     val gap = KozmosDimensions.primitivesLayoutSpacing100
     CompositionLocalProvider(LocalContentColor provides if (enabled) KozmosInk.Default else KozmosDisabled.Ink) {
         Row(
-            modifier = Modifier
+            modifier = modifier
                 .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusMarker))
                 // Guarded too: in Compose 1.6 a disabled node's semantics
                 // click still runs its handler.
@@ -218,7 +232,9 @@ internal fun KozmosMenuRow(
                 // Whatever the icon's own size, it is drawn 16.
                 Box(Modifier.padding(end = gap).size(16.dp), propagateMinConstraints = true) { icon() }
             }
-            Text(text, modifier = Modifier.weight(1f), style = kozmosTextStyle(14.sp, weight = FontWeight.Normal))
+            // On the words, not the row, whose name Compose 1.6 has read and then the words.
+            val named = if (name == null) Modifier else Modifier.semantics { contentDescription = name }
+            Text(text, modifier = Modifier.weight(1f).then(named), style = kozmosTextStyle(14.sp, weight = FontWeight.Normal))
             if (end != null) {
                 Row(
                     modifier = Modifier.padding(start = gap),
@@ -285,6 +301,10 @@ private fun Modifier.insideWindowsSides(): Modifier = layout { measurable, const
  * Material's own menu's. Nearer the window's sides than [side], it comes in
  * from them. [onPlaced] hears which of its corners is at the anchor, from
  * which it grows.
+ *
+ * Once [keepsCorner], a menu whose contents change its size stays on the side
+ * of the anchor it was put, though another has room now, and moves only as
+ * far as the window makes it.
  */
 internal class KozmosMenuPosition(
     private val gap: Int,
@@ -292,8 +312,14 @@ internal class KozmosMenuPosition(
     private val side: Int,
     private val fromEnd: Boolean,
     private val anchor: () -> IntRect? = { null },
+    private val keepsCorner: () -> Boolean = { false },
     private val onPlaced: (TransformOrigin) -> Unit = {}
 ) : PopupPositionProvider {
+    /** Where it was put for this anchor and window: at which side, and by which of the places under and over, or at none, [y]. */
+    private class Place(val from: IntRect, val window: IntSize, val atRight: Boolean, val row: Int, val y: Int)
+
+    private var place: Place? = null
+
     override fun calculatePosition(
         anchorBounds: IntRect,
         windowSize: IntSize,
@@ -305,18 +331,27 @@ internal class KozmosMenuPosition(
         val fromRight = from.right - popupContentSize.width
         val startsLeft = (layoutDirection == LayoutDirection.Ltr) != fromEnd
         val starts = if (startsLeft) listOf(fromLeft, fromRight) else listOf(fromRight, fromLeft)
-        val at = starts.firstOrNull { it >= 0 && it + popupContentSize.width <= windowSize.width } ?: starts.first()
+        val kept = place?.takeIf { keepsCorner() && it.from == from && it.window == windowSize }
+        val at = if (kept != null) { if (kept.atRight) fromRight else fromLeft }
+        else starts.firstOrNull { it >= 0 && it + popupContentSize.width <= windowSize.width } ?: starts.first()
         // In from the side it is too near: moved to the anchor's other side
         // instead, a list would leave its field's start for a few points.
         val x = at.coerceIn(side, maxOf(side, windowSize.width - side - popupContentSize.width))
 
         val under = maxOf(from.bottom + gap, margin)
         val over = from.top - gap - popupContentSize.height
-        val y = listOf(under, over, from.top - popupContentSize.height / 2, windowSize.height - popupContentSize.height - margin)
-            .firstOrNull { it >= margin && it + popupContentSize.height <= windowSize.height - margin }
-            ?: over
+        val lowest = windowSize.height - popupContentSize.height - margin
+        val rows = listOf(under, over, from.top - popupContentSize.height / 2, lowest)
+        val row = kept?.row ?: rows.indexOfFirst { it in margin..lowest }
+        val y = when {
+            row == -1 -> kept?.y ?: over
+            kept != null -> rows[row].coerceIn(margin, maxOf(margin, lowest))
+            else -> rows[row]
+        }
+        // As wide as the anchor, it is at both its sides: it grows from its start.
+        if (kept == null) place = Place(from, windowSize, if (fromLeft == fromRight) !startsLeft else at == fromRight, row, y)
 
-        onPlaced(TransformOrigin(if (at == fromRight && at != fromLeft) 1f else 0f, if (y == over) 1f else 0f))
+        onPlaced(TransformOrigin(if (at == fromRight && at != fromLeft) 1f else 0f, if (row == 1 || row == -1) 1f else 0f))
         return IntOffset(x, y)
     }
 }

@@ -48,8 +48,10 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.menu.KozmosMenuContent
 import com.kozmos.components.menu.KozmosMenuItem
 import com.kozmos.components.menu.KozmosMenuItems
+import com.kozmos.components.menu.KozmosMenuLevel
 import com.kozmos.components.menu.KozmosMenuPanel
 import com.kozmos.components.menu.KozmosPanelPopup
+import com.kozmos.components.menu.rememberKozmosMenuLevel
 import kotlinx.coroutines.flow.first
 
 /**
@@ -95,7 +97,8 @@ import kotlinx.coroutines.flow.first
  *   asked to, where [expanded] holds it.
  *
  * It closes when dismissed and after an item is picked, which calls
- * [onItemClick].
+ * [onItemClick]. A row with [KozmosMenuItem.submenuItems] shows them in the
+ * menu's own place, as `KozmosMenu`'s does (decision 342), under the [header].
  */
 @Composable
 fun KozmosContextMenuArea(
@@ -277,19 +280,25 @@ internal fun KozmosContextMenuArea(
         // The menu's anchor: an empty box where it was asked for, which is
         // counted from the area's left in both directions.
         Box(Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset { state.place }.size(0.dp)) {
+            val level = rememberKozmosMenuLevel(expanded = state.openAt != null)
             KozmosPanelPopup(
                 expanded = state.openAt != null,
                 onDismissRequest = close,
                 // At the press, not under it.
-                gap = 0.dp
+                gap = 0.dp,
+                level = level
             ) { surface ->
-                KozmosContextMenuPanel(menu, onItemClick, close, header, menuLabel, surface)
+                KozmosContextMenuPanel(menu, onItemClick, close, header, menuLabel, surface, level)
             }
         }
     }
 }
 
-/** What a context menu's window holds: Menu's panel, or the one with a [header]. */
+/**
+ * What a context menu's window holds: Menu's panel, or the one with a
+ * [header], which stays over a list a row opens (decision 342), as the web's
+ * does: the rows in it act on the one chosen there too.
+ */
 @Composable
 internal fun KozmosContextMenuPanel(
     menu: KozmosMenuContent,
@@ -297,11 +306,12 @@ internal fun KozmosContextMenuPanel(
     onDismissRequest: () -> Unit,
     header: (@Composable () -> Unit)? = null,
     menuLabel: String? = null,
-    surface: Modifier = Modifier
+    surface: Modifier = Modifier,
+    level: KozmosMenuLevel = remember { KozmosMenuLevel() }
 ) {
-    val rows: @Composable ColumnScope.() -> Unit = { KozmosMenuItems(menu, onItemClick, onDismissRequest, component = "ContextMenu") }
-    if (header == null) KozmosMenuPanel(surface = surface.kozmosMenuNamed(menuLabel), content = rows)
-    else KozmosHeadedMenuPanel(header, menuLabel, surface, rows)
+    val rows: @Composable ColumnScope.() -> Unit = { KozmosMenuItems(menu, onItemClick, onDismissRequest, component = "ContextMenu", level = level) }
+    if (header == null) KozmosMenuPanel(surface = surface.kozmosMenuNamed(menuLabel), scroll = level.scroll, content = rows)
+    else KozmosHeadedMenuPanel(header, menuLabel, surface, level.scroll, rows)
 }
 
 /**
