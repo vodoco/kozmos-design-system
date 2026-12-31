@@ -9156,14 +9156,20 @@ const INTERACTIONS = {
    */
   async "guidance-phone"(page) {
     // As drawn, before a press scrolls anything into view. What the shell has
-    // no room for it takes out of view, still in its place: the corners above
-    // the sheet of a phone on its side whose box a phone's page narrows.
+    // no room for it takes out of view, still in its place, as in the box of
+    // a phone on its side that a phone's page narrows: the corners are hidden
+    // and a notice, which is still announced, is clipped to nothing.
     const parts = await controls(
       page,
       ":is(.kozmos-manoeuvre-card, .kozmos-map-status-pill, [aria-label='Map corner controls'] button, aside)",
     ).evaluateAll((all) =>
       all
-        .filter((el) => getComputedStyle(el).visibility === "visible")
+        .filter((el) => {
+          if (getComputedStyle(el).visibility !== "visible") return false;
+          for (let box = el; box; box = box.parentElement)
+            if (getComputedStyle(box).clipPath === "inset(50%)") return false;
+          return true;
+        })
         .map((el) => {
           const { left, top, right, bottom } = el.getBoundingClientRect();
           return {
