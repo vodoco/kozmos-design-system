@@ -40,6 +40,9 @@ the field: the button pressed goes with what it removed. After a clear the
 field's list stays closed, since the visitor cleared the choice and did not ask
 for options; typing or an arrow key opens it.
 
+What the visitor types is the field's own until you hold it: `searchValue` with
+`onSearchValueChange` on React, a `searchValue` binding on SwiftUI. Compose's is always yours.
+
 On iPhone and Android a press anywhere in the field but on its buttons, on a chosen chip's words too,
 gives it the keyboard and opens the list in the page. Focus alone does not open it. The open button opens
 the list alone. On Android, focus that leaves does not close it.

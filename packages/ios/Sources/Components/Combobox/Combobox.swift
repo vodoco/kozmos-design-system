@@ -19,7 +19,22 @@ public enum KozmosComboboxPopupLayout: String, CaseIterable, Sendable {
 
 public struct KozmosCombobox: View {
     @Binding public var value: String
-    @Binding public var inputValue: String
+    /// The text the app holds, or none: then the field holds its own, the
+    /// choice's label until the visitor types, as React's does (GAP-643).
+    private let heldText: Binding<String>?
+    @State private var ownText: String
+    @State private var typedByVisitor = false
+    /// The visitor has typed since the list opened: false again as it closes.
+    @State private var typedSinceOpen = false
+    /// The choice's label, kept when its option leaves `options`.
+    @State private var choiceName: String?
+    /// What the field shows.
+    public var inputValue: String {
+        get { heldText?.wrappedValue ?? ownText }
+        nonmutating set {
+            if let heldText { heldText.wrappedValue = newValue } else { ownText = newValue }
+        }
+    }
     public let options: [KozmosListboxOption]
     public let label: String?
     public let placeholder: String
@@ -92,7 +107,7 @@ public struct KozmosCombobox: View {
 
     public init(
         value: Binding<String> = .constant(""),
-        inputValue: Binding<String> = .constant(""),
+        inputValue: Binding<String>? = nil,
         options: [KozmosListboxOption],
         label: String? = nil,
         placeholder: String = "Select option",
@@ -127,7 +142,10 @@ public struct KozmosCombobox: View {
         self.requiredLabel = requiredLabel
         self.maxLength = maxLength
         self._value = value
-        self._inputValue = inputValue
+        self.heldText = inputValue
+        let name = Self.choice(of: mixed ? "" : value.wrappedValue, in: options).label
+        self._ownText = State(initialValue: name ?? "")
+        self._choiceName = State(initialValue: name)
         self.options = options
         self.label = label
         self.placeholder = placeholder
@@ -290,9 +308,20 @@ public struct KozmosCombobox: View {
             if locked { internalOpen = false }
         }
         .onChange(of: inputValue) { _ in lastRow = nil }
+        // A new choice puts its label in the field's own text; a new label for
+        // the same one does while the visitor has typed nothing of their own.
+        .onChange(of: choice) { [choice] next in
+            let changed = next.value != choice.value
+            choiceName = next.label ?? (changed ? nil : choiceName)
+            guard heldText == nil else { return }
+            guard next.label == nil ? changed && !typedByVisitor : changed || !typedByVisitor else { return }
+            ownText = next.label ?? ""
+            typedByVisitor = false
+        }
         .kozmosSaysAsItComes(saysEmpty)
         .onChange(of: isOpen) { open in
             if open { restoresInputFocus = inputFocused; return }
+            typedSinceOpen = false
             activeValue = nil
             if listEntered { inputAccessibilityFocused = true }
             listEntered = false
@@ -343,14 +372,35 @@ public struct KozmosCombobox: View {
             ) { _, option in
                 guard !disabled, !readOnly, !option.disabled else { return }
                 inputValue = option.label
+                typedByVisitor = false
                 setOpen(false)
             }
             .openedByField()
         }
     }
 
+    /// The option chosen, and its label where it is among the options.
+    private struct Choice: Equatable { let value: String, label: String? }
+    private var choice: Choice { Self.choice(of: mixed ? "" : value, in: options) }
+    private static func choice(of value: String, in options: [KozmosListboxOption]) -> Choice {
+        Choice(value: value, label: value.isEmpty ? nil : options.first { $0.value == value }?.label)
+    }
+
+    /// Whether the field's text is the chosen option's name, and the visitor
+    /// has typed none since the list opened. A name is not a search: the list
+    /// filtered by it hid every other choice (GAP-588). A choice that was never
+    /// among the options has no name; its text is one unless the visitor wrote it.
+    static func isName(_ text: String, of value: String, called name: String?, typedByVisitor: Bool, typedSinceOpen: Bool) -> Bool {
+        guard !value.isEmpty, !typedSinceOpen else { return false }
+        return name.map { $0 == text } ?? !typedByVisitor
+    }
+
+    private var showsName: Bool {
+        Self.isName(inputValue, of: choice.value, called: choiceName, typedByVisitor: typedByVisitor, typedSinceOpen: typedSinceOpen)
+    }
+
     var filteredOptions: [KozmosListboxOption] {
-        guard filterLocally else { return options }
+        guard filterLocally, !showsName else { return options }
         let query = inputValue.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !query.isEmpty else { return options }
         return options.filter { option in
@@ -375,6 +425,8 @@ public struct KozmosCombobox: View {
         Binding(get: { inputValue }, set: { next in
             guard !disabled, !readOnly, next != inputValue else { return }
             inputValue = next
+            typedByVisitor = heldText == nil
+            typedSinceOpen = true
             activeValue = nil
             listEntered = false
             setOpen(true)
@@ -432,6 +484,7 @@ public struct KozmosCombobox: View {
             if let option = options.first(where: { $0.value == activeValue }) {
                 listboxSelection.wrappedValue = [option.value]
                 inputValue = option.label
+                typedByVisitor = false
             } else if let command = commands.first(where: { $0.rowKey == activeValue }) {
                 run(command)
             } else {
@@ -464,6 +517,7 @@ public struct KozmosCombobox: View {
         // selection (GAP-153).
         if !mixed { value = "" }
         inputValue = ""
+        typedByVisitor = false
         setOpen(false)
     }
 

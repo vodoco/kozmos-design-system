@@ -236,6 +236,7 @@ public struct KozmosListbox: View {
             })
         }
         .kozmosOptionRoom(contentPadding)
+        .modifier(KozmosStartsAtChosen(row: inField && !multiple ? options.first { selectedValues.contains($0.value) }?.id : nil))
         .frame(maxWidth: .infinity, maxHeight: min(contentHeight ?? maxHeight, maxHeight), alignment: .topLeading)
         .onPreferenceChange(KozmosListboxContentHeightKey.self) { contentHeight = $0 }
         .background(surface)
@@ -335,5 +336,17 @@ private struct KozmosListboxContentHeightKey: PreferenceKey {
     static var defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
         value = max(value, nextValue())
+    }
+}
+
+/// A field's list opens with its chosen row in view, moved the least that
+/// shows it, as the web's (GAP-588). Where the reader then is, is theirs.
+private struct KozmosStartsAtChosen: ViewModifier {
+    let row: String?
+
+    func body(content: Content) -> some View {
+        ScrollViewReader { rows in
+            content.task { if let row { rows.scrollTo(row) } }
+        }
     }
 }

@@ -943,7 +943,7 @@
       "platform": "ios",
       "kind": "idiom",
       "binding": "inputValue",
-      "why": "SwiftUI's takes the typed text as `inputValue: Binding<String>`, which the caller both sets and hears."
+      "why": "SwiftUI's takes the typed text as `inputValue: Binding<String>?`, which the caller both sets and hears; without it the field holds its own."
     },
     {
       "part": "Combobox",
@@ -3640,7 +3640,7 @@
       "platform": "ios",
       "kind": "idiom",
       "binding": "searchValue",
-      "why": "`searchValue` is a Binding: the caller reads every change to the search from it."
+      "why": "`searchValue` is a Binding: the caller reads every change to the search from it; without it the field holds its own."
     },
     {
       "part": "MultiSelect",

@@ -46,11 +46,13 @@ Local substring filtering remains the default, and both previous Compose overloa
 retain their positional and trailing-lambda signatures. For places, prefer
 RouteLocationField's `filterMode` so identity and readiness guards remain in place.
 
-Opened on a choice, the list on React and Vue has every option, the chosen one marked,
-active and in view: the text is then the choice's name, not a search, and `filterOption`
-is given an empty text. The first change to the text starts a search. The click that
-brings the focus selects that name, as Tab does, so the first letter typed replaces it; a
-second click puts the caret, and text the visitor typed is never selected for them.
+Opened on a choice, the list on React, Vue and SwiftUI has every option, the chosen one
+marked and in view, and active on the web: the text is then the choice's name, not a search,
+and `filterOption` is given an empty text. The first change to the text starts a search. On
+the web the click that brings the focus selects that name, as Tab does, so the first letter
+typed replaces it; a second click puts the caret, and text the visitor typed is never
+selected for them. On a phone a tap puts the caret, as in every other field, and the clear
+button empties the name.
 
 `defaultInputValue` is an initial search draft, not a selected entity. A later selection
 change updates uncontrolled display text. Controlled `inputValue` remains host-owned.
@@ -354,9 +356,10 @@ the choice. Input's page has the whole of it (GAP-153).
 
 Turning mixed empties the field's text, on every platform, but whose text it is differs. On React
 the field empties its own text as its choice goes; a product that holds `inputValue` itself keeps
-it, and empties it as it sets `mixed`. On SwiftUI and Compose the text is always the product's
-binding (`inputValue`), and the field writes "" to it as it turns mixed, only on that turn: a query
-typed while mixed survives the field leaving and coming back.
+it, and empties it as it sets `mixed`. On SwiftUI the text is the field's own too, unless the product
+binds `inputValue`; on Compose it is always the product's (`inputValue`). The field writes "" to a
+product's text as it turns mixed, only on that turn: a query typed while mixed survives the field
+leaving and coming back.
 
 <Canvas of={ComboboxStories.MixedValue} />
 

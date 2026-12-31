@@ -12,7 +12,17 @@ import SwiftUI
 /// holds it, its case and the spaces round it aside.
 public struct KozmosMultiSelect: View {
     @Binding public var selectedValues: [String]
-    @Binding public var searchValue: String
+    /// The text the app holds, or none: then the field holds its own, as
+    /// React's does (GAP-643).
+    private let heldText: Binding<String>?
+    @State private var ownText = ""
+    /// What the visitor has typed.
+    public var searchValue: String {
+        get { heldText?.wrappedValue ?? ownText }
+        nonmutating set {
+            if let heldText { heldText.wrappedValue = newValue } else { ownText = newValue }
+        }
+    }
     public let options: [KozmosListboxOption]
     public let label: String?
     public let placeholder: String
@@ -57,7 +67,7 @@ public struct KozmosMultiSelect: View {
 
     public init(
         selectedValues: Binding<[String]> = .constant([]),
-        searchValue: Binding<String> = .constant(""),
+        searchValue: Binding<String>? = nil,
         options: [KozmosListboxOption],
         label: String? = nil,
         placeholder: String = "Select options",
@@ -88,7 +98,7 @@ public struct KozmosMultiSelect: View {
         self.required = required
         self.requiredLabel = requiredLabel
         self._selectedValues = selectedValues
-        self._searchValue = searchValue
+        self.heldText = searchValue
         self.options = options
         self.label = label
         self.placeholder = placeholder
@@ -264,7 +274,7 @@ public struct KozmosMultiSelect: View {
             .kozmosFont(.small, lineBox: false)
             .frame(minHeight: 44)
         } else {
-            TextField("", text: $searchValue,
+            TextField("", text: heldText ?? $ownText,
                       prompt: .kozmosHint(mixed ? mixedLabel : (shownValues.isEmpty ? placeholder : ""), disabled: drawsDisabled))
                 .kozmosWordsAtStart()
                 .focused($fieldFocused)
