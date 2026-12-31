@@ -6,6 +6,12 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **A field's hidden label and its read only are said.** Both are for every app, with no change of yours.
+  - **`KozmosFieldWrapper` with `hideLabel`** (GAP-493), and `KozmosFormField`: TalkBack hears the label, which was gone for
+    it too. It names a `KozmosSearch`, `KozmosTextarea`, `KozmosCombobox`, `KozmosOTPInput`, `KozmosChipInput`,
+    `KozmosSlider` or `KozmosFileUpload` that has no label of its own, and is said right before any other control. If you named such a control yourself to make up for it, take one of the two away, or it is
+    heard twice.
+  - **`KozmosSearch`** (GAP-490) says "Read only" when it is, as every field does; `readOnlyLabel`, new, says it in your words.
 - **TalkBack hears `KozmosFileUpload`'s second line** (GAP-579), "Max 2.0 MB" or your `emptyDescription`, with the drop
   area's name. It was drawn and never read.
 - **What product teams asked for, as React has it.** Every option is new, comes after those that were there and before a part's

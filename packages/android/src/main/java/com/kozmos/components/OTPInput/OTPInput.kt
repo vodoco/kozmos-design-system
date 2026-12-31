@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.sp
 import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
 import com.kozmos.components.fieldwrapper.kozmosFieldLabelStyle
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
+import com.kozmos.components.fieldwrapper.kozmosFieldName
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import androidx.compose.foundation.background
@@ -93,6 +94,7 @@ fun KozmosOTPInput(
     /** Said as a read-only field's state, after the digit count (GAP-235); a product that translates passes its own. */
     readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL
 ) {
+    val named = kozmosFieldName(label)
     val cellCount = length.coerceAtLeast(1)
     var focused by remember { mutableStateOf(false) }
     val effectiveStatus = if (error) KozmosInputStatus.Error else status
@@ -219,7 +221,7 @@ fun KozmosOTPInput(
                     .fillMaxWidth()
                     .onFocusChanged { focused = it.isFocused }
                     .semantics {
-                        contentDescription = label ?: fieldLabel
+                        contentDescription = named ?: fieldLabel
                         // The digit count, then read only; in error, the
                         // message on the field itself (GAP-235, GAP-236).
                         kozmosFieldState(

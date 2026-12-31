@@ -1,5 +1,7 @@
 package com.kozmos.components
 
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Text
@@ -9,6 +11,7 @@ import com.kozmos.components.accordion.KozmosAccordion
 import com.kozmos.components.accordion.KozmosAccordionContent
 import com.kozmos.components.accordion.KozmosAccordionTrigger
 import com.kozmos.components.accordion.KozmosAccordionVariant
+import com.kozmos.components.search.KozmosSearch
 import com.kozmos.components.select.KozmosSelectItem
 import com.kozmos.components.slider.KozmosSlider
 import com.kozmos.components.themeprovider.KozmosDesignConfig
@@ -460,6 +463,11 @@ class KozmosNativePropsCallFormsTest {
 
     @Composable
     private fun InputForms() {
+        KozmosSearch(
+            "v", {}, "P", Modifier, true, true, "L", false, null, true, "Clear", false, "Required", null,
+            KeyboardOptions.Default, KeyboardActions.Default, { }
+        )
+        KozmosSearch("v", {}) { }
         KozmosInput("v", {}, "Placeholder", Modifier, true, false, "Label", KozmosInputStatus.Default, false, null, null)
         KozmosInput(value = "v", onValueChange = {})
         // The new ones.

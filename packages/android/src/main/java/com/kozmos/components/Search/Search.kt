@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.fieldwrapper.KozmosFieldFrame
+import com.kozmos.components.fieldwrapper.kozmosFieldName
 import com.kozmos.components.fieldwrapper.kozmosFieldModifier
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosInError
@@ -97,6 +98,9 @@ import com.kozmos.components.themeprovider.KozmosMaterialTheme
  * (GAP-473): React's `inputMode` is its `keyboardType`, `autoCapitalize`
  * its `capitalization`, `enterKeyHint` its `imeAction`, search by default,
  * as a `type="search"` field's key is, and while the caller's names none.
+ *
+ * [readOnly], it says [readOnlyLabel] in its state, as every field does
+ * (GAP-490): React's `readOnly` input is said by the browser.
  */
 @Composable
 fun KozmosSearch(
@@ -116,11 +120,12 @@ fun KozmosSearch(
     maxLength: Int? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL,
     // Last, so a trailing lambda is still the clear's.
     onClear: (() -> Unit)? = null
 ) {
     val inError = kozmosInError(error, errorMessage)
-    val named = label?.takeIf { it.isNotBlank() }
+    val named = kozmosFieldName(label)
     val trackEvent = LocalKozmosAnalytics.current
     val focus = remember { FocusRequester() }
     // Whether the Escape now held down cleared the field: its release is ours too.
@@ -170,8 +175,8 @@ fun KozmosSearch(
             .semantics {
                 if (named != null) contentDescription = named
                 kozmosFieldState(
-                    readOnly = false,
-                    readOnlyLabel = "",
+                    readOnly = readOnly && enabled,
+                    readOnlyLabel = readOnlyLabel,
                     inError = inError,
                     errorMessage = errorMessage,
                     required = required,
@@ -235,6 +240,32 @@ fun KozmosSearch(
     )
     }
 }
+
+/** [KozmosSearch] as it was before [readOnlyLabel][KozmosSearch]: a call that passes it all by position is this one. */
+@Composable
+fun KozmosSearch(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier,
+    enabled: Boolean,
+    readOnly: Boolean,
+    label: String?,
+    error: Boolean,
+    errorMessage: String?,
+    clearable: Boolean,
+    clearLabel: String,
+    required: Boolean,
+    requiredLabel: String,
+    maxLength: Int?,
+    keyboardOptions: KeyboardOptions,
+    keyboardActions: KeyboardActions,
+    onClear: (() -> Unit)?
+) = KozmosSearch(
+    value, onValueChange, placeholder, modifier, enabled, readOnly, label, error, errorMessage, clearable, clearLabel,
+    required, requiredLabel, maxLength, keyboardOptions, keyboardActions,
+    readOnlyLabel = KozmosFieldState.READ_ONLY_LABEL, onClear = onClear
+)
 
 @Preview(name = "In error, with words", widthDp = 360)
 @Composable

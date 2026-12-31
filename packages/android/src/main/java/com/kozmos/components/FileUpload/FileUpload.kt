@@ -71,6 +71,7 @@ import com.kozmos.components.kozmosNamedRegion
 import com.kozmos.components.fieldwrapper.KozmosFieldFrame
 import com.kozmos.components.fieldwrapper.kozmosFieldLook
 import com.kozmos.components.fieldwrapper.kozmosFieldModifier
+import com.kozmos.components.fieldwrapper.kozmosFieldName
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.input.fieldEdge
@@ -616,6 +617,8 @@ private fun FileUploadBody(
 ) {
     val first = held.firstOrNull()
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
+    // Named by its label; the image preview, which is several things, is not.
+    val named = if (preview == KozmosFileUploadPreview.Image && first != null) null else kozmosFieldName(label)
     val statusEdge = status.fieldEdge
     val inError = status == KozmosInputStatus.Error
     // In error, said on Change (GAP-236, GAP-376).
@@ -633,7 +636,7 @@ private fun FileUploadBody(
     // gives each to TalkBack as a node of its own.
     // A caller's name or test tag is the trigger's, outermost, as it was.
     val trigger = callerSemantics.clearAndSetSemantics {
-        contentDescription = fileUploadTriggerName(words, label)
+        contentDescription = fileUploadTriggerName(words, named)
         role = Role.Button
         if (enabled) onClick { openPicker(); true } else disabled()
         kozmosFieldState(

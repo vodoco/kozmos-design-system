@@ -17,6 +17,7 @@ import androidx.activity.compose.BackHandler
 import com.kozmos.components.fieldwrapper.kozmosFieldButton
 import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
+import com.kozmos.components.fieldwrapper.kozmosFieldName
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.KozmosFieldLabel
@@ -292,6 +293,7 @@ fun KozmosCombobox(
     /** [KozmosComboboxPopupLayout.Overlay] opens the list over what is under the field; see there. */
     popupLayout: KozmosComboboxPopupLayout = KozmosComboboxPopupLayout.Inline
 ) {
+    val named = kozmosFieldName(label)
     var internalExpanded by rememberSaveable { mutableStateOf(defaultExpanded) }
     val isExpanded = (expanded ?: internalExpanded) && enabled && !readOnly
     val inputFocus = remember { FocusRequester() }
@@ -458,7 +460,7 @@ fun KozmosCombobox(
                         else Modifier.kozmosFieldPress(inputFocus) { hadFocus -> if ((hadFocus || !overlays) && !isExpanded) setExpanded(true) }
                     )
                     .semantics {
-                        contentDescription = label ?: placeholder
+                        contentDescription = named ?: placeholder
                         // Mixed with nothing typed, said as its state; read
                         // only and in error, said on the field itself
                         // (GAP-235, GAP-236).

@@ -45,6 +45,10 @@ import com.kozmos.tokens.kozmosTextStyle
  * own. It only draws: each is text beside the control for TalkBack, and the
  * control names itself, unless [group] says otherwise.
  *
+ * [hideLabel] draws no label, and TalkBack still hears it (GAP-493): it names
+ * a Kozmos field that says its label itself and has none of its own, and is
+ * said before any other control, where a drawn one is.
+ *
  * [labelAction] stands at the end of the label's line in place of
  * [optionalText], a link or a button for the field, and in its words: 12 on a
  * 20 line, in foreground/400. Its touch target is its own.
@@ -96,6 +100,9 @@ fun KozmosFieldWrapper(
     val showLabelRow = labelAction != null || drawnLabel != null || (!hideLabel && optionalDisplayText != null)
     val focus = remember { FieldFocus() }
     val said = mixedLabel.takeIf { mixed && it.isNotBlank() }
+    val hidden = remember(label, hideLabel, group) {
+        label?.takeIf { hideLabel && !group && it.isNotBlank() }?.let(::KozmosHiddenLabel)
+    }
     val named = if (!group) Modifier else Modifier
         .kozmosNamedRegion(label?.takeUnless { it.isBlank() })
         .semantics { if (said != null) stateDescription = said }
@@ -104,6 +111,9 @@ fun KozmosFieldWrapper(
         modifier = modifier.then(named).fillMaxWidth().focusRequester(focus.field),
         measurePolicy = FieldWrapperMeasurePolicy,
         contents = listOf(
+            {
+                if (hidden != null && !hidden.taken) Box(Modifier.size(1.dp).semantics { contentDescription = hidden.text })
+            },
             {
                 if (showLabelRow) {
                     Row(
@@ -139,7 +149,7 @@ fun KozmosFieldWrapper(
                 }
 
                 KozmosFieldDescription(description)
-                content()
+                CompositionLocalProvider(LocalKozmosHiddenLabel provides hidden, content = content)
             },
             {
                 if (said != null && !group) Box(Modifier.size(1.dp).semantics { contentDescription = said })
@@ -201,15 +211,16 @@ private class FieldFocus {
 }
 
 /**
- * The wrapper's column, 6 between its parts, in three runs: down to the
- * control, words that are said and not drawn, and what is under the control.
- * The second takes no room, and stands at the control's foot, where TalkBack
- * reads it after the control.
+ * The wrapper's column, 6 between its parts, in four runs: a label that is
+ * said and not drawn, down to the control, other words that are said and not
+ * drawn, and what is under the control. The first and the third take no room:
+ * they stand at the column's top and at the control's foot, where TalkBack
+ * reads them before the control and after it.
  */
 private object FieldWrapperMeasurePolicy : MultiContentMeasurePolicy {
     override fun MeasureScope.measure(measurables: List<List<Measurable>>, constraints: Constraints): MeasureResult {
         val gap = KozmosDimensions.primitivesLayoutSpacing75.roundToPx()
-        val (upTo, unseen, under) = measurables
+        val (hidden, upTo, unseen, under) = measurables
         var y = 0
         val placed = mutableListOf<Pair<Placeable, Int>>()
         var foot = 0
@@ -221,10 +232,13 @@ private object FieldWrapperMeasurePolicy : MultiContentMeasurePolicy {
             y += placeable.height
             if (index < upTo.size) foot = y
         }
+        val before = hidden.map { it.measure(Constraints()) }
         val words = unseen.map { it.measure(Constraints()) }
         val width = (placed.maxOfOrNull { it.first.width } ?: 0).coerceIn(constraints.minWidth, constraints.maxWidth)
         return layout(width, y.coerceIn(constraints.minHeight, constraints.maxHeight)) {
             // In the order they are read.
+            // Over what stands there: TalkBack is given nothing that is covered.
+            before.forEach { it.placeRelative(0, 0, zIndex = 1f) }
             placed.take(upTo.size).forEach { (placeable, top) -> placeable.placeRelative(0, top) }
             words.forEach { it.placeRelative(0, (foot - it.height).coerceAtLeast(0)) }
             placed.drop(upTo.size).forEach { (placeable, top) -> placeable.placeRelative(0, top) }
