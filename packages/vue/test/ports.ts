@@ -2856,6 +2856,7 @@ export const PORTS: Port[] = [
     react: "MapStatusPill",
     stories: "components/MapStatusPill/MapStatusPill.stories.tsx",
     elsewhere: {
+      LongNoticeIsCut: "parity/map-status-pill.parity.spec.ts",
       RightToLeft: "parity/map-status-pill.parity.spec.ts",
       OnTheMap: "parity/map-status-pill.parity.spec.ts",
       WalkingImprovesAccuracy: "parity/map-status-pill.parity.spec.ts",
