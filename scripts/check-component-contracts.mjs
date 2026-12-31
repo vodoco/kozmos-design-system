@@ -6396,7 +6396,7 @@ assertNotContains(
 assertContains(
   files.reactSegmentedControlRecipe,
   source.reactSegmentedControlRecipe,
-  'border bg-muted p-[3px]',
+  "border bg-muted p-[3px]",
   "React SegmentedControl 1 of edge and 3 of room round its segments",
 );
 assertContains(
