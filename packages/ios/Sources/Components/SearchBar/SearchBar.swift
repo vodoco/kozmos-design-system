@@ -74,8 +74,7 @@ public struct KozmosSearchBar<Trailing: View>: View {
 
     /// What VoiceOver hears after the field: "Required", then "Read only".
     var fieldHint: String {
-        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: false, errorMessage: nil,
-                              required: required, requiredLabel: requiredLabel)
+        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, required: required, requiredLabel: requiredLabel)
     }
 
     public var body: some View {
@@ -153,7 +152,8 @@ public struct KozmosSearchBar<Trailing: View>: View {
                 placeholderColor: KozmosColors.primitivesColorsForeground400,
                 alignment: .leading,
                 accessibilityName: placeholder,
-                hint: fieldHint
+                hint: fieldHint,
+                labelled: false
             )
         } else {
             // At most `maxLength` characters (GAP-471).
@@ -169,6 +169,7 @@ public struct KozmosSearchBar<Trailing: View>: View {
             // Disabled, the query is in the disabled grey, as Search's.
             .foregroundColor(isEnabled ? nil : KozmosDisabledLook.ink)
             // Required, said on the field (GAP-469).
+            .modifier(KozmosFieldName(label: nil))
             .accessibilityHint(fieldHint)
         }
     }

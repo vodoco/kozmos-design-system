@@ -3569,13 +3569,14 @@ final class InteractionTests: XCTestCase {
 
     /// GAP-549: an empty field's hint is drawn in Kozmos's colour, not the
     /// system's, and VoiceOver is given what it was: these are the names,
-    /// values and hints read before the colour was set.
+    /// values and hints read before the colour was set, but the labelled
+    /// Input's name, which was none (GAP-492).
     func testAnEmptyFieldsNameAndHintAreWhatTheyWere() {
         launch("field-hint-names")
         XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 3))
         let fields = app.textFields.allElementsBoundByIndex + app.secureTextFields.allElementsBoundByIndex
         XCTAssertEqual(fields.map { "\($0.label)=\($0.value as? String ?? "no value")=\($0.placeholderValue ?? "no hint")" }, [
-            "=Input hint=Input hint", "=Named input hint=Named input hint", "=Multiple values=Multiple values",
+            "=Input hint=Input hint", "Name=Named input hint=Named input hint", "=Multiple values=Multiple values",
             "=Shown password hint=Shown password hint", "=Number hint=Number hint", "=Search hint=Search hint",
             "Gate=Named search hint=Named search hint", "=Search bar hint=Search bar hint",
             "Combobox hint=Combobox hint=Combobox hint", "=Multi-select hint=Multi-select hint",
@@ -3583,23 +3584,70 @@ final class InteractionTests: XCTestCase {
         ], "each field's name=value=hint")
     }
 
-    /// GAP-375, GAP-376, GAP-377: each part in error says its words on what
-    /// VoiceOver lands on, as its hint: the text area, the search, the
-    /// slider, each option of a SegmentedControl, Select's trigger and
-    /// FileUpload's button. XCUI reads no hints: the app reports what
-    /// VoiceOver is given, each `name=hint`.
-    func testEachPartInErrorSaysItsWordsAsItsHint() {
+    /// GAP-394: each part in error says its words on what VoiceOver lands on,
+    /// right after its name and value, whatever the reader's "Speak Hints"
+    /// setting: as custom content at high importance, never as its hint,
+    /// which VoiceOver says last and, with hints off, not at all. The text
+    /// fields, the fields that open a list, the slider, each option of a
+    /// SegmentedControl, Select's trigger and FileUpload's button. XCUI reads
+    /// neither: the app reports what VoiceOver is given, each
+    /// `name=hint=always said`.
+    func testEachPartInErrorSaysItsWordsWhateverTheHintsSetting() {
         for (scenario, heard) in [
-            ("field-hints-text", ["Feedback=Tell us what happened.", "Destination=No place matches.",
-                                  "Level=Choose a level."]),
-            ("field-hints-controls", ["Opacity=Keep it at a half or less.", "Walk=This route is step-free.",
-                                      "Stairs=This route is step-free.", "Add plan=Upload the signed plan."]),
+            ("field-errors-text", ["Name=Required=Error: Enter a name.", "Name=Read only=Error: Not a name.",
+                                   "Password==Error: Too short.", "Width==Error: Too wide.",
+                                   "Feedback==Error: Tell us what happened.", "Destination==Error: No place matches."]),
+            ("field-errors-fields", ["Type==Error: Choose a type.", "Types==Error: Choose two.", "Tags==Error: Add a tag.",
+                                     "Code=6 digits=Error: Wrong code.", "Level==Error: Choose a level.",
+                                     "Opens on==Error: The venue is closed.", "Language, English==Error: Not changed."]),
+            ("field-errors-controls", ["Opacity==Error: Keep it at a half or less.", "Walk==Error: This route is step-free.",
+                                       "Stairs==Error: This route is step-free.", "Add plan==Error: Upload the signed plan."]),
         ] {
             launch(scenario)
-            let said = Set(inspectedField())
+            let said = inspectedField()
             for line in heard {
-                XCTAssertTrue(said.contains(line), "\(scenario): not heard \(line), in \(said.sorted())")
+                XCTAssertTrue(said.contains(line), "\(scenario): not heard \(line), in \(said)")
             }
+        }
+    }
+
+    /// GAP-493: a FieldWrapper that does not draw its label still names the
+    /// field in it, as React's hidden `<label htmlFor>` does, and the label
+    /// is heard once, on the field. A field with a label of its own keeps
+    /// it, and one of the app's own Kozmos cannot name: each has the wrapper's
+    /// said right before it.
+    func testAWrappersHiddenLabelNamesItsField() {
+        launch("field-hidden-label")
+        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 3))
+        let named: [(String, XCUIElementQuery)] = [
+            ("Name", app.textFields), ("Password", app.secureTextFields), ("Width", app.textFields), ("Note", app.textViews),
+            ("Gate", app.textFields), ("Type", app.textFields), ("Types", app.textFields), ("Tags", app.textFields),
+            ("Code", app.textFields), ("Level", app.buttons), ("Opacity", app.sliders), ("Opens on", app.buttons),
+            ("Its own", app.textFields),
+        ]
+        for (name, kind) in named {
+            XCTAssertTrue(kind[name].exists, "no \(name): \(kind.allElementsBoundByIndex.map(\.label))")
+        }
+        let heard = inspectedField()
+        for name in named.map(\.0) + ["Company", "Section", "Room"] where name != "Its own" {
+            XCTAssertEqual(heard.filter { $0 == name }.count, 1, "\(name) is not heard once, in \(heard)")
+        }
+        for (label, control) in [("Section", "Its own"), ("Room", "The app's own")] {
+            let said = heard.firstIndex(of: label) ?? .max, field = heard.firstIndex(of: control) ?? -1
+            XCTAssertEqual(field, said + 1, "\(label) is not said right before its control, in \(heard)")
+        }
+    }
+
+    /// GAP-492: Input, PasswordInput, NumberInput and MultiSelect are named by
+    /// their labels, as React's `<label htmlFor>` names them, and still give
+    /// VoiceOver their hint as an empty field's.
+    func testALabelledFieldIsNamedByItsLabelNotItsHint() {
+        launch("field-required")
+        for (name, kind, hint) in [("Name", app.textFields, "Your name"), ("Password", app.secureTextFields, "Your password"),
+                                   ("Width", app.textFields, ""), ("Types", app.textFields, "Select options")] {
+            let field = kind[name]
+            XCTAssertTrue(field.waitForExistence(timeout: 3), "no field named \(name): \(kind.allElementsBoundByIndex.map(\.label))")
+            if !hint.isEmpty { XCTAssertEqual(field.placeholderValue, hint, "\(name)'s hint") }
         }
     }
 
@@ -3624,10 +3672,9 @@ final class InteractionTests: XCTestCase {
             .filter { !$0.isEmpty }
         XCTAssertEqual(said.count, 8, "not each field says Required: \(said)")
         XCTAssertTrue(said.allSatisfy { $0.hasSuffix("=Required") }, "\(said)")
-        // Each by the name VoiceOver gives it: Input's, PasswordInput's,
-        // NumberInput's and MultiSelect's fields are named by their
-        // placeholders, not their labels (GAP-492), NumberInput's by none.
-        for name in ["Your name", "Your password", "", "Gate", "Search venue", "Note", "Type", "Select options"] {
+        // Each by the name VoiceOver gives it: its label (GAP-492), or a
+        // search bar's hint, which is all it has.
+        for name in ["Name", "Password", "Width", "Gate", "Search venue", "Note", "Type", "Types"] {
             XCTAssertTrue(said.contains("\(name)=Required"), "\(name) not heard required, in \(said)")
         }
     }

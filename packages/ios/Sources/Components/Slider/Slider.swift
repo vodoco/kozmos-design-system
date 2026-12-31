@@ -28,7 +28,7 @@ import SwiftUI
 /// line, its filled part and the thumb's ring are danger 600 (GAP-397); its
 /// label and its message, drawn under it, are the danger text role, and the
 /// readout stays as at rest (decision 255). VoiceOver hears the message on the
-/// slider, as its hint.
+/// slider, after its name and value (GAP-394).
 ///
 /// VoiceOver's adjust and a hardware keyboard's arrows move it by `step`. With
 /// no `step` it moves freely: VoiceOver by a tenth of the range, as the
@@ -58,6 +58,7 @@ public struct KozmosSlider: View {
     var spokenStep: Double?
     @Environment(\.kozmosAnalytics) var trackEvent
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.kozmosHiddenFieldLabel) private var hiddenLabel
 
     private init(
         values: Binding<[Double]>, single: Bool, scale: KozmosSliderScale, showValue: Bool, label: String?, error: Bool,
@@ -258,10 +259,8 @@ public struct KozmosSlider: View {
     /// In error: the flag, or words (GAP-375).
     var inError: Bool { KozmosFieldState.inError(error, message: errorMessage) }
 
-    /// What VoiceOver hears after the slider: its error message, in error.
-    var fieldHint: String {
-        KozmosFieldState.hint(readOnly: false, readOnlyLabel: "", inError: inError, errorMessage: errorMessage)
-    }
+    /// The error's words, said on the field (GAP-394).
+    var fieldError: String? { KozmosFieldState.errorWords(inError: inError, message: errorMessage) }
 
     /// Between several values in the readout: React's.
     static let separator = " – "
@@ -281,6 +280,7 @@ public struct KozmosSlider: View {
     /// What VoiceOver calls a thumb. One alone has the slider's label, or the
     /// name the app gives the view.
     func thumbName(_ index: Int) -> String? {
+        let label = KozmosFieldState.name(self.label, orHidden: hiddenLabel) ?? self.label
         if single { return label }
         if thumbLabels.indices.contains(index), !thumbLabels[index].isEmpty { return thumbLabels[index] }
         let count = values.wrappedValue.count
@@ -318,10 +318,11 @@ public struct KozmosSlider: View {
             KozmosSliderTrack(
                 values: values, scale: scale, inverted: inverted, inError: inError, paint: paint, reach: reach,
                 name: thumbName, spoken: thumbValue,
-                bubble: showValueTooltip ? { words(values.wrappedValue[$0]) } : nil, bubbleShownOn: bubbleShownOn, hint: fieldHint,
+                bubble: showValueTooltip ? { words(values.wrappedValue[$0]) } : nil, bubbleShownOn: bubbleShownOn, error: fieldError,
                 spokenStep: spokenStep, commit: commit
             )
-            .kozmosNamedRegion(single ? nil : label)
+            .kozmosNamedRegion(single ? nil : KozmosFieldState.name(label, orHidden: hiddenLabel))
+            .kozmosTakesHiddenLabel(unless: label)
 
             if showValue {
                 Text(readout)

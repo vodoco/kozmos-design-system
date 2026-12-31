@@ -4,8 +4,9 @@ import XCTest
 
 /// GAP-235: UIKit has no read-only trait, so a read-only field was said as
 /// an editable one; GAP-236: a field's error was a text of its own after it,
-/// heard only by moving past the field. Each field says "Read only", then its
-/// error message, on the field itself, as its hint.
+/// heard only by moving past the field. Each field says "Read only" as its
+/// hint, and its error's words on the field itself whatever the reader's
+/// "Speak Hints" setting (GAP-394: they were in the hint).
 final class KozmosFieldStateTests: XCTestCase {
     func testTheHintSaysReadOnlyThenTheError() {
         XCTAssertEqual(KozmosFieldState.hint(readOnly: true, readOnlyLabel: "Read only", inError: true, errorMessage: "Enter a value."),
@@ -16,31 +17,33 @@ final class KozmosFieldStateTests: XCTestCase {
 
     func testOTPInputSaysItsDigitCountThenReadOnlyThenItsError() {
         let otp = KozmosOTPInput(value: .constant("12"), readOnly: true, error: true, errorMessage: "Wrong code.")
-        XCTAssertEqual(otp.accessibilityHint, "6 digits. Read only. Wrong code.")
+        XCTAssertEqual(otp.accessibilityHint, "6 digits. Read only")
+        XCTAssertEqual(otp.fieldError, "Wrong code.")
         XCTAssertEqual(KozmosOTPInput(value: .constant("")).accessibilityHint, "6 digits")
+        XCTAssertNil(KozmosOTPInput(value: .constant("")).fieldError)
     }
 
     /// GAP-375: Textarea, Search, Slider and SegmentedControl are in error as
     /// React's `error` is, a flag or words; with words, VoiceOver hears them
-    /// on the part, as its hint (on each option of a SegmentedControl).
+    /// on the part (on each option of a SegmentedControl).
     func testTheFourPartsInErrorSayTheirWordsOnThePart() {
         let words = "Choose a level."
-        let hints: [(String, (Bool, String?) -> (inError: Bool, hint: String))] = [
-            ("Textarea", { let p = KozmosTextarea(text: .constant(""), error: $0, errorMessage: $1); return (p.inError, p.fieldHint) }),
-            ("Search", { let p = KozmosSearch(text: .constant(""), error: $0, errorMessage: $1); return (p.inError, p.fieldHint) }),
-            ("Slider", { let p = KozmosSlider(value: .constant(0.5), error: $0, errorMessage: $1); return (p.inError, p.fieldHint) }),
+        let parts: [(String, (Bool, String?) -> (inError: Bool, said: String?))] = [
+            ("Textarea", { let p = KozmosTextarea(text: .constant(""), error: $0, errorMessage: $1); return (p.inError, p.fieldError) }),
+            ("Search", { let p = KozmosSearch(text: .constant(""), error: $0, errorMessage: $1); return (p.inError, p.fieldError) }),
+            ("Slider", { let p = KozmosSlider(value: .constant(0.5), error: $0, errorMessage: $1); return (p.inError, p.fieldError) }),
             ("SegmentedControl", {
                 let p = KozmosSegmentedControl(selection: .constant(0), items: ["Walk", "Lift"], error: $0, errorMessage: $1)
-                return (p.inError, p.optionHint)
+                return (p.inError, p.optionError)
             }),
         ]
-        for (name, part) in hints {
+        for (name, part) in parts {
             XCTAssertEqual(part(false, nil).inError, false, "\(name) is in error at rest")
-            XCTAssertEqual(part(false, nil).hint, "", "\(name) says something at rest")
+            XCTAssertNil(part(false, nil).said, "\(name) says something at rest")
             XCTAssertEqual(part(true, nil).inError, true, "\(name): the flag does not put it in error")
-            XCTAssertEqual(part(true, nil).hint, "", "\(name): the flag alone says something")
+            XCTAssertNil(part(true, nil).said, "\(name): the flag alone says something")
             XCTAssertEqual(part(false, words).inError, true, "\(name): words do not put it in error")
-            XCTAssertEqual(part(false, words).hint, words, "\(name) does not say its words")
+            XCTAssertEqual(part(false, words).said, words, "\(name) does not say its words")
             XCTAssertEqual(part(false, "").inError, false, "\(name): empty words put it in error")
         }
     }
@@ -69,12 +72,12 @@ final class KozmosFieldStateTests: XCTestCase {
         try assertSameColour(resting.selectedForeground, KozmosColors.primitivesColorsForeground0, "SegmentedControl's chosen words at rest")
     }
 
-    /// GAP-377: Select's words are said on its trigger, as its hint; the
-    /// flag alone keeps the edge and says nothing.
+    /// GAP-377: Select's words are said on its trigger, and are not its hint
+    /// (GAP-394); the flag alone keeps the edge and says nothing.
     func testSelectSaysItsWordsOnItsTrigger() {
         let worded = KozmosSelect(value: nil, placeholder: "Choose a floor", errorMessage: "Choose a floor.") { EmptyView() }
         XCTAssertEqual(worded.shownMessage, "Choose a floor.")
-        XCTAssertEqual(worded.triggerHint, "Choose a floor.")
+        XCTAssertEqual(worded.triggerHint, "")
         let flagged = KozmosSelect(value: nil, placeholder: "Choose a floor", error: true) { EmptyView() }
         XCTAssertNil(flagged.shownMessage)
         XCTAssertEqual(flagged.triggerHint, "")
@@ -100,6 +103,8 @@ final class KozmosFieldStateTests: XCTestCase {
         let worded = KozmosFileUpload(helperText: "PNG or SVG.", status: .success, errorMessage: "Upload a logo.")
         XCTAssertEqual(worded.resolvedStatus, .error)
         XCTAssertEqual(worded.message, "Upload a logo.")
+        XCTAssertEqual(worded.errorWords, "Upload a logo.")
+        XCTAssertEqual(worded.triggerHint, "", "the error is in the hint, where hints off loses it (GAP-394)")
         try assertSameColour(worded.statusEdge, KozmosColors.primitivesColorsEmotionalDanger600, "error's edge")
         XCTAssertEqual(KozmosFileUpload(error: true).resolvedStatus, .error)
         XCTAssertNil(KozmosFileUpload().statusEdge)

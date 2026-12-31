@@ -6,6 +6,19 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **A field's error is heard whatever the reader's "Speak Hints" setting** (GAP-394). Every field said its error's words as
+  its accessibility hint, which VoiceOver says last, after a pause, and not at all with hints off. They are now said right
+  after the field's name and value: "Email, text field, Error, Enter an address." So in `KozmosInput`,
+  `KozmosPasswordInput`, `KozmosNumberInput`, `KozmosTextarea`, `KozmosSearch`, `KozmosCombobox`, `KozmosMultiSelect`,
+  `KozmosChipInput`, `KozmosOTPInput`, `KozmosSelect`, `KozmosDatePicker`, `KozmosTimePicker`, `KozmosSlider`,
+  `KozmosSegmentedControl`, `KozmosFileUpload` and `KozmosLanguageSwitcher`. "Required", "Read only", a count and helper text
+  stay in the hint. **What an app sees:** a test of yours that read an error from `accessibilityHint` finds it in the
+  element's custom content, and "Error" is looked up in your `Localizable.strings`.
+- **`KozmosInput`, `KozmosPasswordInput`, `KozmosNumberInput` and `KozmosMultiSelect` are named by their label** (GAP-492).
+  VoiceOver named them by their placeholder, and a number field with none by nothing. The placeholder is still the empty
+  field's words. **What an app sees:** in your own UI tests such a field is `app.textFields["Name"]`, its label.
+- **A `KozmosFieldWrapper`'s hidden label is heard** (GAP-493). With `hideLabel` it was gone for VoiceOver too. It now names
+  the Kozmos field inside that has no label of its own, and is read just before any other control.
 - **`KozmosSelect` tells a choice only when it is one** (GAP-617). The option already chosen, chosen again, closes the
   menu: your binding is not written and `select_value_changed` is not sent. In a `mixed` Select every option is told, the
   one your binding holds too. An option of yours in a `Menu` of your own follows the first rule.

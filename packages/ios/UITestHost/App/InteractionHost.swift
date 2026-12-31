@@ -1,3 +1,4 @@
+import Accessibility
 import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 import Kozmos
@@ -130,6 +131,32 @@ private struct InteractionFixture: View {
         accessibleNodes().filter { $0.isAccessibilityElement && names.contains($0.accessibilityLabel ?? "") }
             .map { "\($0.accessibilityLabel ?? "")=\($0.accessibilityHint ?? "no hint")" }
             .sorted().joined(separator: "|")
+    }
+
+    /// What VoiceOver is given for each element it can land on named one of
+    /// `names`: `name=hint=what it always says`, sorted, `|` between. A
+    /// part's drawn label is an element of its own, with neither.
+    private func fieldsSaid(named names: [String]) -> String {
+        accessibleNodes().filter { $0.isAccessibilityElement && names.contains($0.accessibilityLabel ?? "") }
+            .map { "\($0.accessibilityLabel ?? "")=\($0.accessibilityHint ?? "")=\(alwaysSaid($0).joined(separator: ", "))" }
+            .sorted().joined(separator: "|")
+    }
+
+    /// What VoiceOver says of `node` after its name and value whatever the
+    /// reader's "Speak Hints" setting: its custom content at high importance,
+    /// `key: words`. SwiftUI's elements give it as iOS 17's block, UIKit's as
+    /// the property.
+    private func alwaysSaid(_ node: NSObject) -> [String] {
+        var content = (node as? AXCustomContentProvider)?.accessibilityCustomContent ?? []
+        if content.isEmpty, node.responds(to: NSSelectorFromString("accessibilityCustomContent")) {
+            content = node.value(forKey: "accessibilityCustomContent") as? [AXCustomContent] ?? []
+        }
+        if content.isEmpty, node.responds(to: NSSelectorFromString("accessibilityCustomContentBlock")),
+           let block = node.value(forKey: "accessibilityCustomContentBlock") {
+            typealias Block = @convention(block) () -> NSArray?
+            content = unsafeBitCast(block as AnyObject, to: Block.self)() as? [AXCustomContent] ?? []
+        }
+        return content.filter { $0.importance == .high }.map { "\($0.label): \($0.value)" }
     }
 
     /// What VoiceOver can land on that is named `name`, each by its value:
@@ -838,30 +865,77 @@ private struct InteractionFixture: View {
             Text(fieldAccessibilityReport).accessibilityIdentifier("field-accessibility-report")
                 .lineLimit(1)
             KozmosTextarea(text: .constant(Self.longLog), label: "Log", readOnly: true)
-        case "field-hints-text", "field-hints-controls":
-            // GAP-375, GAP-376, GAP-377: each part in error, with words, in
-            // two screens: the text fields and Select, then the slider, the
+        case "field-errors-text", "field-errors-fields", "field-errors-controls":
+            // GAP-236, GAP-375, GAP-376, GAP-377, GAP-394: each part in
+            // error, with words, in three screens: the text fields, the
+            // fields that open a list or hold several, then the slider, the
             // options and the upload button.
             Button("Inspect field accessibility") {
-                fieldAccessibilityReport = fieldHints(named: ["Feedback", "Destination", "Level", "Opacity", "Walk",
-                                                              "Stairs", "Add plan"])
+                fieldAccessibilityReport = fieldsSaid(named: ["Name", "Password", "Width", "Feedback", "Destination", "Search map",
+                                                              "Type", "Types", "Tags", "Code", "Level", "Opens on", "Language, English",
+                                                              "Opacity", "Walk", "Stairs", "Add plan"])
             }
             Text(fieldAccessibilityReport).accessibilityIdentifier("field-accessibility-report")
                 .lineLimit(1)
-            if scenario == "field-hints-text" {
+            if scenario == "field-errors-text" {
+                KozmosInput(text: $feedbackWords, label: "Name", placeholder: "Your name", error: true, errorMessage: "Enter a name.", required: true)
+                KozmosInput(text: $feedbackWords, label: "Name", readOnly: true, error: true, errorMessage: "Not a name.")
+                KozmosPasswordInput(text: $feedbackWords, label: "Password", error: true, errorMessage: "Too short.")
+                KozmosNumberInput(value: $widthMetres, label: "Width", error: true, errorMessage: "Too wide.")
                 KozmosTextarea(text: $feedbackWords, label: "Feedback", errorMessage: "Tell us what happened.")
                 KozmosSearch(text: $searchQuery, label: "Destination", errorMessage: "No place matches.")
+            } else if scenario == "field-errors-fields" {
+                KozmosCombobox(options: [KozmosListboxOption(value: "a", label: "Alpha")], label: "Type", error: true, errorMessage: "Choose a type.")
+                KozmosMultiSelect(options: [KozmosListboxOption(value: "a", label: "Alpha")], label: "Types", error: true, errorMessage: "Choose two.")
+                KozmosChipInput(values: .constant([]), label: "Tags", error: true, errorMessage: "Add a tag.")
+                KozmosOTPInput(value: .constant("12"), label: "Code", error: true, errorMessage: "Wrong code.")
                 KozmosSelect(errorMessage: "Choose a level.") {
                     Text("Level")
                 } content: {
                     KozmosSelectItem(value: "gates", label: "Gates", selection: $selectCategory)
                 }
+                KozmosDatePicker(selection: .constant(.now), label: "Opens on", helperText: "The venue is closed.", status: .error)
+                KozmosLanguageSwitcher(languages: [.init(id: "en", label: "English"), .init(id: "tr", label: "Türkçe")],
+                                       selectedLocale: "en", onLocaleRequest: { _ in }, error: "Not changed.")
             } else {
                 KozmosSlider(value: $hintedOpacity, label: "Opacity", errorMessage: "Keep it at a half or less.")
                 KozmosSegmentedControl(selection: $segment, items: ["Walk", "Stairs"],
                                        errorMessage: "This route is step-free.")
                 KozmosFileUpload(browseLabel: "Add plan", variant: .button, errorMessage: "Upload the signed plan.")
             }
+        case "field-hidden-label":
+            // GAP-493: a wrapper that does not draw its label, round each
+            // field with none of its own, and round a control of the app's.
+            KozmosFieldWrapper(label: "Name", hideLabel: true) { KozmosInput(text: .constant(""), placeholder: "Your name") }
+            KozmosFieldWrapper(label: "Company", hideLabel: true) { KozmosInput(text: .constant("Acme"), readOnly: true) }
+            KozmosFieldWrapper(label: "Password", hideLabel: true) { KozmosPasswordInput(text: .constant("")) }
+            KozmosFieldWrapper(label: "Width", hideLabel: true) { KozmosNumberInput(value: $widthMetres) }
+            KozmosFieldWrapper(label: "Note", hideLabel: true) { KozmosTextarea(text: .constant("")) }
+            KozmosFieldWrapper(label: "Gate", hideLabel: true) { KozmosSearch(text: .constant(""), placeholder: "Search gates") }
+            KozmosFieldWrapper(label: "Type", hideLabel: true) {
+                KozmosCombobox(options: [KozmosListboxOption(value: "a", label: "Alpha")])
+            }
+            KozmosFieldWrapper(label: "Types", hideLabel: true) {
+                KozmosMultiSelect(options: [KozmosListboxOption(value: "a", label: "Alpha")])
+            }
+            KozmosFieldWrapper(label: "Tags", hideLabel: true) { KozmosChipInput(values: .constant([])) }
+            KozmosFieldWrapper(label: "Code", hideLabel: true) { KozmosOTPInput(value: .constant("")) }
+            KozmosFieldWrapper(label: "Level", hideLabel: true) {
+                KozmosSelect(value: nil, placeholder: "Choose a level") {
+                    KozmosSelectItem(value: "gates", label: "Gates", selection: $selectCategory)
+                }
+            }
+            KozmosFieldWrapper(label: "Opacity", hideLabel: true) { KozmosSlider(value: $hintedOpacity) }
+            KozmosFieldWrapper(label: "Opens on", hideLabel: true) { KozmosDatePicker(selection: .constant(.now), label: "") }
+            KozmosFieldWrapper(label: "Section", hideLabel: true) {
+                KozmosInput(text: .constant(""), label: "Its own", placeholder: "Labelled")
+            }
+            KozmosFieldWrapper(label: "Room", hideLabel: true) { TextField("The app's own", text: .constant("")) }
+            Button("Inspect field accessibility") {
+                fieldAccessibilityReport = accessibleLabels().joined(separator: "|")
+            }
+            Text(fieldAccessibilityReport).accessibilityIdentifier("field-accessibility-report")
+                .lineLimit(1)
         case "traits":
             KozmosChip(text: "Vegan", selected: true, action: {})
             KozmosChip(text: "Halal", action: {})

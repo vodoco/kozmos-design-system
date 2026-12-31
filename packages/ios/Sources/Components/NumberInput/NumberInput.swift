@@ -119,7 +119,9 @@ public struct KozmosNumberInput: View {
                             placeholderColor: KozmosColors.primitivesColorsForeground400,
                             alignment: showSteppers ? .center : .leading,
                             accessibilityName: label ?? placeholder,
-                            hint: fieldHint
+                            hint: fieldHint,
+                            error: fieldError,
+                            labelled: !(label ?? "").isEmpty
                         )
                         .accessibilityFocused($fieldAccessibilityFocused)
                         .modifier(KozmosSpokenValue(hasUnit: hasUnit, value: spokenValue ?? ""))
@@ -160,8 +162,11 @@ public struct KozmosNumberInput: View {
                         }
                         .accessibilityFocused($fieldAccessibilityFocused)
                         .disabled(drawsDisabled || readOnly)
+                        // Named by its label, never by its hint (GAP-492).
+                        .modifier(KozmosFieldName(label: label))
                         // Read only and in error, said on the field (GAP-235, GAP-236).
                         .accessibilityHint(fieldHint)
+                        .kozmosFieldError(fieldError)
                         .kozmosWordsAtStart(centred: showSteppers)
                         .foregroundColor(textColor)
                         .modifier(KozmosSpokenValue(hasUnit: hasUnit, value: spokenValue ?? ""))
@@ -299,11 +304,13 @@ public struct KozmosNumberInput: View {
 
     private var hasUnit: Bool { !(unit ?? "").isEmpty }
 
-    /// "Required", "Read only", then the error message (GAP-235, GAP-236, GAP-469).
+    /// "Required", then "Read only" (GAP-235, GAP-469).
     var fieldHint: String {
-        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: effectiveStatus == .error,
-                              errorMessage: errorMessage, required: required, requiredLabel: requiredLabel)
+        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, required: required, requiredLabel: requiredLabel)
     }
+
+    /// The error's words, said on the field (GAP-394).
+    var fieldError: String? { KozmosFieldState.errorWords(inError: effectiveStatus == .error, message: errorMessage) }
 
     #if os(iOS)
     /// The keyboard a number is typed on (GAP-473), React's `type="number"`'s.

@@ -16,12 +16,11 @@ struct KozmosWashedField: View {
     var counted: KozmosResolvedCharacterCount? = nil
     @FocusState private var focused: Bool
 
-    /// What VoiceOver says after the field: its count, and why it is wrong.
-    var hint: String {
-        KozmosFieldState.hint(
-            readOnly: false, readOnlyLabel: "", inError: counted?.invalid == true,
-            errorMessage: counted?.message, leading: [counted?.text].compactMap { $0 })
-    }
+    /// The field's hint: its count.
+    var hint: String { KozmosFieldState.hint(leading: [counted?.text].compactMap { $0 }) }
+
+    /// Why the count is wrong, said on the field (GAP-394).
+    var fieldError: String? { KozmosFieldState.errorWords(inError: counted?.invalid == true, message: counted?.message) }
 
     var body: some View {
         let radius = KozmosDimensions.semanticsRadiusControl
@@ -47,6 +46,7 @@ struct KozmosWashedField: View {
         .focused($focused)
         .accessibilityLabel(label ?? placeholder)
         .accessibilityHint(hint)
+        .kozmosFieldError(fieldError)
         .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
         .background(
             RoundedRectangle(cornerRadius: radius, style: .continuous)

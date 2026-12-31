@@ -54,6 +54,7 @@ public struct KozmosOTPInput: View {
     @Environment(\.kozmosAnalytics) private var trackEvent
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.kozmosHiddenFieldLabel) private var hiddenLabel
 
     /// Drawn disabled: by its own argument, or from outside it.
     private var drawsDisabled: Bool { disabled || !isEnabled }
@@ -106,6 +107,7 @@ public struct KozmosOTPInput: View {
             // The cells are the field's drawing: the field is the element.
             .accessibilityRepresentation { EmptyView() }
             .overlay(field)
+            .kozmosTakesHiddenLabel(unless: label)
 
             if let supportingText = supportingText, !supportingText.isEmpty {
                 Text(supportingText)
@@ -234,15 +236,18 @@ public struct KozmosOTPInput: View {
 
     // MARK: The field
 
-    /// The field's name: the drawn `label`, or `fieldLabel` without one.
-    private var accessibilityName: String { label ?? fieldLabel }
+    /// The field's name: the drawn `label`, or without one a wrapper's
+    /// hidden one (GAP-493), then `fieldLabel`.
+    private var accessibilityName: String { KozmosFieldState.name(label, orHidden: hiddenLabel) ?? label ?? fieldLabel }
 
-    /// The digit count, then read only, then the error message (GAP-235,
-    /// GAP-236): the UIKit field has no read-only trait or invalid state.
+    /// The digit count, then read only (GAP-235): the UIKit field has no
+    /// read-only trait.
     var accessibilityHint: String {
-        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: effectiveStatus == .error,
-                              errorMessage: errorMessage, leading: [digitCountLabel(length)])
+        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, leading: [digitCountLabel(length)])
     }
+
+    /// The error's words, said on the field (GAP-394).
+    var fieldError: String? { KozmosFieldState.errorWords(inError: effectiveStatus == .error, message: errorMessage) }
 
     @ViewBuilder
     private var field: some View {
@@ -254,6 +259,7 @@ public struct KozmosOTPInput: View {
             readOnly: readOnly,
             label: accessibilityName,
             hint: accessibilityHint,
+            error: fieldError,
             font: Self.cellFont(for: dynamicTypeSize),
             isFocused: $isFocused,
             caretHeight: $caretHeight,
@@ -273,6 +279,7 @@ public struct KozmosOTPInput: View {
         .disabled(disabled)
         .accessibilityLabel(accessibilityName)
         .accessibilityHint(accessibilityHint)
+        .kozmosFieldError(fieldError)
         #endif
     }
 
@@ -365,6 +372,7 @@ struct KozmosOTPField: UIViewRepresentable {
     let readOnly: Bool
     let label: String
     let hint: String
+    let error: String?
     /// The cells' font, so UIKit's caret is measured in it.
     let font: UIFont
     @Binding var isFocused: Bool
@@ -413,6 +421,7 @@ struct KozmosOTPField: UIViewRepresentable {
         field.accessibilityLabel = label
         field.accessibilityValue = code
         field.accessibilityHint = hint
+        field.errorWords = error
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: KozmosOTPTextField, context: Context) -> CGSize? {
@@ -542,7 +551,7 @@ struct KozmosOTPField: UIViewRepresentable {
 /// A text field whose caret is always after the last digit: a tap anywhere
 /// over the cells puts it there, and only Paste is offered. Read-only, it
 /// still takes the focus, with no keyboard, and offers nothing.
-final class KozmosOTPTextField: UITextField {
+final class KozmosOTPTextField: KozmosErrorTextField {
     var isReadOnly = false {
         didSet {
             guard isReadOnly != oldValue else { return }

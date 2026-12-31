@@ -103,6 +103,8 @@ public struct KozmosPasswordInput: View {
                             alignment: .leading,
                             accessibilityName: label ?? placeholder,
                             hint: fieldHint,
+                            error: fieldError,
+                            labelled: !(label ?? "").isEmpty,
                             secure: !isVisible
                         )
                     } else {
@@ -118,9 +120,12 @@ public struct KozmosPasswordInput: View {
                     }
                 }
                 .disabled(drawsDisabled)
+                // Named by its label, never by its hint (GAP-492).
+                .modifier(KozmosFieldName(label: label))
                 // Required, read only and in error, said on the field
                 // (GAP-235, GAP-236, GAP-469).
                 .accessibilityHint(fieldHint)
+                .kozmosFieldError(fieldError)
                 .padding(.leading, KozmosDimensions.primitivesLayoutSpacing150)
                 .padding(.trailing, showToggle ? 0 : KozmosDimensions.primitivesLayoutSpacing150)
                 // 44 tall, and taller where the reader's text is.
@@ -161,11 +166,13 @@ public struct KozmosPasswordInput: View {
         visible ?? internalVisible
     }
 
-    /// "Required", "Read only", then the error message (GAP-235, GAP-236, GAP-469).
+    /// "Required", then "Read only" (GAP-235, GAP-469).
     var fieldHint: String {
-        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: effectiveStatus == .error,
-                              errorMessage: errorMessage, required: required, requiredLabel: requiredLabel)
+        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, required: required, requiredLabel: requiredLabel)
     }
+
+    /// The error's words, said on the field (GAP-394).
+    var fieldError: String? { KozmosFieldState.errorWords(inError: effectiveStatus == .error, message: errorMessage) }
 
     /// The toggle asks for the other state (GAP-485): held by the caller, it
     /// is the caller's to set from `onVisibleChange`; else the field's own.

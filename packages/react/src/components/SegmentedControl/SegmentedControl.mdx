@@ -193,7 +193,8 @@ to draw them under the track. In error the track is edged in danger 600, inside 
 the chosen option's words and the message are the danger text role; the other options' words stay as
 they are at rest (decision 255). The message is the group's description, heard as it is entered.
 SwiftUI and Compose take `label`, `error` and `errorMessage`, React's error words, since GAP-375: they
-draw the same, VoiceOver hears the words as each option's hint and TalkBack as each option's error.
+draw the same, VoiceOver hears the words after each option's name, whatever the reader's "Speak Hints" setting
+(GAP-394), and TalkBack as each option's error.
 
 <PlatformSnippets
   react={`

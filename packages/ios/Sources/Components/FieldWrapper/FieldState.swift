@@ -1,3 +1,4 @@
+import Accessibility
 import SwiftUI
 
 /// What a native field says of its state on the field itself (GAP-235,
@@ -15,14 +16,15 @@ public enum KozmosFieldState {
 
     /// The field's hint: "Required" when required, then what it already says
     /// (OTPInput's digit count, a character count), then "Read only" when
-    /// read only, then its error message while in error, as React's
-    /// `aria-describedby` puts the message on the field. UIKit has no
-    /// invalid state, so the message is the error. Empty, no hint.
+    /// read only. Empty, no hint. An error's words are not in it: a reader
+    /// who has turned "Speak Hints" off would never hear them, so they are
+    /// `kozmosFieldError`'s (GAP-394). A part that has not moved there yet
+    /// passes them, and they come last.
     static func hint(
-        readOnly: Bool,
-        readOnlyLabel: String,
-        inError: Bool,
-        errorMessage: String?,
+        readOnly: Bool = false,
+        readOnlyLabel: String = "",
+        inError: Bool = false,
+        errorMessage: String? = nil,
         leading: [String] = [],
         required: Bool = false,
         requiredLabel: String = KozmosFieldState.requiredLabel
@@ -34,6 +36,16 @@ public enum KozmosFieldState {
             .joined(separator: ". ")
     }
 
+    /// The words a part in error says on itself: its message, nil out of
+    /// error or where it says nothing.
+    static func errorWords(inError: Bool, message: String?) -> String? {
+        inError ? message.flatMap { $0.isEmpty ? nil : $0 } : nil
+    }
+
+    /// What names an error's words to VoiceOver, before them. Looked up in
+    /// the app's Localizable strings, as a control's "Description" is.
+    static let errorKey = "Error"
+
     /// Whether a part is in error, as React's `error` is, a flag or words
     /// (GAP-375, GAP-376, GAP-377): the flag, or a message that says
     /// something. Input and the fields with helper text keep the flag alone.
@@ -41,6 +53,44 @@ public enum KozmosFieldState {
         error || !(message ?? "").isEmpty
     }
 }
+
+extension View {
+    /// A field's error, said on the field itself right after its name and
+    /// value, as React's `aria-describedby` puts it there (GAP-394): "Email,
+    /// text field, Error, Enter an address." It is the element's custom
+    /// content at high importance, which VoiceOver says whatever the reader's
+    /// "Speak Hints" setting, as it does a control's description; it was the
+    /// field's hint, said last, after a pause, and never with hints off.
+    /// UIKit has no invalid state, so the words are the error. No words, no
+    /// content, and the field is the same view either way: one being typed in
+    /// keeps its keyboard as it goes into error.
+    func kozmosFieldError(_ words: String?) -> some View {
+        accessibilityCustomContent(
+            AccessibilityCustomContentKey(Text(LocalizedStringKey(KozmosFieldState.errorKey)), id: "kozmos.field.error"),
+            words.map { Text(verbatim: $0) },
+            importance: .high
+        )
+    }
+}
+
+#if canImport(UIKit)
+/// A UIKit field that says its error as `kozmosFieldError` has a SwiftUI one
+/// say it (GAP-394).
+class KozmosErrorTextField: UITextField, AXCustomContentProvider {
+    /// The error's words; nil, it says nothing.
+    var errorWords: String?
+
+    var accessibilityCustomContent: [AXCustomContent]! {
+        get {
+            guard let errorWords else { return [] }
+            let content = AXCustomContent(label: NSLocalizedString(KozmosFieldState.errorKey, comment: ""), value: errorWords)
+            content.importance = .high
+            return [content]
+        }
+        set {}
+    }
+}
+#endif
 
 extension Text {
     /// An empty field's hint, its placeholder: foreground 400, as every
@@ -68,9 +118,16 @@ struct KozmosReadOnlyValue: View {
     let alignment: Alignment
     let accessibilityName: String
     let hint: String
+    /// The field's error, said on it (GAP-394).
+    var error: String? = nil
+    /// False with no label of its own: a wrapper's hidden one comes before
+    /// `accessibilityName` (GAP-493).
+    var labelled: Bool = true
     var secure: Bool = false
     /// One line, a field's; nil, every line it has, Textarea's (GAP-461).
     var lineLimit: Int? = 1
+
+    @Environment(\.kozmosHiddenFieldLabel) private var hiddenLabel
 
     /// What is drawn: the value, its dots when secure, or the placeholder.
     var shown: String {
@@ -94,9 +151,11 @@ struct KozmosReadOnlyValue: View {
         .truncationMode(.tail)
         .frame(maxWidth: .infinity, alignment: alignment)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: accessibilityName))
+        .accessibilityLabel(Text(verbatim: labelled ? accessibilityName : hiddenLabel ?? accessibilityName))
+        .preference(key: KozmosHiddenLabelTaken.self, value: !labelled)
         .accessibilityValue(Text(verbatim: spokenValue))
         .accessibilityHint(Text(verbatim: hint))
+        .kozmosFieldError(error)
     }
 }
 

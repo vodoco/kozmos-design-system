@@ -150,7 +150,9 @@ public struct KozmosInput: View {
                             placeholderColor: KozmosColors.primitivesColorsForeground400,
                             alignment: .leading,
                             accessibilityName: label ?? placeholder,
-                            hint: fieldHint
+                            hint: fieldHint,
+                            error: fieldError,
+                            labelled: !(label ?? "").isEmpty
                         )
                     } else {
                         // At most `maxLength` characters (GAP-471).
@@ -159,9 +161,13 @@ public struct KozmosInput: View {
                                 .kozmosWordsAtStart()
                         }
                             .disabled(disabled || readOnly)
+                            // Named by its label, never by its hint
+                            // (GAP-492).
+                            .modifier(KozmosFieldName(label: label))
                             // Required, read only and in error, said on the
                             // field (GAP-235, GAP-236, GAP-469).
                             .accessibilityHint(fieldHint)
+                            .kozmosFieldError(fieldError)
                     }
                 }
                     .accessibilityFocused($fieldAccessibilityFocused)
@@ -307,13 +313,14 @@ public struct KozmosInput: View {
         return KozmosFieldLook.muted(disabled: drawsDisabled || (mixed && isCopy))
     }
 
-    /// "Required", the count, "Read only", then the error message
-    /// (GAP-235, GAP-236, GAP-432, GAP-469).
+    /// "Required", the count, then "Read only" (GAP-235, GAP-432, GAP-469).
     var fieldHint: String {
-        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: effectiveStatus == .error,
-                              errorMessage: shownErrorMessage, leading: [counted?.text].compactMap { $0 },
+        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, leading: [counted?.text].compactMap { $0 },
                               required: required, requiredLabel: requiredLabel)
     }
+
+    /// The error's words, said on the field (GAP-394).
+    var fieldError: String? { KozmosFieldState.errorWords(inError: effectiveStatus == .error, message: shownErrorMessage) }
 
     /// In error: the flag, or a count that is wrong (GAP-432).
     var effectiveStatus: KozmosInputStatus {

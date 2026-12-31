@@ -143,7 +143,8 @@ public struct KozmosFileUpload: View {
     /// something put it in error, as React's `error` does, and the words
     /// take the helper text's place; a refused pick (GAP-280) is said there
     /// first, in error. VoiceOver hears the message on the drop area, the
-    /// button or Change, as its hint.
+    /// button or Change: an error's words after its name, helper text as its
+    /// hint (GAP-394).
     ///
     /// Disabled (`.disabled`), it keeps its status, as React's does: the label
     /// and the message as enabled, the drop area filled background 100 and
@@ -447,15 +448,16 @@ public struct KozmosFileUpload: View {
         return "\(browseLabel): \(label)"
     }
 
-    /// What VoiceOver hears after the drop area, the button or Change: what
-    /// is said under the part, as React's `aria-describedby`.
-    var triggerHint: String { message ?? "" }
+    /// The hint of the drop area, the button or Change: the helper text, as
+    /// React's `aria-describedby`, where no error's words take its place.
+    /// Those are `errorWords`, said on the part itself (GAP-394).
+    var triggerHint: String { errorWords == nil ? message ?? "" : "" }
 
     /// The drop area's: its second line, drawn in the button and hidden by
-    /// its name, then what is said under the part, as React describes it in
-    /// the order the lines are drawn (GAP-579).
+    /// its name, then the helper text, as React describes it in the order
+    /// the lines are drawn (GAP-579).
     var dropzoneTriggerHint: String {
-        [dropzoneHint, message].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ". ")
+        KozmosFieldState.hint(leading: [dropzoneHint ?? "", triggerHint])
     }
 
     /// The types the importer offers: images for an image preview whose
@@ -610,6 +612,7 @@ public struct KozmosFileUpload: View {
                 )
                 .accessibilityLabel(Text(verbatim: triggerName))
                 .accessibilityHint(Text(verbatim: triggerHint))
+                .kozmosFieldError(errorWords)
                 Spacer(minLength: 0)
             }
         } else {
@@ -668,6 +671,7 @@ public struct KozmosFileUpload: View {
             .kozmosBorderlessButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer))
             .accessibilityLabel(Text(verbatim: triggerName))
             .accessibilityHint(Text(verbatim: dropzoneTriggerHint))
+            .kozmosFieldError(errorWords)
         }
     }
 
@@ -692,6 +696,7 @@ public struct KozmosFileUpload: View {
             Spacer(minLength: 0)
             KozmosButton(changeLabel, variant: .outline, size: .sm) { isImporting = true }
                 .accessibilityHint(Text(verbatim: triggerHint))
+                .kozmosFieldError(errorWords)
             // Pointr's x-close at 16 in the ghost icon button, as the web's
             // remove, where a grey filled disc was (decision 253).
             KozmosIconButton(closeMarkSize: 16, action: { remove(file.url) })
