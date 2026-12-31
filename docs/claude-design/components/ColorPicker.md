@@ -50,6 +50,10 @@ It forwards its ref to `HTMLInputElement`. Its props are `ColorPickerProps`, whi
 - `format`: `ColorPickerFormat`, optional.
 - `helperText`: `string`, optional.
 - `label`: `string`, optional.
+- `labels`: `Partial<ColorPickerLabels>`, optional.
+
+  The picker's own words, in the app's language: those left out stay English.
+
 - `onAlphaChange`: `(alpha: number) => void`, optional.
 - `onChange`: `React.ChangeEventHandler<HTMLInputElement>`, optional.
 - `onFormatChange`: `(format: ColorPickerFormat) => void`, optional.
@@ -75,6 +79,44 @@ From `@kozmos-ds/react`.
 
 ```ts
 type ColorPickerFormat = "hex" | "rgb" | "hsl";
+```
+
+### ColorPickerLabels
+
+From `@kozmos-ds/react`.
+
+```ts
+/**
+ * The words the picker's parts are named by, in the product's language:
+ * English, unless an app gives its own (GAP-623). The two sliders' names are
+ * drawn; the others are read out.
+ */
+interface ColorPickerLabels {
+  /** The field's swatch, which opens the browser's own picker. */
+  swatch: (label?: string) => string;
+  /** The field's button while the panel is closed, and while it is open. */
+  show: string;
+  hide: string;
+  /** The square. */
+  area: string;
+  /** The sliders. */
+  hue: string;
+  opacity: string;
+  /** The list of formats, and each format's boxes. */
+  format: string;
+  hexValue: string;
+  redValue: string;
+  greenValue: string;
+  blueValue: string;
+  hueValue: string;
+  saturationValue: string;
+  lightnessValue: string;
+  opacityValue: string;
+  /** The palette's list, the presets' group and each preset. */
+  palette: string;
+  presets: (label?: string) => string;
+  preset: (color: string) => string;
+}
 ```
 
 ### InputStatus

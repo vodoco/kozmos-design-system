@@ -157,12 +157,11 @@ final class KozmosButtonMacBezelTests: XCTestCase {
         let switcher = KozmosLanguageSwitcher(languages: languages, selectedLocale: "de-DE", onLocaleRequest: { _ in })
         found += try await differences("the LanguageSwitcher", switcher,
                                        drawsAs: KozmosLanguageSwitcherTrigger(state: switcher.state))
-        // The picker sets the plain style round its format menu; the menu
-        // keeps its label whatever is set round it.
-        for (style, menu) in [("plain", AnyView(KozmosColorFormatMenu(format: .constant(.hsl)).buttonStyle(.plain))),
-                              ("no", AnyView(KozmosColorFormatMenu(format: .constant(.hsl))))] {
-            found += try await differences("the ColorPicker's format menu under \(style) style", menu.frame(width: 70),
-                                           drawsAs: KozmosColorFormatMenu.label(.hsl).frame(width: 70))
+        // The picker's own lists, whatever style is set round them.
+        let format = KozmosColorPanelSelect(name: "Color format", chosen: "HSL", options: ["HSL"])
+        for (style, menu) in [("plain", AnyView(format.buttonStyle(.plain))), ("no", AnyView(format))] {
+            found += try await differences("the ColorPicker's format under \(style) style", menu.frame(width: 72),
+                                           drawsAs: format.field.frame(width: 72))
         }
         XCTAssertTrue(found.isEmpty, found.joined(separator: "\n"))
     }

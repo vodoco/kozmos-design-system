@@ -119,7 +119,7 @@ public struct KozmosMapControlButton<Icon: View>: View {
 
     /// Someone who has asked iOS to reduce motion still needs to read the new
     /// state; they just should not watch the control grow to show it.
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
     /// False under a `.disabled` set round the control: drawn as
     /// `isDisabled` is.
     @Environment(\.isEnabled) private var isEnabled

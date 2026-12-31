@@ -369,7 +369,7 @@ private struct KozmosRouteTravellerMarker: View {
     /// A static rail, or guidance paused: the figure stands still whatever
     /// the clock last saw.
     let paused: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
     @Environment(\.layoutDirection) private var direction
     @Environment(\.kozmosRouteWalkProbe) private var probe
 

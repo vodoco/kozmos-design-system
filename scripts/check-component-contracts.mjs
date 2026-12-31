@@ -9430,8 +9430,14 @@ assertContains(
 assertContains(
   files.reactColorPicker,
   source.reactColorPicker,
-  'aria-label="Hex value"',
+  "aria-label={words.hexValue}",
   "React ColorPicker popover exposes a HEX value field",
+);
+assertContains(
+  files.reactColorPickerRecipe,
+  source.reactColorPickerRecipe,
+  'hexValue: "Hex value"',
+  "React ColorPicker names its HEX value field in English unless an app does",
 );
 assertContains(
   files.reactColorPicker,

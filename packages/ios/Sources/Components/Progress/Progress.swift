@@ -45,7 +45,7 @@ public struct KozmosProgressTrack: View {
     /// (decision 237).
     private(set) var thickness: CGFloat = 6
     @Environment(\.layoutDirection) private var direction
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     public init(activeRange: KozmosProgressRange?, value: Double?, appearance: KozmosProgressTrackAppearance = .theme,
                 positionMode: KozmosProgressPositionMode = .live, motion: KozmosProgressMotion = .none) {
@@ -295,7 +295,7 @@ public struct KozmosProgress: View {
     let spokenLabel: String
     let accessibilityName: String
     let getValueLabel: ((Double, Double) -> String)?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
     /// This bar's wait, while it is indeterminate: kept in the bar's own
     /// state object, so it outlives the bar leaving the screen and coming
     /// back, and leaves the registry when the bar goes for good.
@@ -552,7 +552,7 @@ extension KozmosProgress {
 struct KozmosIndeterminateBar: View {
     let placement: KozmosProgressPlacement
     @Environment(\.layoutDirection) private var direction
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {

@@ -146,7 +146,7 @@ public struct KozmosAccordionTrigger: View {
     @Environment(\.kozmosAccordionItemDisabled) private var itemDisabled
     @Environment(\.kozmosAccordionItemDrawsRule) private var itemDrawsRule
     @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
 
     /// `accessibilityIdentifier` is set on the trigger's one button alone:
     /// from iOS 18 the UIKit element laid over the trigger, and before iOS 18

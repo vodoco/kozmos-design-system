@@ -195,7 +195,9 @@ internal fun KozmosButton(
     val rootModifier = if (size == KozmosButtonSize.Icon) {
         modifier.height(height).then(Modifier.width(44.dp))
     } else {
-        modifier.minimumInteractiveComponentSize().heightIn(min = height)
+        // A least width of its own, or Material's 58 stands: a short word's
+        // button is its words and its padding, never under 44 (GAP-612).
+        modifier.minimumInteractiveComponentSize().heightIn(min = height).widthIn(min = 44.dp)
     }
     
     val sizesPadding = when (size) {
@@ -261,10 +263,10 @@ internal fun KozmosButton(
                 )
             ) {
                 if (startsWithText) {
-                    // Material centres a label shorter than its least width,
-                    // so the row takes that width and starts its words.
+                    // A label shorter than the touch target is centred in it,
+                    // so the row takes the target's width and starts its words.
                     Row(
-                        modifier = Modifier.widthIn(min = ButtonDefaults.MinWidth),
+                        modifier = Modifier.widthIn(min = 48.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) { ButtonContent(isLoading, content) }
                 } else {

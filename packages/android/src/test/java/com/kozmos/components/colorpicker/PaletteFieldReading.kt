@@ -190,7 +190,8 @@ private fun readPaletteField(
 
     var field: LayoutInfo = checkNotNull(label.layoutInfo.parentInfo) { "the label has no parent" }
     while (!field.hasBorder()) field = checkNotNull(field.parentInfo) { "no bordered box round the label" }
-    val panel = checkNotNull(field.parentInfo) { "the field has no panel" }
+    var panel: LayoutInfo = checkNotNull(field.parentInfo) { "the field has no panel" }
+    while (!panel.hasBorder()) panel = checkNotNull(panel.parentInfo) { "no bordered panel round the field" }
     val caret = field.childInfos().last()
 
     val textHeightPx = layout.size.height.toFloat()

@@ -273,9 +273,9 @@
   .kozmos-color-picker-value {
     @apply uppercase tabular-nums;
   }
-  /* The panel's value boxes. */
+  /* The panel's value boxes, their focus ring a field's (GAP-622). */
   .kozmos-color-picker-control {
-    @apply h-9 min-w-0 rounded-control border border-input bg-background px-2 text-sm;
+    @apply h-9 min-w-0 rounded-control border border-input bg-background px-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
   }
   /* Each box fills the label that holds it. */
   .kozmos-color-picker-target > .kozmos-color-picker-control {
@@ -296,11 +296,8 @@
     @apply grid gap-2;
     justify-content: space-between;
   }
-  /* What the preflight gave the panel's controls before they were reset:
-     Firefox's own focus ring, a disabled cursor. */
-  .kozmos-color-picker-control:-moz-focusring {
-    outline: auto;
-  }
+  /* What the preflight gave the panel's controls before they were reset: a
+     disabled cursor. */
   .kozmos-color-picker-control:disabled {
     cursor: default;
     @apply bg-disabled text-disabled-foreground opacity-100;

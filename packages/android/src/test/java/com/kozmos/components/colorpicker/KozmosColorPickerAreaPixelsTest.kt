@@ -52,8 +52,10 @@ class KozmosColorPickerAreaPixelsTest {
         /** The square's left and right edges, in frame pixels. */
         val minX: Int,
         val maxX: Int,
-        /** The handle's centre, in frame pixels. */
+        /** The handle's centre, in frame pixels, or that of the half that shows at an end. */
         val handleX: Int,
+        /** From where to where its ring is drawn. */
+        val ring: IntRange,
         /** A dp, in frame pixels. */
         val dp: Double,
         /** The square a quarter of the way down, at its left and right ends. */
@@ -138,6 +140,7 @@ class KozmosColorPickerAreaPixelsTest {
             minX = minX,
             maxX = maxX,
             handleX = handleX,
+            ring = handleXs.first()..handleXs.last(),
             dp = dp,
             leftEnd = drawn.argb(minX + (4 * dp).toInt(), rowY),
             rightEnd = drawn.argb(maxX - (4 * dp).toInt(), rowY),
@@ -157,28 +160,28 @@ class KozmosColorPickerAreaPixelsTest {
     }
 
     /**
-     * Full saturation puts the handle at the square's right edge, over the
-     * hue, in both directions: the colour beside it is the red it shows.
+     * Full saturation puts the ring's middle on the square's right edge, over
+     * the hue, in both directions: the half that shows is of the red beside it.
      */
     @Test
     fun aFullySaturatedHandleSitsOverTheHueInBothDirections() {
         val problems = listOf(false, true).mapNotNull { rtl ->
             val s = square(rtl = rtl)
-            s.takeUnless { kotlin.math.abs(it.handleX - (it.maxX - 9 * it.dp)) <= 2 * it.dp && redness(it.atHandle) > 80 }
+            s.takeUnless { kotlin.math.abs(it.ring.first - (it.maxX - 11 * it.dp)) <= 1.5 * it.dp && redness(it.atHandle) > 80 }
                 ?.toString()
         }
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }
 
     /**
-     * No saturation puts the handle at the square's left edge, over the
+     * No saturation puts the ring's middle on the square's left edge, over the
      * white, in both directions. #808080 is hue 0, saturation 0.
      */
     @Test
     fun anUnsaturatedHandleSitsOverTheWhiteInBothDirections() {
         val problems = listOf(false, true).mapNotNull { rtl ->
             val s = square(value = "#808080", rtl = rtl)
-            s.takeUnless { kotlin.math.abs(it.handleX - (it.minX + 9 * it.dp)) <= 2 * it.dp && redness(it.atHandle) < 30 }
+            s.takeUnless { kotlin.math.abs(it.ring.last - (it.minX + 11 * it.dp)) <= 1.5 * it.dp && redness(it.atHandle) < 30 }
                 ?.toString()
         }
         assertTrue(problems.joinToString("\n"), problems.isEmpty())

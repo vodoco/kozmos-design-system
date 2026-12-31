@@ -84,6 +84,18 @@ describe("Slider", () => {
     expect(errorMessage).toBeInTheDocument();
   });
 
+  // The owner's ruling (19 Dec): the track is outlined and the thumb ringed.
+  // A ring as tall as the thumb stood round them both.
+  it("outlines its track in error, and draws nothing round the slider", () => {
+    const { container } = render(<Slider error defaultValue={[50]} />);
+    const slider = container.querySelector(".kozmos-slider")!;
+    expect(slider.className).not.toMatch(/\bring-/);
+    const track = slider.querySelector(".kozmos-slider-track")!;
+    expect(track).toHaveClass("border-destructive");
+    expect(track).not.toHaveClass("border-input");
+    expect(screen.getByRole("slider")).toHaveClass("border-destructive");
+  });
+
   it("renders boolean error without error text", () => {
     render(<Slider error={true} defaultValue={[50]} max={100} />);
     const slider = screen.getByRole("slider");

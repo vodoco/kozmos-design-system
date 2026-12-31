@@ -15,7 +15,8 @@ struct FloorPlanOpacity: View {
                 value: $opacity,
                 range: 0...1,
                 showValue: true,
-                formatValue: { "\(Int(($0 * 100).rounded()))%" }
+                formatValue: { "\(Int(($0 * 100).rounded()))%" },
+                step: 0.05
             )
             .accessibilityLabel("Floor-plan opacity")
         }

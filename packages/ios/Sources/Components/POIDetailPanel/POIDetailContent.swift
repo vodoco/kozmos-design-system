@@ -299,7 +299,7 @@ struct POIDetailExtendedContent: View {
 struct POIDetailHours: View {
     let hours: KozmosPOIOpeningHours
     @State private var isOpen: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
 
     init(hours: KozmosPOIOpeningHours, isOpen: Bool = false) {
         self.hours = hours

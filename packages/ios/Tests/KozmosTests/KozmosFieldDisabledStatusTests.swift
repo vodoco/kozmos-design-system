@@ -23,8 +23,8 @@ import XCTest
 /// SwiftUI drew a disabled part's label and message in foreground 500, so a
 /// disabled field in a status said it in grey; Search stayed background 0;
 /// FileUpload drew its drop area as enabled, and the status's edge over its
-/// disabled Button. Search's query and Slider's track are AppKit's here,
-/// which `ImageRenderer` leaves out.
+/// disabled Button. Search's query is AppKit's here, which `ImageRenderer`
+/// leaves out.
 final class KozmosFieldDisabledStatusTests: XCTestCase {
     private struct Status {
         let status: KozmosInputStatus

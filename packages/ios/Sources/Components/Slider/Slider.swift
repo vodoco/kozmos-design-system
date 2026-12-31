@@ -1,36 +1,92 @@
 import SwiftUI
 
-/// A slider, and — `showValue` — its value as text at its trailing end, on
-/// the slider's row, at rest as well as while it moves (GAP-163, decision
-/// 132), as React's `showValue`.
+/// A slider of one value, of two, or of as many as it is given (GAP-454).
+///
+/// It is Kozmos's own, drawn as the web's: a track 8 tall, filled to the
+/// thumb or between the outer two, and round thumbs of 20 in a ring. It is as
+/// tall as its thumb in the layout and takes a finger in 44 (GAP-568): a
+/// press beside a thumb brings the nearest one, a drag that goes sideways
+/// moves it, and one that goes up or down scrolls the page. Right to left it
+/// runs from the right.
+///
+/// `showValue` writes its value at its trailing end, on the slider's row, at
+/// rest as well as while it moves (GAP-163, decision 132), as React's
+/// `showValue`; with several, each, "20 – 80". `showValueTooltip` writes it in
+/// a bubble over the thumb while a finger, a pointer or the keyboard has it.
 ///
 /// `formatValue` writes the value ("60 %"); left out, the number, whole
-/// numbers with no decimal point, as React shows a number. The readout is
-/// hidden from VoiceOver, which hears the slider's own value: with a
+/// numbers with no decimal point, as React shows a number. The readout and the
+/// bubble are hidden from VoiceOver, which hears the thumb's own value: with a
 /// `formatValue`, that formatted text in place of the number, so the two say
-/// the same once. Disabled, the range and the readout are grey (decision
-/// 301), and its label, its message and its ring keep the status, as React's do; the
-/// track and the thumb are the system's disabled slider.
+/// the same once. Disabled, the slider and the readout are grey (decision
+/// 301), and its label and its message keep the status, as React's do.
 ///
 /// `label` is drawn over it and names it to VoiceOver, as React's names its
-/// thumb. `error` puts it in error, as React's `error`, a flag or words
-/// (GAP-375): the flag, or an `errorMessage` that says something. In error
-/// the slider is ringed in danger 600 and its range is danger 600, as
-/// React's ring and range are; its label and its message, drawn under it,
-/// are the danger text role, and the readout stays as at rest (decision
-/// 255). VoiceOver hears the message on the slider, as its hint. The thumb
-/// is the system's, white, where React's is edged in the range's colour.
+/// thumb; with several it names their group, and `thumbLabels` each of them.
+/// `error` puts it in error, as React's `error`, a flag or words (GAP-375):
+/// the flag, or an `errorMessage` that says something. In error the track's
+/// line, its filled part and the thumb's ring are danger 600 (GAP-397); its
+/// label and its message, drawn under it, are the danger text role, and the
+/// readout stays as at rest (decision 255). VoiceOver hears the message on the
+/// slider, as its hint.
+///
+/// VoiceOver's adjust and a hardware keyboard's arrows move it by `step`. With
+/// no `step` it moves freely: VoiceOver by a tenth of the range, as the
+/// system's slider, and an arrow by a hundredth.
 public struct KozmosSlider: View {
-    @Binding var value: Double
-    let range: ClosedRange<Double>
+    /// The values it holds, one or more, however the app holds them.
+    let values: Binding<[Double]>
+    /// Whether it was given one value, and not a list.
+    let single: Bool
+    let scale: KozmosSliderScale
     let showValue: Bool
-    let formatValue: ((Double) -> String)?
+    let showValueTooltip: Bool
+    let inverted: Bool
+    let thumbLabels: [String]
     let label: String?
     let error: Bool
     let errorMessage: String?
+    let formatValue: ((Double) -> String)?
+    let onValueCommit: (([Double]) -> Void)?
+    /// The thumb whose bubble shows with nothing on it, so a test can draw it.
+    var bubbleShownOn: Int?
+    /// The colour picker's, and not an option, as it is none on the web: the
+    /// scale its track is painted with, where it takes a finger, and what
+    /// VoiceOver moves it by.
+    var paint: [Color] = []
+    var reach = KozmosSliderReach()
+    var spokenStep: Double?
     @Environment(\.kozmosAnalytics) var trackEvent
     @Environment(\.isEnabled) private var isEnabled
 
+    private init(
+        values: Binding<[Double]>, single: Bool, scale: KozmosSliderScale, showValue: Bool, label: String?, error: Bool,
+        errorMessage: String?, formatValue: ((Double) -> String)?, showValueTooltip: Bool, inverted: Bool,
+        thumbLabels: [String] = [], onValueCommit: (([Double]) -> Void)?
+    ) {
+        self.values = values
+        self.single = single
+        self.scale = scale
+        self.showValue = showValue
+        self.label = label
+        self.error = error
+        self.errorMessage = errorMessage
+        self.formatValue = formatValue
+        self.showValueTooltip = showValueTooltip
+        self.inverted = inverted
+        self.thumbLabels = thumbLabels
+        self.onValueCommit = onValueCommit
+    }
+
+    // MARK: One value
+
+    /// - Parameters:
+    ///   - step: The least it moves by, counted from the range's lower end.
+    ///     The upper end is reached though it is off the steps. Nil, it moves
+    ///     freely.
+    ///   - showValueTooltip: The value in a bubble over the thumb while it is
+    ///     touched, dragged, under a pointer or has the keyboard.
+    ///   - inverted: The least value at the trailing end.
     public init(
         value: Binding<Double>,
         range: ClosedRange<Double> = 0...1,
@@ -38,36 +94,183 @@ public struct KozmosSlider: View {
         label: String? = nil,
         error: Bool = false,
         errorMessage: String? = nil,
-        formatValue: ((Double) -> String)? = nil
+        formatValue: ((Double) -> String)? = nil,
+        step: Double? = nil,
+        showValueTooltip: Bool = false,
+        inverted: Bool = false
     ) {
-        self._value = value
-        self.range = range
-        self.showValue = showValue
-        self.label = label
-        self.error = error
-        self.errorMessage = errorMessage
-        self.formatValue = formatValue
+        self.init(
+            values: Self.one(value), single: true, scale: KozmosSliderScale(range: range, step: step), showValue: showValue,
+            label: label, error: error, errorMessage: errorMessage, formatValue: formatValue,
+            showValueTooltip: showValueTooltip, inverted: inverted, onValueCommit: nil
+        )
     }
+
+    /// The same, told its value once each time the reader is done moving it.
+    ///
+    /// - Parameter onValueCommit: Told as a drag or a press ends, and at each
+    ///   key and each of VoiceOver's adjusts, when the value is not what it was
+    ///   before. In an initialiser of its own, so that a lone trailing closure
+    ///   stays `formatValue`.
+    public init(
+        value: Binding<Double>,
+        range: ClosedRange<Double> = 0...1,
+        showValue: Bool = false,
+        label: String? = nil,
+        error: Bool = false,
+        errorMessage: String? = nil,
+        formatValue: ((Double) -> String)? = nil,
+        step: Double? = nil,
+        showValueTooltip: Bool = false,
+        inverted: Bool = false,
+        onValueCommit: ((Double) -> Void)?
+    ) {
+        self.init(
+            values: Self.one(value), single: true, scale: KozmosSliderScale(range: range, step: step), showValue: showValue,
+            label: label, error: error, errorMessage: errorMessage, formatValue: formatValue,
+            showValueTooltip: showValueTooltip, inverted: inverted,
+            onValueCommit: onValueCommit.map { told in { told($0[0]) } }
+        )
+    }
+
+    // MARK: Several values
+
+    /// A thumb for each of `values`, in order from the least. A thumb stops at
+    /// its neighbour, and a move changes one value and leaves the others as
+    /// they were given.
+    ///
+    /// - Parameters:
+    ///   - minStepsBetweenThumbs: How many steps apart two neighbours stay; with
+    ///     no `step`, hundredths of the range.
+    ///   - thumbLabels: What VoiceOver calls each. Left out or empty, "Minimum
+    ///     value", "Value 2" and so on, "Maximum value".
+    public init(
+        values: Binding<[Double]>,
+        range: ClosedRange<Double> = 0...1,
+        showValue: Bool = false,
+        label: String? = nil,
+        error: Bool = false,
+        errorMessage: String? = nil,
+        formatValue: ((Double) -> String)? = nil,
+        step: Double? = nil,
+        minStepsBetweenThumbs: Int = 0,
+        thumbLabels: [String] = [],
+        showValueTooltip: Bool = false,
+        inverted: Bool = false
+    ) {
+        self.init(
+            values: values, range: range, showValue: showValue, label: label, error: error, errorMessage: errorMessage,
+            formatValue: formatValue, step: step, minStepsBetweenThumbs: minStepsBetweenThumbs, thumbLabels: thumbLabels,
+            showValueTooltip: showValueTooltip, inverted: inverted, onValueCommit: nil
+        )
+    }
+
+    /// The same, told its values once each time the reader is done moving one.
+    public init(
+        values: Binding<[Double]>,
+        range: ClosedRange<Double> = 0...1,
+        showValue: Bool = false,
+        label: String? = nil,
+        error: Bool = false,
+        errorMessage: String? = nil,
+        formatValue: ((Double) -> String)? = nil,
+        step: Double? = nil,
+        minStepsBetweenThumbs: Int = 0,
+        thumbLabels: [String] = [],
+        showValueTooltip: Bool = false,
+        inverted: Bool = false,
+        onValueCommit: (([Double]) -> Void)?
+    ) {
+        self.init(
+            values: values, single: false,
+            scale: KozmosSliderScale(range: range, step: step, minStepsBetweenThumbs: minStepsBetweenThumbs),
+            showValue: showValue, label: label, error: error, errorMessage: errorMessage, formatValue: formatValue,
+            showValueTooltip: showValueTooltip, inverted: inverted, thumbLabels: thumbLabels, onValueCommit: onValueCommit
+        )
+    }
+
+    // MARK: A range
+
+    /// Two thumbs, for a range the reader chooses inside `range`: `values` with
+    /// two, held as a `ClosedRange`.
+    public init(
+        value: Binding<ClosedRange<Double>>,
+        range: ClosedRange<Double> = 0...1,
+        showValue: Bool = false,
+        label: String? = nil,
+        error: Bool = false,
+        errorMessage: String? = nil,
+        formatValue: ((Double) -> String)? = nil,
+        step: Double? = nil,
+        minStepsBetweenThumbs: Int = 0,
+        thumbLabels: [String] = [],
+        showValueTooltip: Bool = false,
+        inverted: Bool = false
+    ) {
+        self.init(
+            value: value, range: range, showValue: showValue, label: label, error: error, errorMessage: errorMessage,
+            formatValue: formatValue, step: step, minStepsBetweenThumbs: minStepsBetweenThumbs, thumbLabels: thumbLabels,
+            showValueTooltip: showValueTooltip, inverted: inverted, onValueCommit: nil
+        )
+    }
+
+    /// The same, told the range once each time the reader is done moving an end.
+    public init(
+        value: Binding<ClosedRange<Double>>,
+        range: ClosedRange<Double> = 0...1,
+        showValue: Bool = false,
+        label: String? = nil,
+        error: Bool = false,
+        errorMessage: String? = nil,
+        formatValue: ((Double) -> String)? = nil,
+        step: Double? = nil,
+        minStepsBetweenThumbs: Int = 0,
+        thumbLabels: [String] = [],
+        showValueTooltip: Bool = false,
+        inverted: Bool = false,
+        onValueCommit: ((ClosedRange<Double>) -> Void)?
+    ) {
+        self.init(
+            values: Self.two(value), range: range, showValue: showValue, label: label, error: error,
+            errorMessage: errorMessage, formatValue: formatValue, step: step, minStepsBetweenThumbs: minStepsBetweenThumbs,
+            thumbLabels: thumbLabels, showValueTooltip: showValueTooltip, inverted: inverted,
+            onValueCommit: onValueCommit.map { told in { told(Self.span($0)) } }
+        )
+    }
+
+    private static func one(_ value: Binding<Double>) -> Binding<[Double]> {
+        Binding(get: { [value.wrappedValue] }, set: { value.wrappedValue = $0[0] })
+    }
+
+    private static func two(_ value: Binding<ClosedRange<Double>>) -> Binding<[Double]> {
+        Binding(
+            get: { [value.wrappedValue.lowerBound, value.wrappedValue.upperBound] },
+            set: { value.wrappedValue = span($0) }
+        )
+    }
+
+    private static func span(_ values: [Double]) -> ClosedRange<Double> {
+        min(values[0], values[1])...max(values[0], values[1])
+    }
+
+    // MARK: What it says
 
     /// In error: the flag, or words (GAP-375).
     var inError: Bool { KozmosFieldState.inError(error, message: errorMessage) }
-
-    /// The range's colour: danger 600 in error, else theme 600 (decision 59).
-    var rangeColor: Color {
-        inError ? KozmosColors.primitivesColorsEmotionalDanger600 : KozmosColors.primitivesColorsTheme600
-    }
-
-    /// The ring round the slider: danger 600 in error, as React's
-    /// `ring-destructive`; none at rest.
-    var ringColor: Color { inError ? KozmosColors.primitivesColorsEmotionalDanger600 : .clear }
 
     /// What VoiceOver hears after the slider: its error message, in error.
     var fieldHint: String {
         KozmosFieldState.hint(readOnly: false, readOnlyLabel: "", inError: inError, errorMessage: errorMessage)
     }
 
-    /// The value as the readout draws it.
-    var readout: String {
+    /// Between several values in the readout: React's.
+    static let separator = " – "
+
+    /// The value as the readout draws it, or each of them.
+    var readout: String { values.wrappedValue.map(words).joined(separator: Self.separator) }
+
+    /// One value in words: the bubble's.
+    func words(_ value: Double) -> String {
         if let formatValue { return formatValue(value) }
         if value.truncatingRemainder(dividingBy: 1) == 0, abs(value) < 1e15 {
             return String(Int(value))
@@ -75,29 +278,50 @@ public struct KozmosSlider: View {
         return String(value)
     }
 
+    /// What VoiceOver calls a thumb. One alone has the slider's label, or the
+    /// name the app gives the view.
+    func thumbName(_ index: Int) -> String? {
+        if single { return label }
+        if thumbLabels.indices.contains(index), !thumbLabels[index].isEmpty { return thumbLabels[index] }
+        let count = values.wrappedValue.count
+        if count == 1 { return label }
+        if index == 0 { return "Minimum value" }
+        return index == count - 1 ? "Maximum value" : "Value \(index + 1)"
+    }
+
+    /// What VoiceOver says a thumb is at: `formatValue`'s words. With none, one
+    /// alone says how far along it is, "50%", as the system's slider does, and
+    /// one of several its number.
+    func thumbValue(_ index: Int) -> String {
+        let value = values.wrappedValue[index]
+        guard single, formatValue == nil else { return words(value) }
+        return scale.fraction(value).formatted(.percent.precision(.fractionLength(0)))
+    }
+
+    /// The reader is done moving it: the event, and the app.
+    private func commit(_ now: [Double]) {
+        // An event's property is one value, so several go as text: "20,80".
+        let said: Any = single ? now[0] : now.map { "\($0)" }.joined(separator: ",")
+        trackEvent(KozmosAnalyticsEvent(eventName: "slider_value_changed", component: "Slider", properties: ["value": said]))
+        onValueCommit?(now)
+    }
+
     public var body: some View {
         KozmosFieldFrame(label: label, message: inError ? errorMessage : nil, status: inError ? .error : .default) {
-            row
+            // Over the message, which its reach of 44 comes down on.
+            row.zIndex(1)
         }
     }
 
     private var row: some View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
-            Slider(value: $value, in: range, onEditingChanged: { editing in
-                if !editing {
-                    trackEvent(KozmosAnalyticsEvent(eventName: "slider_value_changed", component: "Slider", properties: ["value": value]))
-                }
-            })
-                // Theme 600, as React's and Figma's: at 500 the range read under
-                // 3:1 against its track (decision 59). Danger 600 in error;
-                // disabled, grey (decision 301).
-                .accentColor(isEnabled ? rangeColor : KozmosDisabledLook.raised)
-                .modifier(KozmosSliderSpokenValue(text: formatValue.map { $0(value) }))
-                .modifier(KozmosSliderName(label: label))
-                .accessibilityHint(fieldHint)
-                .modifier(KozmosSliderThumbFrame())
-                // React's ring, 1 outside the slider, as tall as its thumb.
-                .overlay(Capsule().inset(by: -0.5).stroke(ringColor, lineWidth: 1))
+            KozmosSliderTrack(
+                values: values, scale: scale, inverted: inverted, inError: inError, paint: paint, reach: reach,
+                name: thumbName, spoken: thumbValue,
+                bubble: showValueTooltip ? { words(values.wrappedValue[$0]) } : nil, bubbleShownOn: bubbleShownOn, hint: fieldHint,
+                spokenStep: spokenStep, commit: commit
+            )
+            .kozmosNamedRegion(single ? nil : label)
 
             if showValue {
                 Text(readout)
@@ -115,85 +339,20 @@ public struct KozmosSlider: View {
     }
 }
 
-/// Lays the system's slider out as tall as its thumb, so what stands over it
-/// or under it is as far from the thumb as from any field: the system's frame
-/// is taller, 31 round a thumb of 24 on iOS 26, and a label stood 10 over the
-/// thumb where it is 6 over a field. The slider keeps its whole frame, and
-/// takes a touch in all of it: only the layout is told less.
-private struct KozmosSliderThumbFrame: ViewModifier {
-    func body(content: Content) -> some View {
-        #if canImport(UIKit) && !os(watchOS) && !os(tvOS)
-        KozmosSliderThumbLayout(thumb: Self.thumb) { content }
-        #else
-        content
-        #endif
-    }
-
-    #if canImport(UIKit) && !os(watchOS) && !os(tvOS)
-    /// The thumb's height, as this system's own slider gives it.
-    @MainActor private static let thumb: CGFloat = {
-        let slider = UISlider(frame: CGRect(x: 0, y: 0, width: 200, height: 44))
-        return slider.thumbRect(forBounds: slider.bounds, trackRect: slider.trackRect(forBounds: slider.bounds), value: 0).height
-    }()
-    #endif
-}
-
-private struct KozmosSliderThumbLayout: Layout {
-    let thumb: CGFloat
-
-    /// What the slider's frame has over its thumb and under it. The system
-    /// puts the thumb on a whole point: 4 over it and 3 under, of 7.
-    private func room(_ height: CGFloat) -> (over: CGFloat, both: CGFloat) {
-        let both = max(0, height - thumb)
-        return ((both / 2).rounded(), both)
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard let size = subviews.first?.sizeThatFits(proposal) else { return .zero }
-        return CGSize(width: size.width, height: size.height - room(size.height).both)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard let slider = subviews.first else { return }
-        let height = slider.sizeThatFits(proposal).height
-        slider.place(at: CGPoint(x: bounds.minX, y: bounds.minY - room(height).over), anchor: .topLeading,
-                     proposal: ProposedViewSize(width: bounds.width, height: height))
-    }
-}
-
-/// The slider's name, its label, when it has one: as React's thumb takes it.
-private struct KozmosSliderName: ViewModifier {
-    let label: String?
-
-    func body(content: Content) -> some View {
-        if let label, !label.isEmpty {
-            content.accessibilityLabel(Text(label))
-        } else {
-            content
-        }
-    }
-}
-
-/// The slider's spoken value, the formatted text, when a product formats it.
-/// Keyed on whether there is a formatter, never on the value, so the slider
-/// stays one view while it is dragged.
-private struct KozmosSliderSpokenValue: ViewModifier {
-    let text: String?
-
-    func body(content: Content) -> some View {
-        if let text {
-            content.accessibilityValue(Text(text))
-        } else {
-            content
-        }
-    }
-}
-
 #Preview("In error, with words") {
     VStack(spacing: 24) {
         KozmosSlider(value: .constant(0.6), showValue: true, label: "Opacity")
         KozmosSlider(value: .constant(0.1), showValue: true, label: "Opacity",
                      errorMessage: "Set it to 20% or more.")
+    }
+    .padding()
+}
+
+#Preview("Two thumbs") {
+    VStack(spacing: 24) {
+        KozmosSlider(values: .constant([20, 80]), range: 0...100, showValue: true, label: "Price", thumbLabels: ["Minimum price", "Maximum price"])
+        KozmosSlider(value: .constant(20...80), range: 0...100, label: "Price", inverted: true)
+            .environment(\.layoutDirection, .rightToLeft)
     }
     .padding()
 }

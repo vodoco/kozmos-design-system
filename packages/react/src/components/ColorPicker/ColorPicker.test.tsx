@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import { ColorPicker } from "./ColorPicker";
+import { ColorPicker, type ColorPickerLabels } from "./ColorPicker";
 
 afterEach(cleanup);
 
@@ -264,6 +264,62 @@ describe("ColorPicker's hue on a grey (GAP-319)", () => {
   );
 });
 
+// Nothing was chosen on a slider yet: a grey still has the hue of the colour
+// that was there, and it went to red.
+describe("ColorPicker's hue on a grey from elsewhere", () => {
+  const drawn = () => screen.getByRole("textbox", { name: "Theme" });
+
+  it.each([
+    [
+      "a preset",
+      () =>
+        fireEvent.click(screen.getByRole("button", { name: "Use #808080" })),
+    ],
+    [
+      "its hex",
+      () => fireEvent.change(drawn(), { target: { value: "#808080" } }),
+    ],
+  ])("keeps the hue of the colour before it, by %s", (_, grey) => {
+    render(
+      <ColorPicker
+        label="Theme"
+        defaultValue="#0F766E"
+        defaultOpen
+        presets={["#0F766E", "#808080", "#C2410C"]}
+      />,
+    );
+    expect(at("Hue")).toBe(175);
+    grey();
+    expect(drawn()).toHaveValue("#808080");
+    expect(at("Hue")).toBe(175);
+    // A colour brings its own.
+    fireEvent.click(screen.getByRole("button", { name: "Use #C2410C" }));
+    expect(at("Hue")).toBe(17);
+    grey();
+    expect(at("Hue")).toBe(17);
+  });
+
+  it("keeps it where the app sets the grey", () => {
+    const { rerender } = render(
+      <ColorPicker label="Theme" value="#0F766E" open />,
+    );
+    rerender(<ColorPicker label="Theme" value="#000000" open />);
+    expect(at("Hue")).toBe(175);
+  });
+
+  it("keeps it through a hex typed a letter at a time", () => {
+    render(<ColorPicker label="Theme" defaultValue="#0F766E" defaultOpen />);
+    for (const value of ["", "#", "#8", "#80", "#8080", "#808080"])
+      fireEvent.change(drawn(), { target: { value } });
+    expect(at("Hue")).toBe(175);
+  });
+
+  it("starts a grey at red", () => {
+    render(<ColorPicker label="Theme" defaultValue="#808080" defaultOpen />);
+    expect(at("Hue")).toBe(0);
+  });
+});
+
 // Eight bits a channel hold fewer colours than HSL has steps: read back from
 // its hex, a step on a dark or a pale colour was the step before it.
 describe("ColorPicker keeps the step it was given (GAP-604)", () => {
@@ -368,5 +424,106 @@ describe("ColorPicker's colour-area thumb (GAP-317)", () => {
     );
     expect(raw).toEqual([]);
     expect(thumb).toHaveClass("border-background", "ring-1", "ring-input");
+  });
+});
+
+// Each box as a finger leaves it, in e2e/ColorPickerPanel.spec.tsx.
+describe("ColorPicker's typed text and its colour (GAP-622)", () => {
+  it("keeps the colour there was while half a hex is typed in the field", () => {
+    render(
+      <ColorPicker
+        label="Theme"
+        defaultValue="#0F766E"
+        defaultOpen
+        defaultFormat="hex"
+      />,
+    );
+    const field = screen.getByRole("textbox", { name: "Theme" });
+    fireEvent.change(field, { target: { value: "#0F76" } });
+    expect(field).toHaveValue("#0F76");
+    expect(screen.getByLabelText("Hex value")).toHaveValue("#0F766E");
+    expect(screen.getByLabelText("Theme color")).toHaveValue("#0f766e");
+    expect(at("Hue")).toBe(175);
+    expect(screen.getByRole("button", { name: "Use #135BEC" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  });
+
+  it("rounds a typed number to a whole one", () => {
+    render(<ColorPicker label="Theme" defaultOpen />);
+    const hue = screen.getByLabelText("Hue value");
+    fireEvent.change(hue, { target: { value: "120.6" } });
+    fireEvent.blur(hue);
+    expect(hue).toHaveValue(121);
+  });
+});
+
+describe("ColorPicker's words are the app's (GAP-623)", () => {
+  /** Every word, in a language of its own: a name with no "Ω" is English. */
+  const labels: ColorPickerLabels = {
+    swatch: (label) => `Ω swatch ${label}`,
+    show: "Ω show",
+    hide: "Ω hide",
+    area: "Ω area",
+    hue: "Ω hue",
+    opacity: "Ω opacity",
+    format: "Ω format",
+    hexValue: "Ω hex value",
+    redValue: "Ω red value",
+    greenValue: "Ω green value",
+    blueValue: "Ω blue value",
+    hueValue: "Ω hue value",
+    saturationValue: "Ω saturation value",
+    lightnessValue: "Ω lightness value",
+    opacityValue: "Ω opacity value",
+    palette: "Ω palette",
+    presets: (label) => `Ω presets ${label}`,
+    preset: (color) => `Ω ${color}`,
+  };
+  const names = (container: HTMLElement) => [
+    ...new Set(
+      [...container.querySelectorAll("[aria-label]")].map(
+        (part) => part.getAttribute("aria-label")!,
+      ),
+    ),
+  ];
+
+  it("leaves no English in any format, open or closed", () => {
+    const read: string[] = [];
+    for (const format of ["hex", "rgb", "hsl"] as const) {
+      const { container, unmount } = render(
+        <ColorPicker
+          label="Ω"
+          paletteLabel="Ω"
+          labels={labels}
+          defaultOpen
+          defaultFormat={format}
+          presets={["#135BEC"]}
+        />,
+      );
+      read.push(...names(container));
+      for (const slider of ["Ω hue", "Ω opacity"])
+        expect(screen.getByText(slider)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Ω hide" }));
+      read.push(...names(container));
+      unmount();
+    }
+    expect(read.filter((name) => !name.startsWith("Ω"))).toEqual([]);
+    // Every word is read by something.
+    const written = Object.entries(labels).map(([key, word]) =>
+      typeof word === "string"
+        ? word
+        : word(key === "preset" ? "#135BEC" : "Ω"),
+    );
+    expect(written.filter((word) => !read.includes(word))).toEqual([]);
+  });
+
+  it("keeps English where a word is left out", () => {
+    render(
+      <ColorPicker label="Theme" labels={{ hue: "Farbton" }} defaultOpen />,
+    );
+    expect(screen.getByRole("slider", { name: "Farbton" })).toBeInTheDocument();
+    expect(screen.getByRole("slider", { name: "Opacity" })).toBeInTheDocument();
   });
 });

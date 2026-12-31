@@ -336,7 +336,7 @@ public struct KozmosTableRow<Content: View>: View {
     let content: Content
     @State private var tinted = false
     @Environment(\.kozmosTableDensity) private var density
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
 
     public init(@ViewBuilder content: () -> Content) {
         self.init(highlight: nil, content: content)

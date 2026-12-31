@@ -13,9 +13,8 @@ import XCTest
 /// A text field's own value is an AppKit view here, which `ImageRenderer`
 /// leaves out: the label, the message, the edge and every other word or
 /// glyph are SwiftUI's, and the value's colour is read from the field.
-/// Textarea's text view, Search's field, Slider's track and thumb and the
-/// menu Select opens from are AppKit's too: their edges, rings, labels and
-/// messages are SwiftUI's.
+/// Textarea's text view, Search's field and the menu Select opens from are
+/// AppKit's too: their edges, labels and messages are SwiftUI's.
 ///
 /// Textarea, Search, Slider, SegmentedControl and Select take error alone, a
 /// flag or words (GAP-375, GAP-377); FileUpload every status (GAP-376).

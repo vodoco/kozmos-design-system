@@ -839,6 +839,14 @@
     },
     {
       "part": "ColorPicker",
+      "prop": "labels",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-623",
+      "why": "The phones' own words for the picker's parts are English and cannot be changed yet; React's come from `labels`."
+    },
+    {
+      "part": "ColorPicker",
       "prop": "maxLength",
       "platform": ["ios", "android"],
       "kind": "gap",
@@ -1840,14 +1848,6 @@
     },
     {
       "part": "DesignConfigProvider",
-      "prop": "config",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-462",
-      "why": "Each native's KozmosThemeProvider takes its content alone: no configuration, theme or persistence, as ThemeProvider's row records."
-    },
-    {
-      "part": "DesignConfigProvider",
       "prop": "density",
       "platform": ["ios", "android"],
       "kind": "decided",
@@ -1856,59 +1856,27 @@
     },
     {
       "part": "DesignConfigProvider",
-      "prop": "initialConfig",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-462",
-      "why": "Each native's KozmosThemeProvider takes its content alone: no configuration, theme or persistence, as ThemeProvider's row records."
-    },
-    {
-      "part": "DesignConfigProvider",
       "prop": "onConfigChange",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-462",
-      "why": "Each native's KozmosThemeProvider takes its content alone: no configuration, theme or persistence, as ThemeProvider's row records."
+      "platform": "ios",
+      "kind": "idiom",
+      "binding": "config",
+      "why": "SwiftUI's KozmosThemeProvider takes the settings as `config: Binding<KozmosDesignConfig>`, which the caller both sets and hears: React's config and onConfigChange."
     },
     {
       "part": "DesignConfigProvider",
       "prop": "onThemeChange",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-462",
-      "why": "Each native's KozmosThemeProvider takes its content alone: no configuration, theme or persistence, as ThemeProvider's row records."
-    },
-    {
-      "part": "DesignConfigProvider",
-      "prop": "persistKey",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-462",
-      "why": "Each native's KozmosThemeProvider takes its content alone: no configuration, theme or persistence, as ThemeProvider's row records."
-    },
-    {
-      "part": "DesignConfigProvider",
-      "prop": "storageKey",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-462",
-      "why": "Each native's KozmosThemeProvider takes its content alone: no configuration, theme or persistence, as ThemeProvider's row records."
-    },
-    {
-      "part": "DesignConfigProvider",
-      "prop": "theme",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-462",
-      "why": "Each native's KozmosThemeProvider takes its content alone: no configuration, theme or persistence, as ThemeProvider's row records."
+      "platform": "ios",
+      "kind": "idiom",
+      "binding": "theme",
+      "why": "SwiftUI's KozmosThemeProvider takes the theme as `theme: Binding<KozmosThemeMode>`, which the caller both sets and hears: React's theme and onThemeChange."
     },
     {
       "part": "DesignConfigProvider",
       "prop": "tokens",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-462",
-      "why": "Each native's KozmosThemeProvider takes its content alone: no configuration, theme or persistence, as ThemeProvider's row records."
+      "why": "Neither native ThemeProvider takes token overrides: both draw from the generated KozmosColors and KozmosThemeTokens alone. On SwiftUI a part reads its colours as statics, which a view's environment does not reach."
     },
     {
       "part": "Dialog",
@@ -5054,14 +5022,6 @@
     },
     {
       "part": "Slider",
-      "prop": "inverted",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-454",
-      "why": "Neither native fills or runs the track from its end: the minimum is always at the start."
-    },
-    {
-      "part": "Slider",
       "prop": "max",
       "platform": "ios",
       "kind": "idiom",
@@ -5091,14 +5051,6 @@
       "kind": "idiom",
       "alias": "valueRange",
       "why": "Compose's KozmosSlider takes its ends as `valueRange: ClosedFloatingPointRange<Float>`, Material's name."
-    },
-    {
-      "part": "Slider",
-      "prop": "minStepsBetweenThumbs",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-454",
-      "why": "There is no range to keep apart: both natives have one thumb."
     },
     {
       "part": "Slider",
@@ -5106,56 +5058,40 @@
       "platform": "ios",
       "kind": "idiom",
       "binding": "value",
-      "why": "SwiftUI's KozmosSlider writes each move to its `value: Binding<Double>`."
-    },
-    {
-      "part": "Slider",
-      "prop": "onValueCommit",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-454",
-      "why": "Both natives know when a drag ends (SwiftUI's `onEditingChanged`, Material's `onValueChangeFinished`) but use it only for the analytics event: a caller is not told."
+      "why": "SwiftUI's KozmosSlider writes each move to its `value: Binding<Double>`, or to `values`."
     },
     {
       "part": "Slider",
       "prop": "orientation",
-      "platform": ["ios", "android"],
-      "kind": "gap",
+      "platform": "ios",
+      "kind": "decided",
       "row": "GAP-454",
-      "why": "Both natives draw a horizontal slider only.",
-      "uncertain": "Both natives are horizontal only. React passes Radix's orientation, but its own classes draw only a horizontal track (`SLIDER_TRACK_CLASS` is `h-2 w-full`), so a vertical React Slider is not drawn as one either: this may be web plumbing or a React defect rather than a native gap."
+      "why": "A vertical slider is not built. React passes Radix's `orientation` on, but its own classes draw a horizontal track alone (`SLIDER_TRACK_CLASS` is `h-2 w-full`), so there is no look to follow."
     },
     {
       "part": "Slider",
-      "prop": "showValueTooltip",
-      "platform": ["ios", "android"],
+      "prop": "orientation",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-454",
-      "why": "Both natives can draw the value beside the track (`showValue`), but not in a bubble that rides on the thumb."
-    },
-    {
-      "part": "Slider",
-      "prop": "step",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-454",
-      "why": "Neither native Slider takes a step: both move continuously, though SwiftUI's Slider has `step:` and Material's `steps` for it."
+      "why": "Both natives draw a horizontal slider only. Not built: React passes Radix's orientation, but its own classes draw a horizontal track alone (`SLIDER_TRACK_CLASS` is `h-2 w-full`), so there is no vertical slider to match.",
+      "uncertain": "This may be web plumbing or a React defect rather than a native gap: a vertical React Slider is not drawn as one."
     },
     {
       "part": "Slider",
       "prop": "thumbCount",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-454",
-      "why": "Both natives draw one thumb on a single value: neither draws a range of two or more thumbs."
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "values",
+      "why": "SwiftUI's KozmosSlider draws a thumb for each of `values: Binding<[Double]>`, or two for a `ClosedRange`: how many there are is how many values it is given."
     },
     {
       "part": "Slider",
-      "prop": "thumbLabels",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-454",
-      "why": "With one thumb, the natives name it by `label`; there are no thumbs to name one by one."
+      "prop": "thumbCount",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "values",
+      "why": "Compose's KozmosSlider draws a thumb for each of `values` (or for the two ends of a range it is given as `value`), so there is no count to give."
     },
     {
       "part": "SplitButton",
@@ -5544,43 +5480,18 @@
     {
       "part": "ThemeProvider",
       "prop": "onThemeChange",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-462",
-      "why": "Neither native tells its caller when the theme changes."
-    },
-    {
-      "part": "ThemeProvider",
-      "prop": "storageKey",
       "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-462",
-      "why": "SwiftUI's KozmosThemeManager always keeps the preference, under the one fixed AppStorage key it names, where React keeps it only under a key the product gives."
-    },
-    {
-      "part": "ThemeProvider",
-      "prop": "storageKey",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-462",
-      "why": "Compose's KozmosThemeManager keeps the preference only while it is composed: nothing is saved."
-    },
-    {
-      "part": "ThemeProvider",
-      "prop": "theme",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-462",
-      "why": "Neither native ThemeProvider takes the theme from its caller: each keeps its own manager, which its content can set.",
-      "uncertain": "Both natives can switch light, dark and system, but only from inside the provider: SwiftUI through the `KozmosThemeManager` environment object (`selectedTheme`), Compose through `LocalThemeManager.current.setThemeMode`. Neither takes the preference from its caller. components:variant:check records the theme as the platform's (colorScheme, LocalKozmosUseDarkTokens) with no decision number: a decision candidate."
+      "kind": "idiom",
+      "binding": "theme",
+      "why": "SwiftUI's KozmosThemeProvider takes the theme as `theme: Binding<KozmosThemeMode>`, which the caller both sets and hears: React's theme and onThemeChange."
     },
     {
       "part": "ThemeProvider",
       "prop": "tokens",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-462",
-      "why": "Neither native ThemeProvider takes token overrides: both draw from the generated KozmosColors and KozmosThemeTokens alone."
+      "why": "Neither native ThemeProvider takes token overrides: both draw from the generated KozmosColors and KozmosThemeTokens alone. On SwiftUI a part reads its colours as statics, which a view's environment does not reach."
     },
     {
       "part": "TimePicker",
