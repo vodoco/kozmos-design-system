@@ -83,7 +83,7 @@ public struct KozmosBackdrop: View {
     /// further along its edges than their radius (GAP-383).
     static func slivers(around hole: (rect: CGRect, radius: CGFloat), in size: CGSize) -> [CGPath] {
         guard hole.radius > 0 else { return [] }
-        let drawn = Path(roundedRect: hole.rect, cornerRadius: hole.radius, style: .continuous).cgPath
+        let drawn = RoundedRectangle(cornerRadius: hole.radius, style: .continuous).path(in: hole.rect).cgPath
         let half = CGSize(width: hole.rect.width / 2, height: hole.rect.height / 2)
         return [(hole.rect.minX, hole.rect.minY), (hole.rect.midX, hole.rect.minY),
                 (hole.rect.minX, hole.rect.midY), (hole.rect.midX, hole.rect.midY)].compactMap { x, y in
