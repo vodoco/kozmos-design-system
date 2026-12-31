@@ -261,7 +261,9 @@ enum class KozmosTreeDisclosurePosition {
  * height, so a divided row is a dp taller. [bleed] takes the stroke and the
  * open row's surface that far past the tree on each side, to the panel's
  * edges, while the rows stay where they are: the panel's own padding, 16 in a
- * panel. 0 by default, the tree's own edges.
+ * panel. 0 by default, the tree's own edges. A selected row that is a
+ * [KozmosTreeRowFill.Band] has a mark in the theme's colour at its start there
+ * (GAP-329), 2 wide, as its fill alone hardly shows beside an open row's.
  *
  * Selection is the caller's: [selectedIds], and [onSelectedIdsChange] with
  * the set a press or a key asks for. Without [onSelectedIdsChange] nothing is
@@ -1300,6 +1302,7 @@ private fun TreeRow(
                     .kozmosTreeRowStroke(
                         if (selected) Color.Transparent else KozmosThemeTokens.semanticsBorderSubtle
                     )
+                    .then(if (selected && band) Modifier.kozmosTreeBandMark(KozmosThemeTokens.primitivesColorsTheme600) else Modifier)
                     .padding(horizontal = bleed)
                 else if (band) Modifier.background(fill).padding(horizontal = bleed)
                 else Modifier.background(fill)
@@ -1608,6 +1611,16 @@ private fun Modifier.kozmosTreeRowStroke(color: Color): Modifier =
         val stroke = 1.dp.toPx()
         drawRect(color, topLeft = Offset(0f, size.height - stroke), size = Size(size.width, stroke))
     }
+
+/**
+ * The mark of a divided tree's selected band (GAP-329): 2 wide at the row's
+ * start, at the bleed's edge, and the row's height, not its line's. There the
+ * fill alone is only 1.13:1 against the open row over it in light.
+ */
+private fun Modifier.kozmosTreeBandMark(color: Color): Modifier = drawBehind {
+    val wide = 2.dp.toPx()
+    drawRect(color, topLeft = Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - wide else 0f, 0f), size = Size(wide, size.height))
+}
 
 // The names before decision 274 (the owner's ruling of 20 Dec 2026): every
 // public type takes the Kozmos prefix. Kept for one minor release.

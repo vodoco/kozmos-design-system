@@ -15,6 +15,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosDescriptionListItem`** (GAP-331): `maxLines` holds a long value of text to its first lines, with a link under it,
     "Read more", that shows the rest and folds it again. Where the words fit there is no link. The link's words are English:
     give yours with `readMoreLabel` and `readLessLabel`.
+  - **`KozmosTree`'s selected band has a mark at its start** (GAP-329), for every app with `divided = true` and
+    `rowFill = KozmosTreeRowFill.Band`: 2 wide, the row's height, in the theme's colour, at the bleed's edge. The fill alone hardly
+    showed beside an open row. No other tree changes.
 - **The assistant says what it is doing** (GAP-619). `KozmosAIMessage(activity = "Looking through this
 building", status = KozmosAIMessageStatus.Streaming)`, new: until the reply's first word is here the bubble holds those words, with a light in the assistant's
   colours passing over them from the reading side. They are plain and still with the phone's animations off, and from the first word
