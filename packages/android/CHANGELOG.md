@@ -42,6 +42,15 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   now, and what it holds keeps clear of the navigation bar, as does a drawer at the bottom, which runs to the foot too. The phone's own
   buttons are dark on a light drawer and light on a dark one. With no status bar it is as tall as the window. The drawer that takes
   Material's `DrawerState` starts there too, but where a page's own bar already keeps it under the phone's.
+- **A menu inside a menu opens** (decision 342, GAP-419, GAP-437). For every app with a menu of `KozmosMenuContentType.Submenu`. A row with
+  `submenuItems` drew its arrow, but a press closed the menu and gave `onItemClick` the row. In `KozmosMenu` and
+  `KozmosContextMenuArea` it shows its items now, in the menu's own place: first a row with an arrow back and the row's own words,
+  which goes back, as the phone's Back does, then the items. A press outside closes it all, and a menu opened again starts at its own
+  list. From a keyboard the arrow keys go in and back.
+  - `onItemClick` is given the item picked, never the row it is under. `parent`, new on `KozmosMenuItem`, has that row's words, so two
+    items of the same name can be told apart. If your app opened a list of its own from the row, take that out.
+  - TalkBack says that the row is collapsed, and reads the row back as "Back, Move to". The word is English: give yours with
+    `backLabel`, new on `KozmosMenuContent`.
 - **`KozmosTree` says its rows' states in your language** (GAP-644): `stateLabels`, new, a `KozmosTreeStateLabels`, on
   `KozmosTree`, `KozmosTreeItem` and `KozmosTreeSelect`, as SwiftUI's. A parent's "Not checked, Collapsed" and "Selected, Expanded" were English in every
   app. Given, every row says your words, and the actions that open and close one have your names, as `showMenu` names the long press of a `contextMenu`. What you leave out is in

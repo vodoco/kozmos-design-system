@@ -1437,7 +1437,7 @@
       "platform": "android",
       "kind": "gap",
       "row": "GAP-419",
-      "why": "Compose has no submenu to open: a row with `submenuItems` draws the chevron and is picked as any other, and what it opens is the app's."
+      "why": "Compose's submenu opens in its menu's own place (decision 342), and the menu tells the app of the item picked in it, not as it opens or closes."
     },
     {
       "part": "ContextMenuSub",
@@ -1454,7 +1454,7 @@
       "platform": "android",
       "kind": "gap",
       "row": "GAP-419",
-      "why": "Compose has no submenu to open: a row with `submenuItems` draws the chevron and is picked as any other, and what it opens is the app's."
+      "why": "Compose's submenu opens in its menu's own place (decision 342), and only from its row: the menu holds which list shows, and the app cannot open one."
     },
     {
       "part": "ContextMenuSubContent",
@@ -3346,7 +3346,7 @@
       "platform": "android",
       "kind": "gap",
       "row": "GAP-437",
-      "why": "Compose has no submenu to open: a row with `submenuItems` draws the chevron and is picked as any other, and what it opens is the app's."
+      "why": "Compose's submenu opens in its menu's own place (decision 342), and the menu tells the app of the item picked in it, not as it opens or closes."
     },
     {
       "part": "MenuSub",
@@ -3363,7 +3363,7 @@
       "platform": "android",
       "kind": "gap",
       "row": "GAP-437",
-      "why": "Compose has no submenu to open: a row with `submenuItems` draws the chevron and is picked as any other, and what it opens is the app's."
+      "why": "Compose's submenu opens in its menu's own place (decision 342), and only from its row: the menu holds which list shows, and the app cannot open one."
     },
     {
       "part": "MenuSubContent",
