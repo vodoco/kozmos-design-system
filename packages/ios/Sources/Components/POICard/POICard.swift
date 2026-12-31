@@ -192,7 +192,7 @@ public struct KozmosPOICard<ImageContent: View, DescriptionContent: View, Action
             // 16 in the ghost icon button, where a grey filled
             // disc was (decision 253).
             KozmosIconButton(closeMarkSize: 16, action: onClose)
-                .modifier(KozmosPOICardCloseName(label: closeLabel, action: onClose))
+                .modifier(KozmosPOICardCloseName(label: closeLabel, onClose: onClose))
         }
     }
 
@@ -222,20 +222,20 @@ private struct KozmosPOICardPressName: ViewModifier {
 /// Pointr's x-close (decision 253).
 private struct KozmosPOICardCloseName: ViewModifier {
     let label: String?
-    let action: () -> Void
+    let onClose: () -> Void
     @KozmosGenericClick private var tellClick
 
     func body(content: Content) -> some View {
         if let label {
             content.accessibilityLabel(Text(verbatim: label))
         } else {
-            content.accessibilityRepresentation {
-                Button {
-                    // VoiceOver presses this one, in place of the icon button.
-                    tellClick("ghost")
-                    action()
-                } label: { Image(systemName: "xmark.circle.fill") }
-            }
+            content.accessibilityRepresentation { Button(action: action) { Image(systemName: "xmark.circle.fill") } }
         }
+    }
+
+    /// VoiceOver presses this one, in place of the icon button.
+    private func action() {
+        tellClick("ghost")
+        onClose()
     }
 }
