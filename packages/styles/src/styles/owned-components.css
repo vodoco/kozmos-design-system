@@ -3087,6 +3087,39 @@
     min-inline-size: 0;
     overflow-wrap: anywhere;
   }
+  /* What stands before the title (GAP-327), a logo or an Avatar: its middle
+     is on the middle of the title's first line, and the line grows to hold
+     it. A line of the title's own type with nothing on it, in it and in the
+     actions, gives them the title's baseline to stand on. */
+  .kozmos-page-header-lead {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+  }
+  .kozmos-page-header-leading {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    max-inline-size: 50%;
+  }
+  .kozmos-page-header-row[data-leading] {
+    align-items: baseline;
+  }
+  .kozmos-page-header-leading::before,
+  [data-leading] > .kozmos-page-header-actions::before {
+    content: "\200b";
+    @apply text-2xl;
+  }
+  [data-leading] > .kozmos-page-header-actions::before {
+    margin-inline-end: -0.5rem;
+  }
+  .kozmos-page-header[data-size="lg"]
+    :is(
+      .kozmos-page-header-leading,
+      [data-leading] > .kozmos-page-header-actions
+    )::before {
+    @apply text-3xl;
+  }
   /* The info button and the actions are centred on the title's line, 32 for
      md and 36 for lg, and spill past it evenly, so a 40 button makes the
      header no taller. */

@@ -517,6 +517,7 @@ export const VUE_STORIES = {
   "vue-core-layout-pageheader--default": { interaction: "controls-in-order" },
   "vue-core-layout-pageheader--landing": { interaction: "button" },
   "vue-core-layout-pageheader--with-info": { interaction: "controls-in-order" },
+  "vue-core-layout-pageheader--with-leading": { interaction: "button" },
   "vue-core-layout-breadcrumb--default": { interaction: "controls-in-order" },
   "vue-core-layout-breadcrumb--separator": {
     interaction: "controls-in-order",

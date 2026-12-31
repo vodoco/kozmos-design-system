@@ -53,6 +53,29 @@ nothing, such as an `if` that leaves its button out, takes no room and no gap.
   <Story of={PageHeaderStories.WithInfo} />
 </Canvas>
 
+## A mark before the title
+
+`leading` holds the page's mark: a client's logo, or an `Avatar` of its initials. Its middle stays on the middle of the
+title's first line, 12 before it, and a mark taller than the line makes the line taller, so it never touches the
+description. The actions stay on the same middle. It is outside the `h1`: the heading is the title alone, and an
+Avatar's initials keep their own type. Where the title already names what the logo shows, give the image an empty `alt`,
+or `aria-hidden` to the Avatar, so it is not read twice. A logo wider than half the line is held to half of it.
+
+<Canvas>
+  <Story of={PageHeaderStories.WithLeading} />
+</Canvas>
+
+```tsx
+<PageHeader
+  size="lg"
+  leading={<img alt="" src="/northgate.svg" height={40} />}
+  title="Northgate Health"
+  description="Three sites, forty buildings."
+/>
+```
+
+In Vue it is the `#leading` slot. SwiftUI's and Compose's `KozmosPageHeader` have no such place yet (GAP-327).
+
 ## A title addon
 
 `titleAddon` sits beside the title, after it and before `info`: a node that goes with the title, such as a status

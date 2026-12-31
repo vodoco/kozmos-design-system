@@ -449,6 +449,7 @@ export const PORTS: Port[] = [
       Default: "parity/page-header.parity.spec.ts",
       Landing: "parity/page-header.parity.spec.ts",
       WithInfo: "parity/page-header.parity.spec.ts",
+      WithLeading: "parity/page-header.parity.spec.ts",
     },
     drawnIn: "parity/page-header.parity.spec.ts",
     sample: { title: "Settings", description: "Manage the site's map." },

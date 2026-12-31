@@ -34,6 +34,9 @@ export const PAGE_HEADER_BREADCRUMB_CLASS = "kozmos-page-header-breadcrumb";
 export const PAGE_HEADER_ROW_CLASS = "kozmos-page-header-row";
 export const PAGE_HEADER_TEXT_CLASS = "kozmos-page-header-text";
 export const PAGE_HEADER_TITLE_CLASS = "kozmos-page-header-title";
+/** What stands before the title, and the title's line beside it (GAP-327). */
+export const PAGE_HEADER_LEAD_CLASS = "kozmos-page-header-lead";
+export const PAGE_HEADER_LEADING_CLASS = "kozmos-page-header-leading";
 export const PAGE_HEADER_TITLE_ADDON_CLASS = "kozmos-page-header-title-addon";
 export const PAGE_HEADER_INFO_CLASS = "kozmos-page-header-info";
 export const PAGE_HEADER_ACTIONS_CLASS = "kozmos-page-header-actions";

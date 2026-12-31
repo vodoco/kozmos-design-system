@@ -1021,7 +1021,7 @@
       "id": "navigation-pageheader",
       "title": "Core/Layout/PageHeader",
       "component": "PageHeader",
-      "exports": ["Default", "Landing", "WithInfo", "Plain"]
+      "exports": ["Default", "Landing", "WithInfo", "WithLeading", "Plain"]
     },
     {
       "file": "packages/react/src/components/Pagination/Pagination.stories.tsx",

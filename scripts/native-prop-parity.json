@@ -3946,6 +3946,14 @@
       "why": "Decision 264, the owner's ruling of 19 Dec: layout and type on the natives are the platform's primitives, and placement and sizing are the parent's job. Neither native centres the header's content at a widest width: it fills the width inside its `inset`."
     },
     {
+      "part": "PageHeader",
+      "prop": "leading",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-327",
+      "why": "React's `leading` puts a client's logo or an Avatar before the page's title, outside its heading (GAP-327). Each native's PageHeader has no place there."
+    },
+    {
       "part": "Pagination",
       "prop": "aria-label",
       "platform": ["ios", "android"],
