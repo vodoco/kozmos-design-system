@@ -53,6 +53,18 @@ enum KozmosVoiceOver {
     #endif
 }
 
+extension View {
+    /// Says `words` to VoiceOver as they come, once and after what is being
+    /// said (GAP-224): what a field's list shows where nothing is left in it.
+    /// VoiceOver is in the field and never hears what is only drawn. Words that
+    /// are there from the start are not said, as in a live region of the web's.
+    func kozmosSaysAsItComes(_ words: String?) -> some View {
+        onChange(of: words) { words in
+            if let words, !words.isEmpty { KozmosVoiceOver.say(words, true) }
+        }
+    }
+}
+
 #if canImport(UIKit) && !os(watchOS)
 /// Draws `list` over the page while it is presented, from this view, its
 /// field, and leaves the field its focus and its keyboard. A system popover

@@ -237,6 +237,7 @@ public struct KozmosMultiSelect: View {
             limitSaid = now.isReached && (limitSaid || says)
             if says, let words = now.words { KozmosVoiceOver.say(words, true) }
         }
+        .kozmosSaysAsItComes(isOpen && listedOptions.isEmpty ? emptyText : nil)
     }
 
     /// The field's text, after the chips.

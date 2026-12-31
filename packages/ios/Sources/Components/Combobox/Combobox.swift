@@ -289,6 +289,7 @@ public struct KozmosCombobox: View {
             if locked { internalOpen = false }
         }
         .onChange(of: inputValue) { _ in lastRow = nil }
+        .kozmosSaysAsItComes(saysEmpty)
         .onChange(of: isOpen) { open in
             if open { restoresInputFocus = inputFocused; return }
             activeValue = nil
@@ -308,6 +309,12 @@ public struct KozmosCombobox: View {
     /// Whether an open list has anything in it: not where the words for an
     /// empty one are under the field already.
     private var listSays: Bool { !filteredOptions.isEmpty || !popupActions.isEmpty || emptyText != supportingText }
+
+    /// The words for an empty list, while VoiceOver hears of them from the
+    /// field alone: taken to the list, it reads them there.
+    private var saysEmpty: String? {
+        isOpen && filteredOptions.isEmpty && emptyText != supportingText && !listEntered ? emptyText : nil
+    }
 
     @ViewBuilder private var openList: some View {
         if filteredOptions.isEmpty && popupActions.isEmpty {

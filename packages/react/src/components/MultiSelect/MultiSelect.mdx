@@ -341,7 +341,7 @@ strength and selectable, never dimmed, as React's and Compose's; so are its date
 - `emptyText` is announced whenever the popup shows it (typing empties the
   list, or the list opens with nothing in it), by a status in the field that is
   there from the first render, as Combobox's is. The popup's copy is plain text,
-  so it is said once.
+  so it is said once. SwiftUI says it to VoiceOver too.
 - Reaching `maxSelected` disables the remaining options rather than hiding them,
   and the arrow keys pass over them. A screen reader is told politely, once:
   "Limit of 3 reached" by default, or the words `maxSelectedLabel` returns for

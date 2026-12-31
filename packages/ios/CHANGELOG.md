@@ -34,6 +34,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   let a tap between the hole's rounded corners and its box through to what is under the dim, unreported. It is outside
   now, as on the web: `onTap` or `onInteractOutside` hears it, and what is under the dim does not.
 - **A radio tile's icon stands 4 over its title**, as the web's (GAP-561). It stood 8.
+- **"No results found" is said to VoiceOver** (GAP-224), once and after what is being said, as typing leaves nothing in the
+  list of a `KozmosCombobox`, a `KozmosMultiSelect` or a `KozmosRouteLocationField`. If your app announces it itself, take
+  that out.
 - **Small faults** (GAP-627):
   - `kozmosTooltip` stays while a finger holds the view, and goes as it lifts. It closed by itself just under half a
     second in, the finger still down, so it could not be read on a phone. `onOpenChange` follows it.
