@@ -9,10 +9,12 @@ import { cn } from "../utils";
 
 /**
  * The tile, the whole of it one button, before a caller's classes. The
- * pointer anywhere on it draws its hover on the square (decision 292).
+ * pointer anywhere on it draws its hover on the square (decision 292). It
+ * keeps no room at its sides: a name takes the tile's whole width before it
+ * breaks, and the grid's gap is what stands between two names.
  */
 export const CATEGORY_TILE_CLASS =
-  "kozmos-category-tile flex w-full flex-col items-center gap-1.5 rounded-control bg-transparent p-1 text-center text-[11px] font-normal leading-[14px] text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:text-disabled-foreground";
+  "kozmos-category-tile flex w-full flex-col items-center gap-1.5 rounded-control bg-transparent px-0 py-1 text-center text-[11px] font-normal leading-[14px] text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:text-disabled-foreground";
 
 /**
  * The icon's square: 64, radius Control, the container edge; the selection
