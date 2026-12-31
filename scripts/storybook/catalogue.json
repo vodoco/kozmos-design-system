@@ -338,6 +338,13 @@
       "exports": ["Default", "WithValidation", "Grouped", "MixedValue"]
     },
     {
+      "file": "packages/react/src/components/CompletionBurst/CompletionBurst.stories.tsx",
+      "id": "core-feedback-completionburst",
+      "title": "Core/Feedback/CompletionBurst",
+      "component": "CompletionBurst",
+      "exports": ["Default", "OwnIcon", "PlayedAgain"]
+    },
+    {
       "file": "packages/react/src/components/Container/Container.stories.tsx",
       "id": "foundations-container",
       "title": "Core/Layout/Container",

@@ -357,6 +357,17 @@ export const PORTS: Port[] = [
     sample: { label: "Signal strength", value: 78 },
   },
   {
+    vue: "KozmosCompletionBurst",
+    react: "CompletionBurst",
+    stories: "components/CompletionBurst/CompletionBurst.stories.tsx",
+    elsewhere: {
+      Default: "parity/completion-burst.parity.spec.ts",
+      OwnIcon: "parity/completion-burst.parity.spec.ts",
+      PlayedAgain: "parity/completion-burst.parity.spec.ts",
+    },
+    drawnIn: "parity/completion-burst.parity.spec.ts",
+  },
+  {
     vue: "KozmosProgress",
     react: "Progress",
     stories: "components/Progress/Progress.stories.tsx",

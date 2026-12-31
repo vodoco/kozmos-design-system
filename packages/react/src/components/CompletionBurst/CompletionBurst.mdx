@@ -1,0 +1,78 @@
+import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Controls } from "../DocumentationControls";
+import * as CompletionBurstStories from "./CompletionBurst.stories";
+import { PlatformSnippets } from "../PlatformSnippets";
+
+<Meta of={CompletionBurstStories} />
+
+# CompletionBurst
+
+The moment a long piece of work is done: a mark in the success colours, with sparks that fly out from
+it once and stay where they land. Use it for what took a person effort, such as the last of many
+beacons installed. For a save or a small step, use a Toast.
+
+<Canvas>
+  <Story of={CompletionBurstStories.Default} />
+</Canvas>
+
+<Controls />
+
+## What it draws
+
+- **The mark** is a disc 96 across in the success surface, with its icon at 32 in the success text: a
+  tick, or the `icon` you give.
+- **The sparks** are lines and dots in the success and the theme's text colours. They fly out from the
+  mark in 0.46 seconds, `--semantics-motion-duration-deliberate`.
+- **Its box** is 260 by 168 and holds the sparks, with the mark at its foot. Nothing beside it is
+  drawn over, and a panel that scrolls doesn't cut them. It fits a phone 320 wide with 16 at its
+  sides.
+
+<Canvas>
+  <Story of={CompletionBurstStories.OwnIcon} />
+</Canvas>
+
+## When it plays
+
+Once, when it is drawn. It never loops. Give it a new `key` to play it again.
+
+<Canvas>
+  <Story of={CompletionBurstStories.PlayedAgain} />
+</Canvas>
+
+With motion reduced, by the system or by DesignConfigProvider, the sparks are where they land from the
+start.
+
+## Accessibility
+
+It is decoration, and hidden from assistive technology. Your own words say what is done: a heading
+under it, and when the page doesn't change, a `role="status"` that is already there. Move focus to the
+heading when the moment is a page of its own.
+
+<PlatformSnippets
+    react={`
+import { CompletionBurst, Heading, Stack, Text } from "@kozmos-ds/react";
+export function Example() {
+  return (
+    <Stack gap={3} align="center">
+      <CompletionBurst />
+      <Heading level={3} align="center">All 24 beacons installed</Heading>
+      <Text align="center">Every planned beacon is installed and saved.</Text>
+    </Stack>
+  );
+}
+    `}
+    vue={`
+<script setup>
+import { KozmosCompletionBurst, KozmosHeading, KozmosStack, KozmosText } from "@kozmos-ds/vue"
+</script>
+
+<template>
+  <KozmosStack :gap="3" align="center">
+    <KozmosCompletionBurst />
+    <KozmosHeading :level="3" align="center">All 24 beacons installed</KozmosHeading>
+    <KozmosText align="center">Every planned beacon is installed and saved.</KozmosText>
+  </KozmosStack>
+</template>
+    `}
+
+/>

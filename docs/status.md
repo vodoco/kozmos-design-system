@@ -22,7 +22,7 @@ This report does **not** prove visual fidelity, accessibility conformance, behav
 
 | Lane                   | Components | Web   | Web Tests | Web CCL | iOS   | iOS CCL | Android | Android CCL |
 | ---------------------- | ---------- | ----- | --------- | ------- | ----- | ------- | ------- | ----------- |
-| Core                   | 88         | 88/88 | 88/88     | 83/88   | 84/88 | 83/88   | 84/88   | 83/88       |
+| Core                   | 89         | 89/89 | 89/89     | 83/89   | 84/89 | 83/89   | 84/89   | 83/89       |
 | Code-Only / Utility    | 4          | 4/4   | 4/4       | —       | 4/4   | —       | 4/4     | —           |
 | Product / SDK          | 43         | 43/43 | 43/43     | 41/42   | 42/43 | 41/42   | 42/43   | 41/42       |
 | Platform / Form-Factor | 2          | 2/2   | 2/2       | 2/2     | 2/2   | 2/2     | 2/2     | 2/2         |
@@ -53,6 +53,7 @@ Domain-neutral design-system components expected to reach Figma, Code Connect, a
 | CodeBlock            | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | ColorPicker          | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Combobox             | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
+| CompletionBurst      | ✅         | ✅          | ✅         | ❌                      | ❌                        | ✅           | ✅           | ❌         | ❌                      | ❌                        | ❌             | ❌                          | ❌                            |
 | Container            | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | ContextMenu          | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Counter              | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
@@ -220,18 +221,18 @@ Vue has BrandLoader, ImageField, KeyValueList, MapEditToolbar, OpeningHoursEdito
 
 ## Summary
 
-- Web components: 145/145
-- Web stories: 145/145
-- Web tests: 145/145
-- Web Code Connect files: 134/140
-- Web Code Connect scaffolds: 0/140
-- Web Code Connect linked: 134/140
-- iOS components: 132/145
-- iOS Code Connect files: 126/140
-- iOS Code Connect scaffolds: 0/140
-- iOS Code Connect linked: 126/140
-- Android components: 132/145
-- Android Code Connect files: 126/140
-- Android Code Connect scaffolds: 0/140
-- Android Code Connect linked: 126/140
-- Code Connect not applicable: 5/145
+- Web components: 146/146
+- Web stories: 146/146
+- Web tests: 146/146
+- Web Code Connect files: 134/141
+- Web Code Connect scaffolds: 0/141
+- Web Code Connect linked: 134/141
+- iOS components: 132/146
+- iOS Code Connect files: 126/141
+- iOS Code Connect scaffolds: 0/141
+- iOS Code Connect linked: 126/141
+- Android components: 132/146
+- Android Code Connect files: 126/141
+- Android Code Connect scaffolds: 0/141
+- Android Code Connect linked: 126/141
+- Code Connect not applicable: 5/146

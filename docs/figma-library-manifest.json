@@ -15928,10 +15928,10 @@
   },
   "components": {
     "summary": {
-      "total": 137,
-      "stories": 137,
-      "tests": 137,
-      "exported": 137,
+      "total": 138,
+      "stories": 138,
+      "tests": 138,
+      "exported": 138,
       "codeConnectFiles": 126,
       "codeConnectScaffolds": 0,
       "codeConnectLinked": 126
@@ -17284,6 +17284,36 @@
           "title",
           "value",
           "wrapperClassName"
+        ],
+        "variants": {}
+      },
+      {
+        "name": "CompletionBurst",
+        "source": "packages/react/src/components/CompletionBurst/CompletionBurst.tsx",
+        "story": "packages/react/src/components/CompletionBurst/CompletionBurst.stories.tsx",
+        "test": "packages/react/src/components/CompletionBurst/CompletionBurst.test.tsx",
+        "exported": true,
+        "codeConnect": {
+          "file": null,
+          "linked": false,
+          "figmaUrl": null,
+          "needsNodeId": false,
+          "status": "missing",
+          "issues": [],
+          "connectedComponents": [],
+          "mappedProps": [],
+          "unmappedProps": []
+        },
+        "props": [
+          "aria-describedby",
+          "aria-invalid",
+          "aria-label",
+          "children",
+          "icon",
+          "id",
+          "role",
+          "tabIndex",
+          "title"
         ],
         "variants": {}
       },

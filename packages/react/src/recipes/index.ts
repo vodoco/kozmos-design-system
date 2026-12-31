@@ -39,6 +39,7 @@ export * from "./client-app-banner";
 export * from "./code-block";
 export * from "./color-picker";
 export * from "./combobox";
+export * from "./completion-burst";
 export * from "./container";
 export * from "./control-text";
 export * from "./counter";

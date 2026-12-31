@@ -184,6 +184,10 @@
       "BottomSheetClose": "React's closer, Radix's wrapper round the caller's own control: KozmosBottomSheet closes from `isPresented`, which the caller's own control sets, or by the system's drag",
       "BottomSheetTrigger": "React's opener, Radix's wrapper round the caller's own control: KozmosBottomSheet opens from `isPresented`, which the caller's own control sets, and that control takes its own `.disabled()`",
       "BrandLoader": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
+      "CompletionBurst": {
+        "why": "the moment a long piece of work is done, a mark and its sparks: React and Vue build it first, and the phones' is to come",
+        "row": "GAP-244"
+      },
       "ContextMenuPortal": "Radix's portal, which renders its content into another DOM node (`container`); a native presents its own window or overlay",
       "DensityScope": "decision 82: density is the web's alone, and SwiftUI and Compose stay touch; DensityScope sets it for one region",
       "DialogClose": "React's closer, Radix's wrapper round the caller's own control: KozmosDialog closes from `isPresented`, which the caller's own control sets (its built-in close is `showsCloseButton`)",
@@ -237,6 +241,10 @@
       "BottomSheetClose": "React's closer, Radix's wrapper round the caller's own control: KozmosBottomSheet closes when the caller stops composing it, from its own control or `onDismissRequest`",
       "BottomSheetTrigger": "React's opener, Radix's wrapper round the caller's own control: Compose's sheet is open while the caller composes it (`if (open) KozmosBottomSheet(…)`), which the caller's own control decides, with its own `enabled`",
       "BrandLoader": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
+      "CompletionBurst": {
+        "why": "the moment a long piece of work is done, a mark and its sparks: React and Vue build it first, and the phones' is to come",
+        "row": "GAP-244"
+      },
       "ContextMenuPortal": "Radix's portal, which renders its content into another DOM node (`container`); a native presents its own window or overlay",
       "DensityScope": "decision 82: density is the web's alone, and SwiftUI and Compose stay touch; DensityScope sets it for one region",
       "DialogClose": "React's closer, Radix's wrapper round the caller's own control: KozmosDialog closes from `onDismissRequest` (the caller stops composing it), which the caller's own control sets (its built-in close is `showCloseButton`)",

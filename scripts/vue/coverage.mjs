@@ -398,6 +398,23 @@ export const VUE_STORIES = {
     },
   },
   "vue-core-feedback-signalmeter--walking": { interaction: "signal-meter" },
+  "vue-core-feedback-completionburst--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "CompletionBurst is decoration, hidden from assistive technology: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-feedback-completionburst--own-icon": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "CompletionBurst is decoration, hidden from assistive technology: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-feedback-completionburst--played-again": {
+    interaction: "completion-burst",
+  },
   "vue-core-feedback-progress--default": {
     interaction: null,
     exempt: {

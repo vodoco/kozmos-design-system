@@ -33,17 +33,17 @@ token was declined, so this is not a gap to close.
 
 | Measure                                   | Result |
 | ----------------------------------------- | ------ |
-| Components scanned                        | 137    |
+| Components scanned                        | 138    |
 | Declaring at least one React variant axis | 78     |
-| Variations that are compositional only    | 59     |
+| Variations that are compositional only    | 60     |
 | Components with variant gaps — iOS        | 8/78   |
 | Components with variant gaps — Android    | 9/78   |
 | Components with variant gaps — Figma      | 33/78  |
 | Components with variant gaps — Vue        | 0/78   |
-| Components absent entirely — iOS          | 5/137  |
-| Components absent entirely — Android      | 5/137  |
-| Components absent entirely — Figma        | 9/137  |
-| Components absent entirely — Vue          | 0/137  |
+| Components absent entirely — iOS          | 6/138  |
+| Components absent entirely — Android      | 6/138  |
+| Components absent entirely — Figma        | 10/138 |
+| Components absent entirely — Vue          | 0/138  |
 
 <!-- /generated:headline -->
 
@@ -214,19 +214,19 @@ The design-system contract here is the **spacing token**, not the container.
 
 <!-- generated:absent -->
 
-### iOS — 5 of 137
+### iOS — 6 of 138
 
-Hotspot, MapHeaderScrim, ResizeHandle, SignalMeter, TreeSelect.
+CompletionBurst, Hotspot, MapHeaderScrim, ResizeHandle, SignalMeter, TreeSelect.
 
-### Android — 5 of 137
+### Android — 6 of 138
 
-Hotspot, MapHeaderScrim, ResizeHandle, SignalMeter, TreeSelect.
+CompletionBurst, Hotspot, MapHeaderScrim, ResizeHandle, SignalMeter, TreeSelect.
 
-### Figma — 9 of 137
+### Figma — 10 of 138
 
-FieldWrapper, Hotspot, Icon, MapHeaderScrim, NavigationAnnouncer, ResizeHandle, SignalMeter, ThemeProvider, TreeSelect.
+CompletionBurst, FieldWrapper, Hotspot, Icon, MapHeaderScrim, NavigationAnnouncer, ResizeHandle, SignalMeter, ThemeProvider, TreeSelect.
 
-### Vue — 0 of 137
+### Vue — 0 of 138
 
 None.
 

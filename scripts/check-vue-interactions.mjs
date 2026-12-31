@@ -5575,6 +5575,59 @@ const INTERACTIONS = {
   },
 
   /**
+   * CompletionBurst (GAP-244): a mark 96 across with its sparks inside its
+   * box, which no reader meets. A press of the app's button gives it a new
+   * key, and the sparks fly out once more: one animation, one time through.
+   * With motion reduced nothing plays, and either way they rest as drawn.
+   */
+  async "completion-burst"(page) {
+    const disc = page.locator(".kozmos-completion-burst-disc");
+    assert.equal(await disc.count(), 1, "one mark");
+    const drawn = await disc.evaluate((el) => {
+      const { width, height } = el.getBoundingClientRect();
+      const icon = el.firstElementChild.getBoundingClientRect();
+      const box = el.parentElement.getBoundingClientRect();
+      return {
+        hidden: el.parentElement.getAttribute("aria-hidden"),
+        disc: [width, height],
+        icon: [icon.width, icon.height],
+        box: [box.width, box.height],
+      };
+    });
+    assert.deepEqual(drawn, {
+      hidden: "true",
+      disc: [96, 96],
+      icon: [32, 32],
+      box: [260, 168],
+    });
+    const reduced = await page.evaluate(() => {
+      window.__kozmosPlayed = [];
+      addEventListener("animationstart", (event) => {
+        if (!event.target.closest("[aria-hidden]")) return;
+        for (const animation of event.target.getAnimations())
+          window.__kozmosPlayed.push(animation.effect.getTiming().iterations);
+      });
+      return matchMedia("(prefers-reduced-motion: reduce)").matches;
+    });
+    await press(controls(page, "button").first());
+    await settle(page);
+    await page.waitForTimeout(100);
+    assert.deepEqual(
+      await page.evaluate(() => window.__kozmosPlayed),
+      reduced ? [] : [1],
+      reduced ? "nothing plays, motion reduced" : "a new key plays it once",
+    );
+    await page.waitForFunction(() => {
+      const sparks = document
+        .querySelector(".kozmos-completion-burst-disc")
+        .parentElement.querySelector("svg");
+      const { opacity, transform } = getComputedStyle(sparks);
+      return opacity === "1" && transform === "none";
+    });
+    return `a mark and its sparks, ${reduced ? "still, motion reduced" : "played once more by a new key, then still"}`;
+  },
+
+  /**
    * SignalMeter (GAP-242): one meter in the accessibility tree, whose value is
    * the app's words. A press of the app's button moves the reading: the words
    * and the value change, the bar fills to it from the line's start, at once

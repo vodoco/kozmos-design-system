@@ -202,6 +202,7 @@ export type {
   KozmosEmptyStateProgress,
   KozmosEmptyStateSize,
 } from "./components/EmptyState/types";
+export { KozmosCompletionBurst } from "./components/CompletionBurst/CompletionBurst";
 export { KozmosCounter } from "./components/Counter/Counter";
 export type {
   KozmosCounterSize,

@@ -31,6 +31,7 @@ export * from "./components/Search/Search";
 export * from "./components/SearchBar/SearchBar";
 export * from "./components/Select/Select";
 export * from "./components/Combobox/Combobox";
+export * from "./components/CompletionBurst/CompletionBurst";
 export * from "./components/MultiSelect/MultiSelect";
 export * from "./components/ChipInput/ChipInput";
 export * from "./components/SpriteIcon";
