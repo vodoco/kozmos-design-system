@@ -26,7 +26,6 @@ class KozmosDisabledNeverFadedTest {
 
     /** What is drawn less than whole, and why it is not a disabled part's. */
     private val kept = mapOf(
-        "AIMessage.kt" to "the dots of an answer on its way",
         "ColorPicker.kt: alpha = alpha," to "the opacity being picked",
         "FloorSelector.kt: .alpha(if (visible) 1f else 0f)" to "the arrow for floors out of sight, there or not",
         "ImageCropper.kt" to "the photo being cropped has no grey of ours",

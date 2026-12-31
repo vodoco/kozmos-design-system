@@ -41,7 +41,7 @@ import org.junit.Test
 
 /**
  * A reply that holds a list, React's AIMessage with a List among its words
- * (GAP-502): where its paragraphs and its steps stand, the streaming dots, and
+ * (GAP-502): where its paragraphs and its steps stand, what stands in before them, and
  * what TalkBack hears of it, in the bubble and from the thread.
  */
 class KozmosAIMessageStepsTest {
@@ -102,30 +102,55 @@ class KozmosAIMessageStepsTest {
         assertNear("a list alone is a line and its room", 46f, reply.height)
     }
 
-    @Test fun theDotsStandBeforeTheFirstWordsOrOverAListThatComesFirst() {
-        var theme = 0
-        fun PartDrawing.dots() = checkNotNull(extent { DrawnPixels.matches(it, theme, 24) }) { "no dots" }
-        val words = draw {
-            theme = KozmosThemeTokens.primitivesColorsTheme600.toArgb()
-            Booking(KozmosAIMessageStatus.Streaming)
+    @Test fun itSaysWhatItIsDoingUntilTheFirstWordOfItsContentIsHere() {
+        val steps = mutableStateListOf<String>()
+        var intro by mutableStateOf("")
+        val heard = mutableListOf<String>()
+        fun bubble() = heard.last()
+        paparazzi.live(content = {
+            KozmosMaterialTheme {
+                CompositionLocalProvider(LocalKozmosAssistantHear provides { heard += it }) {
+                    KozmosAIMessageList(Modifier.height(480.dp)) {
+                        if (steps.isNotEmpty()) {
+                            KozmosAIMessage(
+                                content = {
+                                    KozmosAIMessageText(intro)
+                                    if (steps.size > 1) KozmosList(KozmosListMarker.Number) { steps.drop(1).forEach { KozmosListItem(it) } }
+                                },
+                                activity = steps[0],
+                                status = KozmosAIMessageStatus.Streaming
+                            )
+                        }
+                    }
+                }
+            }
+        }) {
+            frames(4)
+            steps += "Looking"
+            frames(4)
+            assertEquals("what it is doing", "Assistant said, Assistant is replying, Looking", bubble())
+            steps[0] = "Checking the hours"
+            frames(3)
+            assertEquals("and what it is doing next, alone", "Checking the hours", bubble())
+            intro = "To find it:"
+            frames(3)
+            steps[0] = "Not said"
+            steps += "Go up"
+            frames(3)
+            assertEquals("nothing for the words", listOf("Assistant said, Assistant is replying, Looking", "Checking the hours"), heard)
         }
-        assertNear("three dots at the words' start", 17f, words.dots().left)
-        assertNear("26 across", 26f, words.dots().width)
-        assertNear("on the first words' line", 23f, words.dots().center.y)
-        assertNear("and nothing is added over them", 13f, words.box("Assistant said, Assistant is replying, To book:").top)
+    }
 
-        val list = draw {
-            KozmosAIMessage(
-                content = { KozmosList(KozmosListMarker.Number) { KozmosListItem("Open it") } },
-                status = KozmosAIMessageStatus.Streaming
-            )
-        }
-        assertNear("on a line of their own", 23f, list.dots().center.y)
-        assertNear("8 over the list", 41f, list.box("Assistant said, Assistant is replying, 1. Open it").top)
-        assertNear("whole", 26f, list.dots().width)
-
-        val still = draw { Booking() }
-        assertEquals("none once it is done", null, still.extent { DrawnPixels.matches(it, theme, 24) })
+    @Test fun whatItIsDoingTakesTheBubbleUntilThereAreWords() {
+        val waits = draw { KozmosAIMessage(content = { KozmosAIMessageText("") }, activity = "Looking", status = KozmosAIMessageStatus.Streaming, modifier = Modifier.testTag("reply")) }
+        val one = draw { KozmosAIMessage(activity = "Looking", status = KozmosAIMessageStatus.Streaming, modifier = Modifier.testTag("reply")) }
+        fun PartDrawing.reply() = boxOf(tree.unmerged.single { it.tag == "reply" })
+        assertNear("a line and its room, as a reply of one text has", one.reply().height, waits.reply().height)
+        assertNear("which is 46", 46f, waits.reply().height)
+        val began = draw { Booking(KozmosAIMessageStatus.Streaming) }
+        val done = draw { Booking() }
+        assertNear("from the first word nothing is added", done.box("Assistant said, To book:").left, began.box("Assistant said, Assistant is replying, To book:").left)
+        assertNear("over them either", done.box("Assistant said, To book:").top, began.box("Assistant said, Assistant is replying, To book:").top)
     }
 
     @Test fun talkBackStopsAtEachParagraphAndEachStep() {

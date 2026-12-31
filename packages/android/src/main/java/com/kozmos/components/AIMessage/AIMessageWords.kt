@@ -1,10 +1,8 @@
 package com.kozmos.components.aimessage
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -21,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
@@ -38,10 +35,11 @@ import com.kozmos.contracts.KozmosAIMessageStatus
  * The words in a reply given as `content` (GAP-502): each [KozmosAIMessageText]
  * and each item of a KozmosList with a marker. TalkBack stops at each, and the
  * thread says them all, in the order they stand in. The first is said with who
- * said it, as the bubble of one text is.
+ * said it, as the bubble of one text is: [speaker] is asked with whether a word
+ * is here yet.
  */
 @Stable
-internal class KozmosReplyWords(private val speaker: () -> String) {
+internal class KozmosReplyWords(private val speaker: (arrived: Boolean) -> String) {
     class Words(val isText: Boolean, val said: () -> String)
 
     val order = KozmosPlacedOrder<Words>()
@@ -51,8 +49,11 @@ internal class KozmosReplyWords(private val speaker: () -> String) {
 
     val lead: Words? get() = order.parts.firstOrNull() ?: first
 
+    /** Whether a word is here: a paragraph that is still empty is none. */
+    val arrived: Boolean get() = order.parts.ifEmpty { listOfNotNull(first) }.any { it.said().isNotBlank() }
+
     fun said(words: Words): String =
-        if (words === lead) KozmosAssistantAnnouncement.spoken(speaker(), words.said()) else words.said()
+        if (words === lead) KozmosAssistantAnnouncement.spoken(speaker(arrived), words.said()) else words.said()
 
     /** All of it, for the thread to say once. */
     val passage: String get() = KozmosAssistantAnnouncement.passage(order.parts.map { it.said() })
@@ -71,9 +72,6 @@ internal class KozmosReplyWords(private val speaker: () -> String) {
 /** The reply round these words, or null outside one. */
 internal val LocalKozmosReplyWords = compositionLocalOf<KozmosReplyWords?> { null }
 
-/** The dots of the reply these words are in, while it streams. */
-private val LocalKozmosReplyStreams = compositionLocalOf { false }
-
 /**
  * A paragraph of a [KozmosAIMessage] that holds more than one text, such as
  * the words before a list and after it (GAP-502). In the reply's type and ink;
@@ -91,52 +89,47 @@ fun KozmosAIMessageText(text: String, modifier: Modifier = Modifier) {
     }
     val said by rememberUpdatedState(text)
     val words = reply.rememberWords(isText = true) { said }
-    val leads by remember(reply, words) { derivedStateOf { reply.lead === words } }
-    KozmosReplyLine(
-        words = text,
-        dots = leads && LocalKozmosReplyStreams.current,
+    Text(
+        text,
+        reply.order.holding(words, modifier).clearAndSetSemantics { this.text = AnnotatedString(reply.said(words)) },
         style = style,
-        ink = ink,
-        modifier = reply.order.holding(words, modifier).clearAndSetSemantics { this.text = AnnotatedString(reply.said(words)) }
+        color = ink
     )
 }
 
 /**
- * What the bubble of a reply given as [content] holds, 8 apart. While it
- * streams, the dots stand before its first words, or over a list that comes
- * first, on a line of their own.
+ * What the bubble of a reply given as [content] holds, 8 apart; and while it
+ * streams with no word in it yet, what the assistant is doing in its place.
  */
 @Composable
 internal fun KozmosReplyContent(
     reply: KozmosReplyWords,
     status: KozmosAIMessageStatus,
+    activity: String?,
     ink: Color,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val streaming = status == KozmosAIMessageStatus.Streaming
-    val density = LocalDensity.current
-    val gap = with(density) { withTheWords(8) }
+    val gap = with(LocalDensity.current) { withTheWords(8) }
     CompositionLocalProvider(
         LocalKozmosReplyWords provides reply,
-        LocalKozmosReplyStreams provides streaming,
         LocalContentColor provides ink,
         LocalTextStyle provides MaterialTheme.typography.bodyMedium
     ) {
-        // The dots after the words, so what the words are is known: they are drawn over them.
+        // The activity after the words, so whether one is here is known.
         Layout({
             Column(verticalArrangement = Arrangement.spacedBy(gap), content = content)
-            val alone by remember(reply) { derivedStateOf { reply.lead?.isText != true } }
-            if (streaming && alone) {
-                Box(Modifier.heightIn(min = with(density) { withTheWords(20) }), contentAlignment = Alignment.CenterStart) { KozmosStreamingDots() }
-            }
+            val arrived by remember(reply) { derivedStateOf { reply.arrived } }
+            if (streaming && !arrived) KozmosActivityWords(activity)
         }) { parts, constraints ->
             val loose = constraints.copy(minWidth = 0, minHeight = 0)
-            val dots = parts.getOrNull(1)?.measure(loose)
+            val doing = parts.getOrNull(1)?.measure(loose)
             val words = parts[0].measure(loose)
-            val top = if (dots == null) 0 else dots.height + if (words.height > 0) gap.roundToPx() else 0
-            layout(maxOf(words.width, dots?.width ?: 0), top + words.height) {
-                dots?.placeRelative(0, 0)
-                words.placeRelative(0, top)
+            // Words with nothing in them draw nothing. They are placed all the
+            // same, so the reply knows of each as it is written.
+            layout((doing ?: words).width, (doing ?: words).height) {
+                words.placeRelative(0, 0)
+                doing?.placeRelative(0, 0)
             }
         }
     }

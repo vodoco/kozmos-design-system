@@ -57,15 +57,26 @@ internal object KozmosAIColors {
      */
     private val Shares = listOf(1f, 0.85f, 0.7f, 0.95f, 1f, 1f)
 
-    /** The six on a mark, [Shares] of them. Mixed channel by channel, as the web's `color-mix(in srgb)`; Compose's `lerp` is not. */
+    /** The six on a mark, [Shares] of them. */
     val mark: List<Color>
-        @Composable @ReadOnlyComposable get() {
-            val ink = KozmosInk.Default
-            return ring.zip(Shares) { colour, share ->
-                fun mixed(a: Float, b: Float) = a * share + b * (1 - share)
-                Color(mixed(colour.red, ink.red), mixed(colour.green, ink.green), mixed(colour.blue, ink.blue))
-            }
+        @Composable @ReadOnlyComposable get() = mixed(Shares)
+
+    /** As [Shares], for words: every colour a word is drawn in reads 4.6:1 or more on a bubble, in both themes. */
+    private val WordShares = listOf(1f, 0.8f, 0.64f, 0.87f, 1f, 1f)
+
+    /** The six as words wear them, as the web's `kozmos-ai-activity`. */
+    val words: List<Color>
+        @Composable @ReadOnlyComposable get() = mixed(WordShares)
+
+    /** Mixed with the ink channel by channel, as the web's `color-mix(in srgb)`; Compose's `lerp` is not. */
+    @Composable @ReadOnlyComposable
+    private fun mixed(shares: List<Float>): List<Color> {
+        val ink = KozmosInk.Default
+        return ring.zip(shares) { colour, share ->
+            fun mixed(a: Float, b: Float) = a * share + b * (1 - share)
+            Color(mixed(colour.red, ink.red), mixed(colour.green, ink.green), mixed(colour.blue, ink.blue))
         }
+    }
 
     /**
      * [mark] across [icon], from its bottom left corner to its top right, the
