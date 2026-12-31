@@ -3706,11 +3706,11 @@
     {
       "part": "NumberInput",
       "prop": "maxLength",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-471",
-      "why": "Neither native caps how many characters are typed: they bound the value with `min` and `max`. React spreads maxLength onto a `type=\"number\"` input, where browsers ignore it, and onto its text field only while the field is mixed.",
-      "uncertain": "React's maxLength does nothing on a number field but a mixed one, so natives may not want it: built for the mixed field's typed text, or ruled web-only."
+      "why": "SwiftUI caps no typed characters: it bounds the value with `min` and `max`. React spreads maxLength onto a `type=\"number\"` input, where browsers ignore it, and onto its text field only while the field is mixed.",
+      "uncertain": "React's maxLength does nothing on a number field but a mixed one: Compose's takes it for the mixed field's typed text."
     },
     {
       "part": "NumberInput",

@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Color
 import com.kozmos.components.fieldwrapper.kozmosFieldLabelColor
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageColor
 import com.kozmos.components.fieldwrapper.kozmosFieldState
+import com.kozmos.components.fieldwrapper.rememberKozmosHeldText
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.KozmosFieldLabel
 import androidx.compose.foundation.text.KeyboardActions
@@ -96,7 +97,13 @@ fun KozmosNumberInput(
      * `enterKeyHint` its `imeAction`.
      */
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    /**
+     * At most this many characters typed into a [mixed] field, which is text
+     * until it is left (GAP-471). As the browser's `maxlength`, it does
+     * nothing on a number: [min] and [max] bound that.
+     */
+    maxLength: Int? = null
 ) {
     val effectiveStatus = if (error) KozmosInputStatus.Error else status
     val supportingText = errorMessage ?: helperText
@@ -192,9 +199,10 @@ fun KozmosNumberInput(
                 }
             }
 
+            val held = rememberKozmosHeldText(textValue, maxLength.takeIf { drafting }, ::updateFromText)
             BasicTextField(
-                value = textValue,
-                onValueChange = ::updateFromText,
+                value = held.value,
+                onValueChange = held.onValueChange,
                 enabled = enabled,
                 readOnly = readOnly,
                 singleLine = true,

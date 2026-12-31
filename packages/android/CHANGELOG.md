@@ -18,6 +18,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   limits what is filled as it limits a paste, and a disabled or read-only field is offered nothing, nor is one that says
   nothing, as before. It does not ask to save what was typed: Compose UI 1.6 cannot. `KozmosSearchBar` keeps the call that
   passes everything by position, its `trailing` last.
+- **`KozmosNumberInput` takes `maxLength`** (GAP-471): at most that many characters typed into a mixed field, which is text
+  until it is left. A number is bounded by `min` and `max`, as in the browser, where `maxlength` does nothing on one.
 - **`KozmosPOIDetailPanel`'s gallery can be translated** (GAP-487): `mediaPreviousLabel`, `mediaNextLabel`,
   `mediaControlsLabel` and `mediaUnavailableLabel`, new, and the English words it had until you pass them.
 - **`KozmosFileUpload`'s image preview says which file and how large** (GAP-400). For every app: TalkBack hears "Change:
