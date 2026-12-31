@@ -1,6 +1,6 @@
+import * as React from "react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import {
@@ -15,7 +15,11 @@ import {
   Transform,
   XSquare,
 } from "@kozmos-ds/icons";
-import { MapEditToolbar, type MapEditToolbarItem } from "./MapEditToolbar";
+import {
+  MapEditToolbar,
+  mapEditToolbarItem,
+  type MapEditToolbarItem,
+} from "./MapEditToolbar";
 import { fitMapEditToolbarItems } from "./fit";
 import * as dashboard from "../index";
 
@@ -479,6 +483,84 @@ describe("MapEditToolbar (CLOUD-UI-005)", () => {
     });
   });
 
+  describe("a tooltip held open, and an item pointed at (GAP-328)", () => {
+    const REASON = "Select two areas to merge them";
+    const items: MapEditToolbarItem[] = [
+      {
+        type: "tool",
+        id: "adjust",
+        label: "Adjust",
+        icon: Transform,
+        tooltip: "Drag a corner to move it",
+      },
+      {
+        type: "action",
+        id: "merge",
+        label: "Merge",
+        icon: Divider,
+        disabled: true,
+        disabledReason: REASON,
+      },
+      { type: "action", id: "clear", label: "Clear", icon: XSquare },
+    ];
+    const tips = () =>
+      screen.queryAllByRole("tooltip").map((tip) => tip.textContent);
+    const bar = (openTooltip?: string | null) => (
+      <MapEditToolbar
+        label="Geometry tools"
+        items={items}
+        openTooltip={openTooltip}
+      />
+    );
+
+    it("shows one item's tooltip with no pointer or focus, and follows the id", () => {
+      const { rerender } = render(bar("merge"));
+      expect(tips()).toEqual([REASON]);
+      expect(document.body).toHaveFocus();
+      rerender(bar("adjust"));
+      expect(tips()).toEqual(["Drag a corner to move it"]);
+      // An item with nothing to say, and one that is not there.
+      rerender(bar("clear"));
+      expect(tips()).toEqual([]);
+      rerender(bar("split"));
+      expect(tips()).toEqual([]);
+      rerender(bar(null));
+      expect(tips()).toEqual([]);
+    });
+
+    it("stays as the pointer and focus come and go, and Escape puts it away until it is asked for again", async () => {
+      const user = userEvent.setup();
+      const { rerender } = render(bar("merge"));
+      await user.tab();
+      expect(item("Adjust")).toHaveFocus();
+      expect(tips()).toContain(REASON);
+      await user.click(item("Clear"));
+      expect(tips()).toEqual([REASON]);
+      await user.keyboard("{Escape}");
+      expect(tips()).toEqual([]);
+      rerender(bar(null));
+      rerender(bar("merge"));
+      expect(tips()).toEqual([REASON]);
+    });
+
+    it("gives a tour step the item, or nothing where there is none", () => {
+      const toolbarRef = React.createRef<HTMLDivElement>();
+      const merge = mapEditToolbarItem(toolbarRef, "merge");
+      expect(merge.current).toBeNull();
+      const { unmount } = render(
+        <MapEditToolbar
+          ref={toolbarRef}
+          label="Geometry tools"
+          items={items}
+        />,
+      );
+      expect(merge.current).toBe(item("Merge"));
+      expect(mapEditToolbarItem(toolbarRef, "split").current).toBeNull();
+      unmount();
+      expect(merge.current).toBeNull();
+    });
+  });
+
   describe("overflow on a narrow map", () => {
     // jsdom lays nothing out: every item is 56 wide, a divider 1 with the
     // stylesheet's 4 + 4 inline margins, and the frame as wide as the map
@@ -591,6 +673,30 @@ describe("MapEditToolbar (CLOUD-UI-005)", () => {
         }),
       );
       expect(onValueChange).toHaveBeenLastCalledWith("json");
+    });
+
+    it("gives a tour step the More button for an item in its menu, and shows no tooltip for it (GAP-328)", () => {
+      emulateMap(300);
+      const toolbarRef = React.createRef<HTMLDivElement>();
+      render(
+        <MapEditToolbar
+          ref={toolbarRef}
+          label="Geometry tools"
+          items={GEOMETRY.map((each) =>
+            each.type === "divider" ? each : { ...each, tooltip: each.label },
+          )}
+          openTooltip="clear"
+        />,
+      );
+      expect(mapEditToolbarItem(toolbarRef, "clear").current).toBe(
+        item("More"),
+      );
+      expect(mapEditToolbarItem(toolbarRef, "adjust").current).toBe(
+        item("Adjust"),
+      );
+      // The toolbar has no such item, in the row or the menu.
+      expect(mapEditToolbarItem(toolbarRef, "merge").current).toBeNull();
+      expect(screen.queryByRole("tooltip")).toBeNull();
     });
 
     it("counts an item's inline margins", () => {

@@ -118,6 +118,14 @@ It forwards its ref to `HTMLDivElement`. Its props are `MapEditToolbarProps`, wh
 
   The overflow menu's button's label.
 
+- `openTooltip`: `string | null`, optional.
+
+  The id of one item whose tooltip is shown open, with no pointer or focus
+  on it (GAP-328): its `disabledReason` while it is disabled, else its
+  `tooltip`. For a reason that is needed at once, as after a press.
+  Escape puts it away until another id is given. An item with neither, or
+  one in the More menu, shows nothing.
+
 It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).
 
 ## Types these props take
@@ -227,3 +235,7 @@ type KozmosIconComponent =
   | ReturnType<typeof createPointrIcon>
   | ReturnType<typeof createTaxonomyIcon>;
 ```
+
+## Also exported
+
+- `mapEditToolbarItem`: `(toolbar: React.RefObject<Element | null>, id: string) => React.RefObject<HTMLElement>`. One item of a toolbar, as a ref, for a TourStep's `target` or `anchor` or a Backdrop's `target` to point at (GAP-328), with no looking in the page: `target={mapEditToolbarItem(toolbar, "merge")}`, where `toolbar` is the ref given to the MapEditToolbar.

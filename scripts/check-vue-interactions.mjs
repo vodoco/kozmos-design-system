@@ -10612,6 +10612,35 @@ const INTERACTIONS = {
   },
 
   /**
+   * MapEditToolbar with one item's tooltip held open (GAP-328): shown at
+   * rest beside its item, with no pointer or focus on it, until Escape.
+   */
+  async "map-edit-toolbar-tooltip"(page) {
+    const merge = controls(page, '[data-item="merge"]');
+    const tip = page.locator("[data-side]:has([role=tooltip])");
+    await tip.waitFor();
+    await settle(page);
+    const reason = await merge.locator("[hidden]").textContent();
+    assert((await tip.textContent()).includes(reason), `it says "${reason}"`);
+    const at = await merge.boundingBox();
+    const box = await tip.boundingBox();
+    assert(
+      Math.abs(box.x + box.width / 2 - (at.x + at.width / 2)) < 2 &&
+        box.y + box.height <= at.y,
+      `it stands over its item: ${JSON.stringify({ at, box })}`,
+    );
+    await focusStart(page);
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await tip.count(), 0, "Escape puts it away");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("End");
+    await settle(page);
+    assert.equal(await tip.count(), 0, "and focus elsewhere leaves it away");
+    return `"${reason}" shown at rest over its item; Escape put it away`;
+  },
+
+  /**
    * The toolbar on a map too narrow for it (MapEditToolbar's Narrow Map, and
    * Edit Existing on maps 640, 700 and 760 wide): what does not fit goes,
    * from the end, behind More, and nothing is drawn past the card or lost.

@@ -3550,6 +3550,8 @@ export const PORTS: Port[] = [
       GeometrySet: "parity/map-edit-toolbar.parity.spec.ts",
       Json: "parity/map-edit-toolbar.parity.spec.ts",
       EditExisting: "parity/map-edit-toolbar.parity.spec.ts",
+      TooltipShown: "parity/map-edit-toolbar.parity.spec.ts",
+      TourStepOnAnItem: "parity/map-edit-toolbar.parity.spec.ts",
     },
     drawnIn: "parity/map-edit-toolbar.parity.spec.ts",
     sample: {
@@ -3702,6 +3704,13 @@ export const FUNCTIONS: {
     entry: "dashboard" as const,
     drawnIn: "parity/rating-editor.parity.spec.ts",
   })),
+  // One item of a drawn toolbar, for a tour step to point at (GAP-328).
+  {
+    vue: "mapEditToolbarItem",
+    react: "mapEditToolbarItem",
+    entry: "dashboard",
+    drawnIn: "parity/map-edit-toolbar.parity.spec.ts",
+  },
 ];
 
 /**

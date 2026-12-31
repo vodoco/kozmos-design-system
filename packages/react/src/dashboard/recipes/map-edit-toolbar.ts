@@ -133,6 +133,24 @@ export function mapEditToolbarSplit<Item extends MapEditToolbarEntry | Divider>(
   };
 }
 
+/** The ids the More menu holds, for `mapEditToolbarFind`: its button's `data-items`. */
+export const mapEditToolbarHeld = (
+  hidden: Array<MapEditToolbarEntry | Divider>,
+) =>
+  hidden.flatMap((item) => (item.type === "divider" ? [] : item.id)).join("\n");
+
+/**
+ * An item's button in a drawn toolbar, or the More button while the item is in
+ * its menu (GAP-328); null where the toolbar has no such item now.
+ */
+export const mapEditToolbarFind = (
+  toolbar: Element | null | undefined,
+  id: string,
+): HTMLElement | null =>
+  Array.from(toolbar?.querySelectorAll<HTMLElement>("[data-item]") ?? []).find(
+    ({ dataset }) => (dataset.items ?? dataset.item)?.split("\n").includes(id),
+  ) ?? null;
+
 /** What the arrow keys move between: every item that can take focus, then More. */
 export function mapEditToolbarStops(
   visible: Array<MapEditToolbarEntry | Divider>,

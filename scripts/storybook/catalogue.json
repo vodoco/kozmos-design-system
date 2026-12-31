@@ -1539,7 +1539,9 @@
         "Json",
         "EditExisting",
         "NarrowMap",
-        "RightToLeft"
+        "RightToLeft",
+        "TooltipShown",
+        "TourStepOnAnItem"
       ]
     },
     {

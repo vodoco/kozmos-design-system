@@ -2369,6 +2369,12 @@ export const VUE_STORIES = {
     interaction: "map-edit-toolbar",
   },
   "vue-dashboard-mapedittoolbar--create": { interaction: "map-edit-toolbar" },
+  "vue-dashboard-mapedittoolbar--tooltip-shown": {
+    interaction: "map-edit-toolbar-tooltip",
+  },
+  "vue-dashboard-mapedittoolbar--tour-step-on-an-item": {
+    interaction: "tour-step",
+  },
   "vue-dashboard-mapedittoolbar--draw-polygon": {
     interaction: "map-edit-toolbar",
   },
