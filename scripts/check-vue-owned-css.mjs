@@ -34,6 +34,11 @@ import {
   openStory,
   storiesFor,
 } from "./vue/stories.mjs";
+import {
+  allowanceOf,
+  FLEX_SIZED,
+  unusedAllowances,
+} from "./vue/owned-allowances.mjs";
 
 const SUITE = "owned-css";
 
@@ -80,22 +85,10 @@ const MARKERS = {
     "SettingsRow's mark on its state Tag, drawn by .kozmos-tag's rules; SettingsRow.test.tsx and the settings-row interaction find the state by it",
 };
 
-/**
- * Owned declarations a flex row sizes over, each with why: the owned value
- * is the element's size outside the row, and inside it the row (a utility
- * of its parent, which goes with @scope) gives it the room. Compared
- * without @scope, the row goes and the owned value comes back, by design.
- * An allowance no story draws fails, so none outlives its part.
- */
-const FLEX_SIZED = [
-  {
-    selector: ".kozmos-multiselect-input",
-    property: "width",
-    reason:
-      "MultiSelect's and ChipInput's input is flex-1 in its ChipGroup's flex row (`flex flex-wrap`, a utility), which gives it the room after the chips; its owned 6rem is its width outside a row, and drawn so once @scope and the row go",
-  },
-];
-const flexSized = new Map(FLEX_SIZED.map((allowance) => [allowance, 0]));
+/** The stories that needed each allowance (scripts/vue/owned-allowances.mjs). */
+const used = new Map();
+const uses = (allowance, id) =>
+  used.set(allowance, (used.get(allowance) ?? new Set()).add(id));
 
 /**
  * A flex or grid container's children are blockified: an owned
@@ -147,13 +140,8 @@ try {
               const hosted = reading.hosted[key];
               if (!contested) held++;
               const property = key.slice(key.lastIndexOf(" ") + 1);
-              const sizedByRow = FLEX_SIZED.find(
-                (allowance) =>
-                  allowance.selector === selector &&
-                  allowance.property === property,
-              );
-              if (sizedByRow)
-                flexSized.set(sizedByRow, flexSized.get(sizedByRow) + 1);
+              const sizedByRow = allowanceOf(FLEX_SIZED, selector, property);
+              if (sizedByRow) uses(sizedByRow, id);
               else if (
                 !contested &&
                 unscoped &&
@@ -185,15 +173,11 @@ try {
 } finally {
   await browser.close();
 }
-for (const [allowance, count] of flexSized)
-  if (count)
-    console.log(
-      `${count} reading(s) of ${allowance.selector}'s ${allowance.property} left to its flex row: ${allowance.reason}`,
-    );
-  else
-    failures.push(
-      `no story drew ${allowance.selector}'s ${allowance.property}: remove its allowance from FLEX_SIZED`,
-    );
+for (const [{ selector, properties, reason }, drawn] of used)
+  console.log(
+    `${selector}'s ${properties.join(", ")} allowed in ${drawn.size} stories: ${reason}`,
+  );
+failures.push(...unusedAllowances(covered, used));
 if (!compared)
   failures.push("no story drew an owned rule: the suite compared nothing");
 else console.log(`${compared} owned declaration readings compared`);
