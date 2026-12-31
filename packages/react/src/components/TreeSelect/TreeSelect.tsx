@@ -236,7 +236,7 @@ const TreeSelect = React.forwardRef<HTMLButtonElement, TreeSelectProps>(
                               </span>{" "}
                             </>
                           )}
-                          {words}
+                          <bdi>{words}</bdi>
                         </React.Fragment>
                       ))}
                     </bdi>

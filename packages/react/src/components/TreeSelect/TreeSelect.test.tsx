@@ -110,7 +110,9 @@ describe("TreeSelect", () => {
   it("cuts the path at its start: its box runs the other way, in both directions", () => {
     const { unmount } = draw({ value: "clinic" });
     const boxes = () =>
-      Array.from(field().querySelectorAll("bdi")).map((box) => box.dir);
+      Array.from(field().querySelectorAll("bdi[dir]")).map((box) =>
+        box.getAttribute("dir"),
+      );
     expect(boxes()).toEqual(["ltr", "rtl", "ltr"]);
     unmount();
     render(
@@ -119,6 +121,12 @@ describe("TreeSelect", () => {
       </ThemeProvider>,
     );
     expect(boxes()).toEqual(["rtl", "ltr", "rtl"]);
+    // Each name keeps its own letters' direction and its place in the path.
+    expect(
+      Array.from(field().querySelectorAll("bdi:not([dir])")).map(
+        (name) => name.textContent,
+      ),
+    ).toEqual(["Healthcare", "Clinic"]);
   });
 
   it("opens at the choice, with its branch open and focus on it", () => {

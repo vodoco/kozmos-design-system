@@ -78,6 +78,9 @@ for (const dir of ["ltr", "rtl"] as const)
         // How far each end is past the box, on its own side.
         left: box.left - Math.min(first.left, last.left),
         right: Math.max(first.right, last.right) - box.right,
+        // Which of the two is cut: the first name is, the choice is whole.
+        choice: Math.max(box.left - last.left, last.right - box.right),
+        top: Math.max(box.left - first.left, first.right - box.right),
       };
     });
     expect(cut.height).toBe(
@@ -92,6 +95,10 @@ for (const dir of ["ltr", "rtl"] as const)
       dir === "ltr" ? [cut.left, cut.right] : [cut.right, cut.left];
     expect(start).toBeGreaterThan(40);
     expect(end).toBeLessThan(1);
+    // Names in letters that run the other way too: each keeps its own
+    // direction and its place in the path.
+    expect(cut.choice).toBeLessThan(1);
+    expect(cut.top).toBeGreaterThan(40);
   });
 
 test("a long path never widens what holds it, and a short one is given its room", async ({
