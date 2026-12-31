@@ -33,6 +33,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **A tap in the rounded corners of a lit target's hole is the dim's** (GAP-383). `KozmosBackdrop` and `KozmosTourStep`
   let a tap between the hole's rounded corners and its box through to what is under the dim, unreported. It is outside
   now, as on the web: `onTap` or `onInteractOutside` hears it, and what is under the dim does not.
+- **A radio tile's icon stands 4 over its title**, as the web's (GAP-561). It stood 8.
 - **`KozmosNumberInput`'s keyboard can be chosen** (GAP-496): `keyboardType`, `.numbersAndPunctuation` as before,
   `.decimalPad` or `.numberPad`. For every app: a number is read as its region types it, so "3,5" is 3.5 where the
   region writes a comma. It gave no value.
