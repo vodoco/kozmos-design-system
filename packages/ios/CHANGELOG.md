@@ -92,6 +92,8 @@ building")`, new: until the reply's first word is here the bubble holds those wo
     as it did, by your own `openURL` where you set one.
 - **`KozmosPasswordInput`'s reveal works in a read-only field** (GAP-639), for every app. It was disabled there, so a
   password that is only to be read could not be. In a disabled field it is disabled, as it was.
+- **Changed look: a read-only `KozmosPasswordInput`'s dots are the system field's**, as large, as far apart and on the same line as
+  those of one you can type in, at every text size and right to left. They were half as large and closer together. For every app.
 - **A tap on a checkable `KozmosTree`'s check is the check's, all of it.** On a row that opens, a finger on the half beside
   the chevron opened or closed the row and did not check it.
 - **Changed look: `KozmosTree`'s selected band has a mark at its start** (GAP-329), for every app with `divided: true` and
