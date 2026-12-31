@@ -451,6 +451,13 @@ public struct KozmosFileUpload: View {
     /// is said under the part, as React's `aria-describedby`.
     var triggerHint: String { message ?? "" }
 
+    /// The drop area's: its second line, drawn in the button and hidden by
+    /// its name, then what is said under the part, as React describes it in
+    /// the order the lines are drawn (GAP-579).
+    var dropzoneTriggerHint: String {
+        [dropzoneHint, message].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ". ")
+    }
+
     /// The types the importer offers: images for an image preview whose
     /// caller named none, as React's `accept` falls back to `image/*`.
     var importedTypes: [UTType] {
@@ -660,7 +667,7 @@ public struct KozmosFileUpload: View {
             }
             .kozmosBorderlessButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer))
             .accessibilityLabel(Text(verbatim: triggerName))
-            .accessibilityHint(Text(verbatim: triggerHint))
+            .accessibilityHint(Text(verbatim: dropzoneTriggerHint))
         }
     }
 

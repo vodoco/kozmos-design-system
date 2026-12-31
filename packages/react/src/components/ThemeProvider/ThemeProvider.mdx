@@ -55,7 +55,7 @@ The Density toolbar above the canvas shows any story at either density.
 `KozmosThemeProvider` takes `theme` and `onThemeChange`, `storageKey` and `tokens` as React's does, and `DesignConfigProvider`'s `initialConfig`, `config`, `onConfigChange` and `persistKey`.
 
 - **`tokens`** are colours, for each theme, from a colour of `KozmosColors` to yours. Sizes, corners and type are Kozmos's own.
-- **`KozmosDesignConfig`** has what a phone's parts read: `glassEnabled` and `reduceTransparency`, for a glass surface with nothing showing through it, and `reduceMotion`, for parts that stand still. The phone's own setting is followed whatever it says.
+- **`KozmosDesignConfig`** has what a phone's parts read: `glassEnabled` and `reduceTransparency`, for a glass surface with nothing showing through it, and `reduceMotion`, for parts that stand still. The phone's own setting is followed whatever it says. What Material moves itself, a press's ripple, a bottom sheet and a drawer that takes a `DrawerState`, follows the phone's setting alone.
 - **The keys** are in the app's own preferences, read before the first frame. Two screens with one key follow each other.
 
 ## Implementation

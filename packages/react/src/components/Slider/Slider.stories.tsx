@@ -28,6 +28,17 @@ export const Range: Story = {
   ),
 };
 
+// In error its track is outlined and its thumb ringed in the danger colour,
+// and no ring stands round the whole slider (GAP-616).
+export const Error: Story = {
+  args: {
+    label: "Opacity",
+    defaultValue: [60],
+    error: "Choose 40 or less.",
+    className: "w-3/5",
+  },
+};
+
 // A readout that stays (GAP-163): the value at the slider's end, at rest
 // too, as formatValue words it. The thumb says it; the readout is not read.
 export const WithReadout: Story = {

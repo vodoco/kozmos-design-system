@@ -112,6 +112,8 @@ extension KozmosSelect {
     /// The field and nothing round it, as iOS draws it: a Mac drew AppKit's
     /// pull-down button, 24 tall, in place of the default field.
     @ViewBuilder var menu: some View {
+        // An option asks whether the field is mixed, where any choice is new.
+        let content = content.environment(\.kozmosSelectIsMixed, mixed)
         if ghost {
             Menu { content } label: { trigger }
                 .kozmosMenuTriggerStyle(KozmosSelectGhostPressStyle())
@@ -327,6 +329,10 @@ public struct KozmosSelectField: View {
 ///
 /// `disabled` (GAP-451): the option is listed and cannot be chosen. The menu
 /// draws it in the system's own grey, and VoiceOver says it is dimmed.
+///
+/// Choosing the option already chosen closes the menu and tells the app
+/// nothing, as React's Select (GAP-617). In a mixed Select every option is
+/// told: what `selection` holds there is one of several values.
 public struct KozmosSelectItem: View {
     let value: String
     let label: String
@@ -334,6 +340,7 @@ public struct KozmosSelectItem: View {
     let disabled: Bool
     @Binding var selection: String
     @Environment(\.kozmosAnalytics) var trackEvent
+    @Environment(\.kozmosSelectIsMixed) private var isMixed
     
     public init(value: String, label: String, count: Int? = nil, selection: Binding<String>, disabled: Bool = false) {
         self.disabled = disabled
@@ -348,6 +355,7 @@ public struct KozmosSelectItem: View {
     
     public var body: some View {
         Button(action: {
+            guard isMixed || selection != value else { return }
             trackEvent(KozmosAnalyticsEvent(eventName: "select_value_changed", component: "Select", properties: ["value": value]))
             selection = value
         }) {
@@ -391,6 +399,18 @@ extension View {
         } else {
             accessibilityHint(Text(verbatim: hint))
         }
+    }
+}
+
+private struct KozmosSelectIsMixedKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// Whether the Select round an option stands for several values.
+    var kozmosSelectIsMixed: Bool {
+        get { self[KozmosSelectIsMixedKey.self] }
+        set { self[KozmosSelectIsMixedKey.self] = newValue }
     }
 }
 

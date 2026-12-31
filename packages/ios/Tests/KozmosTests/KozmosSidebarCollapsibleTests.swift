@@ -51,11 +51,18 @@ final class KozmosSidebarCollapsibleTests: XCTestCase {
     @MainActor func testWhatItHoldsKeepsItsState() async throws {
         let app = App()
         try await inspectAccessibility(Page(app: app)) { window in
-            for (step, change) in [{ app.collapsible = true }, { app.rail = true }, { app.rail = false }].enumerated() {
+            // Named, and walked by its places: CI's Xcode 26.6 cannot work out
+            // a list of closures inside the loop's own pattern.
+            let changes: [@MainActor () -> Void] = [
+                { app.collapsible = true },
+                { app.rail = true },
+                { app.rail = false }
+            ]
+            for step in changes.indices {
                 let button = try accessibilityElement(named: "Pressed \(step)", in: window)
                 _ = button.accessibilityActivate()
                 try await Task.sleep(nanoseconds: 80_000_000)
-                change()
+                changes[step]()
                 try await Task.sleep(nanoseconds: 80_000_000)
             }
             XCTAssertNoThrow(try accessibilityElement(named: "Pressed 3", in: window))

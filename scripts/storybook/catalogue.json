@@ -1279,7 +1279,7 @@
       "id": "components-slider",
       "title": "Core/Inputs/Slider",
       "component": "Slider",
-      "exports": ["Default", "Range", "WithReadout"]
+      "exports": ["Default", "Range", "Error", "WithReadout"]
     },
     {
       "file": "packages/react/src/components/Spinner/Spinner.stories.tsx",

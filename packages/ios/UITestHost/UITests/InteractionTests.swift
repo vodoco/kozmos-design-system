@@ -3979,6 +3979,32 @@ final class InteractionTests: XCTestCase {
         received("toilets")
     }
 
+    /// GAP-617: the option already chosen, chosen again, closes the menu and
+    /// tells the app and its analytics nothing, as React's Select; another
+    /// option tells both.
+    func testTheChosenSelectOptionChosenAgainIsNotTold() {
+        launch("select-again")
+        chooseFromCategory("Gates")
+        chooseFromCategory("Toilets")
+        received("select_value_changed|toilets")
+    }
+
+    /// In a mixed Select what the binding holds is one of several values, so
+    /// choosing it is a choice for all of them, and is told.
+    func testAMixedSelectTellsTheOptionItsBindingHolds() {
+        launch("select-again-mixed")
+        chooseFromCategory("Gates")
+        received("select_value_changed|gates")
+    }
+
+    private func chooseFromCategory(_ option: String) {
+        app.buttons["Category"].tap()
+        let item = app.buttons[option]
+        XCTAssertTrue(item.waitForExistence(timeout: 5), app.debugDescription)
+        item.tap()
+        XCTAssertTrue(within(3) { !item.exists }, "the menu stayed open after \(option)")
+    }
+
     /// GAP-437 and GAP-419: an item of the system's menu, and of a context
     /// menu, that is disabled is listed, said to be disabled and takes no
     /// press; a submenu's row does not open. The others do what they did.

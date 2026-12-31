@@ -32,6 +32,18 @@ chooses, and its format and palette are `Select`s, so they take the keys and the
 touch targets those parts do. An arrow key always moves the hue, the saturation
 or the lightness by one, on a dark or a pale colour too.
 
+What is typed in one of the panel's boxes counts with each key and stays as typed
+until the box is left, which then shows the colour that stands: an emptied box
+changes nothing, 500 is taken as 255, and half a hex goes. In the field above the
+panel half a hex stays, so a form can say what is wrong with it.
+
+A drag on the square or the hue calls `onValueChange` (Vue's `update:modelValue`)
+all along, and sends analytics one `color_changed`, as it ends.
+
+The picker's own words, "Hue", "Opacity" and the names a screen reader reads, are
+English. `labels` gives them in your app's language, one or all; `swatch`,
+`presets` and `preset` are functions, of the field's `label` and of the colour.
+
 ## Implementation
 
 import { PlatformSnippets } from '../PlatformSnippets';
