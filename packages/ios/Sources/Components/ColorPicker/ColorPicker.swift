@@ -626,7 +626,8 @@ public struct KozmosColorPicker: View {
         // A grey keeps the hue, whichever control chose it.
         heldHsl = chosen ?? .held(by: next, chosen: currentHsl)
         value = next
-        trackEvent(KozmosAnalyticsEvent(eventName: "color_changed", component: "ColorPicker", properties: ["value": value]))
+        // What was chosen: the binding may not have it yet.
+        trackEvent(KozmosAnalyticsEvent(eventName: "color_changed", component: "ColorPicker", properties: ["value": next]))
     }
 
     private func choose(_ hsl: HSLColor) {

@@ -33,6 +33,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     what is chosen tells nothing.
   - VoiceOver hears the hue as its number, "220", where it said how far along the track that is, and each value box by its
     name, "Hue value".
+  - `color_changed` tells the colour that was chosen. A hue or a preset could tell the one before it.
 
 - **`KozmosThemeProvider` takes the theme and the design settings from your app** (GAP-462). Given its content alone it
   is as it was: the phone's theme, until something inside sets another, which is remembered under `"selectedTheme"`. New:

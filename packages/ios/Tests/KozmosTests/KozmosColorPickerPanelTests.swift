@@ -275,6 +275,23 @@ final class KozmosColorPickerPanelTests: XCTestCase {
         }
     }
 
+    /// `color_changed` tells the colour that was chosen, to an app that has yet
+    /// to put it in its binding too. It told the one before it.
+    @MainActor func testTheEventTellsTheColourThatWasChosen() async throws {
+        var chosen: [String] = [], told: [String] = []
+        let picker = KozmosColorPicker(value: Binding(get: { "#135BEC" }, set: { chosen.append($0) }), presets: ["#808080"], defaultOpen: true)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .environment(\.kozmosAnalytics) { event in
+                if event.eventName == "color_changed", case .string(let value)? = event.properties?["value"] { told.append(value) }
+            }
+        try await inspectAccessibility(picker) { window in
+            XCTAssertTrue(try accessibilityElement(named: "Use #808080", in: window).accessibilityActivate())
+            try await settle()
+            XCTAssertEqual(chosen, ["#808080"])
+            XCTAssertEqual(told, chosen)
+        }
+    }
+
     /// Chosen again, the option that is chosen tells nothing.
     @MainActor func testTheOptionAlreadyChosenTellsNothing() {
         var told: [String] = []
