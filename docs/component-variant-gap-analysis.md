@@ -37,7 +37,7 @@ token was declined, so this is not a gap to close.
 | Declaring at least one React variant axis | 77     |
 | Variations that are compositional only    | 56     |
 | Components with variant gaps — iOS        | 10/77  |
-| Components with variant gaps — Android    | 9/77   |
+| Components with variant gaps — Android    | 10/77  |
 | Components with variant gaps — Figma      | 33/77  |
 | Components with variant gaps — Vue        | 0/77   |
 | Components absent entirely — iOS          | 1/133  |
@@ -114,6 +114,7 @@ MapView
   - figma missing axes -> variant (framed, fill)
 NavigationItem
   - ios missing axes -> variant (default, ai)
+  - android missing axes -> variant (default, ai)
   - figma missing axes -> badgeVariant (pill, count, dot); variant (default, ai)
 Notice
   - figma missing axes -> live (off, polite, assertive); iconAlign (start, center)

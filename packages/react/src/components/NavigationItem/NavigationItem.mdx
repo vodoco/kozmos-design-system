@@ -203,9 +203,8 @@ alone. The label, the badge and every state are an item's, and disabled it is th
 Give it any icon and draw nothing yourself: what the icon draws in `currentColor`, its lines or its
 fills, takes the colours, as in a Button of the same variant. An icon with colours of its own, and
 an `<img>`, keep them. Every colour along the icon and the bar reads 3:1 or more on the item's
-grounds, in both themes. On paper and in forced colours the item is drawn as any other.
-
-On Compose it is `variant = KozmosNavigationItemVariant.Ai`. SwiftUI has none yet.
+grounds, in both themes. On paper and in forced colours the item is drawn as any other. It is
+React's and Vue's alone so far.
 
 <PlatformSnippets
     react={`
@@ -243,28 +242,6 @@ defineProps<{ selected: boolean }>();
     AI Assistant
   </KozmosNavigationItem>
 </template>
-    `}
-    kotlin={`
-import androidx.compose.runtime.Composable
-import com.kozmos.components.icon.KozmosIcon
-import com.kozmos.components.icon.KozmosIconSize
-import com.kozmos.components.navigationitem.KozmosNavigationItem
-import com.kozmos.components.navigationitem.KozmosNavigationItemContent
-import com.kozmos.components.navigationitem.KozmosNavigationItemPlacement
-import com.kozmos.components.navigationitem.KozmosNavigationItemVariant
-
-@Composable
-fun AssistantPlace(selected: Boolean, onOpen: () -> Unit) {
-    KozmosNavigationItem(
-        label = "AI Assistant",
-        placement = KozmosNavigationItemPlacement.Rail,
-        content = KozmosNavigationItemContent.IconLabel,
-        selected = selected,
-        onClick = onOpen,
-        icon = { KozmosIcon(name = "stars-01", size = KozmosIconSize.Lg) },
-        variant = KozmosNavigationItemVariant.Ai
-    )
-}
     `}
 />
 
