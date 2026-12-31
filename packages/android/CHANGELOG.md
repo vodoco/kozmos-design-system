@@ -28,6 +28,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     more on the page. It is a ghost's size, takes no emotion, is the one grey when disabled, and keeps its colours while it loads.
     `KozmosSplitButton` draws one edge round its halves. It has no fill: over a map use `KozmosAISearchButton`. **A `when` over
     every `KozmosButtonVariant` or `KozmosIconButtonVariant` in your app needs a branch for it, or an `else`, to compile.**
+  - **`KozmosNavigationItem`** (GAP-529): `variant = KozmosNavigationItemVariant.Ai` for the assistant's place. Its icon has the six
+    colours, and so has the bar of a selected rail item; its words, its badge and its states are every item's.
 - **What product teams asked for, as React has it.** Every option is new, comes after those that were there and before a part's
   content, and is off until you pass it: a call that compiled before draws and says what it did, but for a
   checkable tree's menus and a tree's words below a name.

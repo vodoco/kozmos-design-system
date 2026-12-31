@@ -68,6 +68,7 @@ import com.kozmos.components.navigationitem.KozmosNavigationItemContent
 import com.kozmos.components.navigationitem.KozmosNavigationItemDensity
 import com.kozmos.components.navigationitem.KozmosNavigationItemPlacement
 import com.kozmos.components.navigationitem.KozmosNavigationItemState
+import com.kozmos.components.navigationitem.KozmosNavigationItemVariant
 import com.kozmos.components.rating.KozmosRating
 import com.kozmos.components.rating.KozmosRatingSize
 import com.kozmos.components.rating.KozmosRatingVariant
@@ -280,6 +281,12 @@ class KozmosNativePropsCallFormsTest {
             "Home", Modifier, KozmosNavigationItemPlacement.Side, KozmosNavigationItemDensity.Default, KozmosNavigationItemContent.Trailing,
             KozmosNavigationItemState.Default, false, true, false, {}, { Text("Icon") }, { Text("3") }, { Text("End") }
         )
+        // Before `variant` (GAP-529), and with it.
+        KozmosNavigationItem(
+            "Home", Modifier, KozmosNavigationItemPlacement.Side, KozmosNavigationItemDensity.Default, KozmosNavigationItemContent.Trailing,
+            KozmosNavigationItemState.Default, false, true, false, {}, { Text("Icon") }, { Text("3") }, KozmosNavigationItemBadgeVariant.Pill, { Text("End") }
+        )
+        KozmosNavigationItem("Assistant", icon = { Text("Icon") }, variant = KozmosNavigationItemVariant.Ai) { Text("End") }
         KozmosNavigationItem(
             "Home", Modifier, KozmosNavigationItemPlacement.Side, KozmosNavigationItemDensity.Default, KozmosNavigationItemContent.Trailing,
             KozmosNavigationItemState.Default, false, true, false, {}, { Text("Icon") }, { Text("3") }

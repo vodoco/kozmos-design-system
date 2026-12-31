@@ -31,6 +31,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
@@ -45,6 +46,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kozmos.components.KozmosAIColors
+import com.kozmos.components.KozmosAIMark
 import com.kozmos.components.counter.kozmosCountPill
 import com.kozmos.components.iconbutton.iconButtonCounterStyle
 import com.kozmos.components.surface.KozmosDisabled
@@ -101,7 +104,22 @@ enum class KozmosNavigationItemBadgeVariant {
     Dot
 }
 
+/** What an item is for, as React's `variant` (GAP-529). */
+enum class KozmosNavigationItemVariant {
+    Default,
+
+    /**
+     * The assistant's place: its icon, and the bar of a selected rail item,
+     * have the six colours of KozmosAISearchButton's ring. Its words, its
+     * badge and its states are every item's.
+     */
+    Ai
+}
+
 /**
+ * @param variant [KozmosNavigationItemVariant.Ai] for the assistant's place
+ *   (GAP-529). Give it any icon drawn in the content's colour; one with
+ *   colours of its own keeps them.
  * @param badgeVariant How [badge] is drawn (GAP-504). Count and Dot draw it on
  *   the icon's corner of a rail item that shows its icon, whatever else
  *   [content] says; elsewhere the badge is the pill. TalkBack reads the badge
@@ -124,6 +142,7 @@ fun KozmosNavigationItem(
     icon: (@Composable () -> Unit)? = null,
     badge: (@Composable () -> Unit)? = null,
     badgeVariant: KozmosNavigationItemBadgeVariant = KozmosNavigationItemBadgeVariant.Pill,
+    variant: KozmosNavigationItemVariant = KozmosNavigationItemVariant.Default,
     trailing: (@Composable () -> Unit)? = null
 ) {
     val isSelected = selected || state == KozmosNavigationItemState.Selected
@@ -178,7 +197,10 @@ fun KozmosNavigationItem(
         else -> 12.dp
     }
     val verticalPadding = if (isRail) RailPadding else 8.dp
-    val barColor = KozmosThemeTokens.primitivesColorsTheme600
+    // Disabled, the assistant's place is the disabled grey, as any other.
+    val assistants = variant == KozmosNavigationItemVariant.Ai && !isDisabled
+    val bar = if (assistants) KozmosAIColors.up(KozmosAIColors.mark) else SolidColor(KozmosThemeTokens.primitivesColorsTheme600)
+    val drawnIcon: (@Composable () -> Unit)? = if (assistants && icon != null) ({ KozmosAIMark(icon = icon) }) else icon
 
     val rootModifier = modifier
         .then(sizeModifier)
@@ -190,11 +212,11 @@ fun KozmosNavigationItem(
             if (isRail && isSelected) {
                 Modifier.drawWithContent {
                     drawContent()
-                    val bar = 2.dp.toPx()
+                    val across = 2.dp.toPx()
                     drawRect(
-                        color = barColor,
-                        topLeft = Offset(if (layoutDirection == LayoutDirection.Ltr) size.width - bar else 0f, 0f),
-                        size = Size(bar, size.height)
+                        brush = bar,
+                        topLeft = Offset(if (layoutDirection == LayoutDirection.Ltr) size.width - across else 0f, 0f),
+                        size = Size(across, size.height)
                     )
                 }
             } else {
@@ -224,7 +246,7 @@ fun KozmosNavigationItem(
             RailNavigationItemContent(
                 label = label,
                 content = content,
-                icon = icon,
+                icon = drawnIcon,
                 mark = badge?.takeIf { badgeVariant != KozmosNavigationItemBadgeVariant.Pill },
                 dot = badgeVariant == KozmosNavigationItemBadgeVariant.Dot,
                 disabled = isDisabled,
@@ -235,7 +257,7 @@ fun KozmosNavigationItem(
                 label = label,
                 placement = placement,
                 content = content,
-                icon = icon,
+                icon = drawnIcon,
                 badge = badge,
                 trailing = trailing,
                 modifier = rootModifier
@@ -263,6 +285,28 @@ fun KozmosNavigationItem(
 ) = KozmosNavigationItem(
     label, modifier, placement, density, content, state, selected, enabled, focusVisible, onClick, icon, badge,
     badgeVariant = KozmosNavigationItemBadgeVariant.Pill, trailing = trailing
+)
+
+/** The signature before `variant` (GAP-529), kept for a call that passes everything by position. */
+@Composable
+fun KozmosNavigationItem(
+    label: String?,
+    modifier: Modifier,
+    placement: KozmosNavigationItemPlacement,
+    density: KozmosNavigationItemDensity,
+    content: KozmosNavigationItemContent,
+    state: KozmosNavigationItemState,
+    selected: Boolean,
+    enabled: Boolean,
+    focusVisible: Boolean,
+    onClick: () -> Unit,
+    icon: (@Composable () -> Unit)?,
+    badge: (@Composable () -> Unit)?,
+    badgeVariant: KozmosNavigationItemBadgeVariant,
+    trailing: (@Composable () -> Unit)?
+) = KozmosNavigationItem(
+    label, modifier, placement, density, content, state, selected, enabled, focusVisible, onClick, icon, badge,
+    badgeVariant, variant = KozmosNavigationItemVariant.Default, trailing = trailing
 )
 
 @Composable
