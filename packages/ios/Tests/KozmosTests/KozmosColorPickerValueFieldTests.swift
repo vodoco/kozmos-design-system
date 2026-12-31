@@ -227,15 +227,6 @@ final class KozmosColorPickerValueFieldTests: XCTestCase {
         }
     }
 
-    /// The page goes on for a box to end 8 over the keyboard, or over the foot
-    /// of what it scrolls in: never back, and never past its own end.
-    func testHowFarABoxIsBroughtOverTheKeyboard() {
-        for (box, keyboard, foot, content, far) in [(560, 518, 800, 2000, 50), (510, 518, 800, 2000, 0), (300, 518, 800, 2000, 0), (485, 518, 483, 2000, 10),
-                                                    (560, 518, 800, 540, 40), (560, 518, 800, 510, 10), (560, 518, 800, 400, 0)] as [(CGFloat, CGFloat, CGFloat, CGFloat, CGFloat)] {
-            XCTAssertEqual(KozmosOverKeyboard.distance(box: box, keyboard: keyboard, view: 100...foot, offset: 82, content: content), far, "\(box), \(keyboard), \(foot), \(content)")
-        }
-    }
-
     // MARK: What counts
 
     func testWhatANumbersBoxHoldsAndCounts() {

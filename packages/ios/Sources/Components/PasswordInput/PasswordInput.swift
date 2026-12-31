@@ -147,6 +147,7 @@ public struct KozmosPasswordInput: View {
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                     .strokeBorder(fieldBorderColor, lineWidth: 1)
             )
+            .kozmosOverKeyboard()
 
             if let supportingText = supportingText, !supportingText.isEmpty {
                 Text(supportingText)

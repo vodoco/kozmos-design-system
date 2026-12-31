@@ -54,13 +54,18 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     What was typed stays as it was typed until the field is left, or your app sets another colour. A hardware keyboard's
     up and down arrows step a number by 1 (iOS 17 and later). An app's own UI tests find them in `app.textFields`, where
     they were static texts.
-  - In a scroll view the field that is typed in is brought over the keyboard. Without one there is nothing to bring it by:
-    give a picker that opens low on a screen a `ScrollView`.
+  - In a scroll view the field that is typed in is brought over the keyboard, as every field is now (GAP-624). Without one
+    there is nothing to bring it by: give a picker that opens low on a screen a `ScrollView`.
 
 - **Every word of `KozmosColorPicker` is yours to give** (GAP-623). `labels`, a `KozmosColorPickerLabels`, holds the picker's
   own words, "Hue" and "Opacity" and all that VoiceOver alone is told, with Done over the number pad; one left out stays
   English. **One that VoiceOver is told changed for every app:** the hint on the field is "Show color picker" and "Hide color
   picker", the web's words, where it was "Opens the color picker" and "Closes the color picker".
+
+- **A field that is typed in stands clear of the keyboard, all of it** (GAP-624). In a scroll view its box ends 8 over the
+  keyboard, or over your own bar on it, in the one move the system makes. The system brings the words' line there alone:
+  the foot of the box was 13 under the keyboard, and in a sheet, with a bar, 47 under the bar, words and all (iOS 26.5).
+  Every typed field has it, with nothing to pass. What does not scroll is not moved.
 
 - **`KozmosThemeProvider` takes the theme and the design settings from your app** (GAP-462). Given its content alone it
   is as it was: the phone's theme, until something inside sets another, which is remembered under `"selectedTheme"`. New:

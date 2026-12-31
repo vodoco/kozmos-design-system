@@ -199,6 +199,7 @@ public struct KozmosNumberInput: View {
             // One outline round the row, its corners drawn (GAP-558): each
             // part's own square edge was cut away with the corner.
             .overlay(outline.strokeBorder(fieldBorderColor, lineWidth: 1).allowsHitTesting(false))
+            .kozmosOverKeyboard(fieldFocused)
 
             if KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: drawsDisabled, readOnly: readOnly) {
                 KozmosMixedReset(label: resetMixedLabel) {

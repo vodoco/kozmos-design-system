@@ -172,5 +172,6 @@ private struct KozmosWayfindingField: View {
                 .padding(-2.5)
                 .opacity(focused ? 1 : 0)
         )
+        .kozmosOverKeyboard(focused)
     }
 }

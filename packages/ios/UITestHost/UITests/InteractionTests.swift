@@ -2679,6 +2679,32 @@ final class InteractionTests: XCTestCase {
         XCTAssertEqual([colourState("told"), colourState("changes")], [2, changes], "a grey")
     }
 
+    // MARK: Typed fields and the keyboard (GAP-624)
+
+    /// All of a field's box is 8 over the keyboard while it is typed in, and
+    /// over an app's bar on it. Unfixed, in a sheet with a bar, the foot of an
+    /// Input's box is 47 under it, and 13 under the keyboard without one.
+    func testATypedFieldIsOverTheKeyboard() {
+        for scenario in ["sheet-input-bar", "sheet-number-bar", "sheet-area-bar", "sheet-combobox-bar", "sheet-code-plain", "sheet-input-plain", "page-input-bar"] {
+            launch("typed-\(scenario)")
+            if scenario.hasPrefix("sheet") { app.buttons["Open sheet"].tap() }
+            let isArea = scenario.contains("area"), top = app.staticTexts["keyboard-top"]
+            let field = isArea ? app.textViews.firstMatch : app.textFields.firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 3), "\(scenario): no field")
+            XCTAssertTrue(within(3) { field.isHittable }, "\(scenario): \(field.frame)")
+            field.tap()
+            XCTAssertTrue(within(3) { app.keyboards.firstMatch.exists && top.label != "0" }, "\(scenario): no keyboard")
+            if scenario.hasSuffix("bar") { XCTAssertTrue(app.buttons["Leave"].waitForExistence(timeout: 3), "\(scenario): no bar") }
+            // A line of words is in the middle of its 44. A text area's words
+            // end a little over its foot.
+            func over() -> CGFloat {
+                min(CGFloat(Int(top.label) ?? 0), app.scrollViews.firstMatch.frame.maxY) - (isArea ? field.frame.maxY : field.frame.midY + 22)
+            }
+            XCTAssertTrue(within(3) { over() > 7 && over() < (isArea ? 20 : 9) }, "\(scenario): \(over()) over the keyboard")
+            app.terminate()
+        }
+    }
+
     // MARK: The colour picker's square and value boxes (GAP-615)
 
     private var colourSquare: XCUIElement { app.descendants(matching: .any)["Choose saturation and lightness"].firstMatch }

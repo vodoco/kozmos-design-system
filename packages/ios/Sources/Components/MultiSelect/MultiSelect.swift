@@ -180,6 +180,7 @@ public struct KozmosMultiSelect: View {
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                     .strokeBorder(fieldBorderColor, lineWidth: 1)
             )
+            .kozmosOverKeyboard(fieldFocused)
 
             if isOpen {
                 if listedOptions.isEmpty {

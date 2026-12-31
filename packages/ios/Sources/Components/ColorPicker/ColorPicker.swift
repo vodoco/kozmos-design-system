@@ -455,9 +455,7 @@ public struct KozmosColorPicker: View {
         return boxed(channel.words, hidden: isTyping)
             .accessibilityHidden(true)
             .overlay { field.padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100) }
-            #if os(iOS)
-            .background { if isTyping { KozmosOverKeyboard() } }
-            #endif
+            .kozmosOverKeyboard(isTyping)
     }
 
     private func boxed(_ words: String, hidden: Bool = false) -> some View {
@@ -647,6 +645,7 @@ public struct KozmosColorPicker: View {
                 .padding(.leading, valueInset)
         }
         .modifier(KozmosColorFieldFrame(fill: fieldBackgroundColor, edge: fieldBorderColor, inset: Self.swatchInset))
+        .kozmosOverKeyboard(hexFocused)
         // The swatch is the field's too.
         .contentShape(Rectangle())
         .onTapGesture { if !drawsDisabled { hexFocused = true } }

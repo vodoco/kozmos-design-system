@@ -1166,6 +1166,7 @@ private struct InteractionFixture: View {
                 .frame(width: 338)
         case "color-square", "color-square-rtl", "color-square-sheet", "color-square-sheet-last":
             ColourSquareFixture(inSheet: scenario.hasPrefix("color-square-sheet"), isLast: scenario == "color-square-sheet-last", rightToLeft: scenario == "color-square-rtl")
+        case _ where scenario.hasPrefix("typed-"): TypedFieldFixture(kind: scenario.components(separatedBy: "-"))
         case "color-words":
             ColourWordsFixture()
         case "color-typed":
@@ -2577,5 +2578,64 @@ private final class JumpTrace: NSObject, ObservableObject {
             return nil
         }
         return windows.lazy.compactMap { find($0) }.first
+    }
+}
+
+/// A field low in what scrolls, on a page or in a sheet, with an app's own bar
+/// on the keyboard or without: `typed-<sheet or page>-<field>-<bar or plain>`.
+private struct TypedFieldFixture: View {
+    let kind: [String]
+    @State private var shown = false
+
+    var body: some View {
+        if kind[1] == "page" {
+            TypedFieldPage(field: kind[2], hasBar: kind[3] == "bar")
+        } else {
+            Button("Open sheet") { shown = true }
+                .sheet(isPresented: $shown) { TypedFieldPage(field: kind[2], hasBar: kind[3] == "bar") }
+        }
+    }
+}
+
+private struct TypedFieldPage: View {
+    let field: String
+    let hasBar: Bool
+    @State private var text = "abc"
+    @State private var code = ""
+    @State private var number: Double? = 12
+    @State private var pick = ""
+    /// Where the keyboard begins, with its bar and its row of suggestions,
+    /// which XCUI's own frame of it leaves out.
+    @State private var top = 0
+    @FocusState private var isTyping: Bool
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 8) {
+                ForEach(0..<15, id: \.self) { Text("Over \($0)").frame(height: 24) }
+                typed.focused($isTyping)
+                    .toolbar {
+                        if hasBar, isTyping {
+                            ToolbarItemGroup(placement: .keyboard) { Spacer(); Button("Leave") { isTyping = false } }
+                        }
+                    }
+                ForEach(0..<30, id: \.self) { Text("Under \($0)").frame(height: 24) }
+            }
+            .padding(.horizontal, 16)
+        }
+        .overlay(alignment: .top) { Text("\(top)").font(.caption2).accessibilityIdentifier("keyboard-top") }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { note in
+            top = Int((note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect)?.minY ?? 0)
+        }
+    }
+
+    @ViewBuilder private var typed: some View {
+        switch field {
+        case "number": KozmosNumberInput(value: $number)
+        case "area": KozmosTextarea(text: $text)
+        case "combobox": KozmosCombobox(value: $pick, options: [])
+        case "code": KozmosOTPInput(length: 6, value: $code)
+        default: KozmosInput(text: $text)
+        }
     }
 }

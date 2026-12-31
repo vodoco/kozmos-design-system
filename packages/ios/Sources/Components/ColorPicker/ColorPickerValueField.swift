@@ -187,49 +187,4 @@ struct KozmosNumberPadDone: ToolbarContent {
         }
     }
 }
-
-/// Behind a box while it is typed in: brings all of it over the keyboard, and
-/// over the bar on it, in what it scrolls in.
-///
-/// SwiftUI brings only the line of the words over it, and in a sheet it leaves
-/// that as low as the home indicator is tall, under the bar (iOS 26.5).
-struct KozmosOverKeyboard: UIViewRepresentable {
-    func makeUIView(context: Context) -> Box { Box() }
-    func updateUIView(_ box: Box, context: Context) {}
-
-    /// How far what a box scrolls in is to go on for it to end `gap` over the
-    /// keyboard: never back, and no further than its content's end over it.
-    static func distance(box: CGFloat, keyboard: CGFloat, view: ClosedRange<CGFloat>, offset: CGFloat, content: CGFloat) -> CGFloat {
-        let foot = min(keyboard, view.upperBound)
-        let most = content - (foot - view.lowerBound) - offset
-        return max(0, min(box + gap - foot, most))
-    }
-
-    static let gap: CGFloat = 8
-
-    final class Box: UIView {
-        override init(frame: CGRect) {
-            super.init(frame: frame)
-            isUserInteractionEnabled = false
-            NotificationCenter.default.addObserver(self, selector: #selector(clear), name: UIResponder.keyboardDidShowNotification, object: nil)
-        }
-
-        @available(*, unavailable) required init?(coder: NSCoder) { nil }
-
-        @objc private func clear(_ note: Notification) {
-            guard let keyboard = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect, let window,
-                  let scroll = sequence(first: self as UIView, next: \.superview).lazy.compactMap({ $0 as? UIScrollView }).first(where: \.isScrollEnabled)
-            else { return }
-            let view = scroll.convert(scroll.bounds, to: window)
-            let distance = KozmosOverKeyboard.distance(
-                box: convert(bounds, to: window).maxY,
-                keyboard: window.convert(keyboard, from: window.screen.coordinateSpace).minY,
-                view: view.minY...view.maxY, offset: scroll.contentOffset.y, content: scroll.contentSize.height
-            )
-            guard distance > 0 else { return }
-            let place = CGPoint(x: scroll.contentOffset.x, y: scroll.contentOffset.y + distance)
-            scroll.setContentOffset(place, animated: !UIAccessibility.isReduceMotionEnabled)
-        }
-    }
-}
 #endif
