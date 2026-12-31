@@ -14,6 +14,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosSearch`** (GAP-490) says "Read only" when it is, as every field does; `readOnlyLabel`, new, says it in your words.
 - **`KozmosPOIDetailPanel`'s gallery can be translated** (GAP-487): `mediaPreviousLabel`, `mediaNextLabel`,
   `mediaControlsLabel` and `mediaUnavailableLabel`, new, and the English words it had until you pass them.
+- **`KozmosFileUpload`'s image preview says which file and how large** (GAP-400). For every app: TalkBack hears "Change:
+  acme-logo.svg", where it heard "Change", and the size, "12 KB", stands under the name, which is medium (regular), as in the
+  list of files. A UI test that finds the button by "Change" as its description finds it by the whole name; its text is the same.
 - **TalkBack hears `KozmosFileUpload`'s second line** (GAP-579), "Max 2.0 MB" or your `emptyDescription`, with the drop
   area's name. It was drawn and never read.
 - **What product teams asked for, as React has it.** Every option is new, comes after those that were there and before a part's
