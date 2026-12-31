@@ -3416,7 +3416,7 @@ final class InteractionTests: XCTestCase {
     private func hasBubble(_ slider: XCUIElement, over value: CGFloat) -> Bool {
         let screen = app.screenshot().image, frame = slider.frame
         func colour(_ value: CGFloat) -> String {
-            Self.colour(screen, at: CGPoint(x: frame.minX + 10 + (frame.width - 20) * value / 100, y: frame.midY - 18.5), pointsWide: app.frame.width)
+            Self.colour(screen, at: CGPoint(x: frame.minX + 10 + (frame.width - 20) * value / 100, y: frame.midY - 16.5), pointsWide: app.frame.width)
         }
         return colour(value) != colour(value > 50 ? 20 : 80)
     }
