@@ -109,8 +109,12 @@ final class KozmosFileUploadOptionsTests: XCTestCase {
             KozmosFileUploadFile(url: url("1742"), name: "Ground.pdf", size: 2048), KozmosFileUploadFile(url: held), KozmosFileUploadFile(url: url("site.pdf")),
         ])
         try await inspectAccessibility(part.frame(maxHeight: .infinity, alignment: .top)) { window in
-            let said = accessibilityElements(window).compactMap(\.accessibilityLabel).filter { !$0.hasPrefix("Remove") }
-            XCTAssertEqual(said, ["Tap to upload file", "Ground.pdf", "2.0 KB", held.lastPathComponent, "3.0 KB", "site.pdf"])
+            @MainActor func said() -> [String] {
+                accessibilityElements(window).compactMap(\.accessibilityLabel).filter { !$0.hasPrefix("Remove") }
+            }
+            // A held file's own size is read off the main thread, and drawn as it comes.
+            for _ in 0..<100 where !said().contains("3.0 KB") { try await Task.sleep(nanoseconds: 50_000_000) }
+            XCTAssertEqual(said(), ["Tap to upload file", "Ground.pdf", "2.0 KB", held.lastPathComponent, "3.0 KB", "site.pdf"])
             _ = try accessibilityElement(named: "Remove file: Ground.pdf", in: window)
         }
         var told: [[URL]] = []
