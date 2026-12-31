@@ -319,16 +319,18 @@ public struct KozmosDrawer<Content: View>: View {
     private var drawerSurface: some View {
         Group {
             if side.horizontal {
-                VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
-                    // All its words first: sharing the height with the
-                    // content, large ones were cut over an empty panel.
-                    drawerHeader
-                        .layoutPriority(1)
-                    drawerContent
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                KozmosDrawerSideWidth {
+                    VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
+                        // All its words first: sharing the height with the
+                        // content, large ones were cut over an empty panel.
+                        drawerHeader
+                            .layoutPriority(1)
+                        drawerContent
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    }
+                    .padding(fixedPadding)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
-                .padding(fixedPadding)
-                .frame(maxWidth: 384, maxHeight: .infinity, alignment: .topLeading)
             } else {
                 // As tall as what it holds, up to 80 % of the room; past
                 // that it scrolls.
@@ -448,6 +450,28 @@ private struct KozmosDrawerHeightCap: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         subviews.first?.sizeThatFits(room(proposal)) ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+}
+
+/// A fixed side drawer's width: 384, or what leaves 48 of the page beside it
+/// for the press that closes it (decision 334). It has the safe area's width
+/// to stand in, so the 48 are all of the page a finger can reach.
+private struct KozmosDrawerSideWidth: Layout {
+    static func width(in room: CGFloat) -> CGFloat {
+        max(0, min(384, room - KozmosDimensions.primitivesLayoutSpacing600))
+    }
+
+    private func proposal(_ room: ProposedViewSize) -> ProposedViewSize {
+        ProposedViewSize(width: Self.width(in: room.width ?? .infinity), height: room.height)
+    }
+
+    func sizeThatFits(proposal room: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let own = proposal(room)
+        return CGSize(width: own.width ?? 0, height: subviews.first?.sizeThatFits(own).height ?? 0)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

@@ -2464,6 +2464,7 @@ private struct RefusedOverlaysFixture: View {
     @State private var dialogDismissible = false
     @State private var drawer = false
     @State private var drawerDismissible = false
+    @State private var drawerAtSide = false
     @State private var sheet = false
     @State private var sheetDismissible = false
     @State private var sheetHolds = false
@@ -2477,8 +2478,10 @@ private struct RefusedOverlaysFixture: View {
                 Spacer()
                 Button("Open dialog") { dialogDismissible = false; dialog = true }
                 Button("Open dismissible dialog") { dialogDismissible = true; dialog = true }
-                Button("Open drawer") { drawerDismissible = false; drawer = true }
-                Button("Open dismissible drawer") { drawerDismissible = true; drawer = true }
+                Button("Open drawer") { drawerDismissible = false; drawerAtSide = false; drawer = true }
+                Button("Open dismissible drawer") { drawerDismissible = true; drawerAtSide = false; drawer = true }
+                Button("Open side drawer") { drawerDismissible = false; drawerAtSide = true; drawer = true }
+                Button("Open dismissible side drawer") { drawerDismissible = true; drawerAtSide = true; drawer = true }
                 Button("Open sheet") { sheetDismissible = false; sheetHolds = false; sheet = true }
                 Button("Open dismissible sheet") { sheetDismissible = true; sheetHolds = false; sheet = true }
                 Button("Open sheet holding itself") { sheetDismissible = true; sheetHolds = true; sheet = true }
@@ -2495,9 +2498,9 @@ private struct RefusedOverlaysFixture: View {
                     }
             }
             KozmosDialog(isPresented: $dialog, title: "Leave the route?", dismissible: dialogDismissible)
-            // From the bottom, so its scrim shows above it: a side drawer is up
-            // to 384 wide and fills a phone's region, scrim and all.
-            KozmosDrawer(isPresented: $drawer, side: .bottom, title: "Filters", dismissible: drawerDismissible) { Text("Levels") }
+            // From the bottom, so its scrim shows above it, or from the side,
+            // with 48 of the page beside it (decision 334).
+            KozmosDrawer(isPresented: $drawer, side: drawerAtSide ? .right : .bottom, title: "Filters", dismissible: drawerDismissible) { Text("Levels") }
         }
         .frame(height: 640)
         .kozmosBottomSheet(isPresented: $sheet, dismissible: sheetDismissible) {

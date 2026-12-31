@@ -1689,6 +1689,25 @@ final class InteractionTests: XCTestCase {
         XCTAssertFalse(levels.waitForExistence(timeout: 1), "its close did not close it")
     }
 
+    /// Decision 334: 48 of the page stay beside a side drawer on a phone. A
+    /// press 36 in, which a drawer 384 wide covers, closes one that may be
+    /// closed and does nothing to one that may not.
+    func testAPressBesideASideDrawerClosesIt() {
+        launch("overlays-refused")
+        let levels = app.staticTexts["Levels"]
+        let strip = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: 36, dy: 0))
+        app.buttons["Open dismissible side drawer"].tap()
+        XCTAssertTrue(levels.waitForExistence(timeout: 3))
+        strip.tap()
+        XCTAssertTrue(levels.waitForNonExistence(timeout: 3), "a press beside it did not close it")
+        app.buttons["Open side drawer"].tap()
+        XCTAssertTrue(levels.waitForExistence(timeout: 3))
+        strip.tap()
+        XCTAssertFalse(levels.waitForNonExistence(timeout: 2), "a press beside it closed one that refuses it")
+        app.buttons["Close drawer"].tap()
+        XCTAssertTrue(levels.waitForNonExistence(timeout: 3), "its close did not close it")
+    }
+
     /// A drag down from the sheet's words to the screen's foot: far enough
     /// to close a sheet that may be closed, which a swipe over the words alone
     /// is not.

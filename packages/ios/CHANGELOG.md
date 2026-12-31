@@ -41,6 +41,11 @@ building")`, new: until the reply's first word is here the bubble holds those wo
     in the icon's colours. **A `switch` of yours over every case of `KozmosButtonVariant` or of `KozmosIconButtonVariant`
     stops compiling until it has one for `.ai`;** one with a `default` still compiles, and `.ai` takes that branch.
 
+- **Changed look: a side drawer leaves 48 of the page beside it (decision 334, GAP-573).** A fixed `KozmosDrawer` at the
+  left or right was 384 wide on any screen that has them, so a phone 384 wide or less had nothing left to press to close
+  it. It is 384, or the page less 48: 354 on a 402-point iPhone, 312 on a 360-point screen. A press on the 48 closes it,
+  and does nothing with `dismissible: false`. What a phone on its side keeps clear is not counted in them. From 432 points
+  up nothing changes, nor does a top, bottom or inline drawer.
 - **A drawer, a dialog and a tooltip are still under Reduce Motion** (GAP-637), the phone's or `KozmosDesignConfig`'s: they
   come and go at once, where they slid and grew. For every app.
   - **Changed motion:** a drawer slides in in 0.3 s and out in 0.2, a dialog grows from 95 % in 0.3 s, a tooltip in 0.15,
