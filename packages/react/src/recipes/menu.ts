@@ -14,7 +14,7 @@ import { POPPED_LIST_CLASS } from "./popped-list";
 export const menuContentClass = `z-50 min-w-32 overflow-hidden rounded-control border bg-popover p-3 ${POPPED_LIST_CLASS}`;
 
 export const menuSubTriggerClass =
-  "kozmos-menu-row flex cursor-default select-none items-center rounded-marker px-2 py-1.5 text-sm outline-none focus:bg-accent data-[state=open]:bg-accent data-[disabled]:pointer-events-none data-[disabled]:text-disabled-foreground";
+  "kozmos-menu-row flex cursor-default select-none items-center rounded-marker px-2 py-1.5 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:text-disabled-foreground";
 
 export const menuItemClass =
   "kozmos-menu-row relative flex cursor-default select-none items-center rounded-marker px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:text-disabled-foreground";

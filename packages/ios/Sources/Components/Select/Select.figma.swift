@@ -90,12 +90,12 @@ struct KozmosSelectConnect: FigmaConnect {
             placeholder: self.placeholder,
             disabled: self.state == "disabled",
             error: self.error,
+            errorMessage: self.error && self.saysWhy ? self.errorText : nil,
             mixed: self.state == "mixed",
             mixedLabel: self.mixedLabel,
             onResetMixed: self.resetMixed ? {} : nil,
             resetMixedLabel: self.resetMixedLabel,
-            variant: self.selectVariant,
-            errorMessage: self.error && self.saysWhy ? self.errorText : nil
+            variant: self.selectVariant
         ) {
             KozmosSelectItem(
                 value: "option-1",
