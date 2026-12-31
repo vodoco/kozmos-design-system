@@ -9487,6 +9487,32 @@ const INTERACTIONS = {
         `the logo and credits in one place in ${drawn} of ${read} layouts`,
       );
     }
+    // Tab brings a row into the list of a sheet put away, which scrolls by
+    // no more than the row is short of: by one pixel where the shell is 669
+    // by 951, and target-size then finds the sheet's handle a pixel too near
+    // the search field, whose top the scroller clips. As for the list whose
+    // cards a press brings in, it is scanned here, scrolled, by every rule
+    // but that one, and goes back to its start for the scan after the
+    // interaction, which holds target-size.
+    const scrolledLists = page.locator("[data-kozmos-scroller]");
+    const left = await scrolledLists.evaluateAll((lists) =>
+      Math.max(0, ...lists.map((list) => list.scrollTop)),
+    );
+    if (left > 0) {
+      await away(page);
+      const scrolled = await axeFinds(page, ["target-size"]);
+      assert(
+        !scrolled.length,
+        `axe finds ${scrolled.join("; ")} with the panel's list scrolled`,
+      );
+      await scrolledLists.evaluateAll((lists) =>
+        lists.forEach((list) => list.scrollTo({ top: 0, behavior: "instant" })),
+      );
+      await settle(page);
+      did.push(
+        `the panel's list scanned ${Math.round(left)} down, and put back`,
+      );
+    }
     return `${all.length} stop(s), Tab after Tab in reading order: ${did.join("; ")}`;
   },
 
