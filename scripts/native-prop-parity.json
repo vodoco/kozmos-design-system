@@ -1821,26 +1821,26 @@
     {
       "part": "DescriptionListItem",
       "prop": "maxLines",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-331",
-      "why": "React's `maxLines` holds a long value to its first lines, with a link under it that shows the rest (GAP-331). Each native's DescriptionListItem shows its value whole."
+      "why": "React's `maxLines` holds a long value to its first lines, with a link under it that shows the rest (GAP-331). Compose's DescriptionListItem shows its value whole."
     },
     {
       "part": "DescriptionListItem",
       "prop": "readLessLabel",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-331",
-      "why": "The words of the link that folds a long value again, which React's DescriptionListItem draws with `maxLines` (GAP-331). Each native's DescriptionListItem has no such link."
+      "why": "The words of the link that folds a long value again, which React's DescriptionListItem draws with `maxLines` (GAP-331). Compose's DescriptionListItem has no such link."
     },
     {
       "part": "DescriptionListItem",
       "prop": "readMoreLabel",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-331",
-      "why": "The words of the link that shows the rest of a long value, which React's DescriptionListItem draws with `maxLines` (GAP-331). Each native's DescriptionListItem has no such link."
+      "why": "The words of the link that shows the rest of a long value, which React's DescriptionListItem draws with `maxLines` (GAP-331). Compose's DescriptionListItem has no such link."
     },
     {
       "part": "DesignConfigProvider",

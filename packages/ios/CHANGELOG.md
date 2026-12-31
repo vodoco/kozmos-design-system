@@ -45,6 +45,10 @@ building")`, new: until the reply's first word is here the bubble holds those wo
   - **`KozmosPageHeader(leading:)`** (GAP-327) puts a client's logo or a `KozmosAvatar` 12 before the title, its middle on
     the middle of the title's first line, which grows to hold it; the actions stay on that middle. It is at most half the
     text's width. VoiceOver reads it before the title and outside its heading: hide one that only shows the title's words.
+  - **`KozmosDescriptionListItem(maxLines:)`** (GAP-331) holds a long value in words, a record's notes, to its first lines.
+    Where they are cut, and only there, a link under them shows the rest, "Read more", and folds it again, "Read less":
+    `readMoreLabel` and `readLessLabel` are yours to give. VoiceOver hears the whole value either way, and from iOS 18
+    whether it is open.
 
 - **A drawer, a dialog and a tooltip are still under Reduce Motion** (GAP-637), the phone's or `KozmosDesignConfig`'s: they
   come and go at once, where they slid and grew. For every app.
