@@ -76,6 +76,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     `KozmosFeedbackCard`'s Submit, `KozmosWayfindingCard`'s close, `KozmosFileUpload`'s buttons and a collapsible `KozmosFloorSelector`'s tile.
     `KozmosMapControlsGroup`'s controls send both, as the web's do: count by the component.
   - `KozmosLink` sends `link_clicked`. `KozmosMapAttribution`'s credits and `KozmosMapInfoPanel`'s links send it with their `href`.
+  - `KozmosDialog` sends `dialog_closed` and `KozmosDrawer` `drawer_closed` when the visitor closes one: by its close, its scrim, back or a
+    press outside, before your app is asked. `KozmosBottomSheet` sends `drawer_closed` as `Drawer`, React's name for it, for its close, its scrim,
+    back and a drag down. One your app opens or closes by itself sends nothing, and neither does a dismissal that is refused. The drawer that takes Material's
+    `DrawerState` sends nothing but its `KozmosDrawerHeader`'s close: your app holds the state, so a swipe and your own `close()` look alike.
 - **Opened on a choice, a `KozmosCombobox` lists every option** (GAP-588), the chosen one marked and in view, as the web's. For
   every app. It was filtered by the choice's own name, so to change a choice the visitor had to empty the field first. The first
   letter typed starts a search. A choice whose option leaves `options` keeps its name. With

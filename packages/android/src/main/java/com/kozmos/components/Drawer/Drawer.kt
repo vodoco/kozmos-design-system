@@ -76,6 +76,8 @@ import com.kozmos.components.surface.kozmosCornerTitle
 import com.kozmos.components.surface.kozmosEdgeLine
 import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.components.surface.kozmosShadow
+import com.kozmos.providers.KozmosAnalyticsEvent
+import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
@@ -187,7 +189,7 @@ fun KozmosDrawer(
     if (open) place[0] = side to placement
     // Asked for once: on its way out it is closed already.
     val isOpen by rememberUpdatedState(open)
-    val dismissed by rememberUpdatedState(onDismissRequest)
+    val dismissed by rememberUpdatedState(drawerClosedBy(onDismissRequest))
     val dismiss = remember { { if (isOpen) dismissed() } }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -219,6 +221,19 @@ fun KozmosDrawer(
                 KozmosFixedDrawerLayer(from, showCloseButton, label, closeLabel, dismiss, dismissible, move, drawerContent)
             }
         }
+    }
+}
+
+/**
+ * What the visitor's own closing does: it is counted, then the app is asked,
+ * as on the web. The app's own changes of `open` are not counted (GAP-648).
+ */
+@Composable
+private fun drawerClosedBy(onDismissRequest: () -> Unit): () -> Unit {
+    val trackEvent = LocalKozmosAnalytics.current
+    return {
+        trackEvent(KozmosAnalyticsEvent(component = "Drawer", eventName = "drawer_closed"))
+        onDismissRequest()
     }
 }
 
@@ -637,7 +652,7 @@ fun KozmosDrawerHeader(
             // In the panel's corner, where a fixed drawer's is beside the
             // same title: past the header's end and top by 8, into the 16 a
             // drawer has round its content.
-            KozmosModalCloseButton(onDismissRequest, closeLabel, Modifier.kozmosCornerEnd(takesHeight = false))
+            KozmosModalCloseButton(drawerClosedBy(onDismissRequest), closeLabel, Modifier.kozmosCornerEnd(takesHeight = false))
         }
     }
 }
