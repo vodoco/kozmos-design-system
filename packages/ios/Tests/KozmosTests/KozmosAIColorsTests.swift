@@ -182,14 +182,17 @@ final class KozmosAIColorsTests: XCTestCase {
     }
 
     /// Loading, it keeps its edge and shows the arc every button shows, in the
-    /// colour of its words.
+    /// colour of its words, and after it the icon in the assistant's.
     @MainActor func testLoadingItShowsEveryButtonsSpinnerInItsEdge() throws {
         for scheme in Self.schemes {
             let drawn = try Self.draw(KozmosButton("Summarise", variant: .ai, isLoading: true, leadingIconName: "stars-01") {}, scheme)
             try assertRing(drawn, scheme, "loading, \(scheme)")
-            let inside = CGRect(x: 6, y: 6, width: drawn.size.width - 12, height: 32)
-            let coloured = drawn.count(in: inside) { r, g, b, _ in Int(max(r, g, b)) - Int(min(r, g, b)) > 50 }
-            XCTAssertEqual(coloured, 0, "\(scheme): the spinner or the icon is in the assistant's colours")
+            // The spinner from 16 to 32, the icon from 40 to 60, then the words.
+            for (from, to) in [(6, 36), (64, drawn.size.width - 6)] as [(CGFloat, CGFloat)] {
+                let coloured = drawn.count(in: CGRect(x: from, y: 6, width: to - from, height: 32)) { r, g, b, _ in Int(max(r, g, b)) - Int(min(r, g, b)) > 50 }
+                XCTAssertEqual(coloured, 0, "\(scheme): colours from \(from) to \(to), on the spinner or the words")
+            }
+            assertColoured(drawn, CGRect(x: 40, y: 12, width: 20, height: 20), "loading, \(scheme)")
             let ink = try DrawnPixels.resolved(KozmosInk.default, in: scheme)
             XCTAssertGreaterThan(drawn.count(in: CGRect(x: 14, y: 10, width: 22, height: 24), where: DrawnPixels.matches(ink, tolerance: 30)), 8, "\(scheme): no spinner")
         }

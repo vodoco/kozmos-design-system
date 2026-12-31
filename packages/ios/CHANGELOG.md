@@ -34,6 +34,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     a template image or a shape of yours; an image with colours of its own keeps them. Its label, its badge and its states
     are any item's.
 
+- **Changed look: a loading `KozmosButton` keeps its icon.** `isLoading` drew the spinner in the icon's place; it draws the
+  spinner and then the icon, 8 apart and in its variant's colour, as the web and Android do. A loading button with a
+  `leadingIconName` is 28 wider for it. One without an icon is as it was, and so is one of size `.icon`, where the spinner
+  stands alone.
 - **`KozmosSelect` tells a choice only when it is one** (GAP-617). The option already chosen, chosen again, closes the
   menu: your binding is not written and `select_value_changed` is not sent. In a `mixed` Select every option is told, the
   one your binding holds too. An option of yours in a `Menu` of your own follows the first rule.

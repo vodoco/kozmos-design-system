@@ -66,8 +66,8 @@ public struct KozmosButton: View {
     /// any control: drawn as `isDisabled` is.
     @Environment(\.isEnabled) private var isEnabled
 
-    /// A labelled action. `leadingIconName` is a decorative KozmosIcon name; loading
-    /// replaces it with the spinner. Existing label-only calls are unchanged.
+    /// A labelled action. `leadingIconName` is a decorative KozmosIcon name. Loading
+    /// puts the spinner before it; at the `.icon` size the spinner takes its place.
     public init(
         _ label: String,
         variant: KozmosButtonVariant = .default,
@@ -108,18 +108,12 @@ public struct KozmosButton: View {
                         // wait is a defect.
                         KozmosSpinner(size: .sm, color: foregroundColor)
                             .accessibilityHidden(true)
-                    } else if let leadingMark {
-                        leadingMark.glyph
-                            .stroke(style: KozmosPointrGlyph.style(size: leadingMark.size))
-                            .frame(width: leadingMark.size, height: leadingMark.size)
-                            .foregroundColor(foregroundColor)
-                            .accessibilityHidden(true)
-                    } else if let leadingIconName {
-                        KozmosIcon(leadingIconName)
-                            .environment(\.kozmosIconHostInk, foregroundColor)
-                            .environment(\.kozmosIconTakesAIColors, look.wearsAIColors(disabled: drawsDisabled))
-                            .fixedSize()
-                            .accessibilityHidden(true)
+                    }
+                    // The icon stays beside the spinner, as on the web and on
+                    // Android. A button that is an icon alone has room for one
+                    // of them, and shows the spinner (GAP-594).
+                    if !isLoading || size != .icon {
+                        leadingIcon(foregroundColor)
                     }
                     Text(label)
                         .kozmosFont(.small, weight: .medium)
@@ -157,6 +151,23 @@ public struct KozmosButton: View {
         // On a label's line it takes the room of its words and no more.
         .padding(.top, isOnALabelsLine ? -reach.top - KozmosDimensions.primitivesLayoutSpacing50 : 0)
         .padding(.bottom, isOnALabelsLine ? -reach.bottom - KozmosDimensions.primitivesLayoutSpacing50 : 0)
+    }
+
+    /// What stands before the words: a part's own mark, or the icon named.
+    @ViewBuilder private func leadingIcon(_ foregroundColor: Color) -> some View {
+        if let leadingMark {
+            leadingMark.glyph
+                .stroke(style: KozmosPointrGlyph.style(size: leadingMark.size))
+                .frame(width: leadingMark.size, height: leadingMark.size)
+                .foregroundColor(foregroundColor)
+                .accessibilityHidden(true)
+        } else if let leadingIconName {
+            KozmosIcon(leadingIconName)
+                .environment(\.kozmosIconHostInk, foregroundColor)
+                .environment(\.kozmosIconTakesAIColors, look.wearsAIColors(disabled: drawsDisabled))
+                .fixedSize()
+                .accessibilityHidden(true)
+        }
     }
 
     /// A link a part places under its own text, as a place card's Read more
