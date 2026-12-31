@@ -25,6 +25,12 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     ripples as it arrives, then a circle 24 across that stays; one ripple more when the control is hovered or focused. Still with
     the phone's animations off. It is drawn over the screen: over a `KozmosTourStep`'s dim and under its card. It takes no touch
     and TalkBack hears nothing of it, so say what to press in words.
+  - **`KozmosTreeSelect`** (GAP-322), new: a field that picks one item of a tree, as a client's type under its sector. It is
+    `KozmosSelectTrigger`'s field, showing the path to the choice, "Healthcare › Clinic", and a `KozmosTree` in the panel a
+    select opens, with a select's check at the chosen row's end. It opens at the choice, with the branches over it open and its
+    row in view. Every row can be chosen and a parent opens by its arrow, 44 by 44; with `leavesOnly` only a row with nothing
+    under it can be, and a press on a parent opens it. A path longer than the field is cut at its start. `value` is a node's `id`
+    or `""`, and `onValueChange` is given the id and its node.
 - **The assistant says what it is doing** (GAP-619). `KozmosAIMessage(activity = "Looking through this
 building", status = KozmosAIMessageStatus.Streaming)`, new: until the reply's first word is here the bubble holds those words, with a light in the assistant's
   colours passing over them from the reading side. They are plain and still with the phone's animations off, and from the first word

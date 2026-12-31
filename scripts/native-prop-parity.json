@@ -220,7 +220,7 @@
         "row": "GAP-464"
       },
       "TooltipTrigger": "React's anchor, Radix's wrapper round the caller's own control: on SwiftUI the view `.kozmosTooltip` modifies is the anchor itself, the caller's own, with its own `.disabled()`",
-      "TreeSelect": "a field whose list is a tree: React and Vue build it first, and an iPhone's and an Android phone's is GAP-322's to say"
+      "TreeSelect": "a field whose list is a tree: React and Vue build it first, Compose too (`KozmosTreeSelect`), and an iPhone's is GAP-322's to say"
     },
     "android": {
       "BottomSheetClose": "React's closer, Radix's wrapper round the caller's own control: KozmosBottomSheet closes when the caller stops composing it, from its own control or `onDismissRequest`",
@@ -248,8 +248,7 @@
       "PropertyPicker": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "RatingEditor": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "ResizeHandle": "a panel's edge dragged on a wide screen: React and Vue build it first, and whether an iPad's or a tablet's side panel takes one is GAP-530's to say",
-      "TooltipTrigger": "React's anchor, Radix's wrapper round the caller's own control: KozmosTooltip's `content` is the anchor itself, the caller's own, with its own `enabled`",
-      "TreeSelect": "a field whose list is a tree: React and Vue build it first, and an iPhone's and an Android phone's is GAP-322's to say"
+      "TooltipTrigger": "React's anchor, Radix's wrapper round the caller's own control: KozmosTooltip's `content` is the anchor itself, the caller's own, with its own `enabled`"
     }
   },
   "entries": [
@@ -6524,6 +6523,22 @@
       "kind": "idiom",
       "alias": "value",
       "why": "SwiftUI's row draws its Node's `value` as its name."
+    },
+    {
+      "part": "TreeSelect",
+      "prop": "onOpenChange",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "onExpandedChange",
+      "why": "Compose's names it `onExpandedChange`: the list asks to open or close, held by the app or not."
+    },
+    {
+      "part": "TreeSelect",
+      "prop": "open",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "expanded",
+      "why": "Compose's names it `expanded`, with `defaultExpanded`; null, the field holds it itself."
     },
     {
       "part": "WayfindingInputRow",

@@ -245,6 +245,13 @@ private class KeepsRoom(private val room: Float) : BringIntoViewResponder {
     override suspend fun bringChildIntoView(localRect: () -> Rect?) = Unit
 }
 
+/** On a row, for a list that is no [kozmosOptionScroll]: a tree's. */
+@OptIn(ExperimentalFoundationApi::class)
+internal fun Modifier.kozmosKeepsRoom(room: Dp = KozmosOptionPanelInset): Modifier = composed {
+    val px = with(LocalDensity.current) { room.toPx() }
+    bringIntoViewResponder(remember(px) { KeepsRoom(px) })
+}
+
 /**
  * How a panel's rows scroll, [inset] inside it. A list that opens starts with
  * its chosen row in view, as the web's: moved the least that shows it, [inset]
