@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -212,6 +213,42 @@ fun KozmosSlider(
     formatValue = formatValue
 )
 
+/**
+ * A slider whose track is itself the scale, painted from its least value to
+ * its greatest with [paint] in place of its fill, in whole numbers:
+ * ColorPicker's hue and opacity. Disabled it keeps its colours, as a swatch
+ * does. TalkBack hears its value as [spoken] words it, else its share, and
+ * moves it a twentieth of the range at a time, where 360 swipes would cross it.
+ */
+@Composable
+internal fun KozmosSlider(
+    label: String,
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    valueRange: ClosedFloatingPointRange<Float>,
+    enabled: Boolean,
+    paint: List<Color>,
+    spoken: ((Float) -> String)? = null
+) = SliderField(
+    values = listOf(value),
+    onValuesChange = { onValueChange(it.single()) },
+    modifier = Modifier,
+    valueRange = valueRange,
+    enabled = enabled,
+    showValue = false,
+    label = label,
+    error = false,
+    errorMessage = null,
+    step = 1f,
+    minStepsBetweenThumbs = 0,
+    thumbLabels = null,
+    inverted = false,
+    showValueTooltip = false,
+    onValuesCommit = {},
+    formatValue = spoken,
+    paint = paint
+)
+
 /** Every slider: its frame, its readout and its box. [thumbLabels] is null for the slider of one value, which is its own thumb. */
 @Composable
 private fun SliderField(
@@ -230,13 +267,16 @@ private fun SliderField(
     inverted: Boolean,
     showValueTooltip: Boolean,
     onValuesCommit: (List<Float>) -> Unit,
-    formatValue: ((Float) -> String)?
+    formatValue: ((Float) -> String)?,
+    paint: List<Color>? = null
 ) {
     val trackEvent = LocalKozmosAnalytics.current
     val inError = kozmosInError(error, errorMessage)
     val named = label?.takeIf { it.isNotBlank() }
     val parts = modifier.kozmosFieldModifier()
-    val scale = remember(valueRange, step, minStepsBetweenThumbs) { SliderScale(valueRange, step, minStepsBetweenThumbs) }
+    val scale = remember(valueRange, step, minStepsBetweenThumbs, paint == null) {
+        SliderScale(valueRange, step, minStepsBetweenThumbs, tellsSteps = paint == null)
+    }
     val slider: @Composable (Modifier) -> Unit = { sliderModifier ->
         val several = thumbLabels != null
         /** What TalkBack is told of the thumb at [index], beside its value. */
@@ -252,6 +292,7 @@ private fun SliderField(
             enabled = enabled,
             inError = inError,
             inverted = inverted,
+            paint = paint,
             bubble = if (showValueTooltip) { value -> formatValue?.invoke(value) ?: formatSliderValue(value) } else null,
             modifier = Modifier.asTallAsItsThumb()
                 .then(parts.semantics)

@@ -41,13 +41,6 @@
       "why": "Not ink: the edge of the colour area's handle."
     },
     {
-      "platform": "android",
-      "file": "packages/android/src/main/java/com/kozmos/components/ColorPicker/ColorPicker.kt",
-      "use": ".border(1.dp, KozmosThemeTokens.primitivesColorsForeground0, CircleShape)",
-      "token": "foreground0",
-      "why": "Not ink: the edge of the colour area's handle."
-    },
-    {
       "platform": "ios",
       "file": "packages/ios/Sources/Components/LocationPin/LocationPin.swift",
       "use": ".strokeBorder(line(KozmosColors.primitivesColorsForeground0), lineWidth: Metrics.rim)",

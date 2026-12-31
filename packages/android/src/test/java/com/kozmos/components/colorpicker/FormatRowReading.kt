@@ -41,8 +41,8 @@ internal fun formatRowPaparazzi(): Paparazzi = Paparazzi(
 )
 
 /**
- * One part of the open colour picker's format row — the format menu, a value
- * box, the opacity box or its "%" — as it was laid out, in dp. [start] is
+ * One part of the open colour picker's format row — the format's Select, a
+ * value box or the opacity's — as it was laid out, in dp. [start] is
  * measured from the picker's inline-start edge, so a right-to-left row reads
  * as a left-to-right one does; [top] from the picker's top.
  */
@@ -87,7 +87,7 @@ internal data class FormatRowPart(
 private fun f(value: Float): String = "%.2f".format(value)
 
 /** A node TalkBack moves to, as the merged tree gives it. */
-internal data class SpokenPart(val words: String, val description: String?, val clickable: Boolean)
+internal data class SpokenPart(val words: String, val description: String?, val state: String?, val clickable: Boolean)
 
 /** The open picker's format row, as laid out. */
 internal class FormatRow(
@@ -107,8 +107,8 @@ internal class FormatRow(
     val spoken: List<SpokenPart>
 ) {
     /** The panel's padding: the row is laid out between these. */
-    val innerStart: Float get() = 12f
-    val innerEnd: Float get() = width - 12f
+    val innerStart: Float get() = rounded(13f)
+    val innerEnd: Float get() = width - rounded(13f)
 
     /** [dp] as the layout rounds it to whole pixels. */
     fun rounded(dp: Float): Float = Math.round(dp * px) / px
@@ -217,14 +217,19 @@ private fun readFormatRow(
         // own, inside every modifier, are the text's.
         val outer = info.getModifierInfo().firstOrNull()?.coordinates ?: info.coordinates
         val inner = info.coordinates
-        val boxAt = outer.positionInRoot()
+        // The format's box is its Select's, which its word is in.
+        val select = generateSequence(node.parent) { it.parent }
+            .firstOrNull { it.config.getOrNull(SemanticsProperties.ContentDescription) == listOf("Color format") }
+        val box = select?.layoutInfo?.getModifierInfo()?.first()?.coordinates ?: outer
+        val boxAt = box.positionInRoot()
+        val boxSize = box.size
         val textAt = inner.positionInRoot()
         FormatRowPart(
             words = node.words().orEmpty(),
-            start = start(boxAt.x, outer.size.width.toFloat()),
+            start = start(boxAt.x, boxSize.width.toFloat()),
             top = top(boxAt.y),
-            width = outer.size.width / px,
-            height = outer.size.height / px,
+            width = boxSize.width / px,
+            height = boxSize.height / px,
             textStart = start(textAt.x, inner.size.width.toFloat()),
             textTop = top(textAt.y),
             textWidth = inner.size.width / px,
@@ -235,7 +240,7 @@ private fun readFormatRow(
             overflows = layout.hasVisualOverflow,
             monospaced = layout.layoutInput.style.fontFamily == FontFamily.Monospace,
             features = layout.layoutInput.style.fontFeatureSettings,
-            clickable = node.config.contains(SemanticsActions.OnClick)
+            clickable = select != null
         )
     }
     val rowWords = parts.map { it.words }.toSet()
@@ -245,6 +250,7 @@ private fun readFormatRow(
             SpokenPart(
                 words = it.words().orEmpty(),
                 description = it.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(),
+                state = it.config.getOrNull(SemanticsProperties.StateDescription),
                 clickable = it.config.contains(SemanticsActions.OnClick)
             )
         }

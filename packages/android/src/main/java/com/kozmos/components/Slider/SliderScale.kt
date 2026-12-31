@@ -8,8 +8,10 @@ import kotlin.math.roundToLong
 /**
  * Where a slider's thumbs may stand: from one end of its range to the other,
  * [step] apart where it has one, and each [apart] steps short of the next.
+ * TalkBack goes by the steps, or with [tellsSteps] false by a twentieth of the
+ * range, to the step nearest it.
  */
-internal class SliderScale(range: ClosedFloatingPointRange<Float>, step: Float?, private val apart: Int) {
+internal class SliderScale(range: ClosedFloatingPointRange<Float>, step: Float?, private val apart: Int, tellsSteps: Boolean = true) {
     val start = range.start
     val end = range.endInclusive.coerceAtLeast(start)
 
@@ -22,11 +24,14 @@ internal class SliderScale(range: ClosedFloatingPointRange<Float>, step: Float?,
     private val near = pace / 1000
 
     /** How many steps lie between the two ends, as Compose counts them for TalkBack: none where it moves freely. */
-    val stops: Int = this.step?.let { (ceil((end - start) / it - 0.001f).toInt() - 1).coerceAtLeast(0) } ?: 0
+    val stops: Int = this.step?.takeIf { tellsSteps }?.let { (ceil((end - start) / it - 0.001f).toInt() - 1).coerceAtLeast(0) } ?: 0
 
     /** How far along the range [value] is drawn, from 0 to 1: one past an end at that end. */
     fun share(value: Float): Float =
         if (end == start || value.isNaN()) 0f else ((value - start) / (end - start)).coerceIn(0f, 1f)
+
+    /** [value] as it is said: its own, and one past an end that end's. */
+    fun said(value: Float): Float = if (value.isNaN()) start else value.coerceIn(start, end)
 
     fun at(share: Float): Float = start + (end - start) * share
 

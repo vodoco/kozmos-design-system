@@ -35,6 +35,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -81,6 +82,9 @@ private val TrackHeight = 8.dp
 /** What answers a press, centred on the thumb. */
 private val SliderTarget = 48.dp
 
+/** The same of a painted one, React's 44: ColorPicker's stand close over what has a 44 of its own. */
+private val PaintedTarget = 44.dp
+
 /** A drag that begins this near a thumb's middle is of that thumb, and keeps its distance from the finger. */
 private val SliderHold = 22.dp
 
@@ -101,8 +105,9 @@ internal fun Modifier.asTallAsItsThumb(): Modifier = layout { slider, constraint
 }
 
 /**
- * The slider itself, 48 tall: its track, a thumb for each of [values] and,
- * while one is touched, dragged, pointed at or has the keyboard, its [bubble].
+ * The slider itself, 48 tall, or painted 44: its track, a thumb for each of
+ * [values] and, while one is touched, dragged, pointed at or has the keyboard,
+ * its [bubble].
  *
  * It is Kozmos's own and not Material's, whose slider has one thumb and whose
  * range has two, takes its steps as a count, draws them as dots, and hears no
@@ -117,6 +122,7 @@ internal fun SliderBox(
     enabled: Boolean,
     inError: Boolean,
     inverted: Boolean,
+    paint: List<Color>?,
     bubble: ((Float) -> String)?,
     modifier: Modifier,
     thumbSemantics: (SemanticsPropertyReceiver.(Int) -> Unit)?,
@@ -142,14 +148,15 @@ internal fun SliderBox(
         index.takeIf { enabled && (pointed || focused || moves.held == index) }
     }
     val fromTheRight = moves.fromTheRight
+    val target = if (paint == null) SliderTarget else PaintedTarget
 
     Layout(
         modifier = modifier
-            .minimumInteractiveComponentSize()
+            .then(if (paint == null) Modifier.minimumInteractiveComponentSize() else Modifier)
             .then(if (thumbSemantics == null && values.isNotEmpty()) Modifier.sliderThumb(moves, 0, sources[0]) else Modifier)
             .pointerInput(moves) { slide(moves) },
         content = {
-            SliderTrack(shares, fromTheRight, range, status, enabled)
+            SliderTrack(shares, fromTheRight, range, status, enabled, paint)
             shares.forEachIndexed { index, _ ->
                 key(index) {
                     Box(
@@ -166,7 +173,7 @@ internal fun SliderBox(
     ) { measurables, constraints ->
         val thumb = ThumbSize.roundToPx()
         val width = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth.coerceAtLeast(thumb)
-        val height = SliderTarget.roundToPx().coerceIn(constraints.minHeight, constraints.maxHeight.coerceAtLeast(constraints.minHeight))
+        val height = target.roundToPx().coerceIn(constraints.minHeight, constraints.maxHeight.coerceAtLeast(constraints.minHeight))
         val track = measurables[0].measure(Constraints.fixed(width, TrackHeight.roundToPx()))
         val thumbs = shares.indices.map { measurables[1 + it].measure(Constraints()) }
         val bubbles = shown.indices.map { measurables[1 + shares.size + it].measure(Constraints()) }
@@ -216,7 +223,7 @@ private fun Modifier.sliderThumb(moves: SliderMoves, index: Int, source: Mutable
     .semantics(mergeDescendants = true) {
         val scale = moves.scale
         if (!moves.enabled) disabled()
-        progressBarRangeInfo = ProgressBarRangeInfo(scale.at(scale.share(moves.values[index])), scale.start..scale.end, scale.stops)
+        progressBarRangeInfo = ProgressBarRangeInfo(scale.said(moves.values[index]), scale.start..scale.end, scale.stops)
         setProgress { target -> moves.moveOnce(index, moves.scale.asked(moves.values, index, target)) }
     }
     .onKeyEvent { moves.key(index, it) }
@@ -327,11 +334,12 @@ private fun SliderThumb(range: Color, enabled: Boolean, interaction: MutableInte
 /**
  * The track: 8 thick, its line 1, or in error [status], filled with [range]
  * to the thumb, or from the first of several to the last. A thumb stands
- * wholly on it at either end, so an end's value is half a thumb in.
+ * wholly on it at either end, so an end's value is half a thumb in: with
+ * [paint] in place of the fill, its first and its last colour lie there.
  */
 @Composable
-private fun SliderTrack(shares: List<Float>, fromTheRight: Boolean, range: Color, status: Color?, enabled: Boolean) {
-    val rest = if (enabled) KozmosThemeTokens.primitivesColorsBackground200 else KozmosDisabled.Fill
+private fun SliderTrack(shares: List<Float>, fromTheRight: Boolean, range: Color, status: Color?, enabled: Boolean, paint: List<Color>?) {
+    val rest = if (paint != null) KozmosThemeTokens.primitivesColorsBackground0 else if (enabled) KozmosThemeTokens.primitivesColorsBackground200 else KozmosDisabled.Fill
     val edge = if (enabled) status ?: KozmosThemeTokens.semanticsBorderInput else KozmosDisabled.Edge
     val filled = if (enabled) range else KozmosDisabled.FillOnFill
     Canvas(Modifier) {
@@ -345,7 +353,10 @@ private fun SliderTrack(shares: List<Float>, fromTheRight: Boolean, range: Color
         fun along(share: Float) = half + (size.width - 2 * half) * share
         val from = if (shares.size > 1) along(shares.min()) else 0f
         val to = if (shares.isEmpty()) 0f else along(shares.max())
-        clipPath(inside) {
+        if (paint != null) clipPath(inside) {
+            val colors = if (fromTheRight) paint.reversed() else paint
+            drawRect(Brush.horizontalGradient(colors, startX = half, endX = size.width - half))
+        } else clipPath(inside) {
             drawRect(filled, Offset(if (fromTheRight) size.width - to else from, 0f), Size(to - from, size.height))
         }
         drawRoundRect(

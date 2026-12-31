@@ -30,6 +30,7 @@ import com.kozmos.components.press
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.tokens.KozmosThemeTokens
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -96,6 +97,28 @@ class KozmosColorPickerPanelLooksTest {
         assertEquals("", wrong.joinToString("\n"))
     }
 
+    /** The web's ring: 2 of the page's own surface, 1 of the input's edge round it, and the square's colour inside. */
+    @Test fun theSquaresHandleIsARingRoundItsColour() {
+        for (dark in listOf(false, true)) {
+            var line = 0
+            val drawn = paparazzi.drawPart(frames, dark, zoom = 1f) {
+                line = KozmosThemeTokens.semanticsBorderInput.toArgb()
+                Whole { Box(Modifier.width(320.dp)) { KozmosColorPicker("#40BF40", {}, presets = emptyList(), defaultExpanded = true) } }
+            }
+            // To a pixel of the frame, 0.85. Half way across, 50 and 50, in the 142 inside its line; the panel is 8 under the field's 44.
+            val middle = Offset(13f + 294f / 2, 44f + 8f + 13f + 72f)
+            val ring = checkNotNull(drawn.extent(Rect(middle.x - 14f, middle.y - 14f, middle.x + 14f, middle.y + 14f)) { it == drawn.page }) { "no ring" }
+            assertEquals("dark $dark: the ring's width", 20f, ring.width, 1f)
+            assertEquals("its height", 20f, ring.height, 1f)
+            assertEquals("its middle", middle.x, ring.center.x, 0.75f)
+            assertEquals("down the square", middle.y, ring.center.y, 0.75f)
+            // Half the green's saturation, half its light: 64, 128, 64 but for the square's own way of mixing.
+            val inside = drawn.at(middle.x, middle.y)
+            assertTrue("inside it is ${DrawnPixels.hex(inside)}", !DrawnPixels.matches(inside, drawn.page, 60) && (inside shr 8 and 0xFF) > (inside shr 16 and 0xFF))
+            assertTrue("no line round it", drawn.count(line, Rect(ring.left - 1.2f, middle.y - 1f, ring.left, middle.y + 1f), 40) > 0)
+        }
+    }
+
     @Test fun thePresetsRunFromEdgeToEdge() {
         val wrong = mutableListOf<String>()
         for (rtl in listOf(false, true)) for (width in listOf(328, 290, 200)) {
@@ -105,12 +128,12 @@ class KozmosColorPickerPanelLooksTest {
                 }
             }
             val name = "$width wide, ${if (rtl) "right to left" else "left to right"}"
-            // From the inline start, less the panel's 12.
-            val placed = drawn.swatches().map { (hex, box) -> hex to (if (rtl) width - box.right else box.left) - 12f to box }
+            // From the inline start, less the panel's 12 and its line.
+            val placed = drawn.swatches().map { (hex, box) -> hex to (if (rtl) width - box.right else box.left) - 13f to box }
             val rows = placed.groupBy { Math.round(it.second.top / 10) }.values.toList()
             val columns = rows.first().map { it.first.second }
             println("$name: columns at ${columns.map { "%.1f".format(it) }}, rows of ${rows.map { it.size }}")
-            val inner = width - 24f
+            val inner = width - 26f
             val step = (inner - 32f) / (columns.size - 1)
             columns.forEachIndexed { at, x -> if (!PartDrawing.near(at * step, x, 1f)) wrong += "$name: column $at is at $x, not ${at * step}" }
             if (step < 44f || (inner - 32f) / columns.size >= 44f) wrong += "$name: ${columns.size} columns, $step apart"
@@ -142,7 +165,7 @@ class KozmosColorPickerPanelLooksTest {
                 val targets = read().merged.filter { it.click != null }.map { it.frame }
                 val palette = read().unmerged.first { it.texts == listOf("Kozmos Design System 2.0") }.frame
                 val target = targets.filter { it.top > palette.bottom }.sortedWith(compareBy({ it.top }, { it.left }))[at]
-                val content = 28f + if (at == 0) 0f else 304f - 32f
+                val content = 29f + if (at == 0) 0f else 302f - 32f
                 val middle = (content + 16f) * density
                 if (!PartDrawing.near(target.width / density, 44f, 0.5f) || !PartDrawing.near(target.height / density, 44f, 0.5f)) {
                     wrong += "$hex's target is ${target.width / density} by ${target.height / density}"
@@ -164,14 +187,12 @@ class KozmosColorPickerPanelLooksTest {
                 }
             }
             val words = when (format) {
-                KozmosColorPickerFormat.Hex -> listOf("HEX", "100")
-                KozmosColorPickerFormat.Rgb -> listOf("RGB", "255", "238", "221", "100")
-                KozmosColorPickerFormat.Hsl -> listOf("HSL", "30", "93")
+                KozmosColorPickerFormat.Hex -> listOf("100")
+                KozmosColorPickerFormat.Rgb -> listOf("255", "238", "221", "100")
+                KozmosColorPickerFormat.Hsl -> listOf("30", "93")
             }
             for (word in words) {
-                val read = drawn.boxOf(drawn.tree.unmerged.last { it.texts == listOf(word) })
-                // The format's box is the button's, its line and all.
-                val text = if (word == words.first()) read.deflate(3f) else read
+                val text = drawn.boxOf(drawn.tree.unmerged.last { it.texts == listOf(word) }).deflate(3f)
                 fun out(from: Float, step: Float, at: (Float) -> Int): Float {
                     var here = from
                     while (DrawnPixels.matches(at(here), drawn.page, 6) && kotlin.math.abs(here - from) < 60f) here += step

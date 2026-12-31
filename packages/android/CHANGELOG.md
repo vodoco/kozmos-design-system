@@ -236,6 +236,20 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **For every app: the arrow keys, Page Up, Page Down, Home and End move a slider,** and `slider_value_changed` is sent
     only when the value is not what it was before the drag; it was sent at every touch.
 
+- **For every app: `KozmosColorPicker`'s open panel looks and works as React's does.** No option is new, and a call compiles
+  as it did. Screenshot tests of an open picker change.
+  - **Its hue and its opacity are painted sliders:** every hue, and clear to the colour. They were filled in the theme's colour.
+    Each is told to your app in whole numbers.
+  - **The hue is held on a grey and on black (GAP-604),** and comes back with the colour, whichever control moved it. It went to
+    red. A new colour from your app brings its own hue, and a dark colour's hue no longer slips as it is moved.
+  - **The format and the palette are `KozmosSelect`'s own lists,** 36 tall and 44 to touch. The format was a box that moved on at
+    each press; now a press lists HEX, RGB and HSL, and the one chosen already, chosen again, tells your app nothing.
+  - **The numbers fill the panel's width in one row,** 8 apart (6), and wrap where large text needs it. The opacity is "100", with no
+    "%" after it. TalkBack hears each by its name, "Hue value", where it heard a bare number.
+  - **The square's handle is a ring round the colour itself,** its middle on it (up to 9 off), cut by the square at its edges.
+  - The panel is 8 under the field (6) and its contents 13 in (12), and TalkBack hears a preset as "Use #135BEC", and which is
+    chosen; it heard a button without a name.
+
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under
