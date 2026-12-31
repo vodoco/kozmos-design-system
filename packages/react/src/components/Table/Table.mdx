@@ -41,6 +41,10 @@ ThemeProvider or DensityScope. `density="default"` keeps a table roomy there.
 It sizes the table alone. On touch the controls in it keep their 44: a header is then 44, and so is a selectable
 row, as tall as its checkbox's target, so no two rows' targets meet.
 
+SwiftUI's `KozmosTable(rows, density: .compact)` and Compose's `KozmosTable(density = KozmosTableDensity.Compact)` are
+the web's on touch: a row of words 36, the header and a row with a checkbox 44. A phone app has no density around the
+table to follow, so it is the parameter's alone, and a table given none is the roomy one.
+
 <Canvas>
   <Story of={TableStories.Compact} />
 </Canvas>
@@ -103,6 +107,62 @@ import {
     </KozmosTableBody>
   </KozmosTable>
 </template>
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+struct SuggestedChanges: View {
+    struct Change: Identifiable {
+        let id: String
+        let place: String
+        let change: String
+    }
+
+    private let changes = [
+        Change(id: "pharmacy", place: "Pharmacy", change: "Opening hours"),
+    ]
+
+    var body: some View {
+        KozmosTable(changes, density: .compact) { change in
+            KozmosTableRow {
+                KozmosTableCell(change.place)
+                KozmosTableCell(change.change)
+            }
+        } header: {
+            KozmosTableRow {
+                KozmosTableHeaderCell("Place")
+                KozmosTableHeaderCell("Change")
+            }
+        }
+    }
+}
+    `}
+    kotlin={`
+import androidx.compose.runtime.Composable
+import com.kozmos.components.table.KozmosTable
+import com.kozmos.components.table.KozmosTableCell
+import com.kozmos.components.table.KozmosTableDensity
+import com.kozmos.components.table.KozmosTableHeaderCell
+import com.kozmos.components.table.KozmosTableRow
+
+@Composable
+fun SuggestedChanges() {
+    KozmosTable(
+        density = KozmosTableDensity.Compact,
+        header = {
+            KozmosTableRow {
+                KozmosTableHeaderCell("Place")
+                KozmosTableHeaderCell("Change")
+            }
+        }
+    ) {
+        KozmosTableRow {
+            KozmosTableCell("Pharmacy")
+            KozmosTableCell("Opening hours")
+        }
+    }
+}
     `}
 />
 

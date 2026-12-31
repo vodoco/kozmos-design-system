@@ -168,5 +168,24 @@ extension KozmosTreeCheckableTests {
             }
         }
     }
+    /// A box that is off has no fill, disabled or not, as the web's and
+    /// Compose's (decision 301): on an open row, whose surface is a step
+    /// darker than the page, it is that surface inside its line.
+    @MainActor func testABoxThatIsOffHasNoFill() throws {
+        for scheme in [ColorScheme.light, .dark] {
+            let surface = DrawnPixels.matches(try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground50, in: scheme), tolerance: 1)
+            for node in [KozmosTreeNode(value: "Acme"), KozmosTreeNode(value: "Acme", isCheckDisabled: true),
+                         KozmosTreeNode(value: "Acme", isDisabled: true)] {
+                let drawn = try DrawnPixels.draw(
+                    KozmosTreeDividedRow(node: node, depth: 0, isParent: true, open: true, density: .default, bleed: 0, divided: true,
+                                         checked: .unchecked) {}
+                        .frame(width: 280).background(KozmosColors.primitivesColorsBackground0).environment(\.colorScheme, scheme), scale: 3)
+                let row = drawn.pixel(at: CGPoint(x: 240, y: 22)), box = drawn.pixel(at: CGPoint(x: 42, y: 22))
+                XCTAssertTrue(surface(row.r, row.g, row.b, row.a), "\(scheme): the open row's surface is not where it is read: \(row)")
+                XCTAssertTrue(surface(box.r, box.g, box.b, box.a), "\(scheme): the box is filled, \(box) on \(row)")
+            }
+        }
+    }
+
 }
 #endif

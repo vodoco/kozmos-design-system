@@ -6,6 +6,35 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **What product teams asked for, as React has it.** Every option is new, comes after those that were there and before a part's
+  content, and is off until you pass it: a call that compiled before draws and says what it did, but for a
+  checkable tree's menus and a tree's words below a name.
+  - **`KozmosIconColor.Warning`** (GAP-531): Alert's warning ink, which reads on a page and on a dialog's warning tint. It comes
+    last, so an exhaustive `when` over the colours needs a branch for it.
+  - **`KozmosDialog` and `KozmosDialogContent`** (GAP-531): `tone`, `KozmosDialogTone.Warning`, `Critical`, `Success` or `Info`,
+    puts the status's mark, 20, before the title and a tint of its colour behind it, which fades out where the title's area
+    ends; `toneLabel` is what TalkBack says before the title, "Warning", "Critical", "Success" and "Information" by default.
+    Over media there is no tint. The form whose content is all yours takes neither.
+    `primaryActionVariant` draws the first button in another variant, `KozmosButtonVariant.Destructive` for what cannot be
+    undone. A tone leaves the buttons as they are.
+  - **`KozmosRating`** (GAP-507): `size = KozmosRatingSize.Sm`, a star or a thumb of 16 and a thumb's disc of 28, each still 44 to
+    touch; and `thumbsUpFirst`, which draws and reads thumbs up before thumbs down. The values keep their meaning.
+  - **For every app: a rating's thumbs take the room the web's do.** A thumb to choose is laid out 44 square round its disc (40),
+    so the row is 4 taller and 4 wider, its discs still 8 apart; thumbs only to read stand 4 apart (8). Stars are as they were.
+    Screenshot tests of thumbs change.
+  - **For every app: opening a row's menu in a checkable tree leaves the checks as they are.** It checked that row and cleared
+    the others.
+  - **`KozmosTreeNode`** (GAP-533): `checkDisabled`, a row of a checkable tree whose check cannot be changed, but which opens:
+    its box alone is drawn disabled, a press, Space and Enter open it, and no parent counts it. TalkBack hears "Not checked,
+    Disabled, Collapsed".
+  - **For every app: a tree's `meta` below a name (`KozmosTreeMetaPlacement.Below`) stands 4 under it (0),** so a row that has one is
+    4 taller (GAP-505). Screenshot tests of such a tree change.
+  - **`KozmosTable`** (GAP-503): `density = KozmosTableDensity.Compact`, 8 over a row's words and under them (16). A row with a
+    checkbox and the header are 44.
+  - **`KozmosNavigationItem`** (GAP-504): `badgeVariant`, `Count` or `Dot`, which draws a rail item's badge on its icon's top end
+    corner. It is read after the name. The default, `Pill`, is what was: after a side or a top item's label, and none in a rail.
+  - **`KozmosContextMenuArea`** (GAP-499): `header`, a Combobox or a Select of the things a press can mean, over the menu's rows.
+    Choosing in it leaves the menu open. `menuLabel` is the menu's name, which TalkBack says as it opens and when it changes.
 - **Words, names and what is announced.** Every option is new, off until you pass it, and comes last or just before a part's
   content or callback: a call that compiled before draws and says what it did, but for a photo that cannot be loaded.
   - **`KozmosAlert`** (GAP-405): `live`, a `KozmosAlertLive`: `Polite` has TalkBack say the alert as it appears and as its

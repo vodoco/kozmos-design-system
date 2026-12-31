@@ -213,11 +213,17 @@ struct KozmosPlainPressButtonStyle<HoverShape: Shape>: ButtonStyle {
 /// colour would be nearer the label and win over it. A label that wants the
 /// tint, which iOS's borderless style gives words with no colour of their
 /// own, names it.
+///
+/// A press anywhere in the label's frame is the button's, as iOS's borderless
+/// style takes it: a style of one's own takes a press only where the label
+/// draws, so a ghost's went through between its icon's lines (GAP-574).
 struct KozmosBorderlessButtonStyle<HoverShape: Shape>: ButtonStyle {
     let hoverShape: HoverShape
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
+            // Behind the label, so what a label takes outside its frame stays.
+            .background(Color.clear.contentShape(Rectangle()))
             .opacity(configuration.isPressed ? KozmosFillButtonStyle<HoverShape>.plainPressedOpacity : 1)
             .kozmosPointerHover(hoverShape)
     }

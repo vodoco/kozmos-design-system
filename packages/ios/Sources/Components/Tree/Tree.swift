@@ -138,6 +138,14 @@ public struct KozmosTreeNode: Identifiable, Hashable {
     /// The row is drawn in the disabled grey and cannot be picked; ranges skip
     /// it.
     public let isDisabled: Bool
+    /// In a checkable tree, a row whose check cannot be changed but which opens
+    /// as any row does (GAP-533): a client that already has a role, whose sites
+    /// can still be checked. Its box alone is drawn disabled, with the check
+    /// the app gave it, and VoiceOver hears "Cannot be changed" after the
+    /// check. A tap, Space and Return open and close it instead, and neither a
+    /// parent's mixed state nor the checking of its rows counts it. Say why in
+    /// `meta`. `isDisabled` closes the whole row.
+    public let isCheckDisabled: Bool
 
     public init(
         id: String? = nil,
@@ -146,7 +154,8 @@ public struct KozmosTreeNode: Identifiable, Hashable {
         meta: String? = nil,
         count: String? = nil,
         isSection: Bool = false,
-        isDisabled: Bool = false
+        isDisabled: Bool = false,
+        isCheckDisabled: Bool = false
     ) {
         self.id = id ?? UUID().uuidString
         self.value = value
@@ -156,6 +165,7 @@ public struct KozmosTreeNode: Identifiable, Hashable {
         self.countValue = nil
         self.isSection = isSection
         self.isDisabled = isDisabled
+        self.isCheckDisabled = isCheckDisabled
     }
 
     /// A node whose count is a number, drawn grouped as the app's language
@@ -167,7 +177,8 @@ public struct KozmosTreeNode: Identifiable, Hashable {
         meta: String? = nil,
         count: Int,
         isSection: Bool = false,
-        isDisabled: Bool = false
+        isDisabled: Bool = false,
+        isCheckDisabled: Bool = false
     ) {
         self.id = id ?? UUID().uuidString
         self.value = value
@@ -177,6 +188,7 @@ public struct KozmosTreeNode: Identifiable, Hashable {
         self.countValue = count
         self.isSection = isSection
         self.isDisabled = isDisabled
+        self.isCheckDisabled = isCheckDisabled
     }
 
     /// The count as drawn: a number grouped as `locale` writes it, text as
@@ -461,8 +473,9 @@ public struct KozmosTree: View {
                     : nil,
                 disclosurePosition: disclosurePosition,
                 rowFill: rowFill,
-                // A checkable row's tap checks it: its chevron opens it.
-                onDisclosure: checkable && row.isParent && !row.node.isDisabled ? { toggleOpen(row) } : nil
+                // A checkable row's tap checks it: its chevron opens it. One
+                // whose check is off opens at a tap anywhere (GAP-533).
+                onDisclosure: checkable && row.isParent && !row.node.isDisabled && !row.node.isCheckDisabled ? { toggleOpen(row) } : nil
             ) {
                 activate(row, rows: rows, modifiers: KozmosTreeHeldKeys.current())
             }
@@ -478,10 +491,15 @@ public struct KozmosTree: View {
     /// A checkable tree draws its selection as checks (GAP-277).
     private var selectionShown: Bool { !checkable && (selection != nil || selectionMode == .multiple) }
 
-    /// Checks or clears `row` (GAP-277), by the tree's rule.
+    /// Checks or clears `row` (GAP-277), by the tree's rule. What would check
+    /// a row opens or closes one whose check is off (GAP-533).
     func toggleCheck(_ row: Row) {
         guard checkable, row.isSelectable else { return }
         focusedID = row.node.id
+        if row.node.isCheckDisabled {
+            if row.isParent { toggleOpen(row) }
+            return
+        }
         setSelection(KozmosTreeChecks.toggle(row.node.id, in: nodes, checked: currentSelection, rule: checkRule))
     }
 
@@ -889,6 +907,10 @@ struct KozmosTreeDividedRow: View {
     /// Drawn disabled: its own node's, or from outside the tree.
     private var drawsDisabled: Bool { node.isDisabled || !isEnabled }
 
+    /// A check that cannot be changed, on a row that opens (GAP-533); nothing
+    /// in a tree that is not checkable.
+    private var checkOff: Bool { checked != nil && node.isCheckDisabled }
+
     init(node: KozmosTreeNode, depth: Int, isParent: Bool, open: Bool, density: KozmosTreeDensity, bleed: CGFloat,
          divided: Bool = true, selected: Bool = false, focused: Bool = false,
          metaPlacement: KozmosTreeMetaPlacement = .inline, checked: KozmosCheckboxState? = nil,
@@ -915,7 +937,7 @@ struct KozmosTreeDividedRow: View {
         Button(action: action) {
             HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
                 if disclosurePosition == .start { disclosure }
-                if let checked { KozmosTreeCheckBox(state: checked, disabled: drawsDisabled) }
+                if let checked { KozmosTreeCheckBox(state: checked, disabled: drawsDisabled || checkOff) }
                 icon
                 text
                 // A note beside the name has its own spacer; two shared the
@@ -954,9 +976,10 @@ struct KozmosTreeDividedRow: View {
         .background(alignment: .bottom) {
             if divided && !selected { KozmosColors.semanticsBorderSubtle.frame(height: 1) }
         }
-        .accessibilityValue(KozmosTreeChecks.spokenValue(checked: checked, isParent: isParent, open: open))
+        .accessibilityValue(KozmosTreeChecks.spokenValue(checked: checked, isParent: isParent, open: open, fixed: checkOff))
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .modifier(KozmosTreeToggleTrait(on: checked != nil))
+        // A row whose check is off opens when it is activated: no toggle.
+        .modifier(KozmosTreeToggleTrait(on: checked != nil && !checkOff))
         .modifier(KozmosTreeDisclosureAction(open: open, action: onDisclosure))
     }
 
@@ -1013,8 +1036,9 @@ struct KozmosTreeDividedRow: View {
                 Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing100)
                 words.lineLimit(1).fixedSize()
             case .below:
-                // A second line, so the name is never cut short for it (GAP-107).
-                VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing0) {
+                // A second line, so the name is never cut short for it
+                // (GAP-107), 4 under it at either density (GAP-505).
+                VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
                     name
                     words.fixedSize(horizontal: false, vertical: true)
                 }
@@ -1029,7 +1053,8 @@ struct KozmosTreeDividedRow: View {
 enum KozmosTreeChecks {
     /// `checked` with `id` checked or cleared. Checked under `.exclusive`,
     /// the rows above it and below it are cleared, open or not, past any
-    /// section: a client and its sites are never checked together.
+    /// section: a client and its sites are never checked together. One whose
+    /// check is off keeps the check the app gave it (GAP-533).
     ///
     /// Under `.independent` (decision 211), a mixed parent checks itself
     /// and every enabled row below it, and a checked parent clears itself
@@ -1058,10 +1083,10 @@ enum KozmosTreeChecks {
         }
         next.insert(id)
         guard rule == .exclusive, let path = path(to: id, in: nodes) else { return next }
-        for ancestor in path.dropLast() where !ancestor.isSection { next.remove(ancestor.id) }
+        for ancestor in path.dropLast() where !ancestor.isSection && !ancestor.isCheckDisabled { next.remove(ancestor.id) }
         func clear(_ level: [KozmosTreeNode]) {
             for child in level {
-                next.remove(child.id)
+                if !child.isCheckDisabled { next.remove(child.id) }
                 clear(child.children ?? [])
             }
         }
@@ -1091,13 +1116,13 @@ enum KozmosTreeChecks {
         return count > 0 && count < below.count ? .indeterminate : own
     }
 
-    /// The ids of the enabled rows below `node`, open or not, past any
-    /// section: what a mixed parent counts, checks and clears.
+    /// The ids of the rows below `node` that can be checked, open or not, past
+    /// any section: what a mixed parent counts, checks and clears.
     static func enabledRows(below node: KozmosTreeNode) -> [String] {
         var ids: [String] = []
         func walk(_ level: [KozmosTreeNode]) {
             for child in level {
-                if !child.isSection, !child.isDisabled { ids.append(child.id) }
+                if !child.isSection, !child.isDisabled, !child.isCheckDisabled { ids.append(child.id) }
                 walk(child.children ?? [])
             }
         }
@@ -1107,8 +1132,10 @@ enum KozmosTreeChecks {
 
     /// What VoiceOver reads as the row's value: its check, then whether a
     /// parent is open, "Checked, Collapsed"; a mixed row "Mixed", Checkbox's
-    /// word.
-    static func spokenValue(checked: KozmosCheckboxState?, isParent: Bool, open: Bool) -> String {
+    /// word. A check that is off (`fixed`) says so after it. The words, as the
+    /// system's own "dimmed" comes only with a row that takes no activation,
+    /// and this one opens.
+    static func spokenValue(checked: KozmosCheckboxState?, isParent: Bool, open: Bool, fixed: Bool = false) -> String {
         [
             checked.map { state -> String in
                 switch state {
@@ -1117,6 +1144,7 @@ enum KozmosTreeChecks {
                 case .indeterminate: return "Mixed"
                 }
             },
+            fixed ? "Cannot be changed" : nil,
             isParent ? (open ? "Expanded" : "Collapsed") : nil,
         ]
         .compactMap { $0 }
@@ -1187,7 +1215,8 @@ struct KozmosTreeCheckBox: View {
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusMarker)
                 .strokeBorder(disabled ? KozmosDisabledLook.edge
                         : checked ? KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle : KozmosColors.semanticsBorderInput, lineWidth: 1)
-                .background(!checked ? KozmosColors.primitivesColorsBackground0 : disabled ? KozmosDisabledLook.fill : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle)
+                // Off, it has no fill: an open row's surface shows in it.
+                .background(!checked ? .clear : disabled ? KozmosDisabledLook.fill : KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle)
                 .frame(width: 20, height: 20)
                 .cornerRadius(KozmosDimensions.semanticsRadiusMarker)
             if state == .checked {

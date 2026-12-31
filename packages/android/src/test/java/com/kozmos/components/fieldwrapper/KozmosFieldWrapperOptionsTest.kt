@@ -57,6 +57,20 @@ class KozmosFieldWrapperOptionsTest {
 
     private fun PartDrawing.words(text: String): Rect = boxOf(tree.unmerged.first { it.texts == listOf(text) })
 
+    /** The words are React's `error` as a string, which is an error by itself (GAP-581). */
+    @Test fun anErrorsWordsAloneAreAnError() {
+        fun reds(errorMessage: String?): List<Int> {
+            var red = 0
+            val drawn = paparazzi.drawPart(frames, zoom = 1f) {
+                red = KozmosThemeTokens.semanticsEmotionDangerText.toArgb()
+                KozmosFieldWrapper(label = "Email", helperText = "For the receipt", errorMessage = errorMessage) { Spacer(Modifier.height(44.dp)) }
+            }
+            return listOf(drawn.count(red, drawn.words("Email"), tolerance = 3), drawn.count(red, drawn.words(errorMessage ?: "For the receipt"), tolerance = 3))
+        }
+        for (count in reds("Not an address")) assertTrue("the label and the words are red: $count", count > 10)
+        assertEquals(listOf(0, 0), reds(null))
+    }
+
     @Test fun aLongLabelKeeps12FromWhatIsAtItsLinesEnd() {
         // Broken at any letter, so its lines are as long as they may be but for one.
         val long = "i".repeat(150)

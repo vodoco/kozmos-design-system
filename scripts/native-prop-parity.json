@@ -1178,10 +1178,10 @@
     {
       "part": "ContextMenuContent",
       "prop": "header",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-499",
-      "why": "A picker of what the menu acts on, above its items. SwiftUI's menu is the system's, which holds no field, and Compose's panel has no place above its rows yet."
+      "why": "A picker of what the menu acts on, above its items. SwiftUI's menu is the system's, which holds no field."
     },
     {
       "part": "ContextMenuContent",
@@ -2073,22 +2073,6 @@
       "kind": "idiom",
       "via": "KozmosDialogMedia.label",
       "why": "Compose's KozmosDialogMedia takes `label`, the media's name for TalkBack, given to KozmosDialog's `media`."
-    },
-    {
-      "part": "DialogHeader",
-      "prop": "tone",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-531",
-      "why": "React's `tone` puts a status's mark before the dialog's title and a tint of its colour behind it (GAP-531). Neither native's dialog has a tone: its header is always the plain one."
-    },
-    {
-      "part": "DialogHeader",
-      "prop": "toneLabel",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-531",
-      "why": "React's `toneLabel` localizes the status read before the title (GAP-531). Neither native's dialog has a tone, so nothing to say."
     },
     {
       "part": "Drawer",
@@ -3786,14 +3770,6 @@
     },
     {
       "part": "NavigationItem",
-      "prop": "badgeVariant",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-504",
-      "why": "The web's rail item stands its badge on the icon's corner, as a count or a dot; both natives draw the badge as a line under the label."
-    },
-    {
-      "part": "NavigationItem",
       "prop": "href",
       "platform": "ios",
       "kind": "idiom",
@@ -4492,22 +4468,6 @@
       "kind": "idiom",
       "alias": "onValueChange",
       "why": "Compose's `onValueChange` is called with each rating."
-    },
-    {
-      "part": "Rating",
-      "prop": "size",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-507",
-      "why": "The web's Rating has a small size, 16 marks in a small icon button's box; both natives draw one size."
-    },
-    {
-      "part": "Rating",
-      "prop": "thumbsUpFirst",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-507",
-      "why": "The web's Rating can draw thumbs up before thumbs down; both natives draw down first."
     },
     {
       "part": "RouteOptionCard",
@@ -5379,14 +5339,6 @@
       "kind": "idiom",
       "binding": "checked",
       "why": "SwiftUI's KozmosSwitch writes each flip to its `checked: Binding<Bool>`."
-    },
-    {
-      "part": "Table",
-      "prop": "density",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-503",
-      "why": "A web Table has a compact density, its own or the one it is in; both natives' tables have one, the roomy."
     },
     {
       "part": "Table",
@@ -6468,10 +6420,10 @@
     {
       "part": "TreeChildItemRow",
       "prop": "checkDisabled",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-533",
-      "why": "React's `checkDisabled` turns off a checkable row's check alone, on a row that still opens and takes focus (GAP-533). Neither native's row has it: `disabled` closes the whole row."
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "isCheckDisabled",
+      "why": "SwiftUI's KozmosTreeNode takes `isCheckDisabled`, as it takes `isDisabled`."
     },
     {
       "part": "TreeChildItemRow",
@@ -6572,10 +6524,10 @@
     {
       "part": "TreeItemRow",
       "prop": "checkDisabled",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-533",
-      "why": "React's `checkDisabled` turns off a checkable row's check alone, on a row that still opens and takes focus (GAP-533). Neither native's row has it: `disabled` closes the whole row."
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "isCheckDisabled",
+      "why": "SwiftUI's KozmosTreeNode takes `isCheckDisabled`, as it takes `isDisabled`."
     },
     {
       "part": "TreeItemRow",
@@ -6700,10 +6652,10 @@
     {
       "part": "TreeParentItemRow",
       "prop": "checkDisabled",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-533",
-      "why": "React's `checkDisabled` turns off a checkable row's check alone, on a row that still opens and takes focus (GAP-533). Neither native's row has it: `disabled` closes the whole row."
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "isCheckDisabled",
+      "why": "SwiftUI's KozmosTreeNode takes `isCheckDisabled`, as it takes `isDisabled`."
     },
     {
       "part": "TreeParentItemRow",

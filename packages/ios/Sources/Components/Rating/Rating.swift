@@ -12,6 +12,16 @@ public enum KozmosRatingVariant: Sendable, Hashable, CaseIterable {
     case thumbs
 }
 
+/// How large a rating's marks are, as React's `size` (GAP-507).
+public enum KozmosRatingSize: Sendable, Hashable, CaseIterable {
+    /// A star of 24, or a thumb of 20 on a disc of 40.
+    case `default`
+    /// For a rating in a line of small controls, such as thumbs under a reply
+    /// beside a small button: a star or a thumb of 16, on a disc of 28. What is
+    /// pressed is still 44.
+    case sm
+}
+
 /// Mirrors the React `Rating` and Compose's `KozmosRating`.
 ///
 /// Every option is a Button. It was an `Image` with `.onTapGesture`, which
@@ -30,13 +40,24 @@ public struct KozmosRating: View {
     /// for the control.
     let rating: Double?
     let ratingLabel: (Double, Int) -> String
+    let size: KozmosRatingSize
+    let thumbsUpFirst: Bool
 
+    /// - Parameters:
+    ///   - size: How large the marks are (GAP-507): `.sm` for a rating in a
+    ///     line of small controls. Each option is a target of 44 at both, so
+    ///     small stars to choose stand as far apart as large ones.
+    ///   - thumbsUpFirst: Draws thumbs up before thumbs down, and VoiceOver
+    ///     goes through them in that order (GAP-507). The values keep their
+    ///     meaning, 1 down and 2 up. Stars take no notice of it.
     public init(
         value: Binding<Int>,
         variant: KozmosRatingVariant = .stars,
         max: Int = 5,
         readOnly: Bool = false,
         label: String = "Rating",
+        size: KozmosRatingSize = .default,
+        thumbsUpFirst: Bool = false,
         itemLabel: @escaping (Int, Int, KozmosRatingVariant) -> String = KozmosRating.defaultItemLabel,
         valueLabel: @escaping (Int, Int, KozmosRatingVariant) -> String = KozmosRating.defaultValueLabel
     ) {
@@ -49,6 +70,8 @@ public struct KozmosRating: View {
         self.valueLabel = valueLabel
         self.rating = nil
         self.ratingLabel = KozmosRating.defaultRatingLabel
+        self.size = size
+        self.thumbsUpFirst = thumbsUpFirst
     }
 
     /// A read-only star rating of a score that need not be whole, an average
@@ -60,6 +83,7 @@ public struct KozmosRating: View {
         rating: Double,
         max: Int = 5,
         label: String = "Rating",
+        size: KozmosRatingSize = .default,
         valueLabel: @escaping (Double, Int) -> String = KozmosRating.defaultRatingLabel
     ) {
         self._value = .constant(0)
@@ -71,6 +95,8 @@ public struct KozmosRating: View {
         self.valueLabel = KozmosRating.defaultValueLabel
         self.rating = rating
         self.ratingLabel = valueLabel
+        self.size = size
+        self.thumbsUpFirst = false
     }
 
     /// A score to the nearest half: the doubled value rounded half up, as
@@ -121,7 +147,7 @@ public struct KozmosRating: View {
 
     public var body: some View {
         HStack(spacing: choosesStars ? 0 : KozmosDimensions.primitivesLayoutSpacing50) {
-            ForEach(1...max, id: \.self) { item in
+            ForEach(options, id: \.self) { item in
                 if readOnly {
                     face(item)
                 } else {
@@ -152,6 +178,13 @@ public struct KozmosRating: View {
 
     private static var target: CGFloat { 44 }
 
+    /// The options' values in the order they are drawn, and so read: rising,
+    /// or thumbs up first (GAP-507). What each means stays.
+    var options: [Int] {
+        let rising = Array(1...max)
+        return variant == .thumbs && thumbsUpFirst ? rising.reversed() : rising
+    }
+
     /// Stars to choose stand 44 apart, target by target; stars to read, and
     /// the two thumbs, keep 4 between them.
     private var choosesStars: Bool { variant == .stars && !readOnly }
@@ -163,7 +196,7 @@ public struct KozmosRating: View {
     /// A star, given or not: one outline, its inside filled as well when it
     /// is given, as React's is.
     private func star(filled: Bool) -> some View {
-        KozmosPartMark(part: "Star01", size: 24, growsWith: .title2, filled: filled)
+        KozmosPartMark(part: "Star01", size: size == .sm ? 16 : 24, growsWith: size == .sm ? .body : .title2, filled: filled)
             .foregroundColor(drawsDisabled ? KozmosDisabledLook.ink : filled ? KozmosColors.semanticsDataYellow : KozmosColors.primitivesColorsForeground400)
     }
 
@@ -182,13 +215,19 @@ public struct KozmosRating: View {
         case .stars:
             star(filled: filled(item))
         case .thumbs:
-            KozmosPartMark(part: item == 1 ? "ThumbsDown" : "ThumbsUp", size: 20, growsWith: .title3, upTo: 24)
+            let small = size == .sm
+            let disc: CGFloat = small ? 28 : 40
+            // One to read is its disc alone, 4 from the next, as the web's;
+            // one to choose has a target's room.
+            let room: CGFloat = readOnly ? disc : KozmosRating.target
+            KozmosPartMark(part: item == 1 ? "ThumbsDown" : "ThumbsUp", size: small ? 16 : 20, growsWith: small ? .body : .title3,
+                           upTo: small ? 18 : 24)
                 .foregroundColor(
                     drawsDisabled ? KozmosDisabledLook.ink : filled(item)
                         ? KozmosColors.primitivesColorsTheme600
                         : KozmosColors.primitivesColorsForeground400
                 )
-                .frame(width: 40, height: 40)
+                .frame(width: disc, height: disc)
                 .background(
                     Circle().fill(
                         drawsDisabled ? KozmosDisabledLook.fill : filled(item)
@@ -205,7 +244,7 @@ public struct KozmosRating: View {
                 // 44 is the target even though the circle is 40, as React's
                 // 44px button round its 40px face: without a content shape
                 // the frame added nothing, and the target was the circle.
-                .frame(width: 44, height: 44)
+                .frame(width: room, height: room)
                 .contentShape(Circle())
         }
     }

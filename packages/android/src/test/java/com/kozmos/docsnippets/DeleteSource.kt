@@ -4,6 +4,7 @@
 package com.kozmos.docsnippets
 
 import androidx.compose.runtime.Composable
+import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.dialog.KozmosDialog
 
 // A confirmation its own buttons close: no close in the corner. Back still
@@ -18,6 +19,7 @@ fun DeleteSource(onDelete: () -> Unit, onDismiss: () -> Unit) {
         secondaryActionText = "Keep it",
         showCloseButton = false,
         onPrimaryAction = onDelete,
-        onSecondaryAction = onDismiss
+        onSecondaryAction = onDismiss,
+        primaryActionVariant = KozmosButtonVariant.Destructive
     )
 }

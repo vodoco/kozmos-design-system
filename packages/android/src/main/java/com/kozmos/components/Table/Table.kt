@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Divider
@@ -23,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosMotion
@@ -51,12 +53,29 @@ import com.kozmos.components.checkbox.KozmosCheckbox
  */
 private val LocalKozmosTableHeader = staticCompositionLocalOf { false }
 
+/** How roomy a table's rows are, as React's `Table density` (GAP-503). */
+enum class KozmosTableDensity {
+    /** 16 over a row's words and under them. */
+    Default,
+
+    /**
+     * 8 over a row's words and under them, for a long table beside something
+     * else. A row with a checkbox stays 44 tall, and so does the header.
+     */
+    Compact
+}
+
+/** The density of the table a row is in. */
+private val LocalKozmosTableDensity = staticCompositionLocalOf { KozmosTableDensity.Default }
+
 @Composable
 fun KozmosTable(
     modifier: Modifier = Modifier,
     header: @Composable (() -> Unit)? = null,
+    /** How roomy the header and the rows are (GAP-503). */
+    density: KozmosTableDensity = KozmosTableDensity.Default,
     content: @Composable () -> Unit
-) {
+) = CompositionLocalProvider(LocalKozmosTableDensity provides density) {
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -70,6 +89,11 @@ fun KozmosTable(
         content()
     }
 }
+
+/** The signature before `density` (GAP-503), kept for a call that passes everything by position. */
+@Composable
+fun KozmosTable(modifier: Modifier, header: @Composable (() -> Unit)?, content: @Composable () -> Unit) =
+    KozmosTable(modifier, header, density = KozmosTableDensity.Default, content = content)
 
 /** A table row's highlight (GAP-276): [New], a row just added. */
 enum class KozmosTableRowHighlight {
@@ -127,6 +151,7 @@ fun KozmosTableRow(
     content: @Composable RowScope.() -> Unit
 ) {
     val inHeader = LocalKozmosTableHeader.current
+    val compact = LocalKozmosTableDensity.current == KozmosTableDensity.Compact
     val tint = if (highlight == KozmosTableRowHighlight.New) {
         val animationsOn = rememberKozmosAnimationsOn()
         var alpha by remember(highlight) { mutableFloatStateOf(1f) }
@@ -153,7 +178,9 @@ fun KozmosTableRow(
                 .fillMaxWidth()
                 .then(if (selected) Modifier.background(tableRowFill(selected = true)) else Modifier)
                 .then(if (highlight != null) Modifier.background(tint) else Modifier)
-                .padding(KozmosDimensions.primitivesLayoutSpacing200),
+                // As tall as the web's on touch, where a header's control has its 44.
+                .then(if (compact && inHeader) Modifier.heightIn(min = TableControlHeight) else Modifier)
+                .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing200, vertical = tableCellPadding(compact)),
             // Every cell in the row's middle, as React's `align-middle`.
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -162,7 +189,7 @@ fun KozmosTableRow(
                     checked = selected,
                     onCheckedChange = onSelectedChange,
                     modifier = Modifier
-                        .tableCheckboxCell()
+                        .tableCheckboxCell(compact)
                         .semantics { contentDescription = selectLabel }
                 )
             }
@@ -175,16 +202,24 @@ fun KozmosTableRow(
     }
 }
 
+/** What a control in a row keeps to touch. */
+private val TableControlHeight = 44.dp
+
+/** Over a row's words, and under them. */
+private fun tableCellPadding(compact: Boolean): Dp =
+    if (compact) KozmosDimensions.primitivesLayoutSpacing100 else KozmosDimensions.primitivesLayoutSpacing200
+
 /**
  * A selection checkbox's cell: the 20 box, and 16 to the next cell, as React's.
  * Its 44 touch target stands out of the cell above and below, into the row's
- * padding, so it makes no row taller.
+ * padding, so it makes no row taller; but a [compact] one, whose padding holds
+ * less of it, is 44 tall, so no two rows' targets meet.
  */
-private fun Modifier.tableCheckboxCell(): Modifier = this
+private fun Modifier.tableCheckboxCell(compact: Boolean): Modifier = this
     .padding(end = KozmosDimensions.primitivesLayoutSpacing200)
     .layout { measurable, constraints ->
         val box = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
-        val height = 20.dp.roundToPx()
+        val height = maxOf(20.dp, TableControlHeight - tableCellPadding(compact) * 2).roundToPx()
         layout(box.width, height) { box.place(0, (height - box.height) / 2) }
     }
 
@@ -241,7 +276,7 @@ fun RowScope.KozmosTableSelectAllCell(
         onCheckedChange = onSelectAllChange,
         enabled = rowCount > 0,
         modifier = modifier
-            .tableCheckboxCell()
+            .tableCheckboxCell(LocalKozmosTableDensity.current == KozmosTableDensity.Compact)
             .semantics { contentDescription = label }
     )
     // The count, in a polite live region there from the start, so each
