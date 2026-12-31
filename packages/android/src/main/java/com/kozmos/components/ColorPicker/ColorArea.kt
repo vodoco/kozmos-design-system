@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.AbsoluteAlignment
@@ -52,25 +51,6 @@ import com.kozmos.components.kozmosFocusRing
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import kotlin.math.roundToInt
-
-/**
- * What TalkBack is told of [KozmosColorPicker]'s square, in the product's
- * language: its name, what it says of a saturation and a lightness, each a
- * whole percentage, and the names of its actions, which move the colour ten
- * at a time. An adjust, which goes one way, moves the saturation.
- */
-@Immutable
-data class KozmosColorPickerLabels(
-    val area: String = "Choose saturation and lightness",
-    val areaValue: (saturation: Int, lightness: Int) -> String = ::kozmosColorPickerAreaValue,
-    val lighter: String = "Lighter",
-    val darker: String = "Darker",
-    val moreSaturated: String = "More saturated",
-    val lessSaturated: String = "Less saturated"
-)
-
-private fun kozmosColorPickerAreaValue(saturation: Int, lightness: Int): String =
-    "$saturation percent saturation, $lightness percent lightness"
 
 private val AreaHandle = 20.dp
 

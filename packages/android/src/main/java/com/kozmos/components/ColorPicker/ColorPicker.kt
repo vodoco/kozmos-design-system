@@ -43,6 +43,7 @@ import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -80,6 +81,7 @@ import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlin.reflect.KProperty1
 
 enum class KozmosColorPickerFormat {
     Hex,
@@ -104,8 +106,8 @@ enum class KozmosColorPickerFormat {
  * and a new colour from the app brings its own.
  *
  * The panel's square takes a press, a drag, the arrows and TalkBack's moves,
- * which [labels] words, and each value's box is typed in, so a colour can be
- * chosen from any of them.
+ * and each value's box is typed in, so a colour can be chosen from any of
+ * them. [labels] are the picker's own words, drawn and said.
  *
  * [placeholder] is what the field shows while [value] is empty; without it an
  * empty value is drawn as #135BEC.
@@ -137,7 +139,7 @@ fun KozmosColorPicker(
     placeholder: String? = null,
     showPickerPanel: Boolean = true,
     readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL,
-    /** What TalkBack is told of the panel's square, in the product's language. */
+    /** The picker's own words, in the product's language; one left out stays English. */
     labels: KozmosColorPickerLabels = KozmosColorPickerLabels()
 ) {
     var internalExpanded by rememberSaveable { mutableStateOf(defaultExpanded) }
@@ -213,12 +215,15 @@ fun KozmosColorPicker(
                 enabled = enabled,
                 readOnly = readOnly,
                 look = look,
-                modifier = Modifier.semantics {
+                says = { shown ->
+                    if (label == null) contentDescription = labels.field
                     kozmosFieldState(
                         readOnly = readOnly,
                         readOnlyLabel = readOnlyLabel,
                         inError = status == KozmosInputStatus.Error,
                         errorMessage = helperText,
+                        // TalkBack may read a field's name in place of its text.
+                        stateParts = if (label == null) listOf(shown) else emptyList(),
                         required = required,
                         requiredLabel = requiredLabel
                     )
@@ -233,6 +238,8 @@ fun KozmosColorPicker(
                 .clickable(enabled = enabled && !readOnly) { setExpanded(!isExpanded) }
                 // Required, said on the field (GAP-469).
                 .semantics {
+                    // A label is read over the field; without one it has a name of its own.
+                    if (label == null) contentDescription = labels.field
                     kozmosFieldState(
                         readOnly = false,
                         readOnlyLabel = "",
@@ -253,7 +260,7 @@ fun KozmosColorPicker(
             Spacer(modifier = Modifier.weight(1f))
             androidx.compose.material3.Icon(
                 imageVector = KozmosPointrIcons.ChevronDown,
-                contentDescription = if (isExpanded) "Close color picker" else "Open color picker",
+                contentDescription = if (isExpanded) labels.hide else labels.show,
                 tint = look.hint,
                 modifier = Modifier
                     .padding(start = KozmosDimensions.primitivesLayoutSpacing200)
@@ -288,7 +295,7 @@ fun KozmosColorPicker(
                 )
 
                 KozmosSlider(
-                    label = "Hue",
+                    label = labels.hue,
                     value = hsl.h.toFloat(),
                     valueRange = 0f..360f,
                     enabled = usable,
@@ -303,7 +310,7 @@ fun KozmosColorPicker(
                 )
 
                 KozmosSlider(
-                    label = "Opacity",
+                    label = labels.opacity,
                     value = alpha.coerceIn(0f, 100f),
                     valueRange = 0f..100f,
                     enabled = usable,
@@ -313,6 +320,7 @@ fun KozmosColorPicker(
                 )
 
                 FormatControls(
+                    labels = labels,
                     format = currentFormat,
                     onFormatChange = {
                         currentFormat = it
@@ -335,7 +343,7 @@ fun KozmosColorPicker(
                 )
 
                 PanelSelect(
-                    name = "Color palette",
+                    name = labels.palette,
                     value = paletteLabel,
                     options = listOf(paletteLabel),
                     onValueChange = {},
@@ -345,6 +353,7 @@ fun KozmosColorPicker(
                 )
                 PresetGrid(
                     presets = presets,
+                    said = labels.preset,
                     selectedValue = normalizedValue,
                     enabled = usable,
                     onValueChange = ::choose
@@ -375,7 +384,7 @@ private fun HexField(
     enabled: Boolean,
     readOnly: Boolean,
     look: KozmosFieldLook,
-    modifier: Modifier
+    says: SemanticsPropertyReceiver.(shown: String) -> Unit
 ) {
     var draft by remember { mutableStateOf<HexDraft?>(null) }
     val shown = hexFieldText(value, draft)
@@ -393,7 +402,7 @@ private fun HexField(
         textStyle = MaterialTheme.typography.bodyMedium.copy(color = look.words),
         cursorBrush = SolidColor(KozmosThemeTokens.primitivesColorsTheme600),
         visualTransformation = HexCapitals,
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.semantics { says(shown) }.fillMaxWidth(),
         decorationBox = { innerTextField ->
             val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
             Row(
@@ -473,6 +482,7 @@ private val HuePaint = listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, 
 /** The format's Select, and the colour in its numbers, or its hex, and the opacity, each typed in its box. */
 @Composable
 private fun FormatControls(
+    labels: KozmosColorPickerLabels,
     format: KozmosColorPickerFormat,
     onFormatChange: (KozmosColorPickerFormat) -> Unit,
     value: String,
@@ -488,16 +498,16 @@ private fun FormatControls(
     modifier: Modifier
 ) {
     @Composable
-    fun box(name: String, shown: String, kind: ColorValueKind, onChange: (String) -> Unit) = key(name) {
+    fun box(word: KProperty1<KozmosColorPickerLabels, String>, shown: String, kind: ColorValueKind, onChange: (String) -> Unit) = key(word) {
         ColorValueBox(
-            name, shown, kind, onChange, enabled, readOnly, readOnlyLabel, look,
+            word.get(labels), shown, kind, onChange, enabled, readOnly, readOnlyLabel, look,
             Modifier.layoutId(ValueRowPart(if (kind == ColorValueKind.Hex) 96.dp else 44.dp, grows = true))
         )
     }
 
     @Composable
-    fun number(name: String, shown: Int, end: Int, onChange: (Int) -> Unit) =
-        box(name, "$shown", ColorValueKind.number(end)) { onChange(it.toInt()) }
+    fun number(word: KProperty1<KozmosColorPickerLabels, String>, shown: Int, end: Int, onChange: (Int) -> Unit) =
+        box(word, "$shown", ColorValueKind.number(end)) { onChange(it.toInt()) }
 
     ValueRow(
         // 4 more than the panel's 12 under the opacity's slider, as the web's
@@ -505,7 +515,7 @@ private fun FormatControls(
         modifier.fillMaxWidth().padding(top = KozmosDimensions.primitivesLayoutSpacing50)
     ) {
         PanelSelect(
-            name = "Color format",
+            name = labels.format,
             value = format.name.uppercase(Locale.ROOT),
             options = KozmosColorPickerFormat.values().map { it.name.uppercase(Locale.ROOT) },
             onValueChange = { chosen -> onFormatChange(KozmosColorPickerFormat.values().first { it.name.equals(chosen, ignoreCase = true) }) },
@@ -515,20 +525,20 @@ private fun FormatControls(
             modifier = Modifier.layoutId(ValueRowPart(72.dp, grows = false))
         )
         when (format) {
-            KozmosColorPickerFormat.Hex -> box("Hex value", value, ColorValueKind.Hex, onHex)
+            KozmosColorPickerFormat.Hex -> box(KozmosColorPickerLabels::hexValue, value, ColorValueKind.Hex, onHex)
             KozmosColorPickerFormat.Rgb -> {
                 val rgb = hexToRgb(value)
-                number("Red value", rgb.r, 255) { onHex(rgbToHex(rgb.copy(r = it))) }
-                number("Green value", rgb.g, 255) { onHex(rgbToHex(rgb.copy(g = it))) }
-                number("Blue value", rgb.b, 255) { onHex(rgbToHex(rgb.copy(b = it))) }
+                number(KozmosColorPickerLabels::redValue, rgb.r, 255) { onHex(rgbToHex(rgb.copy(r = it))) }
+                number(KozmosColorPickerLabels::greenValue, rgb.g, 255) { onHex(rgbToHex(rgb.copy(g = it))) }
+                number(KozmosColorPickerLabels::blueValue, rgb.b, 255) { onHex(rgbToHex(rgb.copy(b = it))) }
             }
             KozmosColorPickerFormat.Hsl -> {
-                number("Hue value", hsl.h, 360) { onHsl(hsl.copy(h = it)) }
-                number("Saturation value", hsl.s, 100) { onHsl(hsl.copy(s = it)) }
-                number("Lightness value", hsl.l, 100) { onHsl(hsl.copy(l = it)) }
+                number(KozmosColorPickerLabels::hueValue, hsl.h, 360) { onHsl(hsl.copy(h = it)) }
+                number(KozmosColorPickerLabels::saturationValue, hsl.s, 100) { onHsl(hsl.copy(s = it)) }
+                number(KozmosColorPickerLabels::lightnessValue, hsl.l, 100) { onHsl(hsl.copy(l = it)) }
             }
         }
-        number("Opacity value", alpha.coerceIn(0f, 100f).roundToInt(), 100) { onAlphaChange(it.toFloat()) }
+        number(KozmosColorPickerLabels::opacityValue, alpha.coerceIn(0f, 100f).roundToInt(), 100) { onAlphaChange(it.toFloat()) }
     }
 }
 
@@ -658,6 +668,7 @@ private fun PanelSelect(
 @Composable
 private fun PresetGrid(
     presets: List<String>,
+    said: (String) -> String,
     selectedValue: String,
     enabled: Boolean,
     onValueChange: (String) -> Unit
@@ -669,7 +680,7 @@ private fun PresetGrid(
                     modifier = Modifier
                         .size(PresetTarget)
                         .semantics {
-                            contentDescription = "Use $preset"
+                            contentDescription = said(preset)
                             selected = preset == selectedValue
                         }
                         .clickable(enabled = enabled, role = Role.Button) { onValueChange(preset) },

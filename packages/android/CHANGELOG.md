@@ -244,8 +244,11 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     drag moves it on, held to the edges when the finger leaves; one begun on the square scrolls no page and moves no sheet. The
     arrow keys move it by 1 and by 10 with Shift, up to lighter and right to more saturated, whichever way the language is
     read. TalkBack hears one control, "Choose saturation and lightness, 85 percent saturation, 50 percent lightness", whose
-    swipes move the saturation by 10, and whose actions are Lighter, Darker, More saturated and Less saturated. `labels`, a
-    `KozmosColorPickerLabels`, is those words in your language.
+    swipes move the saturation by 10, and whose actions are Lighter, Darker, More saturated and Less saturated.
+  - **Every word is yours to give (GAP-623).** `labels`, a `KozmosColorPickerLabels`, holds the picker's own words, "Hue" and
+    "Opacity" and all that TalkBack alone is told; one left out stays English. **Two that TalkBack is told changed for every app:**
+    the field's button says "Show color picker" and "Hide color picker", as on the web (it was "Open" and "Close"), and a
+    picker with no `label` says "Color" before its value. A test that finds the field by the old words needs the new ones.
   - **The values are typed in their boxes (GAP-615).** They were words. Each is a field with the name it had: a number brings a
     number pad and counts as it is typed, one past the end as the end and none as 0; a hex is three digits or six, with "#" or
     without, and can be pasted. What was typed stays as it was typed until the box is left, or the colour is moved from
