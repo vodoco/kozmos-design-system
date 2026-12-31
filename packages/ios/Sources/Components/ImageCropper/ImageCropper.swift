@@ -275,19 +275,9 @@ public struct KozmosImageCropper: View {
             .frame(maxWidth: .infinity)
             .background(KozmosColors.primitivesColorsBackground100)
             .overlay(alignment: .topLeading) {
-                GeometryReader { box in
-                    let shown = current
-                    image
-                        .resizable()
-                        .frame(width: box.size.width / shown.width, height: box.size.height / shown.height)
-                        .offset(
-                            x: -shown.x / shown.width * box.size.width,
-                            y: -shown.y / shown.height * box.size.height
-                        )
-                        .accessibilityHidden(true)
-                }
-                // Physical: an image's pixels do not mirror right to left.
-                .environment(\.layoutDirection, .leftToRight)
+                GeometryReader { box in picture(in: box.size) }
+                    // Physical: an image's pixels do not mirror right to left.
+                    .environment(\.layoutDirection, .leftToRight)
             }
             .clipShape(shape)
             .overlay(shape.strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1))
@@ -295,7 +285,7 @@ public struct KozmosImageCropper: View {
             .opacity(isEnabled ? 1 : 0.5)
             .overlay { GeometryReader { box in Color.clear.contentShape(Rectangle()).gesture(gesture(in: box.size)) } }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel([label, alt ?? ""].filter { !$0.isEmpty }.joined(separator: ", "))
+            .accessibilityLabel(spokenName)
             .accessibilityValue(statusText)
             .accessibilityHint(instructions)
             .accessibilityAdjustableAction { direction in
@@ -312,6 +302,23 @@ public struct KozmosImageCropper: View {
             .accessibilityAction(named: Text(moveLabels.right)) { move(dx: 1, dy: 0) }
             .accessibilityAction(named: Text(moveLabels.left)) { move(dx: -1, dy: 0) }
             .modifier(KozmosImageCropperKeys(move: { move(dx: $0, dy: $1) }, zoomIn: zoomIn, zoomOut: zoomOut))
+    }
+
+    /// The image, sized and moved so the frame shows the part in it. Apart
+    /// from `frameView`, which took the compiler seconds to check as one.
+    private func picture(in size: CGSize) -> some View {
+        let shown = current
+        let width = size.width / CGFloat(shown.width)
+        let height = size.height / CGFloat(shown.height)
+        return image
+            .resizable()
+            .frame(width: width, height: height)
+            .offset(x: -CGFloat(shown.x) * width, y: -CGFloat(shown.y) * height)
+            .accessibilityHidden(true)
+    }
+
+    private var spokenName: String {
+        [label, alt ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
     private func gesture(in size: CGSize) -> some Gesture {
