@@ -262,6 +262,54 @@ final class KozmosPartEventsTests: XCTestCase {
         }
     }
 
+    /// None of its words, and none for its going, the visitor's or its own.
+    @MainActor func testAToastIsSentOnceEachTimeItAppears() async throws {
+        let app = App((shown: false, title: "Saved"))
+        let sent = SentEvents()
+        let view = Host(app: app) { value in
+            KozmosToast(isPresented: value.shown, title: value.wrappedValue.title, autoDismissAfter: nil)
+        }
+        let event = ["Toast toast_shown"]
+        try await inspectAccessibility(view.environment(\.kozmosAnalytics, sent.tracker)) { window in
+            let page = Page(window, sent, self)
+            var now = try await page.settled()
+            XCTAssertEqual(now, [], "none is shown yet")
+            app.value.shown = true
+            now = try await page.settled()
+            XCTAssertEqual(now, event)
+            app.value.title = "Saved to Favourites"
+            now = try await page.settled()
+            XCTAssertEqual(now, [], "other words in it are not another toast")
+            app.value.shown = false
+            now = try await page.settled()
+            XCTAssertEqual(now, [], "gone")
+            app.value.shown = true
+            now = try await page.settled()
+            XCTAssertEqual(now, event, "shown again, it is another")
+        }
+    }
+
+    /// A page left and come back to with its toast still on it shows no other,
+    /// and one that a page opens with is sent as any.
+    @MainActor func testAToastOnAPageComeBackToIsNotSentAgain() async throws {
+        let sent = SentEvents()
+        var opened = 0
+        let page = KozmosToast(isPresented: .constant(true), title: "Saved", autoDismissAfter: nil).onAppear { opened += 1 }
+        let pages = UINavigationController(rootViewController: UIHostingController(rootView: page.environment(\.kozmosAnalytics, sent.tracker)))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = pages
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(sent.take(), ["Toast toast_shown"])
+        pages.pushViewController(UIViewController(), animated: false)
+        try await Task.sleep(nanoseconds: 300_000_000)
+        pages.popViewController(animated: false)
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(opened, 2, "the page was not left and come back to")
+        XCTAssertEqual(sent.take(), [])
+    }
+
     // MARK: The menus
 
     /// React's checkbox, radio and submenu rows are not items, and send none.

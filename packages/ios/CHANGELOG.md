@@ -79,6 +79,7 @@ building")`, new: until the reply's first word is here the bubble holds those wo
     `variant`, in `KozmosFeedbackCard` too; `KozmosSegmentedControl` `segmented_control_toggled` with the item's `value`, its words where
     you give words alone; `KozmosTag` `tag_removed` with the `label`; and `KozmosNavigationAnnouncer` `navigation_announced` with the
     `message`, once for each message it speaks.
+  - `KozmosToast` sends `toast_shown` once as each toast appears, though your app shows it and not the visitor, with none of its words.
   - Every Kozmos button sends `button_clicked` as the component `Button`, with its `variant`, its `emotion`, null where it has none, and
     `disabled`, always `false`: `KozmosButton`, `KozmosIconButton`, `KozmosFloatingActionButton`, `KozmosMapControlButton`, and the
     buttons Kozmos's own parts draw, such as a panel's close or `KozmosAIInputBar`'s Send, by the keyboard too. It comes before your

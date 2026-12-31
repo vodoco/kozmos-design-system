@@ -304,7 +304,7 @@
     "toast_shown": {
       "components": ["Toast"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's Toast sends no toast_shown; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "Never sent: the app shows a toast, not the visitor. The web's own never sends it either: Radix's onOpenChange only tells of a toast closing."
     },
     "toggle_pressed": {
