@@ -767,8 +767,11 @@ public struct KozmosColorPicker: View {
     /// can be held with no change to the colour, and then nobody is told.
     private func change(to hsl: HSLColor, tells: Bool = true) {
         let next = Self.hex(hsl)
+        // An app that is late still shows the colour before the last one it
+        // was given: back to that one is a change too.
+        let isLate = heldHsl.map { $0 != currentHsl } ?? false
         heldHsl = hsl
-        guard next != normalizedValue else { return }
+        guard isLate || next != normalizedValue else { return }
         value = next
         if tells { tell(next) }
     }

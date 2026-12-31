@@ -274,6 +274,23 @@ final class KozmosColorPickerValueFieldTests: XCTestCase {
         }
     }
 
+    /// Typed back to what it was before such an app has answered, the colour is
+    /// told again: the app would stay at the one between.
+    @MainActor func testAColourThatGoesBackIsToldWhereTheAppIsLateWithIt() async throws {
+        let app = App("#135BEC")
+        app.late = 400_000_000
+        try await inspectAccessibility(Host(app: app)) { window in
+            try await type("22", 0, window)
+            try await type("220", 0, window)
+            for _ in 0..<5 { try await settle() }
+            try await leave(0, window)
+            let between = KozmosColorPicker.hex(HSLColor(h: 22, s: 85, l: 50))
+            XCTAssertEqual(app.told, [between, "#135BEC"])
+            XCTAssertEqual(app.events, [between, "#135BEC"].map { "color_changed \($0)" })
+            XCTAssertEqual(try box(0, window).text, "220")
+        }
+    }
+
     /// A small letter typed within a hex waits for the box to be left, and one
     /// at its end is put in capitals at once.
     func testALetterTypedWithinAHexIsWithinIt() {
