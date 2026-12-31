@@ -90,6 +90,21 @@ It forwards its ref to `HTMLDivElement`. Its props are `DescriptionListItemProps
 
   The words for a `false` value: "No" by default.
 
+- `maxLines`: `number`, optional.
+
+  The most lines the value shows at first, for a long one, such as a
+  record's notes (GAP-331). Where its words run past them, a link under
+  them shows the rest and folds it again; where they do not, there is
+  none. Unset, a value shows whole.
+
+- `readMoreLabel`: `string`, optional, default `"Read more"`.
+
+  The link's words while the value is folded: "Read more" by default.
+
+- `readLessLabel`: `string`, optional, default `"Read less"`.
+
+  The link's words while all of it shows: "Read less" by default.
+
 It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).
 
 ## Types these props take

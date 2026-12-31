@@ -406,7 +406,7 @@
       "id": "data-display-descriptionlist",
       "title": "Core/Data display/DescriptionList",
       "component": "DescriptionList",
-      "exports": ["Default"]
+      "exports": ["Default", "LongValue"]
     },
     {
       "file": "packages/react/src/components/Dialog/Dialog.stories.tsx",

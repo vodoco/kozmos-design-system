@@ -580,6 +580,7 @@ export const PORTS: Port[] = [
     elsewhere: {
       // Its items, with Badges and a yes and a no, drawn by its own render.
       Default: "parity/description-list.parity.spec.ts",
+      LongValue: "parity/description-list.parity.spec.ts",
     },
     drawnIn: "parity/description-list.parity.spec.ts",
     sample: { layout: "row", children: "Unit" },

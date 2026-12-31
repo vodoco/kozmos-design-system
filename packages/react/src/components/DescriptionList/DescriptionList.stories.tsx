@@ -31,3 +31,27 @@ export const Default: Story = {
     </div>
   ),
 };
+
+/**
+ * GAP-331: a long value shows its first three lines and a link that shows
+ * the rest; a value that fits in them has none.
+ */
+export const LongValue: Story = {
+  render: () => (
+    <div style={{ maxWidth: 320 }}>
+      <DescriptionList aria-label="Unit">
+        <DescriptionListItem
+          label="Name"
+          value="Bean & Leaf Café"
+          maxLines={3}
+        />
+        <DescriptionListItem
+          label="Notes"
+          value="Merged on 12 March from units 104, 105 and 106 after the wall between them came down. Unit 104 keeps its name and its opening hours; the other two were closed. The sign over the north door still says 105, and the fire plan on the east wall is the old one until the next inspection."
+          maxLines={3}
+        />
+        <DescriptionListItem label="Featured" value={true} />
+      </DescriptionList>
+    </div>
+  ),
+};

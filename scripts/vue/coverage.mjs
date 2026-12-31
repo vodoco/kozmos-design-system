@@ -611,6 +611,9 @@ export const VUE_STORIES = {
         "A read-only record (decision 199): values under labels, nothing to focus or press; axe scans it",
     },
   },
+  "vue-core-data-display-descriptionlist--long-value": {
+    interaction: "read-more",
+  },
   "vue-core-data-display-metastrip--default": {
     interaction: "meta-strip-focus",
   },

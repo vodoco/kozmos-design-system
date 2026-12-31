@@ -4557,6 +4557,18 @@
     min-width: 0;
     overflow-wrap: anywhere;
   }
+  /* A value held to its first lines, and the link under it (GAP-331), whose
+     words start where the value's do (owned-poi-detail.css). */
+  .kozmos-description-list-long {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .kozmos-description-list-content[data-clamped] {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--kz-lines);
+    overflow: hidden;
+  }
   .kozmos-description-list-action {
     display: inline-flex;
     flex: none;

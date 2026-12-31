@@ -1464,6 +1464,43 @@ const INTERACTIONS = {
     assert.deepEqual(problems, [], "every end part is concentric");
     return `${measured} end parts concentric with their pills' ends`;
   },
+  /**
+   * A value held to its first lines (GAP-331): the link under it, there for
+   * the long value alone, shows the rest by keyboard and folds it by
+   * pointer, and keeps the focus as its words change.
+   */
+  async "read-more"(page) {
+    const link = controls(page, "button");
+    assert.equal(await link.count(), 1, "only the long value has a link");
+    const value = page.locator(
+      `[id="${await link.getAttribute("aria-controls")}"]`,
+    );
+    const read = async () => {
+      await settle(page);
+      return {
+        tall: await value.evaluate((el) => el.clientHeight),
+        name: (await link.textContent()).trim(),
+        expanded: await link.getAttribute("aria-expanded"),
+        focused: await link.evaluate((el) => el === document.activeElement),
+      };
+    };
+    const folded = await read();
+    assert.equal(folded.name, "Read more");
+    assert.equal(folded.expanded, "false");
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    const open = await read();
+    assert(open.tall > folded.tall, "the rest of the value shows");
+    assert.equal(open.name, "Read less");
+    assert.equal(open.expanded, "true");
+    assert.equal(open.focused, true, "the focus stays on the link");
+    await press(link);
+    const again = await read();
+    assert.equal(again.tall, folded.tall, "it is folded as it was");
+    assert.equal(again.name, "Read more");
+    return `${folded.tall} tall, ${open.tall} by Tab and Enter, ${again.tall} by a press`;
+  },
   /** The story's one button, by keyboard and pointer. */
   async button(page) {
     const buttons = controls(page, "button");
