@@ -4189,9 +4189,12 @@ final class InteractionTests: XCTestCase {
         let second = openMenu(2, chosen: "cafes")
         XCTAssertTrue(app.buttons["Cafes, \(thousands)"].isSelected, "the chosen option is selected")
         for (count, label) in [(dozen, "Gates"), (thousands, "Cafes")] {
-            // The same box, the same width of words, the same alignment: the
-            // count's ends do not move when the choice does.
-            XCTAssertEqual(first[count], second[count], "\(count) moved when the choice moved from Gates to Cafes")
+            // The same start, the same width of words, the same alignment: the
+            // count's ends do not move when the choice does. Not where its
+            // box ends: iOS 18 makes that as wide as the row or as the words
+            // from one opening to the next, and draws the words where they were.
+            let drawn = { (entry: String?) in entry?.replacingOccurrences(of: #"-[0-9.]+ "#, with: " ", options: .regularExpression) }
+            XCTAssertEqual(drawn(first[count]), drawn(second[count]), "\(count) moved when the choice moved from Gates to Cafes")
             // A subtitle starts where its title starts, drawn from the leading edge.
             let start = { (entry: String?) in entry?.components(separatedBy: "-").first }
             XCTAssertEqual(start(second[count]), start(second[label]), "\(count) does not start where \(label) does")
