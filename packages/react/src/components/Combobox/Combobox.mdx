@@ -180,8 +180,8 @@ that leaves the field close it, as Back does on Android. A press outside leaves 
 Android: the list stays closed until the field is pressed or typed in, or its button or an arrow, down or up,
 is pressed. The arrows go through the rows and the commands under them, open or not: one press opens the list
 and goes to the row after or before the one they were last on, or to the first or the last, as it does once
-something is typed. On Android, with Alt or without, the focus goes into the rows; on iPhone, from iOS 17, it
-stays in the field, as on the web, and Return chooses. Opened by the field's button, VoiceOver and TalkBack go into its rows. The natives' Combobox sends no
+something is typed. They go round its ends, as on the web; on Android in `Overlay` only, since in the page they go on
+to what follows. On Android, with Alt or without, the focus goes into the rows; on iPhone, from iOS 17, it stays in the field, as on the web, and Return chooses. Opened by the field's button, VoiceOver and TalkBack go into its rows. The natives' Combobox sends no
 analytics, so it takes no `includeValueInAnalytics`.
 
 `Inline` opens by a press on the field too, but not by focus alone, which would move the page as a

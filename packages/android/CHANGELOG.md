@@ -42,6 +42,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   `KozmosInput`, `KozmosPasswordInput`'s eye, `KozmosSearch`'s clear and the clear and open of `KozmosCombobox` and
   `KozmosMultiSelect` draw a hover and a press in a square 4 in from their edges, as the web's do. They were a grey square
   over the field's corner and past it, or a circle. Nothing at rest moves.
+- **The arrows go round `KozmosCombobox`'s list** (GAP-628) where it is open over the page
+  (`KozmosComboboxPopupLayout.Overlay`): from its last row to its first and back, as the web's. They stopped at each end.
 - **TalkBack hears `KozmosFileUpload`'s second line** (GAP-579), "Max 2.0 MB" or your `emptyDescription`, with the drop
   area's name. It was drawn and never read.
 - **What product teams asked for, as React has it.** Every option is new, comes after those that were there and before a part's

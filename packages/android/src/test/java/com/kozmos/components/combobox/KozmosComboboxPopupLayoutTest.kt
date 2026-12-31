@@ -328,6 +328,25 @@ class KozmosComboboxPopupLayoutTest {
         assertEquals("the next time it opens the field has them", false, takesFocus())
     }
 
+    /** GAP-628: past the last row the arrows come to the first and back, as the web's, over one that cannot be chosen. */
+    @Test fun theArrowsGoRoundTheList() {
+        for (disabled in listOf(null, 0, 3)) paparazzi.live(durationMillis = 6000, content = page(count = 4, disabled = disabled)) {
+            input().requestFocus!!()
+            frames(10)
+            key(view, KeyEvent.KEYCODE_DPAD_DOWN)
+            frames(5)
+            val rows = (0 until 4).filter { it != disabled }.map { listOf("Building $it") }
+            assertEquals(rows.first(), focusedRows())
+            for ((way, seen) in listOf(KeyEvent.KEYCODE_DPAD_DOWN to rows.drop(1) + rows, KeyEvent.KEYCODE_DPAD_UP to rows.reversed().drop(1) + rows.reversed())) {
+                for (row in seen) {
+                    key(list(), way)
+                    frames(3)
+                    assertEquals("disabled $disabled", row, focusedRows())
+                }
+            }
+        }
+    }
+
     /** As React's and the iPhone's: whoever gives the field the focus, a finger, a key or the app. */
     @Test fun takingTheFocusOpensIt() {
         paparazzi.live(content = page()) {

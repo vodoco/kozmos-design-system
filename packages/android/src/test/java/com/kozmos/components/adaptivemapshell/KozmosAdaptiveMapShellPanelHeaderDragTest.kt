@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import com.kozmos.components.film
 import com.kozmos.components.readSemantics
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
@@ -97,7 +98,7 @@ class KozmosAdaptiveMapShellPanelHeaderDragTest {
                 }
             }
         }
-        paparazzi.gif(view, on, start = 0L, end = 3000L, fps = 20)
+        paparazzi.film(view, on, end = 3000L)
     }
 
     private val searchRow: @Composable () -> Unit = {

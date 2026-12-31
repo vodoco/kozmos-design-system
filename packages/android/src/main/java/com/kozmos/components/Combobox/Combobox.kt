@@ -7,6 +7,7 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.KeyEventType
@@ -362,10 +363,24 @@ fun KozmosCombobox(
         val rows = filteredOptions.filter { !it.disabled }.map { it.value } + validPickerActions(popupActions).filter { !it.disabled }.map { it.rowKey }
         val at = rows.indexOf(lastRow)
         val next = if (goesBack) rows.getOrNull(at - 1) ?: rows.lastOrNull() else rows.getOrNull(at + 1) ?: rows.firstOrNull()
+        // Open over the page, its arrows go round, from its last row to its
+        // first and back, as the web's (GAP-628): there is nothing past them in
+        // its window. In the page they go on to what follows, the platform's way.
+        val (firstRow, endRow) = remember { FocusRequester() to FocusRequester() }
+        val round = Modifier.onKeyEvent { event ->
+            val to = when {
+                event.type != KeyEventType.KeyDown || rows.isEmpty() -> null
+                event.key == Key.DirectionDown && lastRow == rows.last() -> firstRow
+                event.key == Key.DirectionUp && lastRow == rows.first() -> endRow
+                else -> null
+            }
+            to?.requestFocus()
+            to != null
+        }
         val list: @Composable (Modifier) -> Unit = { listModifier ->
             KozmosOptionList(
                 options = filteredOptions,
-                modifier = listModifier,
+                modifier = if (overlays) listModifier.then(round) else listModifier,
                 // Mixed, no option is the choice: none is checked.
                 selectedValues = if (mixed || value.isEmpty()) emptyList() else listOf(value),
                 onSelectionChange = { nextValues, option ->
@@ -382,7 +397,10 @@ fun KozmosCombobox(
                 emptyText = emptyText.takeUnless { it == supportingText },
                 rowModifier = { row ->
                     if (!overlays) Modifier
-                    else Modifier.onFocusChanged { if (it.isFocused) lastRow = row }.then(if (row == next) Modifier.focusRequester(nextRow) else Modifier)
+                    else Modifier.onFocusChanged { if (it.isFocused) lastRow = row }
+                        .then(if (row == next) Modifier.focusRequester(nextRow) else Modifier)
+                        .then(if (row == rows.firstOrNull()) Modifier.focusRequester(firstRow) else Modifier)
+                        .then(if (row == rows.lastOrNull()) Modifier.focusRequester(endRow) else Modifier)
                 },
                 actions = popupActions.map { action -> action.copy(onAction = {
                     if (enabled && !readOnly && !action.disabled) {
