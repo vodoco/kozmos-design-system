@@ -231,9 +231,11 @@ public struct KozmosIconButton: View {
         if isPlaceButton { return KozmosPlaceButtonLook.fill(disabled: drawsDisabled) }
         // A filled variant takes the pair's fill, and so does ghost, the
         // icon-only default, so it never reads as an enabled grey ghost.
-        // An outline keeps the page's fill; link and glass gain none.
+        // An outline keeps the page's fill; link and glass gain none. The
+        // assistant's is a ghost in this.
         if drawsDisabled {
-            return fillEmotion != nil || variant == .ghost || variant == .ai ? KozmosDisabledLook.fill : backgroundColor
+            if variant == .ai { return KozmosDisabledLook.fill }
+            return fillEmotion != nil || variant == .ghost ? KozmosDisabledLook.fill : backgroundColor
         }
         guard let fillEmotion else { return backgroundColor }
         return KozmosFillStates.background(fillEmotion, isPressed: isPressed, isFocused: isFocused)

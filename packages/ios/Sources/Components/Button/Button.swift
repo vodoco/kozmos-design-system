@@ -313,7 +313,8 @@ struct KozmosButtonLook {
         // keeps the glass, which is its surface, not this fill. The
         // assistant's is a ghost in this.
         if disabled {
-            return fillEmotion != nil || variant == .ghost || variant == .ai ? KozmosDisabledLook.fill : idleBackground
+            if variant == .ai { return KozmosDisabledLook.fill }
+            return fillEmotion != nil || variant == .ghost ? KozmosDisabledLook.fill : idleBackground
         }
         guard let fillEmotion else { return idleBackground }
         if variant == .subtle {
