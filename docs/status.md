@@ -22,7 +22,7 @@ This report does **not** prove visual fidelity, accessibility conformance, behav
 
 | Lane                   | Components | Web   | Web Tests | Web CCL | iOS   | iOS CCL | Android | Android CCL |
 | ---------------------- | ---------- | ----- | --------- | ------- | ----- | ------- | ------- | ----------- |
-| Core                   | 90         | 90/90 | 90/90     | 83/90   | 84/90 | 83/90   | 84/90   | 83/90       |
+| Core                   | 91         | 91/91 | 91/91     | 83/91   | 84/91 | 83/91   | 84/91   | 83/91       |
 | Code-Only / Utility    | 4          | 4/4   | 4/4       | —       | 4/4   | —       | 4/4     | —           |
 | Product / SDK          | 43         | 43/43 | 43/43     | 41/42   | 42/43 | 41/42   | 42/43   | 41/42       |
 | Platform / Form-Factor | 2          | 2/2   | 2/2       | 2/2     | 2/2   | 2/2     | 2/2     | 2/2         |
@@ -46,6 +46,7 @@ Domain-neutral design-system components expected to reach Figma, Code Connect, a
 | Breadcrumb           | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Button               | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Calendar             | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
+| CameraViewfinder     | ✅         | ✅          | ✅         | ❌                      | ❌                        | ✅           | ✅           | ❌         | ❌                      | ❌                        | ❌             | ❌                          | ❌                            |
 | Card                 | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Checkbox             | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Chip                 | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
@@ -222,18 +223,18 @@ Vue has BrandLoader, ImageField, KeyValueList, MapEditToolbar, OpeningHoursEdito
 
 ## Summary
 
-- Web components: 147/147
-- Web stories: 147/147
-- Web tests: 147/147
-- Web Code Connect files: 134/142
-- Web Code Connect scaffolds: 0/142
-- Web Code Connect linked: 134/142
-- iOS components: 132/147
-- iOS Code Connect files: 126/142
-- iOS Code Connect scaffolds: 0/142
-- iOS Code Connect linked: 126/142
-- Android components: 132/147
-- Android Code Connect files: 126/142
-- Android Code Connect scaffolds: 0/142
-- Android Code Connect linked: 126/142
-- Code Connect not applicable: 5/147
+- Web components: 148/148
+- Web stories: 148/148
+- Web tests: 148/148
+- Web Code Connect files: 134/143
+- Web Code Connect scaffolds: 0/143
+- Web Code Connect linked: 134/143
+- iOS components: 132/148
+- iOS Code Connect files: 126/143
+- iOS Code Connect scaffolds: 0/143
+- iOS Code Connect linked: 126/143
+- Android components: 132/148
+- Android Code Connect files: 126/143
+- Android Code Connect scaffolds: 0/143
+- Android Code Connect linked: 126/143
+- Code Connect not applicable: 5/148

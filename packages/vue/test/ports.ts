@@ -1422,6 +1422,26 @@ export const PORTS: Port[] = [
     events: { close: "parity/scanner-viewfinder.parity.spec.ts" },
   },
   {
+    vue: "KozmosCameraViewfinder",
+    react: "CameraViewfinder",
+    stories: "components/CameraViewfinder/CameraViewfinder.stories.tsx",
+    elsewhere: {
+      Default: "parity/camera-viewfinder.parity.spec.ts",
+      Busy: "parity/camera-viewfinder.parity.spec.ts",
+    },
+    drawnIn: "parity/camera-viewfinder.parity.spec.ts",
+    sample: {
+      title: "A photo",
+      closeLabel: "Close",
+      hint: "Frame it.",
+      shutterLabel: "Take the photo",
+    },
+    events: {
+      close: "parity/camera-viewfinder.parity.spec.ts",
+      shutter: "parity/camera-viewfinder.parity.spec.ts",
+    },
+  },
+  {
     vue: "KozmosPopover",
     react: "Popover",
     stories: "components/Popover/Popover.stories.tsx",

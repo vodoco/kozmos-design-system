@@ -236,6 +236,10 @@ export const VUE_STORIES = {
   "vue-core-media-scannerviewfinder--detected": {
     interaction: "scanner-viewfinder",
   },
+  "vue-core-media-cameraviewfinder--default": {
+    interaction: "camera-viewfinder",
+  },
+  "vue-core-media-cameraviewfinder--busy": { interaction: "camera-viewfinder" },
   "vue-core-layout-box--default": {
     interaction: null,
     exempt: {

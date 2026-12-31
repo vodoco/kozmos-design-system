@@ -184,6 +184,10 @@
       "BottomSheetClose": "React's closer, Radix's wrapper round the caller's own control: KozmosBottomSheet closes from `isPresented`, which the caller's own control sets, or by the system's drag",
       "BottomSheetTrigger": "React's opener, Radix's wrapper round the caller's own control: KozmosBottomSheet opens from `isPresented`, which the caller's own control sets, and that control takes its own `.disabled()`",
       "BrandLoader": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
+      "CameraViewfinder": {
+        "why": "what is drawn over a camera while a person takes a photo: React and Vue build it first, and the phones' is to come",
+        "row": "GAP-246"
+      },
       "CompletionBurst": {
         "why": "the moment a long piece of work is done, a mark and its sparks: React and Vue build it first, and the phones' is to come",
         "row": "GAP-244"
@@ -245,6 +249,10 @@
       "BottomSheetClose": "React's closer, Radix's wrapper round the caller's own control: KozmosBottomSheet closes when the caller stops composing it, from its own control or `onDismissRequest`",
       "BottomSheetTrigger": "React's opener, Radix's wrapper round the caller's own control: Compose's sheet is open while the caller composes it (`if (open) KozmosBottomSheet(…)`), which the caller's own control decides, with its own `enabled`",
       "BrandLoader": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
+      "CameraViewfinder": {
+        "why": "what is drawn over a camera while a person takes a photo: React and Vue build it first, and the phones' is to come",
+        "row": "GAP-246"
+      },
       "CompletionBurst": {
         "why": "the moment a long piece of work is done, a mark and its sparks: React and Vue build it first, and the phones' is to come",
         "row": "GAP-244"

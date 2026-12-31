@@ -5698,6 +5698,68 @@ const INTERACTIONS = {
   },
 
   /**
+   * CameraViewfinder (GAP-246): the scanner's frame round a wider square, with
+   * a shutter 72 across under its card. While the app takes the picture an
+   * arc turns on it, still with motion reduced; a press does nothing and
+   * leaves focus on it. Closing gives it up here, and the next press starts
+   * it again.
+   */
+  async "camera-viewfinder"(page) {
+    const shutter = page.locator(".kozmos-card + div button");
+    const read = () =>
+      shutter.evaluate((el) => {
+        const [ring, frame, header, card] = [
+          el,
+          document.querySelector("[role=img]"),
+          document.querySelector("button"),
+          document.querySelector(".kozmos-card"),
+        ].map((one) => one.getBoundingClientRect());
+        const arc = el.querySelector("svg");
+        return {
+          name: el.getAttribute("aria-label"),
+          under: el.nextElementSibling.textContent,
+          hidden: el.nextElementSibling.getAttribute("aria-hidden"),
+          busy: el.getAttribute("aria-busy"),
+          focused: document.activeElement === el,
+          ring: [ring.width, ring.height],
+          clear:
+            frame.top - 3 > header.bottom &&
+            card.top > frame.bottom + 3 &&
+            ring.top > card.bottom,
+          turns: arc ? arc.getAnimations().length : null,
+        };
+      });
+    const reduced = await page.evaluate(
+      () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+    );
+    const first = await read();
+    assert.deepEqual(first.ring, [72, 72]);
+    assert.ok(first.clear, "nothing meets");
+    assert.equal(first.under, first.name, "the words under it are its name");
+    assert.equal(first.hidden, "true", "and are read once");
+    if (!first.busy) {
+      assert.equal(first.turns, null);
+      return "a square, a hint and a shutter 72 across, with nothing meeting";
+    }
+    assert.equal(first.turns, reduced ? 0 : 1, "one arc");
+    await press(shutter);
+    await settle(page);
+    const pressed = await read();
+    assert.equal(pressed.name, "Taking the photo", "a press does nothing");
+    assert.equal(pressed.focused, true, "and focus stays on the shutter");
+    await press(
+      page.getByRole("button", { name: "Close the camera without a photo" }),
+    );
+    await page.waitForFunction(() => !document.querySelector("[aria-busy]"));
+    const ready = await read();
+    assert.equal(ready.name, "Take the photo");
+    assert.equal(ready.turns, null, "no arc once it is given up");
+    await press(shutter);
+    await page.waitForFunction(() => document.querySelector("[aria-busy]"));
+    return "busy, given up and started again, one press at a time";
+  },
+
+  /**
    * SignalMeter (GAP-242): one meter in the accessibility tree, whose value is
    * the app's words. A press of the app's button moves the reading: the words
    * and the value change, the bar fills to it from the line's start, at once

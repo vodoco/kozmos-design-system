@@ -274,6 +274,13 @@
       ]
     },
     {
+      "file": "packages/react/src/components/CameraViewfinder/CameraViewfinder.stories.tsx",
+      "id": "core-media-cameraviewfinder",
+      "title": "Core/Media/CameraViewfinder",
+      "component": "CameraViewfinder",
+      "exports": ["Default", "Busy"]
+    },
+    {
       "file": "packages/react/src/components/Card/Card.stories.tsx",
       "id": "components-card",
       "title": "Core/Layout/Card",

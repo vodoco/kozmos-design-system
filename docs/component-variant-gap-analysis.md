@@ -33,17 +33,17 @@ token was declined, so this is not a gap to close.
 
 | Measure                                   | Result |
 | ----------------------------------------- | ------ |
-| Components scanned                        | 139    |
+| Components scanned                        | 140    |
 | Declaring at least one React variant axis | 78     |
-| Variations that are compositional only    | 61     |
+| Variations that are compositional only    | 62     |
 | Components with variant gaps — iOS        | 8/78   |
 | Components with variant gaps — Android    | 9/78   |
 | Components with variant gaps — Figma      | 33/78  |
 | Components with variant gaps — Vue        | 0/78   |
-| Components absent entirely — iOS          | 7/139  |
-| Components absent entirely — Android      | 7/139  |
-| Components absent entirely — Figma        | 11/139 |
-| Components absent entirely — Vue          | 0/139  |
+| Components absent entirely — iOS          | 8/140  |
+| Components absent entirely — Android      | 8/140  |
+| Components absent entirely — Figma        | 12/140 |
+| Components absent entirely — Vue          | 0/140  |
 
 <!-- /generated:headline -->
 
@@ -214,19 +214,19 @@ The design-system contract here is the **spacing token**, not the container.
 
 <!-- generated:absent -->
 
-### iOS — 7 of 139
+### iOS — 8 of 140
 
-CompletionBurst, Hotspot, MapHeaderScrim, ResizeHandle, ScannerViewfinder, SignalMeter, TreeSelect.
+CameraViewfinder, CompletionBurst, Hotspot, MapHeaderScrim, ResizeHandle, ScannerViewfinder, SignalMeter, TreeSelect.
 
-### Android — 7 of 139
+### Android — 8 of 140
 
-CompletionBurst, Hotspot, MapHeaderScrim, ResizeHandle, ScannerViewfinder, SignalMeter, TreeSelect.
+CameraViewfinder, CompletionBurst, Hotspot, MapHeaderScrim, ResizeHandle, ScannerViewfinder, SignalMeter, TreeSelect.
 
-### Figma — 11 of 139
+### Figma — 12 of 140
 
-CompletionBurst, FieldWrapper, Hotspot, Icon, MapHeaderScrim, NavigationAnnouncer, ResizeHandle, ScannerViewfinder, SignalMeter, ThemeProvider, TreeSelect.
+CameraViewfinder, CompletionBurst, FieldWrapper, Hotspot, Icon, MapHeaderScrim, NavigationAnnouncer, ResizeHandle, ScannerViewfinder, SignalMeter, ThemeProvider, TreeSelect.
 
-### Vue — 0 of 139
+### Vue — 0 of 140
 
 None.
 

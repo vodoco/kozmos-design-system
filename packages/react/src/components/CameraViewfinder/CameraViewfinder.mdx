@@ -1,0 +1,110 @@
+import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Controls } from "../DocumentationControls";
+import * as CameraViewfinderStories from "./CameraViewfinder.stories";
+import { PlatformSnippets } from "../PlatformSnippets";
+
+<Meta of={CameraViewfinderStories} />
+
+# CameraViewfinder
+
+What is drawn over a camera while a person takes a photo: the picture dimmed but for a clear square, a
+way out, what to frame, and the shutter.
+
+It draws and does nothing else. It never opens the camera, never asks for it and never takes a
+picture. Your app asks for permission, puts the camera's picture in as a child, and takes the photo
+when the shutter is pressed. To read a code, use ScannerViewfinder.
+
+<Canvas>
+  <Story of={CameraViewfinderStories.Default} />
+</Canvas>
+
+<Controls />
+
+## What it draws
+
+- **Your picture**, a `<video>` you start and stop. It fills the part, cut at its sides and never
+  squeezed. Until there is one the part is black.
+- **A clear square**, 326 wide with a corner of 24, in a white edge 3 wide. The rest of the picture is
+  dimmed by 45% black. It says what to frame. What the photo holds is your app's to cut.
+- **A close button and a title**, in white over the picture.
+- **A card** with your `hint`.
+- **The shutter**, 72 across: a white ring 4 wide round a white disc of 56, with your `shutterLabel`
+  under it.
+
+It fills the box it is put in, so give that box a height: the window, or a Dialog's. In a low box the
+square moves up to the title, then grows smaller: on a phone 320 by 568, with a hint of
+two lines, it is 268 wide, and nothing meets.
+
+## While the picture is taken
+
+Pass `busy` from the press until your app has the picture. An arc turns on the shutter and a second
+press does nothing. Change `shutterLabel` with it, as here. The shutter keeps focus, so a person who
+moves by keyboard keeps their place, and the close button still works.
+
+<Canvas>
+  <Story of={CameraViewfinderStories.Busy} />
+</Canvas>
+
+Then show the photo on a page of your own, with a way to keep it and a way to take another.
+
+## When there is no picture
+
+Leave the viewfinder out until your app has permission. When it is refused, or there is no camera, show
+an EmptyState with the way on without one, such as a photo from the device.
+
+## Accessibility
+
+- Every word is yours. `closeLabel` names the close button, and `shutterLabel` is both the shutter's
+  name and the words under it. `frameLabel` names the square for a screen reader; leave it out when the
+  hint already says it.
+- The hint is a status, so a new one is read out where the reader is.
+- The title is an `h1`. Pass `titleLevel={2}` in a Dialog, or under a page's own title.
+- A shade behind the white words keeps them at 4.5:1 or more over a white wall.
+
+<PlatformSnippets
+    react={`
+import { CameraViewfinder } from "@kozmos-ds/react";
+export function Example({ video, busy, onClose, onShutter }) {
+  return (
+    <div style={{ position: "fixed", inset: 0 }}>
+      <CameraViewfinder
+        title="Photo of the beacon"
+        closeLabel="Close the camera without a photo"
+        onClose={onClose}
+        hint="Frame the beacon with its label in view."
+        shutterLabel={busy ? "Taking the photo" : "Take the photo"}
+        onShutter={onShutter}
+        busy={busy}
+      >
+        <video ref={video} autoPlay muted playsInline />
+      </CameraViewfinder>
+    </div>
+  );
+}
+    `}
+    vue={`
+<script setup>
+import { KozmosCameraViewfinder } from "@kozmos-ds/vue"
+
+defineProps({ busy: Boolean })
+defineEmits(["close", "shutter"])
+</script>
+
+<template>
+  <div style="position: fixed; inset: 0">
+    <KozmosCameraViewfinder
+      title="Photo of the beacon"
+      close-label="Close the camera without a photo"
+      hint="Frame the beacon with its label in view."
+      :shutter-label="busy ? 'Taking the photo' : 'Take the photo'"
+      :busy="busy"
+      @close="$emit('close')"
+      @shutter="$emit('shutter')"
+    >
+      <video ref="video" autoplay muted playsinline />
+    </KozmosCameraViewfinder>
+  </div>
+</template>
+    `}
+
+/>

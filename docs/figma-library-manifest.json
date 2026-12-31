@@ -15928,10 +15928,10 @@
   },
   "components": {
     "summary": {
-      "total": 139,
-      "stories": 139,
-      "tests": 139,
-      "exported": 139,
+      "total": 140,
+      "stories": 140,
+      "tests": 140,
+      "exported": 140,
       "codeConnectFiles": 126,
       "codeConnectScaffolds": 0,
       "codeConnectLinked": 126
@@ -16828,6 +16828,26 @@
           "today",
           "value"
         ],
+        "variants": {}
+      },
+      {
+        "name": "CameraViewfinder",
+        "source": "packages/react/src/components/CameraViewfinder/CameraViewfinder.tsx",
+        "story": "packages/react/src/components/CameraViewfinder/CameraViewfinder.stories.tsx",
+        "test": "packages/react/src/components/CameraViewfinder/CameraViewfinder.test.tsx",
+        "exported": true,
+        "codeConnect": {
+          "file": null,
+          "linked": false,
+          "figmaUrl": null,
+          "needsNodeId": false,
+          "status": "missing",
+          "issues": [],
+          "connectedComponents": [],
+          "mappedProps": [],
+          "unmappedProps": []
+        },
+        "props": ["busy", "shutterLabel", "titleLevel"],
         "variants": {}
       },
       {

@@ -118,3 +118,26 @@ export const VIEWFINDER_FOOT = {
 export const VIEWFINDER_CARD = { width: "100%" } as const;
 export const VIEWFINDER_CARD_ROWS = ROWS;
 export const VIEWFINDER_HINT = { width: "100%" } as const;
+
+/** The shutter over its words. */
+export const VIEWFINDER_SHUTTER = { ...ROWS, gap: "8px" } as const;
+
+/** The shutter: a button of 72, a white ring 4 wide round a white disc. */
+export const VIEWFINDER_SHUTTER_RING = {
+  width: "72px",
+  height: "72px",
+  padding: 0,
+  border: `4px solid ${WHITE}`,
+  borderRadius: "50%",
+  background: "none",
+} as const;
+
+/** The disc, and the arc on it while the app takes the picture. */
+export const VIEWFINDER_SHUTTER_DISC = {
+  ...CENTRED,
+  width: "56px",
+  height: "56px",
+  borderRadius: "50%",
+  backgroundColor: WHITE,
+  color: "black",
+} as const;

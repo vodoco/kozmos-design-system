@@ -121,6 +121,7 @@ export * from "./components/Tabs/Tabs";
 export * from "./components/Dialog/Dialog";
 export * from "./components/ThemeProvider/ThemeProvider";
 export * from "./components/MapOverlay";
+export * from "./components/CameraViewfinder";
 export * from "./components/ScannerViewfinder";
 export * from "./components/ScrollArea/ScrollArea";
 export * from "./components/EmptyState/EmptyState";
