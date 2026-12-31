@@ -6,7 +6,9 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -63,8 +65,28 @@ fun KozmosCategoryField(
     tint: KozmosCategoryTint? = null,
     clearLabel: String = "Clear category",
     countLabel: (Int) -> String = { if (it == 1) "1 place" else "$it places" },
+    /**
+     * What sits at the end of the search row, the assistant's button in the
+     * SDK's sheet, as `KozmosSearchBar`'s does: the field takes the search
+     * bar's place and what is beside it stays. The row, 8 between the two, is
+     * the component's, and [modifier] is the row's then.
+     */
+    trailing: (@Composable () -> Unit)? = null,
     icon: (@Composable () -> Unit)? = null
 ) {
+    if (trailing != null) {
+        Row(
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // The field takes what is left; what follows keeps its own width.
+            KozmosCategoryField(label, onClear, Modifier.weight(1f), count, tint, clearLabel, countLabel, icon)
+            trailing()
+        }
+        return
+    }
+
     // No category: the theme's accent, theme/600, for the border, the icon
     // and the wash, as they are on a surface (decision 59), and the theme
     // fill pair for the count pill.
@@ -158,3 +180,16 @@ fun KozmosCategoryField(
         }
     }
 }
+
+/** The field before [KozmosCategoryField]'s `trailing`, kept for a call that passes every parameter by position. */
+@Composable
+fun KozmosCategoryField(
+    label: String,
+    onClear: () -> Unit,
+    modifier: Modifier,
+    count: Int?,
+    tint: KozmosCategoryTint?,
+    clearLabel: String,
+    countLabel: (Int) -> String,
+    icon: (@Composable () -> Unit)?
+) = KozmosCategoryField(label, onClear, modifier, count, tint, clearLabel, countLabel, trailing = null, icon = icon)

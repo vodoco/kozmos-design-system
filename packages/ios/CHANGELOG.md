@@ -132,6 +132,37 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     their `selection`; and `collapsible: false`, with which the one open item stays open until another is opened, and
     VoiceOver hears that it is dimmed and, from iOS 18, expanded.
 
+- **Places and the map take more of what React's do.** Every option is new, and off until you pass it. What changes without
+  one is in bold.
+  - **`KozmosAdaptiveMapShell`** (GAP-404): `panelPresentation`, `.side` for a panel beside the map or `.bottom` for a sheet
+    at any width, where the width class chose. `safeAreaInsets`, a strip along an edge that the map, the panel, the controls
+    and the messages all keep out of, for an app's own banner; the device's safe areas are kept inside it. `usableRegions`,
+    the parts of the shell either side of a hinge, which your app gives it: the map stands in one and the panel fills the
+    other. `onLayoutChange`, told a `KozmosAdaptiveMapLayout` with the map's box, the panel's and how the panel stands: once
+    as the shell is laid out and once for each change, each step of a sheet under a finger among them. And
+    `panelHandleLabel`, `panelDetentLabel` and `panelHandleHint`, the grip's words to VoiceOver, which were in English
+    whatever the reader's language.
+  - **A `controls` column too tall for its room is not drawn in a shell with no attribution** (GAP-548), as in one with it. It
+    ran past the 16 at the map's edge, and under what stands there. It keeps its state and comes back with the room. One
+    that must show on a short map can hold a `ViewThatFits`.
+  - **A menu in the shell's bottom corner opens clear of a side panel above it.** The panel was taken for 0 tall, so the menu
+    could run up behind it.
+  - **`KozmosMapOverlay`** (GAP-436): `collisionInsets`, room for what stands at the map's edges, the map engine's compass or
+    its credits, added to the 16 at each physical edge.
+  - **`KozmosCategoryField`** (GAP-412): `trailing: { }`, before `icon`, what ends the search row while a category is chosen, the
+    assistant's button, in `KozmosSearchBar`'s own row: the field takes what is left, 8 before it.
+  - **`KozmosPOICard`** (GAP-440): `onClick`, a press on the card that chooses its place, from its picture to its description
+    and to its edges, with `selectionLabel` for its name; its actions and its close keep their own. And `badgesContent`, tags
+    under the names, on as many rows as they take. The press is reported to analytics as the web's is: `poi_selected`.
+  - **`KozmosPOIResultList`** (GAP-442): `header`, a notice inside the list, over its results. Groups among its rows, given as
+    `KozmosPOIResultListEntry`s, with `showMoreLabel`, `hideLabel` and `onGroupExpandedChange`. And `scrollSelectedIntoView`,
+    which brings the result of `selectedPoiId` into view by the least distance, once for each, and never under a finger.
+  - **`KozmosUserLocationMarker`** (GAP-468): `offFloor`, for a visitor on another level than the one the map shows: a hollow dot
+    in a ring of the marker's blue, with no halo, pulse or heading; and `offFloorLabel`, what VoiceOver calls it then, "User
+    location, on another level" unless you say otherwise.
+  - **For every app: the estimate under Go stands straight under its label,** as the web's does. It was 2 lower, and the label 1
+    higher; Go is 56 tall as before.
+
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a
   line of 20, running text is 16 on 24, a caption 12 on 16 and a panel's title 20 on 28; the headings are 36, 30, 24, 20,

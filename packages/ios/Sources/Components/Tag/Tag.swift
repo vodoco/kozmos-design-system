@@ -126,6 +126,10 @@ public struct KozmosTag: View {
         return emotion?.text ?? KozmosColors.semanticsBorderSubtle
     }
     
+    /// From the Tag's end to its words: the web's and Figma's line of 1 and 10
+    /// of padding, with an edge drawn or without.
+    private static let side: CGFloat = 11
+
     public var body: some View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
             Text(text)
@@ -153,16 +157,18 @@ public struct KozmosTag: View {
         // (decision 239): a 16 line inside 4 above and below. The caption's
         // own line is about 14, so a Tag with no remove drew 22.
         .frame(minHeight: KozmosDimensions.primitivesLayoutSizing200)
-        .padding(.leading, KozmosDimensions.primitivesLayoutSpacing100)
+        .padding(.leading, Self.side)
         // A remove at the end sits concentric with the Tag's round end
         // (decision 238): as far from the end as from the top and bottom,
         // the vertical padding.
-        .padding(.trailing, onRemove == nil ? KozmosDimensions.primitivesLayoutSpacing100 : KozmosDimensions.primitivesLayoutSpacing50)
+        .padding(.trailing, onRemove == nil ? Self.side : KozmosDimensions.primitivesLayoutSpacing50)
         .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing50)
         .background(resolvedBackground)
-        .cornerRadius(KozmosDimensions.primitivesLayoutSpacing150)
+        // Round ends whatever the text's size, as the web's: a radius of 12
+        // was a pill's at 24 tall and no taller.
+        .clipShape(Capsule(style: .circular))
         .overlay(
-            RoundedRectangle(cornerRadius: KozmosDimensions.primitivesLayoutSpacing150)
+            Capsule(style: .circular)
                 .strokeBorder(resolvedEdge, lineWidth: variant == .outline ? 1 : 0)
         )
     }

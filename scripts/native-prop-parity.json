@@ -444,23 +444,6 @@
     },
     {
       "part": "AdaptiveMapShell",
-      "prop": "followsKeyboard",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-404",
-      "why": "Compose's shell takes no keyboard switch, and whether its sheet stays above the keyboard is not settled in its source.",
-      "uncertain": "WindowInsets.safeDrawing includes the keyboard's inset, but the shell drops the bottom inset whenever a bottom panel shows (`if (bottomPanel > 0.dp) 0.dp else safeBottom`), so the sheet rises only if the host window resizes (adjustResize). Unverified on a device."
-    },
-    {
-      "part": "AdaptiveMapShell",
-      "prop": "onLayoutChange",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-404",
-      "why": "Neither native reports the shell's layout (its presentation, the panel's box, the usable region) as React's onLayoutChange does: only onCollisionInsetsChange, the map's padding."
-    },
-    {
-      "part": "AdaptiveMapShell",
       "prop": "onPanelDetentChange",
       "platform": "ios",
       "kind": "idiom",
@@ -485,22 +468,6 @@
     },
     {
       "part": "AdaptiveMapShell",
-      "prop": "panelHandleLabel",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-404",
-      "why": "Both natives name the sheet's handle \"Panel height\", in English, whatever the interface's language: there is no parameter for it."
-    },
-    {
-      "part": "AdaptiveMapShell",
-      "prop": "panelPresentation",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-404",
-      "why": "SwiftUI's shell picks a bottom sheet or a side panel by the horizontal size class, Compose's by a width of 600; neither takes React's \"bottom\" or \"side\" to override the choice."
-    },
-    {
-      "part": "AdaptiveMapShell",
       "prop": "panelSizing",
       "platform": "ios",
       "kind": "idiom",
@@ -514,23 +481,6 @@
       "kind": "idiom",
       "alias": "panelDetents",
       "why": "`panelDetents = listOf(KozmosMapPanelDetent.Content)` fits the sheet to its content, between the collapsed and the large heights, as React's panelSizing=\"content\" does; a fraction detent is \"fraction\"."
-    },
-    {
-      "part": "AdaptiveMapShell",
-      "prop": "safeAreaInsets",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-404",
-      "why": "Neither native takes a shell-local exclusion that both the map and the panel keep out of (an in-app banner, a bar the system does not report): collisionInsets pads only the map's camera.",
-      "uncertain": "SwiftUI's shell measures its container's safe areas, so `.safeAreaPadding` around it may serve; Compose reads the window's insets directly, so a caller's own exclusion may not reach it. Unverified."
-    },
-    {
-      "part": "AdaptiveMapShell",
-      "prop": "usableRegions",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-404",
-      "why": "Neither native lays out round a hinge: they take no usable regions and read no fold, so on a two-screen device the panel and the controls can straddle it."
     },
     {
       "part": "Alert",
@@ -758,14 +708,6 @@
       "kind": "decided",
       "decision": 263,
       "why": "Decision 263, the owner's ruling of 19 Dec: on the natives this is the platform's own behaviour. Compose's headings are `semantics { heading() }`, with no rank. Compose's title is marked heading() with no level, as Compose's heading semantics have no rank."
-    },
-    {
-      "part": "CategoryField",
-      "prop": "trailing",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-412",
-      "why": "Natives take no trailing slot: the assistant's button that ends the search row in the SDK's sheet has nowhere to go while a category is chosen and the field takes the search bar's place."
     },
     {
       "part": "CategoryTile",
@@ -2780,11 +2722,10 @@
     {
       "part": "Listbox",
       "prop": "onActiveValueChange",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-434",
-      "why": "Both natives draw the active option a product gives them (`activeValue`) but never report one: no move by arrows, Home, End or pointer is told.",
-      "uncertain": "Mostly a hardware-keyboard behaviour, the arrows, Home and End moving the option a field points at with aria-activedescendant; it may belong with X:keyboard rather than be built."
+      "why": "SwiftUI's list has nothing to tell: no row of it hears the arrows, Home or End, and it marks none by itself. Its rows are Buttons, which a hardware keyboard reaches only with Full Keyboard Access, whose own cursor marks them. The one active row is the product's, `activeValue`, moved by the field that has the keyboard, which knows it."
     },
     {
       "part": "Listbox",
@@ -2916,14 +2857,6 @@
       "kind": "idiom",
       "binding": "expandedFAQ",
       "why": "`expandedFAQ` is an optional Binding: the caller holds which answer is open and reads each change back."
-    },
-    {
-      "part": "MapOverlay",
-      "prop": "collisionInsets",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-436",
-      "why": "Both natives keep one fixed clearance at the bottom, for the home indicator and the map's compass, and take no extra clearance from the map adapter."
     },
     {
       "part": "MapOverlay",
@@ -3862,10 +3795,10 @@
     {
       "part": "POICard",
       "prop": "badges",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-440",
-      "why": "Neither native has a place for badges under the title."
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "badgesContent",
+      "why": "SwiftUI's `badgesContent` is the card's badges, a view."
     },
     {
       "part": "POICard",
@@ -3890,22 +3823,6 @@
       "kind": "idiom",
       "alias": "imageContent",
       "why": "Both natives take the image as a view, `imageContent`, which the product loads and draws, where React takes its URL."
-    },
-    {
-      "part": "POICard",
-      "prop": "onClick",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-440",
-      "why": "Neither native card can be pressed to choose its place: only its actions and its close respond."
-    },
-    {
-      "part": "POICard",
-      "prop": "selectionLabel",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-440",
-      "why": "With no press to choose the place, neither native has a name for it."
     },
     {
       "part": "POICard",
@@ -3981,51 +3898,11 @@
     },
     {
       "part": "POIResultList",
-      "prop": "header",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-442",
-      "why": "Neither native list has a place above its results, inside the list: a notice is the caller's, beside it."
-    },
-    {
-      "part": "POIResultList",
-      "prop": "hideLabel",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-442",
-      "why": "Neither native list draws groups: its items are results alone, and a group is the caller's own KozmosPOIResultGroup, beside the list."
-    },
-    {
-      "part": "POIResultList",
       "prop": "hostActionIcons",
       "platform": ["ios", "android"],
       "kind": "decided",
       "decision": 140,
       "why": "Decision 140: on the web the results take `hostActionIcons`, the icon components for their host actions' names, and \"SwiftUI and Compose draw `iconName` by name and take no map.\""
-    },
-    {
-      "part": "POIResultList",
-      "prop": "onGroupExpandedChange",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-442",
-      "why": "Neither native list draws groups: its items are results alone, and a group is the caller's own KozmosPOIResultGroup, beside the list."
-    },
-    {
-      "part": "POIResultList",
-      "prop": "scrollSelectedIntoView",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-442",
-      "why": "Neither native list scrolls a newly selected result into view: SwiftUI's is a LazyVStack and Compose's a plain Column, in the caller's scroll."
-    },
-    {
-      "part": "POIResultList",
-      "prop": "showMoreLabel",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-442",
-      "why": "Neither native list draws groups: its items are results alone, and a group is the caller's own KozmosPOIResultGroup, beside the list."
     },
     {
       "part": "PageHeader",
@@ -6756,22 +6633,6 @@
       "kind": "idiom",
       "alias": "value",
       "why": "SwiftUI's row draws its Node's `value` as its name."
-    },
-    {
-      "part": "UserLocationMarker",
-      "prop": "offFloor",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-468",
-      "why": "SwiftUI's marker cannot say the visitor is on another level: it draws the filled dot, halo and heading cone, where React and Compose draw a hollow dot with neither (decision 80 removed LocationPin's other-level look, not this one)."
-    },
-    {
-      "part": "UserLocationMarker",
-      "prop": "offFloorLabel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-468",
-      "why": "With no other-level state, SwiftUI has no second name for it."
     },
     {
       "part": "WayfindingInputRow",

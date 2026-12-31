@@ -136,6 +136,50 @@ enum KozmosNativeOptionsCallForms {
             KozmosAccordionContent(value: "hours", selection: .constant("hours"), content: { Text("Nine to five") })
         }
     }
+    @ViewBuilder static func shells(detent: Binding<KozmosMapPanelDetent>) -> some View {
+        KozmosAdaptiveMapShell(
+            mapLabel: "Map", mapStatus: .ready, panelLabel: "Details", panelPlacement: .start, controlsPlacement: .top,
+            panelDetent: detent, panelDetents: [.collapsed, .large], panelSurface: .solid, collisionInsets: .zero,
+            onCollisionInsetsChange: { _ in }, bottomControlsPadCamera: true, attribution: AnyView(Text("Credits")), controlsLabel: "Controls",
+            bottomControlsLabel: "Corners", topControlsLabel: "Top", controlsPadCamera: true,
+            controlsBottomStart: { Text("a") }, controlsBottomEnd: { Text("b") }, status: { Text("c") },
+            controlsTopStart: { Text("d") }, controlsTopEnd: { Text("e") },
+            map: { Color.clear }, mapStatusContent: { Text("Loading") }, controls: { Text("f") }, topBar: { Text("g") },
+            panel: { Text("h") }, panelHeader: { Text("i") })
+        KozmosAdaptiveMapShell(controlsPadCamera: true, map: { Color.clear }, mapStatusContent: { EmptyView() }, controls: { Text("f") }, panel: { Text("h") })
+        KozmosAdaptiveMapShell(onCollisionInsetsChange: { _ in }, map: { Color.clear }, panel: { Text("h") })
+        KozmosAdaptiveMapShell(panelDetent: detent, map: { Color.clear }) { Text("h") }
+        KozmosAdaptiveMapShell { Color.clear } panel: { Text("h") }
+        KozmosAdaptiveMapShell { Color.clear } mapStatusContent: { EmptyView() } controls: { EmptyView() } topBar: { EmptyView() } panel: { Text("h") }
+        KozmosMapOverlay(position: .topEnd) { Text("Level 2") }
+        KozmosMapOverlay { Text("Level 2") }
+    }
+
+    @ViewBuilder static func places(items: [KozmosPOIResultListItem], chosen: Binding<[String]>, press: @escaping () -> Void) -> some View {
+        KozmosCategoryField(label: "Cafes", count: 3, countLabel: { "\($0)" }, tint: .init(accent: .red, fill: .init(fill: .red, ink: .white)),
+                            clearLabel: "Clear", onClear: press, icon: { KozmosIcon("coffee") })
+        KozmosCategoryField(label: "Cafes", onClear: press) { KozmosIcon("coffee") }
+        KozmosPOICard(title: "Atrium", category: "Cafe", imageContent: { Color.red }, descriptionContent: { Text("Coffee") },
+                      actionsContent: { KozmosButton("Go", action: press) }, closeLabel: "Close", onClose: press)
+        KozmosPOICard(title: "Atrium")
+        KozmosPOICard(title: "Atrium", category: "Cafe", onClose: press)
+        KozmosPOICard(title: "Atrium", descriptionContent: { Text("Coffee") })
+        KozmosPOICard(title: "Atrium", actionsContent: { Text("Go") }) { press() }
+        KozmosPOIResultList(items: items, resultCountLabel: "3 results", label: "Places", selectedPoiId: "a", featuredLabel: "Featured",
+                            currentFloorId: "1", actionsLabel: "Actions", travelTimeBandLabels: [:], numbered: true, onSelect: { _ in },
+                            onAction: { _, _ in }, languageNotListedLabel: "Not listed", presentationStyle: .sdk, onOpen: { _ in },
+                            openLabel: "Open", onHostAction: { _, _ in }, emptyState: { Text("None") })
+        KozmosPOIResultList(items: items, resultCountLabel: "3 results", onSelect: { _ in }) { Text("None") }
+        KozmosPOIResultList(items: items, resultCountLabel: "3 results", onSelect: { _ in }, onHostAction: { _, _ in })
+        KozmosPOIResultList(items: [], resultCountLabel: "No results", onSelect: { _ in })
+        let _: KozmosUserLocationMarker = KozmosUserLocationMarker(heading: 45, showHeading: true, label: "You", compact: true)
+        let _: KozmosUserLocationMarker = KozmosUserLocationMarker()
+        let _: KozmosListbox = KozmosListbox(
+            options: [.init(value: "a", label: "A")], selectedValues: chosen, multiple: true, disabled: false, maxHeight: 200,
+            actions: [.init(id: "new", label: "New", action: press)], emptyText: "None", embedded: true, activeValue: "a",
+            onValueChange: { _, _ in })
+        let _: KozmosListbox = KozmosListbox(options: [.init(value: "a", label: "A")], selectedValues: chosen) { values, option in _ = "\(values) \(option)" }
+    }
 }
 
 final class KozmosNativeOptionsCallFormsTests: XCTestCase {

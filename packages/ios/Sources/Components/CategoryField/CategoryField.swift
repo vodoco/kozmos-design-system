@@ -23,6 +23,8 @@ public struct KozmosCategoryField<Icon: View>: View {
     private let clearLabel: String
     private let onClear: () -> Void
     private let icon: Icon
+    /// What ends the search row, the assistant's button in the SDK's sheet.
+    private let trailing: AnyView?
 
     public init(
         label: String,
@@ -40,6 +42,32 @@ public struct KozmosCategoryField<Icon: View>: View {
         self.clearLabel = clearLabel
         self.onClear = onClear
         self.icon = icon()
+        trailing = nil
+    }
+
+    /// With `trailing`, what ends the search row beside the field, as
+    /// `KozmosSearchBar`'s does: the field takes the search bar's place once a
+    /// category is chosen, and the row around it does not change. The row is
+    /// the component's: the field takes what is left of it, 8 before what you
+    /// give.
+    public init<Trailing: View>(
+        label: String,
+        count: Int? = nil,
+        countLabel: @escaping (Int) -> String = { $0 == 1 ? "1 place" : "\($0) places" },
+        tint: KozmosCategoryTint = KozmosCategoryTint(accent: KozmosColors.primitivesColorsTheme600, fill: KozmosInkedFill(fill: KozmosColors.componentsPrimaryButtonsThemedButtonBackgroundIdle, ink: KozmosColors.componentsPrimaryButtonsThemedButtonForegroundContentIdle)),
+        clearLabel: String = "Clear category",
+        onClear: @escaping () -> Void,
+        @ViewBuilder trailing: () -> Trailing,
+        @ViewBuilder icon: () -> Icon
+    ) {
+        self.label = label
+        self.count = count
+        self.countLabel = countLabel
+        self.tint = tint
+        self.clearLabel = clearLabel
+        self.onClear = onClear
+        self.icon = icon()
+        self.trailing = AnyView(trailing())
     }
 
     static var height: CGFloat { 48 }
@@ -49,7 +77,18 @@ public struct KozmosCategoryField<Icon: View>: View {
     /// The clear's target: 44 around the 32 circle, as the search bar's.
     static var clearHitArea: CGFloat { 44 }
 
-    public var body: some View {
+    @ViewBuilder public var body: some View {
+        if let trailing {
+            HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                field
+                trailing
+            }
+        } else {
+            field
+        }
+    }
+
+    private var field: some View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
             icon
                 .frame(width: Self.iconSize, height: Self.iconSize)

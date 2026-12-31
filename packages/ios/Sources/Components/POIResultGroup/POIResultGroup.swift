@@ -38,6 +38,9 @@ public struct KozmosPOIResultGroup: View {
     @StateObject private var scroll: KozmosPOIResultGroupScroll
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.kozmosPanelScrollEnabled) private var scrollEnabled
+    /// The list it is in, where that brings the selected result into view
+    /// itself.
+    @Environment(\.kozmosPOIResultListReveal) private var listReveal
 
     public init(items: [KozmosPOIResultListItem], label: String? = nil,
                 collapsedCount: Int = 1, defaultExpanded: Bool = false, expanded: Bool? = nil,
@@ -100,6 +103,7 @@ public struct KozmosPOIResultGroup: View {
         VStack(alignment: .leading, spacing: 0) {
             if index > 0 { KozmosSeparator() }
             card(for: items[index])
+                .modifier(KozmosPOIResultRowPlace(id: items[index].id, isSelected: items[index].id == selectedPoiId))
         }
     }
 
@@ -130,6 +134,7 @@ public struct KozmosPOIResultGroup: View {
                 ScrollViewReader { proxy in
                     ScrollView(.vertical) {
                         allRows.kozmosGroupMembersPlace(scroll)
+                            .background { membersPlace(in: proxy) }
                     }
                     .frame(height: box)
                     .scrollDisabled(!scroll.scrolls || !scrollEnabled)
@@ -151,13 +156,37 @@ public struct KozmosPOIResultGroup: View {
     /// A member newly selected comes into view: in the group, and the group in
     /// its list.
     private func reveal(_ id: String?, in proxy: ScrollViewProxy?) {
-        guard let id, let index = items.firstIndex(where: { $0.id == id }) else { return }
+        guard listReveal == nil, let id, let index = items.firstIndex(where: { $0.id == id }) else { return }
         // Once it is drawn selected, with the actions that makes room for.
         DispatchQueue.main.async {
             scroll.reveal(isKept: index < collapsedCount, reduceMotion: reduceMotion) {
                 withAnimation(reduceMotion ? nil : KozmosMotion.standard) { proxy?.scrollTo(id) }
             }
         }
+    }
+
+    /// Tells its list how to bring a member into view in here, and below where
+    /// the group is, while the selected result is one of its members.
+    @ViewBuilder private func membersPlace(in proxy: ScrollViewProxy) -> some View {
+        #if canImport(UIKit)
+        if let listReveal, let selectedPoiId, let index = items.firstIndex(where: { $0.id == selectedPoiId }) {
+            KozmosPOIResultGroupPlace { _, _ in
+                listReveal.drew(member: selectedPoiId, at: (Double(index) + 0.5) / Double(items.count), of: items.count) { [reduceMotion] anchor in
+                    withAnimation(reduceMotion ? nil : KozmosMotion.standard) { proxy.scrollTo(selectedPoiId, anchor: anchor) }
+                }
+            }
+            .id(KozmosPOIResultPlaceID(poiId: selectedPoiId))
+        }
+        #endif
+    }
+
+    @ViewBuilder private var listPlace: some View {
+        #if canImport(UIKit)
+        if let listReveal, let selectedPoiId, items.contains(where: { $0.id == selectedPoiId }) {
+            KozmosPOIResultGroupPlace { view, _ in listReveal.drew(group: view, holding: selectedPoiId, scroll: scroll) }
+                .id(KozmosPOIResultPlaceID(poiId: selectedPoiId))
+        }
+        #endif
     }
 
     private var foot: some View {
@@ -198,6 +227,7 @@ public struct KozmosPOIResultGroup: View {
         .overlay(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous)
             .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1))
         .kozmosGroupPlace(scroll)
+        .background { listPlace }
         .onChange(of: open) { scroll.draw(open: $0, foldable: hiddenCount > 0, reduceMotion: reduceMotion) }
         .onChange(of: hiddenCount) { scroll.draw(open: open, foldable: $0 > 0, reduceMotion: reduceMotion) }
         .accessibilityElement(children: .contain)
