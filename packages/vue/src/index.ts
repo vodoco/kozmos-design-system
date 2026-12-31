@@ -556,7 +556,10 @@ export type {
   KozmosPanelDetentRules,
   KozmosPanelDragKind,
 } from "./components/AdaptiveMapShell/types";
-export type { KozmosColorPickerFormat } from "./components/ColorPicker/types";
+export type {
+  KozmosColorPickerFormat,
+  KozmosColorPickerLabels,
+} from "./components/ColorPicker/types";
 export type {
   KozmosImageCropperCrop,
   KozmosImageCropperStatus,
