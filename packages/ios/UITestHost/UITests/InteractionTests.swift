@@ -2804,6 +2804,30 @@ final class InteractionTests: XCTestCase {
         XCTAssertFalse(done.exists)
     }
 
+    /// A hardware keyboard's up and down arrows step a number by 1 and stop at
+    /// its ends, each told as a typed one is, and one in the middle of typing.
+    func testAKeyboardStepsANumberInAColoursBox() {
+        openColourSquare("color-square")
+        let lightness = app.textFields["Lightness value"], opacity = app.textFields["Opacity value"]
+        lightness.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
+        for (key, stands) in [(XCUIKeyboardKey.upArrow, 51), (.upArrow, 52), (.downArrow, 51)] {
+            app.typeKey(key, modifierFlags: [])
+            XCTAssertTrue(within(3) { lightness.value as? String == "\(stands)" }, "\(stands): \(lightness.value ?? "")")
+            squareIs(85, stands, within: 0)
+        }
+        XCTAssertEqual(colourState("told"), 3)
+        // At the end of what an arrow made, a digit goes on from it.
+        lightness.typeText(XCUIKeyboardKey.delete.rawValue + "9")
+        XCTAssertTrue(within(3) { lightness.value as? String == "59" }, "\(lightness.value ?? "")")
+        opacity.tap()
+        let told = colourState("told")
+        app.typeKey(.upArrow, modifierFlags: [])
+        app.typeKey(.downArrow, modifierFlags: [])
+        XCTAssertTrue(within(3) { opacity.value as? String == "99" }, "\(opacity.value ?? "")")
+        XCTAssertEqual(colourState("told"), told, "the opacity is no colour")
+    }
+
     /// The keyboard and its Done are under all of the box that is typed in: in
     /// a page, in a sheet, where SwiftUI leaves it behind them, and where the
     /// picker is the last thing in the sheet. What is typed there stays.

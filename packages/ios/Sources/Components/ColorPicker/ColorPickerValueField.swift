@@ -43,6 +43,18 @@ enum KozmosColorValueKind: Equatable {
         }
     }
 
+    /// What an arrow key makes of a number's box, as the web's does: the next
+    /// whole number up or down, inside its ends, from 0 where it is empty. Nil
+    /// where it would not go that way, and for a hex.
+    func stepped(_ text: String, up: Bool) -> String? {
+        guard case .number(let most) = self else { return nil }
+        let now = Self.number(text)
+        let next = up ? (now ?? 0).rounded(.down) + 1 : (now ?? 0).rounded(.up) - 1
+        let held = min(max(next, 0), Double(most))
+        if let now, up ? held <= now : held >= now { return nil }
+        return "\(Int(held))"
+    }
+
     private static let points = ".,٫"
 
     /// The number in a box's text, nil with no digit in it.
@@ -108,6 +120,9 @@ struct KozmosColorValueField: View {
             #endif
             .submitLabel(.done)
             .focused(typing, equals: box)
+            .modifier(KozmosColorBoxArrows(isOn: kind != .hex) { up in
+                if let next = kind.stepped(raw ?? shown, up: up) { type(next) }
+            })
             .accessibilityLabel(Text(verbatim: name))
             .accessibilityValue(Text(verbatim: shown))
             .onChange(of: raw) { if $0 != nil { raw = nil } }
@@ -137,6 +152,24 @@ struct KozmosColorValueField: View {
         let kept = zip(text, before).prefix { $0 == $1 }.count
         let one = text.dropFirst(kept), other = before.dropFirst(kept)
         return !one.isEmpty && one.last == other.last
+    }
+}
+
+/// A hardware keyboard's up and down arrows in a number's box, on iOS 17 and
+/// macOS 14, where a view takes key presses.
+private struct KozmosColorBoxArrows: ViewModifier {
+    let isOn: Bool
+    let step: (_ up: Bool) -> Void
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 17.0, macOS 14.0, *), isOn {
+            content.onKeyPress(keys: [.upArrow, .downArrow], phases: [.down, .repeat]) { press in
+                step(press.key == .upArrow)
+                return .handled
+            }
+        } else {
+            content
+        }
     }
 }
 

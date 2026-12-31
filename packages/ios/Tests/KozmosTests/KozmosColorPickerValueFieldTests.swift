@@ -247,6 +247,16 @@ final class KozmosColorPickerValueFieldTests: XCTestCase {
         }
     }
 
+    /// As Chromium and WebKit step a number's input from 0 to 255.
+    func testWhatAnArrowMakesOfANumbersBox() {
+        let kind = KozmosColorValueKind.number(most: 255)
+        for (text, up, down) in [("19", "20", "18"), ("255", nil, "254"), ("0", "1", nil), ("", "1", "0"), ("500", nil, "255"), ("12.6", "13", "12"), ("٢٢٠", "221", "219")] as [(String, String?, String?)] {
+            XCTAssertEqual(kind.stepped(text, up: true), up, "up from \(text)")
+            XCTAssertEqual(kind.stepped(text, up: false), down, "down from \(text)")
+        }
+        XCTAssertNil(KozmosColorValueKind.hex.stepped("#135BEC", up: true))
+    }
+
     /// An app that is late with a colour has not refused it: what was typed
     /// stays over each of the box's own, and gives way to another.
     func testWhatWasTypedIsShownUntilTheColourIsAnother() {
