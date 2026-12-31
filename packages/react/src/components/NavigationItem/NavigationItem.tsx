@@ -17,8 +17,8 @@ import {
   navigationItemVisualState,
 } from "../../recipes/navigation-item";
 import {
-  AI_BAR_STYLE,
   AI_MARK_CLASS,
+  aiBarStyle,
   aiPaintId,
   aiPaintStyle,
 } from "../../recipes/ai-colors";
@@ -216,7 +216,7 @@ const NavigationItem = React.forwardRef<HTMLElement, NavigationItemProps>(
           <span
             aria-hidden="true"
             className={NAVIGATION_ITEM_INDICATOR_CLASS}
-            style={paintId ? AI_BAR_STYLE : undefined}
+            style={paintId ? aiBarStyle() : undefined}
             data-slot="navigation-item-indicator"
           />
         ) : null}

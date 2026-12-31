@@ -23,26 +23,26 @@ export const AI_MARK_CLASS = "kozmos-ai-mark";
  * colour along the gradient reads 3 to 1 or more on the page, the muted and
  * hover fills and theme 0, in both themes: 3.2 to 1 at the least.
  */
-export const AI_PAINT_COLORS = Object.entries({
-  red: 100,
-  yellow: 85,
-  green: 70,
-  teal: 95,
-  blue: 100,
-  purple: 100,
-}).map(
-  ([name, share]) =>
-    `color-mix(in srgb, var(--kozmos-ai-${name}) ${share}%, var(--primitives-colors-foreground-0))`,
-);
+export const aiPaintColors = () =>
+  [
+    "red 100%",
+    "yellow 85%",
+    "green 70%",
+    "teal 95%",
+    "blue 100%",
+    "purple 100%",
+  ].map(
+    (color) =>
+      `color-mix(in srgb, var(--kozmos-ai-${color.replace(" ", ") ")}, var(--primitives-colors-foreground-0))`,
+  );
 
 /** A bar beside such an icon, in the same colours the same way up. */
-export const AI_BAR_STYLE = {
-  backgroundImage: `linear-gradient(to top, ${AI_PAINT_COLORS.join(", ")})`,
-};
+export const aiBarStyle = () => ({
+  backgroundImage: `linear-gradient(to top, ${aiPaintColors().join(", ")})`,
+});
 
 /** The gradient's id, from the framework's own. */
-export const aiPaintId = (id: string) =>
-  `kozmos-ai-paint-${id.replace(/:/g, "")}`;
+export const aiPaintId = (id: string) => `kozmos-ai-paint-${id}`;
 
 /** What names the gradient to the stylesheet, on the icon's holder. */
 export const aiPaintStyle = (id: string): Record<`--${string}`, string> => ({
@@ -57,27 +57,28 @@ export const AI_PAINT_BOX = {
 } as const;
 
 /**
- * Runs the colours across the icon beside the gradient, an eighth in from two
- * corners of its `viewBox`, where few icons draw: a gradient given to each of an icon's shapes would start
- * again in each, and draw nothing on a straight line. Kozmos's icons are
- * drawn in a box of 24, which is also what a server draws.
+ * Stretches the gradient over an icon's `viewBox`. It is drawn from corner to
+ * corner of a box of 1, its first and last colours an eighth in, since few
+ * icons draw in their corners. Kozmos's icons are drawn in a box of 24, which
+ * is also what a server draws.
  */
-export function fitAIPaint(gradient: Element | null | undefined) {
-  const box = gradient?.parentElement;
-  const [x, y, width, height] = (
-    box?.parentElement
-      ?.querySelector("svg[viewBox]:not(.kozmos-button-loader)")
-      ?.getAttribute("viewBox") ?? "0 0 24 24"
-  )
-    .trim()
-    .split(/[\s,]+/)
-    .map(Number);
-  const ends = {
-    x1: x! + width! / 8,
-    y1: y! + (height! * 7) / 8,
-    x2: x! + (width! * 7) / 8,
-    y2: y! + height! / 8,
-  };
-  for (const [name, value] of Object.entries(ends))
-    gradient?.setAttribute(name, String(value));
+export function aiPaintFit(viewBox = "0 0 24 24") {
+  const [x, y, width, height] = viewBox.trim().split(/[\s,]+/);
+  return `matrix(${width} 0 0 ${height} ${x} ${y})`;
+}
+
+/**
+ * Runs the colours across the icon beside the gradient, once it is in the
+ * page: a gradient given to each of an icon's shapes would start again in
+ * each, and draw nothing on a straight line.
+ */
+export function fitAIPaint(gradient: Element | null) {
+  gradient?.setAttribute(
+    "gradientTransform",
+    aiPaintFit(
+      gradient.parentElement?.parentElement
+        ?.querySelector("svg[viewBox]:not(.kozmos-button-loader)")
+        ?.getAttribute("viewBox") ?? undefined,
+    ),
+  );
 }

@@ -1,5 +1,10 @@
 import { h, type VNode } from "vue";
-import { AI_PAINT_BOX, AI_PAINT_COLORS, fitAIPaint } from "#kozmos-recipes";
+import {
+  AI_PAINT_BOX,
+  aiPaintColors,
+  aiPaintFit,
+  fitAIPaint,
+} from "#kozmos-recipes";
 
 /**
  * The assistant's colours as a paint for the icon beside it, as React's
@@ -9,30 +14,24 @@ import { AI_PAINT_BOX, AI_PAINT_COLORS, fitAIPaint } from "#kozmos-recipes";
  */
 export function aiPaint(id: string) {
   const fit = (node: VNode) => fitAIPaint(node.el as Element | null);
-  return h(
-    "svg",
-    { "aria-hidden": "true", focusable: "false", style: AI_PAINT_BOX },
-    [
-      h(
-        "linearGradient",
-        {
-          gradientUnits: "userSpaceOnUse",
-          id,
-          onVnodeMounted: fit,
-          onVnodeUpdated: fit,
-          x1: 3,
-          x2: 21,
-          y1: 21,
-          y2: 3,
-        },
-        AI_PAINT_COLORS.map((color, index) =>
-          h("stop", {
-            key: color,
-            offset: index / (AI_PAINT_COLORS.length - 1),
-            "stop-color": color,
-          }),
-        ),
+  return h("svg", { "aria-hidden": "true", style: AI_PAINT_BOX }, [
+    h(
+      "linearGradient",
+      {
+        gradientTransform: aiPaintFit(),
+        gradientUnits: "userSpaceOnUse",
+        id,
+        onVnodeMounted: fit,
+        onVnodeUpdated: fit,
+        x2: 1,
+        y1: 1,
+      },
+      aiPaintColors().map((color, index) =>
+        h("stop", {
+          offset: 0.125 + index * 0.15,
+          "stop-color": color,
+        }),
       ),
-    ],
-  );
+    ),
+  ]);
 }

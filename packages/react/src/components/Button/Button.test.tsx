@@ -179,13 +179,11 @@ describe("Button", () => {
 
     it("runs its colours across the icon's own box, whatever the box is", () => {
       const { rerender } = render(<Button variant="ai">{icon}Ask</Button>);
-      const ends = () => {
-        const gradient = document.querySelector("linearGradient")!;
-        return ["x1", "y1", "x2", "y2"].map((name) =>
-          Number(gradient.getAttribute(name)),
-        );
-      };
-      expect(ends()).toEqual([3, 21, 21, 3]);
+      const box = () =>
+        document
+          .querySelector("linearGradient")!
+          .getAttribute("gradientTransform");
+      expect(box()).toBe("matrix(24 0 0 24 0 0)");
       rerender(
         <Button variant="ai">
           <svg fill="currentColor" viewBox="0 -960 960 960">
@@ -194,10 +192,10 @@ describe("Button", () => {
           Ask
         </Button>,
       );
-      expect(ends()).toEqual([120, -120, 840, -840]);
+      expect(box()).toBe("matrix(960 0 0 960 0 -960)");
       // No icon: the box every Kozmos icon is drawn in.
       rerender(<Button variant="ai">Ask</Button>);
-      expect(ends()).toEqual([3, 21, 21, 3]);
+      expect(box()).toBe("matrix(24 0 0 24 0 0)");
     });
 
     it("keeps a caller's own style beside the paint", () => {

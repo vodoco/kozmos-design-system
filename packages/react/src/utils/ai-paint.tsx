@@ -1,6 +1,7 @@
 import {
   AI_PAINT_BOX,
-  AI_PAINT_COLORS,
+  aiPaintColors,
+  aiPaintFit,
   fitAIPaint,
 } from "../recipes/ai-colors";
 
@@ -12,22 +13,17 @@ import {
  * so another icon's box is read as it comes.
  */
 export const AIPaint = ({ id }: { id: string }) => (
-  <svg aria-hidden="true" focusable="false" style={AI_PAINT_BOX}>
+  <svg aria-hidden="true" style={AI_PAINT_BOX}>
     <linearGradient
+      gradientTransform={aiPaintFit()}
       gradientUnits="userSpaceOnUse"
       id={id}
       ref={(gradient) => fitAIPaint(gradient)}
-      x1={3}
-      x2={21}
-      y1={21}
-      y2={3}
+      x2={1}
+      y1={1}
     >
-      {AI_PAINT_COLORS.map((color, index) => (
-        <stop
-          key={color}
-          offset={index / (AI_PAINT_COLORS.length - 1)}
-          stopColor={color}
-        />
+      {aiPaintColors().map((color, index) => (
+        <stop key={color} offset={0.125 + index * 0.15} stopColor={color} />
       ))}
     </linearGradient>
   </svg>

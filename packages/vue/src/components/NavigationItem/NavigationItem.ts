@@ -12,8 +12,8 @@ import {
 } from "vue";
 import { Slot } from "reka-ui";
 import {
-  AI_BAR_STYLE,
   AI_MARK_CLASS,
+  aiBarStyle,
   aiPaintId,
   aiPaintStyle,
   cn,
@@ -284,7 +284,7 @@ export const KozmosNavigationItem = defineComponent({
               "aria-hidden": "true",
               class: NAVIGATION_ITEM_INDICATOR_CLASS,
               "data-slot": "navigation-item-indicator",
-              ...(paintId ? { style: AI_BAR_STYLE } : {}),
+              ...(paintId ? { style: aiBarStyle() } : {}),
             })
           : null,
       ];
