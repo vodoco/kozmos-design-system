@@ -15928,10 +15928,10 @@
   },
   "components": {
     "summary": {
-      "total": 136,
-      "stories": 136,
-      "tests": 136,
-      "exported": 136,
+      "total": 137,
+      "stories": 137,
+      "tests": 137,
+      "exported": 137,
       "codeConnectFiles": 126,
       "codeConnectScaffolds": 0,
       "codeConnectLinked": 126
@@ -18742,6 +18742,36 @@
           "title",
           "zoomInLabel",
           "zoomOutLabel"
+        ],
+        "variants": {}
+      },
+      {
+        "name": "MapHeaderScrim",
+        "source": "packages/react/src/components/MapHeaderScrim/MapHeaderScrim.tsx",
+        "story": "packages/react/src/components/MapHeaderScrim/MapHeaderScrim.stories.tsx",
+        "test": "packages/react/src/components/MapHeaderScrim/MapHeaderScrim.test.tsx",
+        "exported": true,
+        "codeConnect": {
+          "file": null,
+          "linked": false,
+          "figmaUrl": null,
+          "needsNodeId": false,
+          "status": "missing",
+          "issues": [],
+          "connectedComponents": [],
+          "mappedProps": [],
+          "unmappedProps": []
+        },
+        "props": [
+          "aria-describedby",
+          "aria-invalid",
+          "aria-label",
+          "children",
+          "height",
+          "id",
+          "role",
+          "tabIndex",
+          "title"
         ],
         "variants": {}
       },

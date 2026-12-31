@@ -150,4 +150,5 @@ export * from "./utils/analytics";
 // The one derivation a product composing its own row needs: floor and building
 // joined the way every platform joins them.
 export { poiLocationLabel } from "./utils";
+export * from "./components/MapHeaderScrim";
 export * from "./components/MapInfoPanel";

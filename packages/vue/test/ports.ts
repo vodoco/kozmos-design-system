@@ -2911,6 +2911,17 @@ export const PORTS: Port[] = [
     },
   },
   {
+    vue: "KozmosMapHeaderScrim",
+    react: "MapHeaderScrim",
+    stories: "components/MapHeaderScrim/MapHeaderScrim.stories.tsx",
+    elsewhere: {
+      Default: "parity/map-header-scrim.parity.spec.ts",
+      InTheMapShell: "parity/map-header-scrim.parity.spec.ts",
+      ReducedTransparency: "parity/map-header-scrim.parity.spec.ts",
+    },
+    drawnIn: "parity/map-header-scrim.parity.spec.ts",
+  },
+  {
     vue: "KozmosMapOverlay",
     react: "MapOverlay",
     stories: "components/MapOverlay/MapOverlay.stories.tsx",

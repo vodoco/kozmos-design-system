@@ -596,6 +596,13 @@
       "exports": ["Default", "Combination", "InAHint"]
     },
     {
+      "file": "packages/react/src/components/MapHeaderScrim/MapHeaderScrim.stories.tsx",
+      "id": "sdk-map-controls-mapheaderscrim",
+      "title": "SDK/Map controls/MapHeaderScrim",
+      "component": "MapHeaderScrim",
+      "exports": ["Default", "InTheMapShell", "ReducedTransparency"]
+    },
+    {
       "file": "packages/react/src/components/PersonaMark/PersonaMark.stories.tsx",
       "id": "data-display-personamark",
       "title": "Core/Data display/PersonaMark",

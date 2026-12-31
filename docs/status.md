@@ -24,7 +24,7 @@ This report does **not** prove visual fidelity, accessibility conformance, behav
 | ---------------------- | ---------- | ----- | --------- | ------- | ----- | ------- | ------- | ----------- |
 | Core                   | 88         | 88/88 | 88/88     | 83/88   | 84/88 | 83/88   | 84/88   | 83/88       |
 | Code-Only / Utility    | 4          | 4/4   | 4/4       | —       | 4/4   | —       | 4/4     | —           |
-| Product / SDK          | 42         | 42/42 | 42/42     | 41/41   | 42/42 | 41/41   | 42/42   | 41/41       |
+| Product / SDK          | 43         | 43/43 | 43/43     | 41/42   | 42/43 | 41/42   | 42/43   | 41/42       |
 | Platform / Form-Factor | 2          | 2/2   | 2/2       | 2/2     | 2/2   | 2/2     | 2/2     | 2/2         |
 | Dashboard              | 8          | 8/8   | 8/8       | 8/8     | 0/8   | 0/8     | 0/8     | 0/8         |
 
@@ -160,6 +160,7 @@ Map, wayfinding, CMS, dashboard, or product-specific compositions that should co
 | MapAttribution        | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | MapControlButton      | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | MapControlsGroup      | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
+| MapHeaderScrim        | ✅         | ✅          | ✅         | ❌                      | ❌                        | ✅           | ✅           | ❌         | ❌                      | ❌                        | ❌             | ❌                          | ❌                            |
 | MapInfoPanel          | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | MapOverlay            | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | MapStatusPill         | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
@@ -219,18 +220,18 @@ Vue has BrandLoader, ImageField, KeyValueList, MapEditToolbar, OpeningHoursEdito
 
 ## Summary
 
-- Web components: 144/144
-- Web stories: 144/144
-- Web tests: 144/144
-- Web Code Connect files: 134/139
-- Web Code Connect scaffolds: 0/139
-- Web Code Connect linked: 134/139
-- iOS components: 132/144
-- iOS Code Connect files: 126/139
-- iOS Code Connect scaffolds: 0/139
-- iOS Code Connect linked: 126/139
-- Android components: 132/144
-- Android Code Connect files: 126/139
-- Android Code Connect scaffolds: 0/139
-- Android Code Connect linked: 126/139
-- Code Connect not applicable: 5/144
+- Web components: 145/145
+- Web stories: 145/145
+- Web tests: 145/145
+- Web Code Connect files: 134/140
+- Web Code Connect scaffolds: 0/140
+- Web Code Connect linked: 134/140
+- iOS components: 132/145
+- iOS Code Connect files: 126/140
+- iOS Code Connect scaffolds: 0/140
+- iOS Code Connect linked: 126/140
+- Android components: 132/145
+- Android Code Connect files: 126/140
+- Android Code Connect scaffolds: 0/140
+- Android Code Connect linked: 126/140
+- Code Connect not applicable: 5/145

@@ -1439,6 +1439,15 @@ export const VUE_STORIES = {
   "vue-sdk-search-and-browse-poicard--with-hero-image": {
     interaction: "buttons-in-order",
   },
+  "vue-sdk-map-controls-mapheaderscrim--default": {
+    interaction: "map-header-scrim",
+  },
+  "vue-sdk-map-controls-mapheaderscrim--in-the-map-shell": {
+    interaction: "map-header-scrim",
+  },
+  "vue-sdk-map-controls-mapheaderscrim--reduced-transparency": {
+    interaction: "map-header-scrim",
+  },
   "vue-sdk-map-controls-mapoverlay--default": {
     interaction: null,
     exempt: {

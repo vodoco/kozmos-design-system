@@ -83,6 +83,7 @@ export * from "./manoeuvre-card";
 export * from "./map-attribution";
 export * from "./map-control-button";
 export * from "./map-controls-group";
+export * from "./map-header-scrim";
 export * from "./map-info-panel";
 export * from "./map-overlay";
 export * from "./map-status-pill";

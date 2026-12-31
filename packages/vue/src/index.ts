@@ -545,6 +545,7 @@ export { KozmosAdaptiveMapShell } from "./components/AdaptiveMapShell/AdaptiveMa
 export { KozmosResizeHandle } from "./components/ResizeHandle/ResizeHandle";
 export type { KozmosResizeHandlePanelPlacement } from "./components/ResizeHandle/types";
 export { KozmosPOIDetailPanel } from "./components/POIDetailPanel/POIDetailPanel";
+export { KozmosMapHeaderScrim } from "./components/MapHeaderScrim/MapHeaderScrim";
 export { KozmosMapInfoPanel } from "./components/MapInfoPanel/MapInfoPanel";
 export { KozmosMapInfo } from "./components/MapInfoPanel/MapInfo";
 export { KozmosClientAppBanner } from "./components/ClientAppBanner/ClientAppBanner";

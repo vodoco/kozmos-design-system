@@ -33,17 +33,17 @@ token was declined, so this is not a gap to close.
 
 | Measure                                   | Result |
 | ----------------------------------------- | ------ |
-| Components scanned                        | 136    |
+| Components scanned                        | 137    |
 | Declaring at least one React variant axis | 78     |
-| Variations that are compositional only    | 58     |
+| Variations that are compositional only    | 59     |
 | Components with variant gaps — iOS        | 8/78   |
 | Components with variant gaps — Android    | 9/78   |
 | Components with variant gaps — Figma      | 33/78  |
 | Components with variant gaps — Vue        | 0/78   |
-| Components absent entirely — iOS          | 4/136  |
-| Components absent entirely — Android      | 4/136  |
-| Components absent entirely — Figma        | 8/136  |
-| Components absent entirely — Vue          | 0/136  |
+| Components absent entirely — iOS          | 5/137  |
+| Components absent entirely — Android      | 5/137  |
+| Components absent entirely — Figma        | 9/137  |
+| Components absent entirely — Vue          | 0/137  |
 
 <!-- /generated:headline -->
 
@@ -214,19 +214,19 @@ The design-system contract here is the **spacing token**, not the container.
 
 <!-- generated:absent -->
 
-### iOS — 4 of 136
+### iOS — 5 of 137
 
-Hotspot, ResizeHandle, SignalMeter, TreeSelect.
+Hotspot, MapHeaderScrim, ResizeHandle, SignalMeter, TreeSelect.
 
-### Android — 4 of 136
+### Android — 5 of 137
 
-Hotspot, ResizeHandle, SignalMeter, TreeSelect.
+Hotspot, MapHeaderScrim, ResizeHandle, SignalMeter, TreeSelect.
 
-### Figma — 8 of 136
+### Figma — 9 of 137
 
-FieldWrapper, Hotspot, Icon, NavigationAnnouncer, ResizeHandle, SignalMeter, ThemeProvider, TreeSelect.
+FieldWrapper, Hotspot, Icon, MapHeaderScrim, NavigationAnnouncer, ResizeHandle, SignalMeter, ThemeProvider, TreeSelect.
 
-### Vue — 0 of 136
+### Vue — 0 of 137
 
 None.
 

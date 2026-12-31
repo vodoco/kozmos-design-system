@@ -7557,6 +7557,48 @@ const INTERACTIONS = {
   },
 
   /**
+   * MapHeaderScrim (GAP-243): a layer 180 tall across the map's top, over the
+   * map and under the header's words. No reader meets it, a press goes through
+   * it to the map, and the header's own button is pressed over it. Where
+   * transparency is reduced it is filled, and otherwise it has no fill.
+   */
+  async "map-header-scrim"(page) {
+    const scrim = page.locator(".kozmos-map-header-scrim");
+    assert.equal(await scrim.count(), 1, "one scrim");
+    const drawn = await scrim.evaluate((el) => {
+      const [box, map] = [el, el.parentElement].map((node) =>
+        node.getBoundingClientRect(),
+      );
+      const { backgroundColor } = getComputedStyle(el);
+      const under = document.elementFromPoint(box.left + 6, box.bottom - 6);
+      return {
+        hidden: el.getAttribute("aria-hidden"),
+        height: box.height,
+        across: Math.abs(box.width - map.width) < 0.6,
+        atTop: Math.abs(box.top - map.top) < 0.6,
+        filled: !/, 0\)$|\/ 0\)$|transparent/.test(backgroundColor),
+        pressesTheMap: !!under && !el.contains(under),
+      };
+    });
+    const reduced = await scrim.evaluate(
+      (el) =>
+        getComputedStyle(el)
+          .getPropertyValue("--kozmos-surface-glass-opacity")
+          .trim() === "1",
+    );
+    assert.deepEqual(drawn, {
+      hidden: "true",
+      height: 180,
+      across: true,
+      atTop: true,
+      filled: reduced,
+      pressesTheMap: true,
+    });
+    await pressButton(page, page.getByRole("button", { name: "Settings" }));
+    return `a layer 180 tall ${reduced ? "filled, transparency reduced" : "with no fill"}, under the header's button and through to the map`;
+  },
+
+  /**
    * LocationPin's markers (decisions 71, 79-81), each a button the story's
    * onClick and onOpen make of it: Tab after Tab in reading order, each
    * drawing a focus. Space presses each, one click; Enter presses a pin
