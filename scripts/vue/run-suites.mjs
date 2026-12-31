@@ -10,8 +10,8 @@
  *   ADAPTIVE_BROWSER=chromium|firefox|webkit pnpm test:vue-stories
  *
  * VUE_SUITES runs some of them, by name (`themes,owned-css`), and VUE_PART
- * runs the interaction suite over one part of the stories (`1/2`,
- * scripts/vue/part.mjs): CI splits each browser's suites, and each phone's,
+ * runs the interaction and owned-CSS suites over one part of the stories
+ * (`1/2`, scripts/vue/part.mjs): CI splits each browser's suites, and each phone's,
  * across shards with the two, so no shard nears its time limit as the
  * stories grow. A name that is not a suite fails the run, and so does a part
  * given to a suite that reads every story.

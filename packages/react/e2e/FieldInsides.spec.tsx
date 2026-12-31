@@ -129,10 +129,10 @@ for (const touch of [false, true])
         page,
       }) => {
         await mount(<OpenColorPicker width={width} />);
-        await page.locator(".kozmos-color-picker-range").first().waitFor();
+        await page.getByRole("slider", { name: "Hue" }).waitFor();
         const drawn = await page.evaluate(() => {
           const area = document
-            .querySelector(".kozmos-color-picker-range")!
+            .querySelector(".kozmos-color-picker .kozmos-slider")!
             .getBoundingClientRect();
           return {
             area: [area.left, area.right],
@@ -185,19 +185,19 @@ for (const touch of [false, true])
       page,
     }) => {
       await mount(<OpenColorPicker />);
-      await page.locator(".kozmos-color-picker-range").first().waitFor();
+      await page.getByRole("slider", { name: "Hue" }).waitFor();
       const gaps = await page.evaluate(() =>
-        [...document.querySelectorAll(".kozmos-color-picker-range")].map(
-          (range) => {
-            const label = range.closest("label")!;
-            const line = parseFloat(getComputedStyle(label).lineHeight);
-            return (
-              range.getBoundingClientRect().top -
-              label.getBoundingClientRect().top -
-              line
-            );
-          },
-        ),
+        [
+          ...document.querySelectorAll(".kozmos-color-picker .kozmos-slider"),
+        ].map((slider) => {
+          const words = slider
+            .closest(".kozmos-field")!
+            .querySelector(".kozmos-field-label")!;
+          return (
+            slider.getBoundingClientRect().top -
+            words.getBoundingClientRect().bottom
+          );
+        }),
       );
       expect(gaps).toEqual([6, 6]);
     });

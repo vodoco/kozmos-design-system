@@ -1162,11 +1162,11 @@ jobs:
         if: ${{ !cancelled() && steps.build-vue.outcome == 'success' }}
         run: pnpm --filter @kozmos-ds/vue test:react18
 
-  # The four Vue browser suites, split across shards, all at once. The
-  # interaction suite, the longest, is split by story too: each of its shards
-  # draws one part (VUE_PART, scripts/vue/part.mjs), and a browser's parts
-  # draw every story once between them. The other three read every story in
-  # one run, because they also fail an allowance no story needs any more.
+  # The four Vue browser suites, split across shards, all at once. The two
+  # longest, interactions and owned CSS, are split by story too: each of their
+  # shards draws one part (VUE_PART, scripts/vue/part.mjs), and a browser's
+  # parts draw every story once between them. The other two read every story
+  # in one run, because they also fail an allowance no story needs any more.
   # scripts/ci/vue-shards.test.mjs holds every browser's shards to all four
   # suites over every story.
   #
@@ -1177,8 +1177,11 @@ jobs:
   # Firefox's interactions, already alone, at 43.8 minutes. The suites took,
   # in minutes, in Chromium, WebKit and Firefox: themes 11, 15 and 22; owned
   # CSS 16, 21 and 20; token references 6, 8 and 11; interactions 27, 30 and
-  # 36. So no shard below runs its suites for much more than 22. When the
-  # interaction parts of a browser pass 35, give it one more.
+  # 36. On 31 Dec, at some 560 stories, WebKit's themes and token references
+  # took the whole 45 on main (run 52872036258), and owned CSS had reached 41
+  # in WebKit and 39 in Firefox: themes and token references went apart in
+  # every browser, and owned CSS in two parts. When a browser's parts pass 35,
+  # give it one more.
   #
   # Each shard builds what it needs itself, as the browsers job's do, so it is
   # a complete, re-runnable check. Each suite serves the built Storybook
@@ -1195,12 +1198,20 @@ jobs:
       fail-fast: false
       matrix:
         shard:
-          - name: Vue Browser Suites (chromium, themes and token references)
+          - name: Vue Browser Suites (chromium, themes)
             browser: chromium
-            suites: themes,token-references
-          - name: Vue Browser Suites (chromium, owned CSS)
+            suites: themes
+          - name: Vue Browser Suites (chromium, token references)
+            browser: chromium
+            suites: token-references
+          - name: Vue Browser Suites (chromium, owned CSS, part 1 of 2)
             browser: chromium
             suites: owned-css
+            part: 1/2
+          - name: Vue Browser Suites (chromium, owned CSS, part 2 of 2)
+            browser: chromium
+            suites: owned-css
+            part: 2/2
           - name: Vue Browser Suites (chromium, interactions, part 1 of 2)
             browser: chromium
             suites: interactions
@@ -1212,12 +1223,17 @@ jobs:
           - name: Vue Browser Suites (firefox, themes)
             browser: firefox
             suites: themes
-          - name: Vue Browser Suites (firefox, owned CSS)
-            browser: firefox
-            suites: owned-css
           - name: Vue Browser Suites (firefox, token references)
             browser: firefox
             suites: token-references
+          - name: Vue Browser Suites (firefox, owned CSS, part 1 of 2)
+            browser: firefox
+            suites: owned-css
+            part: 1/2
+          - name: Vue Browser Suites (firefox, owned CSS, part 2 of 2)
+            browser: firefox
+            suites: owned-css
+            part: 2/2
           - name: Vue Browser Suites (firefox, interactions, part 1 of 2)
             browser: firefox
             suites: interactions
@@ -1226,12 +1242,20 @@ jobs:
             browser: firefox
             suites: interactions
             part: 2/2
-          - name: Vue Browser Suites (webkit, themes and token references)
+          - name: Vue Browser Suites (webkit, themes)
             browser: webkit
-            suites: themes,token-references
-          - name: Vue Browser Suites (webkit, owned CSS)
+            suites: themes
+          - name: Vue Browser Suites (webkit, token references)
+            browser: webkit
+            suites: token-references
+          - name: Vue Browser Suites (webkit, owned CSS, part 1 of 2)
             browser: webkit
             suites: owned-css
+            part: 1/2
+          - name: Vue Browser Suites (webkit, owned CSS, part 2 of 2)
+            browser: webkit
+            suites: owned-css
+            part: 2/2
           - name: Vue Browser Suites (webkit, interactions, part 1 of 2)
             browser: webkit
             suites: interactions

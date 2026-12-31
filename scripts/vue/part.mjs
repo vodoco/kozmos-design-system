@@ -8,14 +8,14 @@
  *
  * Only a suite in SPLIT_SUITES takes a part. The others end by failing an
  * allowance no story needs any more (themes' SIZED_OVER_DENSITY and
- * FIXED_THEME_ROOTS, owned CSS's FLEX_SIZED, themes' and token references'
- * RAW_COLOURS), which only a run over every story can tell. The interaction
- * suite's own, a phone's TAP_TARGET_EXCEPTIONS, each name the story that
- * draws them (tap-targets.mjs), so the part with that story tells.
+ * FIXED_THEME_ROOTS, themes' and token references' RAW_COLOURS), which only
+ * a run over every story can tell. The two that take one have each allowance
+ * name a story that draws it (the interaction suite's tap-targets.mjs, owned
+ * CSS's owned-allowances.mjs), so the part with that story tells.
  */
 
 /** The suites CI may split by story. */
-export const SPLIT_SUITES = ["interactions"];
+export const SPLIT_SUITES = ["interactions", "owned-css"];
 
 /** VUE_PART's part, or null for every story. Throws on one that is none. */
 export function partOf(value) {

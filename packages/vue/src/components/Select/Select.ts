@@ -254,6 +254,9 @@ export const KozmosSelect = defineComponent({
     provide(SelectKey, state);
 
     const setValue = (next: string) => {
+      // The row that is chosen already, chosen again, is no change: Radix
+      // says none (GAP-605).
+      if (next === value.value) return;
       if (takesMixed()) held.value = next;
       else if (!valueBound() && props.modelValue === undefined)
         own.value = next;
