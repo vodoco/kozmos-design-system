@@ -43,8 +43,9 @@ private fun AccessibilityNodeInfo.childIds(): List<Int> =
 /**
  * Every node TalkBack is given for [content], read once it has drawn three
  * frames: from the host view's info down, each child as the info lists it,
- * so in the order TalkBack walks them, and with every node Compose makes for
- * TalkBack alone. [script] runs first, as a live test's does.
+ * and with every node Compose makes for TalkBack alone. The list is the order
+ * they are composed in; where TalkBack goes is [traversalOrder]'s to say.
+ * [script] runs first, as a live test's does.
  */
 fun Paparazzi.heardNodes(
     content: @Composable () -> Unit,
