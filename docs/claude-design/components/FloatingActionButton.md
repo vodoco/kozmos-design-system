@@ -2,7 +2,7 @@
 
 # FloatingActionButton
 
-A round, elevated Button for a prominent action, with a plus icon by default. It stays inline unless `placement="fixed"` is selected; give an icon-only action a meaningful accessible name.
+A round, elevated Button for a prominent action, with a plus icon by default. It stays inline unless `placement="fixed"` is selected; give an icon-only action a meaningful accessible name. It takes Button's `emotion`, which decides the fill over the variant, and `isLoading`. SwiftUI's and Compose's `KozmosFloatingActionButton` take both; Compose's takes `loadingLabel` too, what TalkBack says while it is busy.
 
 - **Import:** `import { FloatingActionButton } from "@kozmos-ds/react";`
 - **Group:** Core

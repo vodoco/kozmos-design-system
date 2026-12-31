@@ -1,5 +1,9 @@
 package com.kozmos.components.multiselect
 
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.LiveRegionMode
 import com.kozmos.components.chip.KozmosFieldChip
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosFieldState
@@ -38,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.combobox.selectionFieldColors
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
+import com.kozmos.components.fieldwrapper.kozmosFieldPress
 import com.kozmos.components.fieldwrapper.kozmosUnsaidWhen
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.listbox.KozmosListboxOption
@@ -55,6 +60,19 @@ import com.kozmos.components.icon.KozmosPointrIcons
  * [resetMixedLabel] under the field once it is no longer mixed, never while
  * it is disabled or read-only; pressed, focus goes back to the field.
  * [KozmosMixedValue] has the whole of it.
+ *
+ * A press on the field, its chips' words and the room round them too, gives
+ * it the focus and opens the list, and so do typing and the chevron. Focus
+ * alone does not open it, nor does focus that leaves close it.
+ *
+ * [maxSelected] (GAP-439) is how many options may be chosen: once they are,
+ * every other is disabled, and can be chosen again when one is let go.
+ * TalkBack hears [maxSelectedLabel], given the limit, politely and once, as
+ * the choice reaches it, whoever made it; never as the field appears.
+ *
+ * [filterOption] says whether an option is listed for what is typed, given
+ * the text as it stands. Left out, one is whose label, value or description
+ * holds it, its case and the spaces round it aside.
  */
 @Composable
 fun KozmosMultiSelect(
@@ -85,7 +103,10 @@ fun KozmosMultiSelect(
     readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL,
     /** Said "Required" in the field's state, the mark after the label (decision 265, GAP-469). */
     required: Boolean = false,
-    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL,
+    maxSelected: Int? = null,
+    maxSelectedLabel: (Int) -> String = { "Limit of $it reached" },
+    filterOption: ((KozmosListboxOption, String) -> Boolean)? = null
 ) {
     var internalExpanded by rememberSaveable { mutableStateOf(defaultExpanded) }
     // Shown only while the field can be used, as Combobox's list is: a
@@ -109,167 +130,196 @@ fun KozmosMultiSelect(
     // alone. The product clears `mixed` on that edit.
     val shownValues = if (mixed) emptyList() else selectedValues
     val fieldFocus = remember { FocusRequester() }
+    val openList = { if (!isExpanded) setExpanded(true) }
     val selectedOptions = shownValues.mapNotNull { value ->
         options.firstOrNull { it.value == value }
     }
+    val limited = maxSelected != null
+    val atLimit = maxSelected != null && shownValues.size >= maxSelected
+    // Said as the choice reaches the limit: not as the field appears, nor as
+    // it is given a limit it is already at.
+    var seen by remember { mutableStateOf(limited to atLimit) }
+    var saysLimit by remember { mutableStateOf(false) }
+    LaunchedEffect(limited, atLimit) {
+        if (seen == limited to atLimit) return@LaunchedEffect
+        saysLimit = seen.first && atLimit
+        seen = limited to atLimit
+    }
     val filteredOptions = options.filter { option ->
+        if (filterOption != null) return@filter filterOption(option, searchValue)
         val query = searchValue.trim().lowercase()
         query.isEmpty() ||
             option.label.lowercase().contains(query) ||
             option.value.lowercase().contains(query) ||
             (option.description?.lowercase()?.contains(query) == true)
-    }
+    }.map { if (atLimit && it.value !in shownValues) it.copy(disabled = true) else it }
 
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
-    ) {
-        if (label != null) {
-            KozmosFieldLabel(text = label, required = required, color = colors.label)
-        }
+    Box(modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
+        ) {
+            if (label != null) {
+                KozmosFieldLabel(text = label, required = required, color = colors.label)
+            }
 
-        KozmosChipField(
-            colors = colors,
-            takesTyping = enabled && !readOnly,
-            chips = {
-                selectedOptions.forEach { option ->
-                    KozmosFieldChip(
-                        text = option.label,
+            KozmosChipField(
+                colors = colors,
+                takesTyping = enabled && !readOnly,
+                onPress = if (!enabled || readOnly) null else ({
+                    fieldFocus.requestFocus()
+                    openList()
+                }),
+                chips = {
+                    selectedOptions.forEach { option ->
+                        KozmosFieldChip(
+                            text = option.label,
+                            enabled = enabled,
+                            readOnly = readOnly,
+                            onRemove = {
+                                onValueChange(shownValues.filterNot { it == option.value })
+                            }
+                        )
+                    }
+                },
+                typing = {
+                    BasicTextField(
+                        value = searchValue,
+                        onValueChange = {
+                            onSearchValueChange(it)
+                            if (enabled && !readOnly) setExpanded(true)
+                        },
                         enabled = enabled,
                         readOnly = readOnly,
-                        onRemove = {
-                            onValueChange(shownValues.filterNot { it == option.value })
-                        }
-                    )
-                }
-            },
-            typing = {
-                BasicTextField(
-                    value = searchValue,
-                    onValueChange = {
-                        onSearchValueChange(it)
-                        if (enabled && !readOnly) setExpanded(true)
-                    },
-                    enabled = enabled,
-                    readOnly = readOnly,
-                    singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.text),
-                    cursorBrush = SolidColor(KozmosThemeTokens.primitivesColorsTheme600),
-                    modifier = Modifier
-                        .focusRequester(fieldFocus)
-                        // Mixed with nothing typed, said as its state; read
-                        // only and in error, said on the field itself
-                        // (GAP-235, GAP-236).
-                        .semantics {
-                            kozmosFieldState(
-                                readOnly = readOnly,
-                                readOnlyLabel = readOnlyLabel,
-                                inError = effectiveStatus == KozmosInputStatus.Error,
-                                errorMessage = errorMessage,
-                                stateParts = listOfNotNull(mixedLabel.takeIf { mixed && searchValue.isEmpty() }),
-                                required = required,
-                                requiredLabel = requiredLabel
-                            )
-                        }
-                        .heightIn(min = TypingHeight),
-                    decorationBox = { innerTextField ->
-                        Box(
-                            // The hint 12 in, as every field's.
-                            modifier = Modifier.fillMaxWidth().padding(start = KozmosDimensions.primitivesLayoutSpacing50),
-                            contentAlignment = Alignment.CenterStart
-                        ) {
-                            if (searchValue.isEmpty() && shownValues.isEmpty()) {
-                                Text(
-                                    text = if (mixed) mixedLabel else placeholder,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = colors.placeholder,
-                                    modifier = Modifier.kozmosUnsaidWhen(mixed)
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = colors.text),
+                        cursorBrush = SolidColor(KozmosThemeTokens.primitivesColorsTheme600),
+                        modifier = Modifier
+                            .focusRequester(fieldFocus)
+                            .then(if (!enabled || readOnly) Modifier else Modifier.kozmosFieldPress(fieldFocus) { openList() })
+                            // Mixed with nothing typed, said as its state; read
+                            // only and in error, said on the field itself
+                            // (GAP-235, GAP-236).
+                            .semantics {
+                                kozmosFieldState(
+                                    readOnly = readOnly,
+                                    readOnlyLabel = readOnlyLabel,
+                                    inError = effectiveStatus == KozmosInputStatus.Error,
+                                    errorMessage = errorMessage,
+                                    stateParts = listOfNotNull(mixedLabel.takeIf { mixed && searchValue.isEmpty() }),
+                                    required = required,
+                                    requiredLabel = requiredLabel
                                 )
                             }
-                            innerTextField()
+                            .heightIn(min = TypingHeight),
+                        decorationBox = { innerTextField ->
+                            Box(
+                                // The hint 12 in, as every field's.
+                                modifier = Modifier.fillMaxWidth().padding(start = KozmosDimensions.primitivesLayoutSpacing50),
+                                contentAlignment = Alignment.CenterStart
+                            ) {
+                                if (searchValue.isEmpty() && shownValues.isEmpty()) {
+                                    Text(
+                                        text = if (mixed) mixedLabel else placeholder,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = colors.placeholder,
+                                        modifier = Modifier.kozmosUnsaidWhen(mixed)
+                                    )
+                                }
+                                innerTextField()
+                            }
+                        }
+                    )
+                },
+                // The clear and the chevron are 44 targets, as React's Combobox's
+                // are (`h-field w-field`, 44 in touch).
+                actions = {
+                    if (clearable && shownValues.isNotEmpty() && enabled && !readOnly) {
+                        IconButton(
+                            onClick = {
+                                onValueChange(emptyList())
+                                onSearchValueChange("")
+                                setExpanded(false)
+                            },
+                            modifier = Modifier.size(ChipFieldHeight),
+                            colors = IconButtonDefaults.iconButtonColors(contentColor = KozmosThemeTokens.primitivesColorsForeground400)
+                        ) {
+                            // Pointr's x-close at 16, as the web's (decision 253).
+                            Icon(KozmosPointrIcons.XClose, contentDescription = "Clear selected options", modifier = Modifier.size(16.dp))
                         }
                     }
-                )
-            },
-            // The clear and the chevron are 44 targets, as React's Combobox's
-            // are (`h-field w-field`, 44 in touch).
-            actions = {
-                if (clearable && shownValues.isNotEmpty() && enabled && !readOnly) {
+
                     IconButton(
-                        onClick = {
-                            onValueChange(emptyList())
-                            onSearchValueChange("")
-                            setExpanded(false)
-                        },
+                        onClick = { if (enabled && !readOnly) setExpanded(!isExpanded) },
+                        enabled = enabled && !readOnly,
                         modifier = Modifier.size(ChipFieldHeight),
-                        colors = IconButtonDefaults.iconButtonColors(contentColor = KozmosThemeTokens.primitivesColorsForeground400)
+                        colors = IconButtonDefaults.iconButtonColors(
+                            contentColor = colors.mark,
+                            disabledContentColor = colors.mark
+                        )
                     ) {
-                        // Pointr's x-close at 16, as the web's (decision 253).
-                        Icon(KozmosPointrIcons.XClose, contentDescription = "Clear selected options", modifier = Modifier.size(16.dp))
+                        Icon(
+                            imageVector = KozmosPointrIcons.ChevronDown,
+                            contentDescription = if (isExpanded) "Close options" else "Open options",
+                            modifier = Modifier
+                                .size(16.dp)
+                                .rotate(if (isExpanded) 180f else 0f)
+                        )
                     }
                 }
+            )
 
-                IconButton(
-                    onClick = { if (enabled && !readOnly) setExpanded(!isExpanded) },
-                    enabled = enabled && !readOnly,
-                    modifier = Modifier.size(ChipFieldHeight),
-                    colors = IconButtonDefaults.iconButtonColors(
-                        contentColor = colors.mark,
-                        disabledContentColor = colors.mark
-                    )
-                ) {
-                    Icon(
-                        imageVector = KozmosPointrIcons.ChevronDown,
-                        contentDescription = if (isExpanded) "Close options" else "Open options",
+            if (isExpanded) {
+                if (filteredOptions.isEmpty()) {
+                    Text(
+                        text = emptyText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = KozmosThemeTokens.primitivesColorsForeground400,
                         modifier = Modifier
-                            .size(16.dp)
-                            .rotate(if (isExpanded) 180f else 0f)
+                            .fillMaxWidth()
+                            .background(KozmosThemeTokens.primitivesColorsBackground0, fieldShape)
+                            .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, fieldShape)
+                            .padding(KozmosDimensions.primitivesLayoutSpacing150)
+                    )
+                } else {
+                    KozmosOptionList(
+                        options = filteredOptions,
+                        selectedValues = shownValues,
+                        onSelectionChange = { nextValues, _ ->
+                            if (enabled && !readOnly) {
+                                onValueChange(nextValues)
+                                onSearchValueChange("")
+                            }
+                        },
+                        multiple = true,
+                        enabled = enabled && !readOnly
                     )
                 }
             }
-        )
 
-        if (isExpanded) {
-            if (filteredOptions.isEmpty()) {
-                Text(
-                    text = emptyText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = KozmosThemeTokens.primitivesColorsForeground400,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(KozmosThemeTokens.primitivesColorsBackground0, fieldShape)
-                        .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, fieldShape)
-                        .padding(KozmosDimensions.primitivesLayoutSpacing150)
-                )
-            } else {
-                KozmosOptionList(
-                    options = filteredOptions,
-                    selectedValues = shownValues,
-                    onSelectionChange = { nextValues, _ ->
-                        if (enabled && !readOnly) {
-                            onValueChange(nextValues)
-                            onSearchValueChange("")
-                        }
-                    },
-                    multiple = true,
-                    enabled = enabled && !readOnly
-                )
+            if (KozmosMixedValue.showsReset(mixed, onResetMixed, enabled, readOnly)) {
+                KozmosMixedReset(label = resetMixedLabel, onClick = {
+                    // The query goes with the edit, and focus goes back to the
+                    // field, as on the web.
+                    onSearchValueChange("")
+                    setExpanded(false)
+                    fieldFocus.requestFocus()
+                    onResetMixed?.invoke()
+                })
+            }
+
+            if (!supportingText.isNullOrBlank()) {
+                Text(text = supportingText, style = MaterialTheme.typography.bodyMedium, color = colors.helper)
             }
         }
 
-        if (KozmosMixedValue.showsReset(mixed, onResetMixed, enabled, readOnly)) {
-            KozmosMixedReset(label = resetMixedLabel, onClick = {
-                // The query goes with the edit, and focus goes back to the
-                // field, as on the web.
-                onSearchValueChange("")
-                setExpanded(false)
-                fieldFocus.requestFocus()
-                onResetMixed?.invoke()
+        // In a polite live region there from the start, as ChipInput's, beside
+        // the column, where it takes no gap under the field.
+        if (maxSelected != null) {
+            Box(Modifier.align(Alignment.BottomStart).size(1.dp).clearAndSetSemantics {
+                liveRegion = LiveRegionMode.Polite
+                if (saysLimit && atLimit) contentDescription = maxSelectedLabel(maxSelected)
             })
-        }
-
-        if (!supportingText.isNullOrBlank()) {
-            Text(text = supportingText, style = MaterialTheme.typography.bodyMedium, color = colors.helper)
         }
     }
 }

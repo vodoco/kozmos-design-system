@@ -5,9 +5,6 @@ import androidx.compose.ui.semantics.semantics
 
 import androidx.compose.foundation.layout.Box
 
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,16 +16,25 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.LastBaseline
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.unit.offset
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import java.text.BreakIterator
+import kotlin.math.ceil
 
 /**
  * A field's character count, and what it means (GAP-432, GAP-461), as
@@ -276,12 +282,45 @@ internal fun KozmosFieldLabel(
         if (text != null) Text(text = text, style = style, color = color, modifier = modifier)
         return
     }
-    Row(modifier = modifier) {
-        if (text != null) {
-            Text(text = text, style = style, color = color, modifier = Modifier.alignByBaseline())
-            Spacer(Modifier.width(KozmosDimensions.primitivesLayoutSpacing25))
+    if (text == null) {
+        KozmosRequiredMark(style = style, says = markSays, modifier = modifier)
+        return
+    }
+    // The mark follows the last word, as on the web, and is measured first: in
+    // a Row, words that fill the line, or break over two, left it no width.
+    val lines = remember { arrayOfNulls<TextLayoutResult>(1) }
+    Layout(
+        content = {
+            Text(text = text, style = style, color = color, onTextLayout = { lines[0] = it })
+            KozmosRequiredMark(style = style, says = markSays)
+        },
+        modifier = modifier
+    ) { (words, mark), constraints ->
+        val sign = mark.measure(Constraints())
+        val beside = sign.width + KozmosDimensions.primitivesLayoutSpacing25.roundToPx()
+        val label = words.measure(constraints.copy(minWidth = 0, minHeight = 0).offset(horizontal = -beside))
+        val broken = lines[0]?.takeIf { it.lineCount > 1 }
+        val end = when {
+            broken == null -> label.width
+            layoutDirection == LayoutDirection.Rtl -> label.width - broken.getLineLeft(broken.lineCount - 1).toInt()
+            else -> ceil(broken.getLineRight(broken.lineCount - 1)).toInt()
         }
-        KozmosRequiredMark(style = style, says = markSays, modifier = Modifier.alignByBaseline())
+        layout(constraints.constrainWidth(maxOf(label.width, end + beside)), constraints.constrainHeight(maxOf(label.height, sign.height))) {
+            label.placeRelative(0, 0)
+            sign.placeRelative(end + beside - sign.width, (label[LastBaseline] - sign[LastBaseline]).coerceAtLeast(0))
+        }
+    }
+}
+
+/**
+ * A field's description, between its label and its control, as React's
+ * FieldWrapper draws it: the message's 14 on 20 in foreground/400, whatever
+ * the field's status. TalkBack reads it as text, before the control.
+ */
+@Composable
+internal fun KozmosFieldDescription(text: String?) {
+    if (!text.isNullOrBlank()) {
+        Text(text = text, style = MaterialTheme.typography.bodyMedium, color = KozmosThemeTokens.primitivesColorsForeground400)
     }
 }
 

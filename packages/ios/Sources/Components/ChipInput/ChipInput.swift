@@ -72,6 +72,13 @@ public enum KozmosChipInputEdit {
 /// product's words, and sent to `\.kozmosAnalytics` as React's are:
 /// `entry_added` for each entry added and `entry_removed` for each entry
 /// removed, each with its `value`.
+///
+/// The field keeps the text being typed itself, from `initialText` on, or,
+/// with `inputValue`, the app does, as React's `inputValue` and
+/// `onInputValueChange` (GAP-414): to suggest entries for it, say, or to clear
+/// it. Each change the visitor makes is written to it, and what an entry
+/// added leaves. A text the app sets is typed text: a comma in it adds no
+/// entry.
 public struct KozmosChipInput: View {
     @Binding public var values: [String]
     public let label: String?
@@ -90,8 +97,9 @@ public struct KozmosChipInput: View {
     /// (decision 265, GAP-469).
     public let required: Bool
     let requiredLabel: String
+    let inputValue: Binding<String>?
 
-    @State private var text: String
+    @State private var ownText: String
     @Environment(\.kozmosAnalytics) private var trackEvent
     @Environment(\.isEnabled) private var isEnabled
 
@@ -114,8 +122,10 @@ public struct KozmosChipInput: View {
         removedLabel: @escaping (String) -> String = { "\($0) removed" },
         duplicateLabel: @escaping (String) -> String = { "\($0) is already added" },
         required: Bool = false,
-        requiredLabel: String = KozmosFieldState.requiredLabel
+        requiredLabel: String = KozmosFieldState.requiredLabel,
+        inputValue: Binding<String>? = nil
     ) {
+        self.inputValue = inputValue
         self.required = required
         self.requiredLabel = requiredLabel
         self._values = values
@@ -127,7 +137,7 @@ public struct KozmosChipInput: View {
         self.error = error
         self.helperText = helperText
         self.errorMessage = errorMessage
-        self._text = State(initialValue: initialText)
+        self._ownText = State(initialValue: initialText)
         self.removeLabel = removeLabel
         self.addedLabel = addedLabel
         self.removedLabel = removedLabel
@@ -176,6 +186,14 @@ public struct KozmosChipInput: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// What is typed: the app's, or the field's own.
+    private var text: String {
+        get { inputValue?.wrappedValue ?? ownText }
+        nonmutating set {
+            if let inputValue { inputValue.wrappedValue = newValue } else { ownText = newValue }
+        }
     }
 
     var locked: Bool { disabled || readOnly }
@@ -373,6 +391,8 @@ struct KozmosChipInputTextField: UIViewRepresentable {
         field.textColor = textColor
         // The size of the fields drawn in SwiftUI, at the reader's text size.
         field.font = .systemFont(ofSize: KozmosTextStep.small.size(at: context.environment.dynamicTypeSize))
+        // At its start edge whatever language it is in (`kozmosWordsAtStart`).
+        field.textAlignment = context.environment.layoutDirection == .rightToLeft ? .right : .left
         field.onDeleteInEmptyField = { [weak field] in
             guard field?.isReadOnly == false else { return }
             onDeleteInEmptyField()
@@ -401,6 +421,10 @@ struct KozmosChipInputTextField: UIViewRepresentable {
             // Not while a keyboard composes: its marked text is not typed yet.
             guard field.markedTextRange == nil else { return }
             parent.text = field.text ?? ""
+            // A change the app does not take is no change it is drawn for:
+            // the field goes back to the app's text here.
+            let kept = parent.text
+            if field.text != kept { field.text = kept }
         }
 
         func textField(_ field: UITextField, shouldChangeCharactersIn range: NSRange, replacementString string: String) -> Bool {

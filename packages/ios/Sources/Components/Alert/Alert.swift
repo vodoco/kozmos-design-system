@@ -1,7 +1,22 @@
 import SwiftUI
 
+/// How an alert announces itself, React's `Alert.live`.
+public enum KozmosAlertLive: String, CaseIterable, Sendable {
+    /// Not at all, the default: a notice that is part of the page.
+    case off
+    /// After what VoiceOver is saying, React's `role="status"`.
+    case polite
+    /// At once, over it, React's `role="alert"`: for what cannot wait.
+    case assertive
+}
+
+/// `live` has VoiceOver say the alert as it appears and as its words change
+/// (GAP-405): its `KozmosAlertTitle` and `KozmosAlertDescription` together.
+/// Words your app draws in a `Text` of its own are read in their place, and
+/// are not announced.
 public struct KozmosAlert<Content: View>: View {
     let variant: KozmosAlertVariant
+    let live: KozmosAlertLive
     let content: Content
 
     public enum KozmosAlertVariant {
@@ -61,8 +76,9 @@ public struct KozmosAlert<Content: View>: View {
         }
     }
 
-    public init(variant: KozmosAlertVariant = .default, @ViewBuilder content: () -> Content) {
+    public init(variant: KozmosAlertVariant = .default, live: KozmosAlertLive = .off, @ViewBuilder content: () -> Content) {
         self.variant = variant
+        self.live = live
         self.content = content()
     }
 
@@ -84,6 +100,32 @@ public struct KozmosAlert<Content: View>: View {
             RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusContainer)
                 .strokeBorder(variant.borderColor, lineWidth: 1)
         )
+        .modifier(KozmosAlertAnnouncer(live: live))
+    }
+}
+
+/// The words an alert's title and descriptions draw, in their order, for the
+/// alert to announce.
+private struct KozmosAlertWordsKey: PreferenceKey {
+    static let defaultValue: [String] = []
+    static func reduce(value: inout [String], nextValue: () -> [String]) { value += nextValue() }
+}
+
+/// Says an alert's words as they appear and as they change: once for each
+/// set of words, however often the alert is drawn.
+struct KozmosAlertAnnouncer: ViewModifier {
+    let live: KozmosAlertLive
+    @State private var heard: [String] = []
+
+    func body(content: Content) -> some View {
+        content.onPreferenceChange(KozmosAlertWordsKey.self) { words in
+            guard live != .off, words != heard else { return }
+            heard = words
+            let spoken = words.filter { !$0.isEmpty }
+            guard !spoken.isEmpty else { return }
+            // A line apart, as the toast says its own.
+            KozmosVoiceOver.say(spoken.joined(separator: "\n"), live == .polite)
+        }
     }
 }
 
@@ -182,20 +224,28 @@ public struct KozmosAlertContent<Content: View>: View {
 public struct KozmosAlertTitle: View {
     let title: String
     let color: Color?
+    let level: KozmosHeadingLevel?
     @Environment(\.kozmosAlertVariant) private var alertVariant
 
     /// `color` nil, the default, is the colour of the alert the title is in,
     /// as Figma draws it: foreground/0 in a default alert. It was
     /// foreground/0 in every alert until 2026-10-20.
-    public init(_ title: String, color: Color? = nil) {
+    ///
+    /// `level` nil, the default, is React's `none`: plain words, as an alert
+    /// in a list or a toast is not a region of the page. Any level makes the
+    /// title a heading to VoiceOver, and changes nothing drawn.
+    public init(_ title: String, color: Color? = nil, level: KozmosHeadingLevel? = nil) {
         self.title = title
         self.color = color
+        self.level = level
     }
 
     public var body: some View {
         Text(title)
             .kozmosFont(kozmosAlertTitle, weight: .medium)
             .foregroundColor(color ?? alertVariant.foregroundColor)
+            .kozmosHeading(level)
+            .preference(key: KozmosAlertWordsKey.self, value: [title])
     }
 }
 
@@ -219,5 +269,6 @@ public struct KozmosAlertDescription: View {
             .kozmosFont(.small)
             .foregroundColor(color ?? alertVariant.foregroundColor)
             .kozmosAlertCentredOnIcon(line: line, in: inAlert)
+            .preference(key: KozmosAlertWordsKey.self, value: [description])
     }
 }

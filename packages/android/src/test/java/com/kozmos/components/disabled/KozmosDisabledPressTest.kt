@@ -10,10 +10,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.app.ActivityOptionsCompat
 import com.kozmos.components.Press
 import com.kozmos.components.fileupload.KozmosFileUpload
-import com.kozmos.components.fileupload.KozmosFileUploadHeldFile
+import com.kozmos.components.fileupload.KozmosFileUploadFile
 import com.kozmos.components.fileupload.KozmosFileUploadPreview
 import com.kozmos.components.fileupload.KozmosFileUploadVariant
-import com.kozmos.components.fileupload.LocalKozmosFileUploadHeldAtStart
 import com.kozmos.components.live
 import com.kozmos.components.press
 import com.kozmos.components.semanticsPaparazzi
@@ -45,7 +44,7 @@ class KozmosDisabledPressTest {
         }
     }
 
-    private val plan = KozmosFileUploadHeldFile(Uri.parse("content://a"), "plan.pdf", 1_024)
+    private val plan = KozmosFileUploadFile(Uri.parse("content://a"), "plan.pdf", 1_024)
 
     /** Each part, by the words of the control pressed in it. */
     private val parts: List<Triple<String, String, @Composable (enabled: Boolean) -> Unit>> = listOf(
@@ -57,14 +56,10 @@ class KozmosDisabledPressTest {
         Triple("a drop area", "Tap to upload file") { KozmosFileUpload(enabled = it) {} },
         Triple("a file button", "Choose file") { KozmosFileUpload(variant = KozmosFileUploadVariant.Button, enabled = it) {} },
         Triple("a held file's remove button", "Remove file: plan.pdf") { enabled ->
-            CompositionLocalProvider(LocalKozmosFileUploadHeldAtStart provides listOf(plan)) {
-                KozmosFileUpload(onFileRemoved = { taken++ }, enabled = enabled) {}
-            }
+            KozmosFileUpload(onFileRemoved = { taken++ }, enabled = enabled, defaultFiles = listOf(plan)) {}
         },
         Triple("a preview's Change", "Change") { enabled ->
-            CompositionLocalProvider(LocalKozmosFileUploadHeldAtStart provides listOf(plan)) {
-                KozmosFileUpload(preview = KozmosFileUploadPreview.Image, enabled = enabled) {}
-            }
+            KozmosFileUpload(preview = KozmosFileUploadPreview.Image, enabled = enabled, defaultFiles = listOf(plan)) {}
         }
     )
 

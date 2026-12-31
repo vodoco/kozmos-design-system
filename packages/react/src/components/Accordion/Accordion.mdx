@@ -29,7 +29,8 @@ Each trigger is a heading, an `h3` unless you say otherwise (GAP-248). Give the 
 page whose only heading is its `h1`, where an `h3` would skip a level and axe reports it. A
 trigger's own `headingLevel` wins over the Accordion's. The level changes what assistive
 technology hears, not how the trigger looks. Vue's Accordion takes the same prop. SwiftUI's
-and Compose's triggers are not headings, so they have no level to set.
+`KozmosAccordion` and `KozmosAccordionTrigger` take `headingLevel` too, a `KozmosHeadingLevel`, `.h3`
+unless you say otherwise. Compose's triggers are headings, with no level: Compose has none to set.
 
 ## Implementation
 

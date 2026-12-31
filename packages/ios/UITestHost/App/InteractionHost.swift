@@ -33,6 +33,7 @@ private struct InteractionFixture: View {
     @State private var pickerExpanded = true
     // The plain-button target scenarios: what each control holds.
     @State private var multiSelection = ["lift"]
+    @State private var multiQuery = ""
     @State private var segment = 0
     @State private var listSelection: [String] = []
     @State private var bottomSelection = 0
@@ -67,6 +68,8 @@ private struct InteractionFixture: View {
     @State private var floorPlanOpacity = 0.6
     @State private var feedbackWords = "The lift was out"
     @State private var hintedOpacity = 0.8
+    /// Whether the app shows the tooltip scenario's bubble.
+    @State private var tooltipShown = false
 
     private let cafe = KozmosPOIPresentation(id: "cafe", name: "Harbour Coffee", floorLabel: "Level 2")
     private let gate = KozmosPOIPresentation(id: "gate/12", name: "Gate 12", floorLabel: "Level 1")
@@ -443,6 +446,22 @@ private struct InteractionFixture: View {
             KozmosCombobox(options: [.init(value: "lobby", label: "Lobby")], label: "From",
                 disabled: scenario == "combobox-locked-disabled", readOnly: scenario == "combobox-locked-readonly",
                 popupActions: [.init(id: "map", label: "Map") { events.append("map") }], expanded: .constant(true))
+        case "combobox-overlay", "combobox-overlay-keys", "combobox-overlay-commands", "combobox-overlay-sheet", "combobox-overlay-low":
+            OverlaidCombobox(mode: scenario) { events.append($0) }
+        case "mixed-reset":
+            // A field no longer mixed, its reset under it, and a button close
+            // under that.
+            VStack(spacing: 12) {
+                KozmosFieldWrapper(label: "Capacity", onResetMixed: { events.append("reset") }) {
+                    Button { events.append("control") } label: { Color.gray.frame(height: 44) }.accessibilityLabel("Control")
+                }
+                Button { events.append("next") } label: { Color.gray.frame(height: 44) }.accessibilityLabel("Next")
+            }
+        case "multiselect-limit":
+            KozmosMultiSelect(selectedValues: $listSelection, options: ["Lift", "Ramp", "Shower", "Desk"].map {
+                .init(value: $0.lowercased(), label: $0)
+            }, label: "Accessible routes", defaultOpen: true, maxSelected: 2)
+            Text(listSelection.isEmpty ? "nothing chosen" : listSelection.joined(separator: ",")).accessibilityIdentifier("chosen")
         case "route-current", "route-current-missing", "route-current-disabled", "route-current-blank", "route-current-large-rtl":
             KozmosRouteLocationField(label: "From", location: routeLocation, query: "unmatched", options: [], status: .error,
                 currentPosition: scenario == "route-current-missing" ? nil : .init(
@@ -728,7 +747,7 @@ private struct InteractionFixture: View {
         case "date-picker", "date-picker-mixed", "date-picker-largest", "date-range-picker", "time-picker",
              "time-picker-largest", "date-picker-held-open", "date-range-picker-held-open", "time-picker-held-open",
              "date-picker-locks", "date-range-picker-locks", "time-picker-locks", "date-range-picker-controlled",
-             "date-range-picker-mixed", "date-picker-closed", "calendar-read-only":
+             "date-range-picker-value", "date-range-picker-mixed", "date-picker-closed", "calendar-read-only":
             TemporalFixture(mode: scenario) { events.append($0) }
         case "popover-top", "popover-bottom", "popover-left", "popover-right", "popover-left-rtl", "popover-right-rtl":
             PopoverSideFixture(mode: scenario)
@@ -968,11 +987,18 @@ private struct InteractionFixture: View {
                 defaultOpen: true)
                 .frame(width: 320)
             Button("Make usable") { fieldUsable = true }
+        case "multiselect-rows":
+            // A short chip alone on its row, a chip as wide as the field under
+            // it, and the typing line on a row of its own.
+            KozmosMultiSelect(selectedValues: .constant(["lift", "north"]), searchValue: $multiQuery,
+                options: [.init(value: "lift", label: "Lift"), .init(value: "ramp", label: "Ramp"),
+                          .init(value: "north", label: "The step-free way in by the north door")], label: "Access")
+                .frame(width: 320)
         case "multiselect", "multiselect-large-rtl":
             KozmosMultiSelect(selectedValues: Binding(get: { multiSelection }, set: {
                     multiSelection = $0
                     events.append("values \($0.isEmpty ? "none" : $0.joined(separator: ","))")
-                }),
+                }), searchValue: $multiQuery,
                 options: [.init(value: "lift", label: "Lift"), .init(value: "ramp", label: "Ramp")], label: "Access")
                 .frame(width: 320)
                 .largeRightToLeft(scenario == "multiselect-large-rtl")
@@ -1073,6 +1099,16 @@ private struct InteractionFixture: View {
             }
             .frame(width: 320)
             .largeRightToLeft(scenario == "accordion-large-rtl")
+        case "tooltip", "tooltip-app":
+            // Its own, or one its app holds: what it is told, and what its
+            // app is asked for through the binding.
+            let held = Binding(get: { tooltipShown }, set: { tooltipShown = $0; events.append("set \($0)") })
+            Button("Map") { events.append("map") }
+                .frame(width: 120, height: 60)
+                .kozmosTooltip("Centre map", isPresented: scenario == "tooltip-app" ? held : nil) { events.append($0 ? "opened" : "closed") }
+                .padding(.vertical, 60)
+            Button("Show") { tooltipShown = true }.frame(height: 44)
+            Button("Elsewhere") { events.append("elsewhere") }.frame(height: 44)
         case "floor-switcher", "floor-switcher-large-rtl":
             // A tooltip that is its button's hint, so a report of no hints
             // on the levels is not a walk that reads none.
@@ -1094,6 +1130,11 @@ private struct InteractionFixture: View {
             KozmosColorPicker(value: $colour, format: .hex, defaultOpen: true,
                 disabled: scenario == "color-format-disabled", readOnly: scenario == "color-format-readonly")
                 .frame(width: 320)
+        case "color-typed":
+            // A hex typed in the field, with no panel (GAP-416).
+            KozmosColorPicker(value: $colour, label: "Brand colour", format: .hex, required: true, placeholder: "#2563EB",
+                              showPickerPanel: false)
+            Text(colour.isEmpty ? "no colour" : colour).accessibilityIdentifier("colour")
         case "select-counts":
             // Options with a count, one with a count past a thousand, and
             // one without, in the system's own menu (GAP-164).
@@ -1108,6 +1149,14 @@ private struct InteractionFixture: View {
             Text(controlAccessibilityReport).accessibilityIdentifier("control-accessibility-report")
                 // One poll per appearance, cancelled when the fixture goes.
                 .task { await reportMenuWords() }
+        case "select-disabled":
+            // An option that is listed and cannot be chosen (GAP-451).
+            let choice = Binding(get: { selectCategory }, set: { selectCategory = $0; events.append($0) })
+            KozmosSelect(value: selectCategory, placeholder: "Choose", label: "Category") {
+                KozmosSelectItem(value: "gates", label: "Gates", selection: choice)
+                KozmosSelectItem(value: "cafes", label: "Cafes", count: 12, selection: choice, disabled: true)
+                KozmosSelectItem(value: "toilets", label: "Toilets", selection: choice)
+            }
         case "menu-external", "context-menu-external":
             // An item that leaves the app beside one that stays, in the
             // system's menu: SwiftUI's Menu, or a long press's context menu.
@@ -1304,6 +1353,9 @@ private struct TemporalFixture: View {
         }
     }
 
+    /// "date-range-picker-value": the range as one value, empty at first.
+    @State private var stay = KozmosDateRangeValue()
+
     private var heldOpen: Bool { mode.hasSuffix("-held-open") }
 
     private func range(_ value: KozmosDateRangeValue) {
@@ -1321,6 +1373,10 @@ private struct TemporalFixture: View {
                     mixed: mode == "date-range-picker-mixed", today: Self.day(22),
                     onOpenChange: opened, onValueChange: range
                 )
+            case "date-range-picker-value":
+                KozmosDateRangePicker(value: $stay, label: "Stay", today: Self.day(22),
+                                      onOpenChange: opened, onValueChange: range)
+                Text("\(Self.words(stay.start)) \(Self.words(stay.end))").accessibilityIdentifier("stay")
             case "date-range-picker-held-open":
                 KozmosDateRangePicker(
                     startDate: $date, endDate: $end, label: "Stay", readOnly: true, today: Self.day(22),
@@ -1415,6 +1471,56 @@ private struct SearchEscapeFixture: View {
         default:
             fields.onAppear { KeyEventLog.shared.install() }
         }
+    }
+}
+
+/// GAP-417: a Combobox whose list opens over the page, in a page that scrolls,
+/// with a button of the page's where the list goes. "-sheet", the page is in a
+/// sheet; "-low", the field is near the foot of the screen; "-keys", a
+/// hardware keyboard's keys are heard and the on-screen one kept down.
+private struct OverlaidCombobox: View {
+    let mode: String
+    let event: (String) -> Void
+    @State private var query = ""
+    @State private var note = ""
+    @State private var presented = false
+    @State private var heard: [String] = []
+
+    var body: some View {
+        if mode == "combobox-overlay-sheet" {
+            Button("Open") { presented = true }
+                .sheet(isPresented: $presented) {
+                    page
+                    Text(heard.joined(separator: "|")).accessibilityIdentifier("sheet-events")
+                }
+        } else {
+            page.onAppear { if ["combobox-overlay-keys", "combobox-overlay-commands"].contains(mode) { KeyEventLog.shared.install() } }
+        }
+    }
+
+    private var page: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                if mode == "combobox-overlay-low" { Color.clear.frame(height: 480) }
+                KozmosCombobox(value: Binding(get: { "" }, set: { tell("select \($0)") }), inputValue: $query,
+                    options: ["Lobby", "Gate 12", "Gate 14", "Security", "Lost property", "Prayer room", "Toilets"].map {
+                        .init(value: $0.lowercased(), label: $0, disabled: $0 == "Gate 14")
+                    }, label: "From", clearable: false,
+                    popupActions: mode == "combobox-overlay-commands" ? [.init(id: "map", label: "Choose on the map") { tell("command") }] : [],
+                    popupLayout: .overlay)
+                Button("Under") { tell("under") }.frame(width: 320, height: 44)
+                TextField("Note", text: $note).textFieldStyle(.roundedBorder)
+                Color.clear.frame(height: 200)
+                Button("Elsewhere") { tell("elsewhere") }.frame(width: 320, height: 44)
+                Color.clear.frame(height: 400)
+            }
+            .padding(16)
+        }
+    }
+
+    private func tell(_ words: String) {
+        heard.append(words)
+        event(words)
     }
 }
 

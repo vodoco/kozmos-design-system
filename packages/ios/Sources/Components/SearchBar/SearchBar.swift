@@ -164,6 +164,7 @@ public struct KozmosSearchBar<Trailing: View>: View {
                     TextField("", text: query, prompt: .kozmosHint(placeholder))
                 }
             }
+            .kozmosWordsAtStart()
             .submitLabel(submitLabel)
             // Disabled, the query is in the disabled grey, as Search's.
             .foregroundColor(isEnabled ? nil : KozmosDisabledLook.ink)

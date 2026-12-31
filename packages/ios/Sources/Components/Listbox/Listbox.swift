@@ -14,6 +14,11 @@ public struct KozmosPickerAction: Identifiable {
     }
 }
 
+extension KozmosPickerAction {
+    /// Its row's key in a list, apart from every option's value.
+    var rowKey: String { "action:\(id)" }
+}
+
 func validPickerActions(_ actions: [KozmosPickerAction]) -> [KozmosPickerAction] {
     let counts = Dictionary(grouping: actions, by: \.id).mapValues(\.count)
     return actions.filter { !$0.id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && counts[$0.id] == 1 }
@@ -223,13 +228,14 @@ public struct KozmosListbox: View {
                     .accessibilityHint(Self.accessibilityHint(for: option))
                 }
                 let commands = validPickerActions(actions)
-                ForEach(commands) { command($0, isFirst: $0.id == commands.first?.id) }
+                ForEach(commands) { command($0, isFirst: $0.id == commands.first?.id).id($0.rowKey) }
             }
-            .padding(contentPadding)
+            .padding(.horizontal, contentPadding)
             .background(GeometryReader { proxy in
-                Color.clear.preference(key: KozmosListboxContentHeightKey.self, value: proxy.size.height)
+                Color.clear.preference(key: KozmosListboxContentHeightKey.self, value: proxy.size.height + 2 * contentPadding)
             })
         }
+        .kozmosOptionRoom(contentPadding)
         .frame(maxWidth: .infinity, maxHeight: min(contentHeight ?? maxHeight, maxHeight), alignment: .topLeading)
         .onPreferenceChange(KozmosListboxContentHeightKey.self) { contentHeight = $0 }
         .background(surface)
@@ -260,11 +266,18 @@ public struct KozmosListbox: View {
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
             .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .background(KozmosOptionPanel.row.fill(marks(action) ? KozmosColors.semanticsHoverFill : Color.clear))
             .overlay(alignment: .top) { if isFirst { KozmosHairline() } }
             .contentShape(Rectangle())
         }
         .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: KozmosOptionPanel.row))
         .disabled(drawsDisabled || action.disabled)
+    }
+
+    /// Whether a command is the active row: a field's list, whose arrows go
+    /// through its commands too, names it by its `rowKey`.
+    func marks(_ action: KozmosPickerAction) -> Bool {
+        action.rowKey == activeValue && !drawsDisabled && !action.disabled
     }
 
     private func commit(_ option: KozmosListboxOption) {

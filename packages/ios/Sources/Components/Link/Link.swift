@@ -15,13 +15,23 @@ private struct KozmosLinkType: ViewModifier {
     }
 }
 
+/// How much a `KozmosLink` stands out, React's `variant`.
+public enum KozmosLinkVariant: String, CaseIterable, Sendable {
+    /// In the theme's colour.
+    case `default`
+    /// In the muted one, for a link among many or in small print.
+    case subtle
+}
+
 public struct KozmosLink: View {
     let label: String
     let destination: URL
     let external: Bool
     let externalLabel: String
+    let variant: KozmosLinkVariant
 
     @Environment(\.layoutDirection) private var layoutDirection
+    @State private var hovered = false
 
     /// - Parameters:
     ///   - external: The link leaves the app (GAP-202, decision 122): the
@@ -31,21 +41,37 @@ public struct KozmosLink: View {
     ///   - externalLabel: What VoiceOver says after the link when
     ///     `external`, as a hint: "Opens in your browser" by default. Pass
     ///     the product's own words; empty, it says nothing more.
+    ///   - variant: `.subtle` is muted, foreground/400, and in full ink
+    ///     under a pointer (GAP-433). It is underlined too: colour alone does
+    ///     not tell a link from the words round it.
     public init(
         _ label: String,
         destination: URL,
         external: Bool = false,
-        externalLabel: String = "Opens in your browser"
+        externalLabel: String = "Opens in your browser",
+        variant: KozmosLinkVariant = .default
     ) {
         self.label = label
         self.destination = destination
         self.external = external
         self.externalLabel = externalLabel
+        self.variant = variant
+    }
+
+    /// Decision 59: theme-coloured text on a surface is theme 600, as
+    /// React's; 500 read 3.13:1 on a dark sheet.
+    static func ink(_ variant: KozmosLinkVariant, hovered: Bool) -> Color {
+        guard variant == .subtle else { return KozmosColors.primitivesColorsTheme600 }
+        return hovered ? KozmosInk.default : KozmosColors.primitivesColorsForeground400
     }
 
     public var body: some View {
-        // Decision 59: theme-coloured text on a surface is theme 600, as
-        // React's; 500 read 3.13:1 on a dark sheet.
+        link
+            .foregroundColor(Self.ink(variant, hovered: hovered))
+            .onHover { hovered = $0 }
+    }
+
+    @ViewBuilder private var link: some View {
         if external {
             Link(destination: destination) {
                 // The icon sits beside the label's last line, so it never
@@ -62,11 +88,9 @@ public struct KozmosLink: View {
                 }
                 .modifier(KozmosLinkType())
             }
-            .foregroundColor(KozmosColors.primitivesColorsTheme600)
             .accessibilityHint(externalLabel)
         } else {
             Link(destination: destination) { Text(label).underline().modifier(KozmosLinkType()) }
-                .foregroundColor(KozmosColors.primitivesColorsTheme600)
         }
     }
 

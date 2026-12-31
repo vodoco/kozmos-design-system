@@ -12,8 +12,40 @@ public enum KozmosChipSize {
     case lg
 }
 
+/// How many of a `KozmosChipGroup`'s chips can be chosen, React's
+/// `selectionMode`.
+public enum KozmosChipGroupSelectionMode: String, CaseIterable, Sendable {
+    /// Each chip is on or off by itself, and says so itself.
+    case multiple
+    /// One of them, or none yet: the group's `value` is the chosen chip's.
+    case single
+}
+
+/// The one choice of a single-choice group, for its chips.
+struct KozmosChipChoice {
+    let value: String?
+    let choose: (String) -> Void
+}
+
+private struct KozmosChipChoiceKey: EnvironmentKey {
+    static let defaultValue: KozmosChipChoice? = nil
+}
+
+extension EnvironmentValues {
+    /// Set by a single-choice group; none in any other, or outside one.
+    var kozmosChipChoice: KozmosChipChoice? {
+        get { self[KozmosChipChoiceKey.self] }
+        set { self[KozmosChipChoiceKey.self] = newValue }
+    }
+}
+
 public struct KozmosChip<Icon: View>: View {
     public let text: String
+    /// What the chip stands for in a single-choice `KozmosChipGroup`
+    /// (GAP-413): there it is one option of several, chosen where this is the
+    /// group's `value`, whatever `selected` says, and has no remove. In any
+    /// other group, or none, it changes nothing.
+    public let value: String?
     public let variant: KozmosChipVariant
     /// What the chip means (GAP-170, decision 200): set, it decides the
     /// colours whatever the variant, as on `KozmosTag`.
@@ -28,9 +60,29 @@ public struct KozmosChip<Icon: View>: View {
     public let action: (() -> Void)?
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.kozmosChipChoice) private var choice
 
     /// Drawn disabled: by its own argument, or from outside it.
     private var drawsDisabled: Bool { disabled || !isEnabled }
+
+    /// One option of a single-choice group: its value, and the group's choice.
+    private var option: (value: String, choice: KozmosChipChoice)? {
+        guard let value, let choice else { return nil }
+        return (value, choice)
+    }
+
+    private var isChosen: Bool { option.map { $0.choice.value == $0.value } ?? selected }
+    private var remove: (() -> Void)? { option == nil ? onRemove : nil }
+
+    /// What a press of the chip does: an option is chosen, and stays chosen
+    /// at a second press, which asks for nothing; its own action runs at each.
+    private var ownAction: (() -> Void)? {
+        guard let option else { return action }
+        return {
+            if !isChosen { option.choice.choose(option.value) }
+            action?()
+        }
+    }
 
     /// In a read-only field: disabled, and its words are there to be read.
     private var isReadOnly = false
@@ -43,8 +95,25 @@ public struct KozmosChip<Icon: View>: View {
         return chip
     }
 
+    /// A press on the words of a chip that does nothing itself.
+    private var fieldPress: (() -> Void)?
+
+    /// A chip in a field that is typed in: a press on its words is the
+    /// field's, as a click there is on the web.
+    func inField(onPress: @escaping () -> Void) -> Self {
+        var chip = self
+        chip.fieldPress = onPress
+        return chip
+    }
+
+    private func press() {
+        guard !drawsDisabled else { return }
+        (ownAction ?? fieldPress)?()
+    }
+
     public init(
         text: String,
+        value: String? = nil,
         variant: KozmosChipVariant = .neutral,
         emotion: KozmosEmotion? = nil,
         size: KozmosChipSize = .default,
@@ -57,6 +126,7 @@ public struct KozmosChip<Icon: View>: View {
         action: (() -> Void)? = nil
     ) {
         self.text = text
+        self.value = value
         self.variant = variant
         self.emotion = emotion
         self.size = size
@@ -84,10 +154,10 @@ public struct KozmosChip<Icon: View>: View {
                     .kozmosFont(size == .sm ? .caption : .small, weight: .medium, shrinksToFit: true)
                     .lineLimit(1)
             }
-            .modifier(ChipSemantics(text: text, selected: selected, disabled: drawsDisabled, action: action,
-                                    role: onRemove == nil ? .none : .chip))
+            .modifier(ChipSemantics(text: text, selected: isChosen, disabled: drawsDisabled, action: ownAction,
+                                    role: remove == nil ? .none : .chip))
 
-            if onRemove != nil {
+            if remove != nil {
                 // Where the remove mark is drawn; the button is laid over the
                 // chip, below, so its target can reach past the chip.
                 Color.clear
@@ -110,17 +180,14 @@ public struct KozmosChip<Icon: View>: View {
             Capsule().strokeBorder(borderColor, lineWidth: Self.edge)
         )
         .contentShape(Capsule())
-        .onTapGesture {
-            guard !drawsDisabled else { return }
-            action?()
-        }
+        .onTapGesture(perform: press)
         // After the chip's capsule: a content shape bounds every tap inside
         // what it shapes, and the remove's target reaches past the chip.
         .overlay(alignment: .trailing) { removeButton }
         // In front of the remove, so a tap on the words is never a remove.
         .overlay(alignment: .leading) { wordsTarget }
-        .modifier(ChipSemantics(text: text, selected: selected, disabled: drawsDisabled, action: action,
-                                role: onRemove == nil ? .chip : .container))
+        .modifier(ChipSemantics(text: text, selected: isChosen, disabled: drawsDisabled, action: ownAction,
+                                role: remove == nil ? .chip : .container))
         // Heard as dimmed, not only drawn in the disabled greys: the chip and its
         // remove button both, as React's disabled buttons are. Outside the
         // chip's element, or the element is not the one marked.
@@ -134,10 +201,10 @@ public struct KozmosChip<Icon: View>: View {
     /// centred on the chip, past its top and bottom. The chip is no larger.
     @ViewBuilder
     private var removeButton: some View {
-        if let onRemove {
+        if let remove {
             Button {
                 guard !drawsDisabled else { return }
-                onRemove()
+                remove()
             } label: {
                 // Pointr's x-close at 12, as the web's (decision 253).
                 KozmosCloseMark(size: 12)
@@ -163,17 +230,15 @@ public struct KozmosChip<Icon: View>: View {
     /// the words stop, when it has a remove, which is laid over the chip and
     /// runs up to the words. In front of the remove, the words keep every tap
     /// on them, whatever room iOS gives a touch round the remove's target;
-    /// with no action, a tap on them does nothing. Hidden from VoiceOver,
+    /// with no action, a tap on them is the field's the chip is in, or does
+    /// nothing. Hidden from VoiceOver,
     /// which reads the chip and its remove as before.
     @ViewBuilder
     private var wordsTarget: some View {
-        if onRemove != nil {
+        if remove != nil {
             Color.clear
                 .contentShape(Rectangle())
-                .onTapGesture {
-                    guard !drawsDisabled else { return }
-                    action?()
-                }
+                .onTapGesture(perform: press)
                 .padding(.trailing, trailingPadding + Self.removeMark + KozmosDimensions.primitivesLayoutSpacing50)
                 .accessibilityHidden(true)
         }
@@ -212,7 +277,7 @@ public struct KozmosChip<Icon: View>: View {
     }
 
     private var trailingPadding: CGFloat {
-        onRemove == nil ? horizontalPadding : (minHeight - Self.removeMark) / 2
+        remove == nil ? horizontalPadding : (minHeight - Self.removeMark) / 2
     }
 
     /// The leading icon's drawn size.
@@ -253,9 +318,9 @@ public struct KozmosChip<Icon: View>: View {
     // Disabled, one look whatever the chip was: the pale edge and the grey
     // words, filled while selected (decision 301).
     private var backgroundColor: Color {
-        if drawsDisabled { return selected ? KozmosDisabledLook.fill : KozmosColors.primitivesColorsBackground0 }
-        if let emotion { return selected ? emotion.text : emotion.surface }
-        if selected {
+        if drawsDisabled { return isChosen ? KozmosDisabledLook.fill : KozmosColors.primitivesColorsBackground0 }
+        if let emotion { return isChosen ? emotion.text : emotion.surface }
+        if isChosen {
             switch variant {
             case .destructive:
                 return KozmosColors.primitivesColorsEmotionalDanger600
@@ -276,8 +341,8 @@ public struct KozmosChip<Icon: View>: View {
 
     private var foregroundColor: Color {
         if drawsDisabled { return KozmosFieldLook.words(disabled: !isReadOnly) }
-        if let emotion { return selected ? KozmosColors.primitivesColorsBackground0 : emotion.onSurface }
-        if selected {
+        if let emotion { return isChosen ? KozmosColors.primitivesColorsBackground0 : emotion.onSurface }
+        if isChosen {
             switch variant {
             case .destructive:
                 return KozmosColors.primitivesColorsForeground1000
@@ -299,7 +364,7 @@ public struct KozmosChip<Icon: View>: View {
     private var borderColor: Color {
         if drawsDisabled { return KozmosDisabledLook.edge }
         if let emotion { return emotion.text }
-        if selected {
+        if isChosen {
             switch variant {
             case .destructive:
                 return KozmosColors.primitivesColorsEmotionalDanger600
@@ -395,6 +460,7 @@ private struct ChipSemantics: ViewModifier {
 public extension KozmosChip where Icon == EmptyView {
     init(
         text: String,
+        value: String? = nil,
         variant: KozmosChipVariant = .neutral,
         emotion: KozmosEmotion? = nil,
         size: KozmosChipSize = .default,
@@ -406,6 +472,7 @@ public extension KozmosChip where Icon == EmptyView {
         action: (() -> Void)? = nil
     ) {
         self.text = text
+        self.value = value
         self.variant = variant
         self.emotion = emotion
         self.size = size
@@ -422,19 +489,39 @@ public extension KozmosChip where Icon == EmptyView {
 /// not fit. The rows are 16 apart, so each chip keeps its 44 of touch, the
 /// smallest too. Inside a horizontal `ScrollView` of the app's own they stay
 /// in one row.
+///
+/// `selectionMode: .single` makes them one choice, as React's does (GAP-413):
+/// each chip's own `value` is an option, and `value`, a binding, is the
+/// chosen one's, nil for none yet. A press on another chip moves the choice;
+/// one on the chosen chip keeps it. Name the group with
+/// `.accessibilityLabel(_:)`.
 public struct KozmosChipGroup<Content: View>: View {
     let spacing: CGFloat
+    let selectionMode: KozmosChipGroupSelectionMode
+    let value: Binding<String?>
     let content: Content
 
     public init(
         spacing: CGFloat = KozmosDimensions.primitivesLayoutSpacing100,
+        selectionMode: KozmosChipGroupSelectionMode = .multiple,
+        value: Binding<String?> = .constant(nil),
         @ViewBuilder content: () -> Content
     ) {
         self.spacing = spacing
+        self.selectionMode = selectionMode
+        self.value = value
         self.content = content()
+    }
+
+    private var choice: KozmosChipChoice? {
+        guard selectionMode == .single else { return nil }
+        return KozmosChipChoice(value: value.wrappedValue) { value.wrappedValue = $0 }
     }
 
     public var body: some View {
         FlowLayout(spacing: spacing, lineSpacing: KozmosDimensions.primitivesLayoutSpacing200) { content }
+            .environment(\.kozmosChipChoice, choice)
+            // A group, so a name given it is its own and not each chip's.
+            .accessibilityElement(children: .contain)
     }
 }

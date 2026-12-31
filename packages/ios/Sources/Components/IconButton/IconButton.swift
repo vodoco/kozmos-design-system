@@ -24,6 +24,7 @@ public struct KozmosIconButton: View {
     let isLoading: Bool
     let counter: Int?
     let counterLabel: (Int) -> String
+    let emotion: KozmosButtonEmotion?
     let action: () -> Void
     /// A part's own mark, at the size its web twin draws it, in place of the
     /// one `iconName` names: a close, AIInputBar's send.
@@ -52,6 +53,9 @@ public struct KozmosIconButton: View {
     ///     `{ "\($0) tours left" }`. The number alone by default. React's
     ///     `counterSeparator` has no counterpart: VoiceOver pauses between a
     ///     name and a value itself.
+    ///   - emotion: What the button means (decision 61, GAP-430), Button's
+    ///     own rule: a filled variant takes the emotion's fill, an outline, a
+    ///     ghost and a link its words' colour, and glass neither.
     public init(
         iconName: String,
         variant: KozmosIconButtonVariant = .ghost,
@@ -60,6 +64,7 @@ public struct KozmosIconButton: View {
         isLoading: Bool = false,
         counter: Int? = nil,
         counterLabel: @escaping (Int) -> String = { String($0) },
+        emotion: KozmosButtonEmotion? = nil,
         action: @escaping () -> Void
     ) {
         self.iconName = iconName
@@ -69,6 +74,7 @@ public struct KozmosIconButton: View {
         self.isLoading = isLoading
         self.counter = counter
         self.counterLabel = counterLabel
+        self.emotion = emotion
         self.action = action
     }
 
@@ -196,9 +202,9 @@ public struct KozmosIconButton: View {
     /// press, and no bezel on a Mac.
     var fillEmotion: KozmosButtonEmotion? {
         switch variant {
-        case .default: return .themed
-        case .destructive: return .danger
-        case .secondary: return .neutral
+        case .default: return emotion ?? .themed
+        case .destructive: return emotion ?? .danger
+        case .secondary: return emotion ?? .neutral
         case .outline, .ghost, .link, .glass: return nil
         }
     }
@@ -259,7 +265,7 @@ public struct KozmosIconButton: View {
         // Decision 61: the neutral fill's own ink.
         case .secondary: return KozmosColors.componentsPrimaryButtonsNeutralButtonForegroundContentIdle
         // Decision 59: the secondary tier's words, as React and Compose draw them.
-        case .outline, .ghost, .link: return KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle
+        case .outline, .ghost, .link: return KozmosButtonLook.emotionForeground(.secondary, emotion ?? .themed)
         case .glass: return KozmosInk.default
         }
     }
@@ -269,7 +275,7 @@ public struct KozmosIconButton: View {
         if drawsDisabled, variant == .outline { return KozmosDisabledLook.ink }
         switch variant {
         // The words' own colour, as React's edge (GAP-561).
-        case .outline: return KozmosColors.componentsSecondaryButtonsThemedButtonForegroundContentIdle
+        case .outline: return foregroundColor
         default: return Color.clear
         }
     }

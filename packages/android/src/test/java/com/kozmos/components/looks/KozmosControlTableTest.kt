@@ -35,7 +35,6 @@ class KozmosControlTableTest {
 
     /** The rows Compose has no such state to draw for, each with why. */
     private val notDrawnHere = mapOf(
-        "SegmentedControl one segment: disabled" to "Compose's segments are words, disabled together or not at all",
         "Menu item: disabled" to "a menu's item takes no `enabled`; a split button's does: aSplitButtonsDisabledItemIsTheTables",
         "Menu shortcut: disabled" to "a menu on a phone draws no shortcut",
         "Toast action: disabled" to "a toast's action is there to be pressed: Compose's takes no `enabled`",

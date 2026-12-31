@@ -36,8 +36,8 @@ token was declined, so this is not a gap to close.
 | Components scanned                        | 133    |
 | Declaring at least one React variant axis | 76     |
 | Variations that are compositional only    | 57     |
-| Components with variant gaps — iOS        | 13/76  |
-| Components with variant gaps — Android    | 14/76  |
+| Components with variant gaps — iOS        | 9/76   |
+| Components with variant gaps — Android    | 10/76  |
 | Components with variant gaps — Figma      | 28/76  |
 | Components with variant gaps — Vue        | 7/76   |
 | Components absent entirely — iOS          | 1/133  |
@@ -70,9 +70,6 @@ AdaptiveMapShell
   - ios missing axes -> panelSizing (fraction, content)
   - android missing axes -> panelSizing (fraction, content)
   - figma missing axes -> panelSurface (solid, glass); panelSizing (fraction, content)
-Alert
-  - ios missing axes -> live (off, polite, assertive)
-  - android missing axes -> live (off, polite, assertive)
 ArrivalPanel
   - figma missing axes -> surface (solid, glass)
   - vue: component absent
@@ -81,8 +78,6 @@ BottomNavigation
   - android missing axes -> density (default, compact)
   - figma missing axes -> density (default, compact)
 Combobox
-  - ios missing axes -> popupLayout (overlay, inline)
-  - android missing axes -> popupLayout (overlay, inline)
   - figma missing axes -> popupLayout (overlay, inline)
 DynamicIsland
   - android missing axes -> islandState (compact, expanded, minimal)
@@ -99,9 +94,6 @@ Icon
   - figma: component/set absent
 LanguageSwitcher
   - figma missing axes -> dir (ltr, rtl)
-Link
-  - ios missing axes -> variant (default, subtle)
-  - android missing axes -> variant (default, subtle)
 List
   - ios missing axes -> density (default, compact)
   - android missing axes -> density (default, compact)
@@ -146,9 +138,6 @@ Search
   - ios missing axes -> status (default, error, warning, success)
   - android missing axes -> status (default, error, warning, success)
   - figma missing values -> status: warning, success
-Stepper
-  - ios missing axes -> variant (numbered, dots)
-  - android missing axes -> variant (numbered, dots)
 Table
   - ios missing axes -> density (default, compact)
   - android missing axes -> density (default, compact)

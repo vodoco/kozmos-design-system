@@ -24,8 +24,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontWeight
@@ -104,6 +107,9 @@ internal fun clientAppBannerInitial(appName: String): String {
  * @param description What the app is for. Two lines at most are drawn;
  *   TalkBack reads all of it.
  * @param dismissLabel Names the dismiss button. Supply translated words.
+ * @param appIconAlt What the icon says that the app's name does not, React's
+ *   `appIconAlt` (GAP-415): TalkBack then meets the icon, or the initial in
+ *   its place, as an image with this name. Null or empty, it is decoration.
  */
 @Composable
 fun KozmosClientAppBanner(
@@ -115,7 +121,9 @@ fun KozmosClientAppBanner(
     description: String? = null,
     appIconUrl: String? = null,
     onDismiss: (() -> Unit)? = null,
-    dismissLabel: String = "Dismiss"
+    dismissLabel: String = "Dismiss",
+    // Last, so a call by position still compiles.
+    appIconAlt: String? = null
 ) {
     val style = KozmosSurfaceStyle.Solid
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer)
@@ -148,7 +156,7 @@ fun KozmosClientAppBanner(
                             end = if (onDismiss == null) KozmosDimensions.primitivesLayoutSpacing200
                             else DismissInset + DismissSize + KozmosDimensions.primitivesLayoutSpacing150
                         ),
-                    icon = { ClientAppBannerIcon(appIconUrl, clientAppBannerInitial(appName)) },
+                    icon = { ClientAppBannerIcon(appIconUrl, clientAppBannerInitial(appName), appIconAlt) },
                     words = { ClientAppBannerWords(promotionText, appName, description) },
                     action = {
                         // Read after the words, wherever it is placed.
@@ -180,9 +188,9 @@ fun KozmosClientAppBanner(
 
 /** The app's icon once it has loaded; until then, or without one, its initial on the muted fill. */
 @Composable
-private fun ClientAppBannerIcon(url: String?, initial: String) {
+private fun ClientAppBannerIcon(url: String?, initial: String, alt: String?) {
     var loaded by remember(url) { mutableStateOf(false) }
-    ClientAppBannerIconFace(initial = initial, loaded = loaded) {
+    ClientAppBannerIconFace(initial = initial, loaded = loaded, alt = alt) {
         if (!url.isNullOrEmpty()) {
             AsyncImage(
                 model = url,
@@ -200,11 +208,11 @@ private fun ClientAppBannerIcon(url: String?, initial: String) {
  * image, cropped to the square. Until it has [loaded], the initial on the
  * muted fill stands in for it; once it has, nothing is drawn under it, so a
  * transparent icon shows the banner's surface, as on the web, where the
- * fallback goes once the image loads. Nothing of it is read: it is
- * decoration beside the app's name.
+ * fallback goes once the image loads. It is read as an image named [alt];
+ * with none it is decoration beside the app's name, and nothing of it is.
  */
 @Composable
-internal fun ClientAppBannerIconFace(initial: String, loaded: Boolean, image: @Composable BoxScope.() -> Unit) {
+internal fun ClientAppBannerIconFace(initial: String, loaded: Boolean, alt: String? = null, image: @Composable BoxScope.() -> Unit) {
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
     Box(
         modifier = Modifier
@@ -212,7 +220,12 @@ internal fun ClientAppBannerIconFace(initial: String, loaded: Boolean, image: @C
             .clip(shape)
             .then(if (loaded) Modifier else Modifier.background(KozmosThemeTokens.primitivesColorsBackground100, shape))
             .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, shape)
-            .clearAndSetSemantics {},
+            .clearAndSetSemantics {
+                if (!alt.isNullOrEmpty()) {
+                    contentDescription = alt
+                    role = Role.Image
+                }
+            },
         contentAlignment = Alignment.Center
     ) {
         if (!loaded) {

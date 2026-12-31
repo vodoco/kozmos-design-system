@@ -42,12 +42,24 @@ import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.kozmosMutedForeground
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import com.kozmos.components.fieldwrapper.KozmosCharacterCount
+import com.kozmos.components.fieldwrapper.KozmosFieldFrame
+import com.kozmos.components.fieldwrapper.kozmosFieldMessageLine
+import com.kozmos.components.input.KozmosInputStatus
+import com.kozmos.components.rating.KozmosRatingVariant
 import com.kozmos.tokens.kozmosTextStyle
 
 /**
  * [surface] is what the card is made of, as React's `surface` prop:
  * [KozmosSurfaceStyle.Solid] (the default) or [KozmosSurfaceStyle.Glass], for a
  * card over the map. Until 2026-09-22 Compose drew it solid only.
+ *
+ * [variant] is the scale asked with, Rating's own: stars, or the two thumbs
+ * of a yes or a no, whose rating is 1 down and 2 up. [count] draws the
+ * comment's characters under it, as Textarea's does: past its limit, or under
+ * its minimum once something is typed, the comment is in error, and Submit
+ * still works. [submitLabel], [submittingLabel] and [commentPlaceholder] are
+ * the card's own words, for a product that translates (GAP-423).
  */
 @Composable
 fun KozmosFeedbackCard(
@@ -57,6 +69,12 @@ fun KozmosFeedbackCard(
     description: String = "How was your navigation today?",
     isSubmitting: Boolean = false,
     successMessage: String = "Thank you for the feedback!",
+    // Before the callback, so a trailing lambda is still the callback.
+    variant: KozmosRatingVariant = KozmosRatingVariant.Stars,
+    count: KozmosCharacterCount? = null,
+    submitLabel: String = "Submit Feedback",
+    submittingLabel: String = "Submitting...",
+    commentPlaceholder: String = "Tell us more about your experience...",
     onSubmitFeedback: ((Int, String) -> Unit)? = null
 ) {
     val trackEvent = LocalKozmosAnalytics.current
@@ -106,18 +124,32 @@ fun KozmosFeedbackCard(
                 }
 
                 // 16 more over the stars and under them: 32 from the question and from the comment.
-                KozmosRating(value = rating, onValueChange = { rating = it }, modifier = Modifier.padding(vertical = KozmosDimensions.primitivesLayoutSpacing200))
+                KozmosRating(
+                    value = rating,
+                    onValueChange = { rating = it },
+                    modifier = Modifier.padding(vertical = KozmosDimensions.primitivesLayoutSpacing200),
+                    variant = variant
+                )
 
                 Column(verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)) {
                     // Washed, as React's comment box is, not the outlined text
                     // area: it was the standard one, 96 high, until 2026-09-22.
-                    KozmosWashedField(
-                        value = comment,
-                        onValueChange = { comment = it },
-                        placeholder = "Tell us more about your experience...",
-                        modifier = Modifier.fillMaxWidth(),
-                        multiline = true
-                    )
+                    val counted = count?.resolve(comment)
+                    KozmosFieldFrame(
+                        label = null,
+                        message = kozmosFieldMessageLine(counted?.text, counted?.message),
+                        status = if (counted?.invalid == true) KozmosInputStatus.Error else KozmosInputStatus.Default,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        KozmosWashedField(
+                            value = comment,
+                            onValueChange = { comment = it },
+                            placeholder = commentPlaceholder,
+                            modifier = Modifier.fillMaxWidth(),
+                            multiline = true,
+                            errorMessage = counted?.message
+                        )
+                    }
 
                     KozmosButton(
                         onClick = {
@@ -129,13 +161,28 @@ fun KozmosFeedbackCard(
                         // Measured to what is drawn: 12 under the comment, 24 over the card's bottom.
                         modifier = Modifier.fillMaxWidth().kozmosDrawnHeight()
                     ) {
-                        Text(if (isSubmitting) "Submitting..." else "Submit Feedback")
+                        Text(if (isSubmitting) submittingLabel else submitLabel)
                     }
                 }
             }
         }
     }
 }
+
+/** The call as it was before the card's own words: one that passes all of it by position still compiles. */
+@Composable
+fun KozmosFeedbackCard(
+    modifier: Modifier,
+    surface: KozmosSurfaceStyle,
+    title: String,
+    description: String,
+    isSubmitting: Boolean,
+    successMessage: String,
+    onSubmitFeedback: ((Int, String) -> Unit)?
+) = KozmosFeedbackCard(
+    modifier, surface, title, description, isSubmitting, successMessage,
+    variant = KozmosRatingVariant.Stars, onSubmitFeedback = onSubmitFeedback
+)
 
 /**
  * The thanks, once sent: the mark over the message, in the card's column. The

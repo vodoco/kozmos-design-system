@@ -20,12 +20,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -38,7 +41,10 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kozmos.tokens.KozmosThemeTokens
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.kozmos.components.heading.KozmosHeadingLevel
 import com.kozmos.tokens.kozmosLineToPx
@@ -49,10 +55,24 @@ enum class KozmosAlertStatus {
     Default, Info, Success, Warning, Error
 }
 
+/**
+ * How an alert announces itself, React's `Alert.live`: [Off], the default, is
+ * no live region, for a notice that is part of the page; [Polite] waits for
+ * what is being said; [Assertive] interrupts it, for what cannot wait.
+ */
+enum class KozmosAlertLive { Off, Polite, Assertive }
+
+/**
+ * [live] has TalkBack say the alert as it appears and as its words change
+ * (GAP-405). It is then one stop, its title and description read together; a
+ * button inside it stays a stop of its own.
+ */
 @Composable
 fun KozmosAlert(
     modifier: Modifier = Modifier,
     status: KozmosAlertStatus = KozmosAlertStatus.Default,
+    // Before the content, so a trailing lambda is still the content.
+    live: KozmosAlertLive = KozmosAlertLive.Off,
     content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit
 ) {
     val borderColor = alertBorderColor(status)
@@ -67,6 +87,7 @@ fun KozmosAlert(
     CompositionLocalProvider(LocalKozmosAlertStatus provides status, LocalAlertParts provides parts) {
         Row(
             modifier = modifier
+                .kozmosAlertLive(live)
                 .fillMaxWidth()
                 // A container's corner, 20, as React's rounded-container (decision 156).
                 // The surface for the default alert, as React's
@@ -81,6 +102,31 @@ fun KozmosAlert(
             content()
         }
     }
+}
+
+/** The call as it was before `live`: one that passes all of it by position still compiles. */
+@Composable
+fun KozmosAlert(
+    modifier: Modifier,
+    status: KozmosAlertStatus,
+    content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit
+) = KozmosAlert(modifier, status, KozmosAlertLive.Off, content)
+
+/**
+ * The alert's live region. TalkBack can miss a region that arrives with its
+ * words, so for its first frame the region holds none, and the words come as
+ * a change to it (as Progress's do, GAP-226). They are drawn all along.
+ */
+@Composable
+private fun Modifier.kozmosAlertLive(live: KozmosAlertLive): Modifier {
+    if (live == KozmosAlertLive.Off) return this
+    val mode = if (live == KozmosAlertLive.Assertive) LiveRegionMode.Assertive else LiveRegionMode.Polite
+    var speaks by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        speaks = true
+    }
+    return if (speaks) semantics(mergeDescendants = true) { liveRegion = mode } else clearAndSetSemantics { liveRegion = mode }
 }
 
 /** A line of an alert's words, a title's or a description's, in pixels: it grows with the reader's font size. */

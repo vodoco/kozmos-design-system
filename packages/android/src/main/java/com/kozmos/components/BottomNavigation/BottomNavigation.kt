@@ -50,14 +50,16 @@ data class KozmosBottomNavigationItem(
  * SwiftUI's bars draw them (decisions 42 and 307): 64 tall over the system's
  * bar, a line along its top, and the chosen place on a tile behind its icon
  * and its word. Each place is a tab to TalkBack, as Material's bar has them;
- * that bar is 80 tall with a pill behind the icon alone.
+ * that bar is 80 tall with a pill behind the icon alone. [inset], React's
+ * (GAP-408), keeps 8 between the line and the places, which meet it otherwise.
  */
 @Composable
 fun KozmosBottomNavigation(
     items: List<KozmosBottomNavigationItem>,
     currentRoute: String,
     onNavigate: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    inset: Boolean = false
 ) {
     // A surface, so a press between two places does not reach the page.
     Surface(
@@ -68,6 +70,7 @@ fun KozmosBottomNavigation(
             modifier = Modifier
                 .windowInsetsPadding(NavigationBarDefaults.windowInsets)
                 .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing100)
+                .padding(top = if (inset) KozmosDimensions.primitivesLayoutSpacing100 else 0.dp)
                 // As tall as the tallest, so every tile fills the bar.
                 .height(IntrinsicSize.Min)
                 .selectableGroup(),

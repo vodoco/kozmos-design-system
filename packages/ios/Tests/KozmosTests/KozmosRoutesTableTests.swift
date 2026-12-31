@@ -471,13 +471,6 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
             return turned(CGRect(x: drawn.minX - own.minX, y: drawn.minY - own.minY, width: alone.size.width, height: alone.size.height))
         }
 
-        /// How far a field's words are in it. A text field keeps its words at
-        /// the app's own start, and a test's app runs left to right.
-        /// `room` is what more the field keeps clear at its end.
-        func start(of words: CGRect, in field: CGRect, room: CGFloat = 0) -> CGFloat {
-            direction == .leftToRight ? words.minX - field.minX : field.maxX - words.maxX - room
-        }
-
         /// A button with nothing behind its words: the size it has alone, round them.
         func ghost(_ said: String, _ button: KozmosButton) throws -> CGRect {
             let words = try text(said)
@@ -1049,7 +1042,7 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
             XCTAssertEqual(runs[0].height, try XCTUnwrap(Self.table()["WayfindingCard field"]?["rest"]?.height?.points), accuracy: 0.6)
             let first = try look.box(wash, in: CGRect(x: fields.minX, y: runs[0].minY, width: fields.width, height: runs[0].height), tolerance: 2)
             let words = try look.typed("Entrance", Self.ink, on: wash, in: CGRect(x: first.minX + 6, y: first.minY + 6, width: 236, height: 28))
-            try r.hold("WayfindingCard field / rest", in: look, ["end": card.maxX - first.maxX, "between": runs[1].minY - runs[0].maxY, "words": look.start(of: words, in: first, room: 52)], within: 0.7)
+            try r.hold("WayfindingCard field / rest", in: look, ["end": card.maxX - first.maxX, "between": runs[1].minY - runs[0].maxY, "words": words.minX - first.minX], within: 0.7)
             let swap = try look.block("primitives-colors-background-200", in: CGRect(x: 304, y: fields.minY, width: 64, height: 100))
             try r.hold("WayfindingCard swap / rest", in: look, ["end": first.maxX - swap.maxX, "level": swap.midY - (runs[0].minY + runs[1].maxY) / 2])
 
@@ -1095,7 +1088,7 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
                     let line = try between(ring, pin)
                     let said = try look.typed("Entrance", Self.ink, on: wash, in: first.insetBy(dx: 6, dy: 6))
                     try r.hold("RoutingInputGroup field / rest", in: look, words: said,
-                               ["over": first.minY - card.minY, "after": first.minX - pin.maxX, "between": next.minY - first.maxY, "words": look.start(of: said, in: first)])
+                               ["over": first.minY - card.minY, "after": first.minX - pin.maxX, "between": next.minY - first.maxY, "words": said.minX - first.minX])
                     try r.hold("RoutingInputGroup start / rest", in: look, ["offLine": ring.midX - pin.midX, "level": ring.midY - first.midY])
                     try r.hold("RoutingInputGroup line / rest", in: look, ["over": line.minY - ring.maxY, "under": pin.minY - line.maxY])
                     try r.hold("RoutingInputGroup pin / rest", in: look, mark: pin, ["start": pin.minX - card.minX, "level": pin.midY - end.midY])
@@ -1265,7 +1258,7 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
                 let typed = try look.typed(words, ink, on: ground, in: field.insetBy(dx: 12, dy: 4))
                 let send = try look.box(state == "written" ? Self.theme500 : Self.greyFill, in: CGRect(x: microphone.maxX + 1, y: body.minY, width: 402 - microphone.maxX - 1, height: body.height))
                 try r.hold("AIInputBar field / \(state)", in: look,
-                           ["over": field.minY - line.maxY, "start": field.minX, "words": look.start(of: typed, in: field) - 1])
+                           ["over": field.minY - line.maxY, "start": field.minX, "words": typed.minX - field.minX - 1])
                 try r.hold("AIInputBar send / \(state)", in: look, ["end": 402 - send.maxX, "after": send.minX - microphone.maxX])
             }
         }

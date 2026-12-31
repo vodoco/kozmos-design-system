@@ -156,6 +156,7 @@ public struct KozmosInput: View {
                         // At most `maxLength` characters (GAP-471).
                         KozmosLimitedText(text: shownText, limit: maxLength) { (shown: Binding<String>) in
                             TextField("", text: shown, prompt: .kozmosHint(mixed ? mixedLabel : placeholder, disabled: drawsDisabled))
+                                .kozmosWordsAtStart()
                         }
                             .disabled(disabled || readOnly)
                             // Required, read only and in error, said on the

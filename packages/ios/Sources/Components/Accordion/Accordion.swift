@@ -18,6 +18,10 @@ private struct KozmosAccordionItemDisabledKey: EnvironmentKey {
     static let defaultValue = false
 }
 
+private struct KozmosAccordionHeadingLevelKey: EnvironmentKey {
+    static let defaultValue = KozmosHeadingLevel.h3
+}
+
 private extension EnvironmentValues {
     var kozmosAccordionVariant: KozmosAccordionVariant {
         get { self[KozmosAccordionVariantKey.self] }
@@ -28,18 +32,33 @@ private extension EnvironmentValues {
         get { self[KozmosAccordionItemDisabledKey.self] }
         set { self[KozmosAccordionItemDisabledKey.self] = newValue }
     }
+
+    /// The level of the accordion's headers: `.h3` where none sets one.
+    var kozmosAccordionHeadingLevel: KozmosHeadingLevel {
+        get { self[KozmosAccordionHeadingLevelKey.self] }
+        set { self[KozmosAccordionHeadingLevelKey.self] = newValue }
+    }
 }
 
 public struct KozmosAccordion<Content: View>: View {
     let variant: KozmosAccordionVariant
+    let headingLevel: KozmosHeadingLevel
     let content: Content
-    public init(variant: KozmosAccordionVariant = .default, @ViewBuilder content: () -> Content) {
+
+    /// Each trigger is a heading as well as a button, as React's and Compose's
+    /// are (GAP-403), so VoiceOver's headings rotor stops on every section.
+    /// `headingLevel` is the level it is heard at, `.h3` unless you say
+    /// otherwise: use the one that follows the heading over the accordion. It
+    /// changes nothing drawn.
+    public init(variant: KozmosAccordionVariant = .default, headingLevel: KozmosHeadingLevel = .h3, @ViewBuilder content: () -> Content) {
         self.variant = variant
+        self.headingLevel = headingLevel
         self.content = content()
     }
     public var body: some View {
         VStack(spacing: variant == .boxed ? KozmosDimensions.primitivesLayoutSpacing100 : 0) { content }
             .environment(\.kozmosAccordionVariant, variant)
+            .environment(\.kozmosAccordionHeadingLevel, headingLevel)
     }
 }
 
@@ -90,6 +109,9 @@ public struct KozmosAccordionTrigger: View {
     let loadingLabel: String
     /// What a UI test finds the trigger by, as `app.buttons["…"]`.
     let identifier: String?
+    /// The level of this trigger alone; none is its accordion's.
+    let headingLevel: KozmosHeadingLevel?
+    @Environment(\.kozmosAccordionHeadingLevel) private var accordionLevel
     @Environment(\.kozmosAnalytics) var trackEvent
     @Environment(\.kozmosAccordionVariant) private var variant
     @Environment(\.kozmosAccordionItemDisabled) private var itemDisabled
@@ -107,6 +129,9 @@ public struct KozmosAccordionTrigger: View {
     /// where the chevron is and disables the trigger while it is set, in
     /// either form; SwiftUI has no busy state, so VoiceOver hears
     /// `loadingLabel` as the trigger's value.
+    ///
+    /// `headingLevel` is this trigger's own heading level, over its
+    /// accordion's.
     public init(
         value: String,
         title: String,
@@ -114,7 +139,8 @@ public struct KozmosAccordionTrigger: View {
         label: String? = nil,
         loading: Bool = false,
         loadingLabel: String = "Loading",
-        accessibilityIdentifier: String? = nil
+        accessibilityIdentifier: String? = nil,
+        headingLevel: KozmosHeadingLevel? = nil
     ) {
         self.value = value
         self.title = title
@@ -124,6 +150,7 @@ public struct KozmosAccordionTrigger: View {
         self.loading = loading
         self.loadingLabel = loadingLabel
         self.identifier = accessibilityIdentifier
+        self.headingLevel = headingLevel
     }
 
     /// The same, with the boxed form's `icon`, decoration to VoiceOver. It
@@ -136,6 +163,7 @@ public struct KozmosAccordionTrigger: View {
         loading: Bool = false,
         loadingLabel: String = "Loading",
         accessibilityIdentifier: String? = nil,
+        headingLevel: KozmosHeadingLevel? = nil,
         @ViewBuilder icon: () -> Icon
     ) {
         self.value = value
@@ -146,6 +174,7 @@ public struct KozmosAccordionTrigger: View {
         self.loading = loading
         self.loadingLabel = loadingLabel
         self.identifier = accessibilityIdentifier
+        self.headingLevel = headingLevel
     }
 
     private var isExpanded: Bool { selection == value }
@@ -285,6 +314,7 @@ public struct KozmosAccordionTrigger: View {
 
     public var body: some View {
         let busyLabel = loading ? loadingLabel : nil
+        let level = headingLevel ?? accordionLevel
         #if os(iOS)
         if #available(iOS 18.0, *) {
             // VoiceOver is given the UIKit element laid over the trigger
@@ -308,13 +338,16 @@ public struct KozmosAccordionTrigger: View {
                     isExpanded: isExpanded,
                     isEnabled: !isInert,
                     busyLabel: busyLabel,
+                    headingLevel: level,
                     toggle: toggle
                 ))
         } else {
-            button.modifier(KozmosAccordionTriggerIdentifier(identifier: identifier, busyLabel: busyLabel))
+            button.kozmosHeading(level)
+                .modifier(KozmosAccordionTriggerIdentifier(identifier: identifier, busyLabel: busyLabel))
         }
         #else
-        button.modifier(KozmosAccordionTriggerIdentifier(identifier: identifier, busyLabel: busyLabel))
+        button.kozmosHeading(level)
+            .modifier(KozmosAccordionTriggerIdentifier(identifier: identifier, busyLabel: busyLabel))
         #endif
         if !isBoxed && !itemDrawsRule {
             // The rule is decoration, as React's item border.
@@ -350,7 +383,8 @@ import UIKit
 
 /// The accordion trigger as VoiceOver hears it from iOS 18: a button named by
 /// its title that says whether its panel is open, through UIKit's
-/// `accessibilityExpandedStatus`. It takes no touches, which reach the SwiftUI
+/// `accessibilityExpandedStatus`, and a heading, whose level UIKit takes as
+/// an attribute of the name. It takes no touches, which reach the SwiftUI
 /// button underneath, and acts only for VoiceOver: activation opens or closes
 /// the panel. The floor switcher's tile is given to VoiceOver the same way.
 /// Disabled or loading it is dimmed and acts for nothing, and loading it says
@@ -362,15 +396,20 @@ struct KozmosAccordionTriggerElement: UIViewRepresentable {
     let isExpanded: Bool
     var isEnabled = true
     var busyLabel: String?
+    /// None is a button and no heading, as a place's opening hours are.
+    var headingLevel: KozmosHeadingLevel?
     let toggle: () -> Void
 
     func makeUIView(context: Context) -> ElementView { ElementView() }
 
     func updateUIView(_ view: ElementView, context: Context) {
-        view.accessibilityLabel = label
+        view.accessibilityAttributedLabel = NSAttributedString(
+            string: label, attributes: headingLevel.map { [.accessibilityTextHeadingLevel: $0.rawValue] })
         view.accessibilityIdentifier = identifier
         view.accessibilityValue = busyLabel
-        view.accessibilityTraits = isEnabled ? .button : [.button, .notEnabled]
+        var traits: UIAccessibilityTraits = isEnabled ? .button : [.button, .notEnabled]
+        if headingLevel != nil { traits.insert(.header) }
+        view.accessibilityTraits = traits
         view.toggle = toggle
         view.isExpanded = isExpanded
     }

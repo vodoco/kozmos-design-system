@@ -27,6 +27,9 @@ public enum KozmosTimePickerHourCycle: String, CaseIterable {
 public struct KozmosTimePicker: View {
     @Binding var selection: Date
     let label: String
+    /// Words between the label and the field (GAP-463): grey whatever the
+    /// field's status, and read by VoiceOver before it.
+    let description: String?
     let helperText: String?
     let status: KozmosInputStatus
     let disabled: Bool
@@ -82,6 +85,7 @@ public struct KozmosTimePicker: View {
         chooseTimeLabel: String = "Choose time",
         required: Bool = false,
         requiredLabel: String = KozmosFieldState.requiredLabel,
+        description: String? = nil,
         onValueChange: ((Date) -> Void)? = nil
     ) {
         self.readOnlyLabel = readOnlyLabel
@@ -89,6 +93,7 @@ public struct KozmosTimePicker: View {
         self.requiredLabel = requiredLabel
         self._selection = selection
         self.label = label
+        self.description = description
         self.helperText = helperText
         self.status = status
         self.disabled = disabled
@@ -139,7 +144,7 @@ public struct KozmosTimePicker: View {
             readOnly: readOnly, iconName: "clock", isOpen: isOpen,
             mixed: mixed, mixedLabel: mixedLabel, onResetMixed: onResetMixed, resetMixedLabel: resetMixedLabel,
             readOnlyLabel: readOnlyLabel, required: required, requiredLabel: requiredLabel, unlabelledName: chooseTimeLabel,
-            onWidth: { fieldWidth = $0 }
+            description: description, onWidth: { fieldWidth = $0 }
         ) {
             KozmosTimeList(
                 options: options,
@@ -256,13 +261,13 @@ struct KozmosTimeList: View {
                 active = start
                 if let selected, options.contains(where: { $0.minutes == selected }) {
                     DispatchQueue.main.async {
-                        proxy.scrollTo(selected)
+                        proxy.scrollTo(KozmosTimeRowRoom(minutes: selected))
                         spoken = selected
                     }
                 }
             }
             .onChange(of: active) { index in
-                if let index, options.indices.contains(index) { proxy.scrollTo(options[index].minutes) }
+                if let index, options.indices.contains(index) { proxy.scrollTo(KozmosTimeRowRoom(minutes: options[index].minutes)) }
             }
         }
         .kozmosOptionPanel(casts: false)
@@ -298,7 +303,11 @@ struct KozmosTimeRows: View {
         VStack(alignment: .leading, spacing: KozmosOptionPanel.apart) {
             ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
                 row(option, active: index == active)
-                    .id(option.minutes)
+                    // What a scroll to the row brings into view: the row and
+                    // the panel's room over and under it, so it stops that far
+                    // from the edge (GAP-599). The rows' own room, not the
+                    // scroll view's, which is not there yet as the list opens.
+                    .background(Color.clear.id(KozmosTimeRowRoom(minutes: option.minutes)).padding(.vertical, -KozmosOptionPanel.inset))
                     .modifier(KozmosTimeRowSpoken(focus: spoken, minutes: option.minutes))
             }
         }
@@ -343,6 +352,12 @@ struct KozmosTimeRows: View {
         .accessibilityLabel(Text(verbatim: option.label))
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
+}
+
+/// A row and the room over and under it, by its own name: a row's `minutes`
+/// name the row alone, and a scroll to them put it on the panel's edge.
+private struct KozmosTimeRowRoom: Hashable {
+    let minutes: Int
 }
 
 /// VoiceOver's focus on the chosen row as the list opens.
