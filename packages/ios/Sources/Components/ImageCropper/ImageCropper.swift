@@ -128,8 +128,8 @@ struct KozmosImageCropFrame: Equatable {
 /// that frame back once it is drawn, as React's `onCrop` hands it back on
 /// load.
 ///
-/// VoiceOver reads the frame as one element, named `label`, with where the
-/// frame is as its value: swipe up or down zooms in or out, and the Move
+/// VoiceOver reads the frame as one element, named `label` and then what is in
+/// the image, `alt`, with where the frame is as its value: swipe up or down zooms in or out, and the Move
 /// actions move it by a tenth of itself; each change is said. A hardware
 /// keyboard's arrows move it and plus and minus zoom (iOS 17 and macOS 14).
 public struct KozmosImageCropper: View {
@@ -146,6 +146,7 @@ public struct KozmosImageCropper: View {
     let zoomOutLabel: String
     let zoomLabel: String
     let moveLabels: KozmosImageCropperMoveLabels
+    let alt: String?
 
     @Environment(\.isEnabled) private var isEnabled
     @State private var gestureStart: KozmosImageCrop?
@@ -161,6 +162,8 @@ public struct KozmosImageCropper: View {
     ///   - label: The cropper's name, "Image frame".
     ///   - instructions: How to work it, VoiceOver's hint.
     ///   - statusLabel: What is said after each move or zoom, and the frame's value.
+    ///   - alt: What is in the image, "Client logo" (GAP-431): said after
+    ///     `label`, as the image has no element of its own under the frame.
     public init(
         image: Image,
         imageSize: CGSize,
@@ -174,8 +177,10 @@ public struct KozmosImageCropper: View {
         zoomInLabel: String = "Zoom in",
         zoomOutLabel: String = "Zoom out",
         zoomLabel: String = "Zoom",
-        moveLabels: KozmosImageCropperMoveLabels = KozmosImageCropperMoveLabels()
+        moveLabels: KozmosImageCropperMoveLabels = KozmosImageCropperMoveLabels(),
+        alt: String? = nil
     ) {
+        self.alt = alt
         self.image = image
         self.imageSize = imageSize
         self._crop = crop
@@ -290,7 +295,7 @@ public struct KozmosImageCropper: View {
             .opacity(isEnabled ? 1 : 0.5)
             .overlay { GeometryReader { box in Color.clear.contentShape(Rectangle()).gesture(gesture(in: box.size)) } }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(label)
+            .accessibilityLabel([label, alt ?? ""].filter { !$0.isEmpty }.joined(separator: ", "))
             .accessibilityValue(statusText)
             .accessibilityHint(instructions)
             .accessibilityAdjustableAction { direction in

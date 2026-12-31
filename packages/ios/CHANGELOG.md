@@ -33,6 +33,12 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **A tap in the rounded corners of a lit target's hole is the dim's** (GAP-383). `KozmosBackdrop` and `KozmosTourStep`
   let a tap between the hole's rounded corners and its box through to what is under the dim, unreported. It is outside
   now, as on the web: `onTap` or `onInteractOutside` hears it, and what is under the dim does not.
+- **`KozmosNumberInput`'s keyboard can be chosen** (GAP-496): `keyboardType`, `.numbersAndPunctuation` as before,
+  `.decimalPad` or `.numberPad`. For every app: a number is read as its region types it, so "3,5" is 3.5 where the
+  region writes a comma. It gave no value.
+- **`KozmosNumberInput` takes `maxLength`** (GAP-471): at most that many characters typed into a mixed field, which is
+  text until it is left. A number is bounded by `min` and `max`.
+- **`KozmosImageCropper` takes `alt`** (GAP-431): what is in the image, said after the frame's name.
 - **`kozmosPopover(side:)` opens where it has room** (GAP-385): a popover with no room on the side asked, and more on
   the opposite one, opens there, whole, as the web's flips. It ran off the screen's edge. One whose side has room keeps
   it. The content is measured once as it opens, so its view is made one more time, never shown.

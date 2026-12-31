@@ -219,6 +219,13 @@ strength and selectable, never dimmed, as React's and Compose's; so are its date
 - Clamping happens on commit, not per keystroke, so typing "12" into a field
   with `min={10}` is not rewritten to "10" after the first character.
 
+## On a phone's keyboard
+
+SwiftUI and Compose open a number's keyboard, and take another. In SwiftUI it is `keyboardType` (GAP-496):
+`.decimalPad` for React's `inputMode="decimal"`, `.numberPad` for `numeric`. A pad has large keys, and no minus sign
+or return key, so keep the default where a number can be negative. A number is read as its region types it: "3,5" where
+the region writes a comma. In Compose it is `keyboardOptions`.
+
 ## In Safari
 
 `className` lands on the field. A utility class passed there styles it in Chrome, Edge,
@@ -233,7 +240,9 @@ Fields in Safari has the detail.
 A number the selected features do not share is shown as "Multiple values" with `mixed`, until a typed
 number edits it. The steppers are disabled while it is mixed, on every platform and in Figma: a step
 would start from nothing and write that number over every selected feature's own. `onResetMixed`
-offers "Reset to multiple values" once edited. Input's page has the whole of it (GAP-153).
+offers "Reset to multiple values" once edited. Input's page has the whole of it (GAP-153). `maxLength` limits what is
+typed into it, as the field is text until it is left, on React and on SwiftUI (GAP-471); a number is bounded by `min`
+and `max`.
 
 <Canvas of={NumberInputStories.MixedValue} />
 
