@@ -1,3 +1,4 @@
+import { format } from "prettier";
 import { expect, it } from "vitest";
 import {
   arcPath,
@@ -165,7 +166,8 @@ it("is what the phones' tests read", async () => {
       }),
     },
   };
-  await expect(`${JSON.stringify(written, null, 2)}\n`).toMatchFileSnapshot(
-    "../fixtures/charts.json",
-  );
+  // As the pre-commit hook leaves it, or the two would undo each other.
+  await expect(
+    await format(JSON.stringify(written, null, 2), { parser: "json" }),
+  ).toMatchFileSnapshot("../fixtures/charts.json");
 });
