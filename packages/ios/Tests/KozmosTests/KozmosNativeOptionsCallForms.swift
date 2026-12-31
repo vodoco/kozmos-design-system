@@ -283,5 +283,9 @@ final class KozmosNativeOptionsCallFormsTests: XCTestCase {
         KozmosEmptyState(title: "No results", icon: { KozmosIcon("clock") }, action: { KozmosButton("Clear", action: press) })
         let _: KozmosEmptyState<EmptyView, EmptyView> = KozmosEmptyState(title: "No results", description: "Try another word", size: .default, progress: nil, list: [], listLabel: nil, tone: nil)
         let _: KozmosEmptyState<EmptyView, EmptyView> = KozmosEmptyState(title: "No results")
+        let _: KozmosPageHeader<Text, EmptyView, EmptyView> = KozmosPageHeader("Settings") { Text("Home") }
+        let _: KozmosPageHeader<Text, EmptyView, KozmosButton> = KozmosPageHeader("Settings") { Text("Home") } actions: { KozmosButton("Save", action: press) }
+        let _: KozmosPageHeader<Text, Text, Text> = KozmosPageHeader("Settings", description: "The site", tone: .default, size: .lg, inset: .panel, breadcrumb: { Text("Home") }, info: { Text("?") }, actions: { Text("Save") }).titleAddon { Text("Draft") }
+        let _: KozmosPageHeader<EmptyView, EmptyView, EmptyView> = KozmosPageHeader("Settings")
     }
 }

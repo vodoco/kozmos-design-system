@@ -3862,10 +3862,10 @@
     {
       "part": "PageHeader",
       "prop": "leading",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-327",
-      "why": "React's `leading` puts a client's logo or an Avatar before the page's title, outside its heading (GAP-327). Each native's PageHeader has no place there."
+      "why": "React's `leading` puts a client's logo or an Avatar before the page's title, outside its heading (GAP-327). Compose's PageHeader has no place there."
     },
     {
       "part": "Pagination",

@@ -74,7 +74,30 @@ or `aria-hidden` to the Avatar, so it is not read twice. A logo wider than half 
 />
 ```
 
-In Vue it is the `#leading` slot. SwiftUI's and Compose's `KozmosPageHeader` have no such place yet (GAP-327).
+In Vue it is the `#leading` slot. SwiftUI's is `leading`, and a mark that shows only what the title says is hidden with
+`.accessibilityHidden(true)`. Compose's `KozmosPageHeader` has no such place yet (GAP-327).
+
+```swift
+import SwiftUI
+import Kozmos
+
+struct ClientHomeHeader: View {
+    var body: some View {
+        KozmosPageHeader(
+            "Northgate Health",
+            description: "Three sites, forty buildings.",
+            size: .lg,
+            leading: {
+                KozmosAvatar(imageURL: nil, fallbackText: "NH")
+                    .accessibilityHidden(true)
+            },
+            actions: {
+                KozmosButton("New site") {}
+            }
+        )
+    }
+}
+```
 
 ## A title addon
 
