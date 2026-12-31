@@ -504,8 +504,12 @@ async function beside(
   across: number,
 ) {
   return control.evaluate(
-    (element, [by, across]) => {
+    async (element, [by, across]) => {
       element.scrollIntoView({ block: "center", inline: "nearest" });
+      // Firefox settles a scroll on a pixel of the screen as it draws it, up
+      // to 1 px from where it said it was: 3 over a box was then 4 over.
+      for (let frame = 0; frame < 2; frame += 1)
+        await new Promise(requestAnimationFrame);
       const box = element.getBoundingClientRect();
       const x = box.left + box.width * across;
       const y =
