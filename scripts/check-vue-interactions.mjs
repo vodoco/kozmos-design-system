@@ -9155,12 +9155,15 @@ const INTERACTIONS = {
    * manoeuvre-card, and End, a stop pressed and hovered.
    */
   async "guidance-phone"(page) {
-    // As drawn, before a press scrolls anything into view.
+    // As drawn, before a press scrolls anything into view. What the shell has
+    // no room for it takes out of view, still in its place: the corners above
+    // the sheet of a phone on its side whose box a phone's page narrows.
     const parts = await controls(
       page,
       ":is(.kozmos-manoeuvre-card, .kozmos-map-status-pill, [aria-label='Map corner controls'] button, aside)",
     ).evaluateAll((all) =>
       all
+        .filter((el) => getComputedStyle(el).visibility === "visible")
         .map((el) => {
           const { left, top, right, bottom } = el.getBoundingClientRect();
           return {
