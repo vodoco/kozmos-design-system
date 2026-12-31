@@ -625,7 +625,9 @@ private fun FileUploadBody(
     // The drop area and the button are each one node to TalkBack, as React's
     // <button>: named the browse words and the label, as its `aria-label`,
     // or the browse words alone, a button, its click, and in error its error
-    // (GAP-236, GAP-376). What is drawn in it is not said again. Not a
+    // (GAP-236, GAP-376). What is drawn in it is not said again, but for the
+    // drop area's second line, its state here, as React's describes the
+    // button by it (GAP-579). Not a
     // description over the drawn words: Compose 1.6 leaves a merging node's
     // description and role out of its own info once it has children and
     // gives each to TalkBack as a node of its own.
@@ -634,7 +636,10 @@ private fun FileUploadBody(
         contentDescription = fileUploadTriggerName(words, label)
         role = Role.Button
         if (enabled) onClick { openPicker(); true } else disabled()
-        kozmosFieldState(readOnly = false, readOnlyLabel = "", inError = inError, errorMessage = errorWords)
+        kozmosFieldState(
+            readOnly = false, readOnlyLabel = "", inError = inError, errorMessage = errorWords,
+            stateParts = listOfNotNull(hint.takeIf { variant == KozmosFileUploadVariant.Dropzone })
+        )
     }
     if (preview == KozmosFileUploadPreview.Image && first != null) {
         val shown = first.uri

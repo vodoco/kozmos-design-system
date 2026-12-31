@@ -1193,6 +1193,14 @@ private struct InteractionFixture: View {
                 KozmosSelectItem(value: "cafes", label: "Cafes", count: 12, selection: choice, disabled: true)
                 KozmosSelectItem(value: "toilets", label: "Toilets", selection: choice)
             }
+        case "select-again", "select-again-mixed":
+            // Gates is what the binding holds: chosen, or one of several (GAP-617).
+            let choice = Binding(get: { selectCategory }, set: { selectCategory = $0; events.append($0) })
+            KozmosSelect(value: "Gates", placeholder: "Choose", label: "Category", mixed: scenario == "select-again-mixed") {
+                KozmosSelectItem(value: "gates", label: "Gates", selection: choice)
+                KozmosSelectItem(value: "toilets", label: "Toilets", selection: choice)
+            }
+            .environment(\.kozmosAnalytics) { events.append($0.eventName) }
         case "menu-external", "context-menu-external":
             // An item that leaves the app beside one that stays, in the
             // system's menu: SwiftUI's Menu, or a long press's context menu.
@@ -1404,10 +1412,12 @@ private struct ResultGroupsFixture: View {
 }
 
 /// GAP-442: sixty results, one chosen at once or a second and a half later,
-/// and how the list moved: `<moves> <moves back> <moves under a still finger>`.
+/// and how the list moved: `<moves> <moves back> <moves under a still finger>
+/// <points moved> <the longest move, in points>`.
 private struct ResultListScrollFixture: View {
     @State private var chosen: String?
-    @State private var moves = [0, 0, 0]
+    private static let still = [0, 0, 0, 0, 0]
+    @State private var moves = Self.still
     @State private var watch: NSKeyValueObservation?
 
     private let items: [KozmosPOIResultListEntry] = (0..<60).map { index in
@@ -1420,8 +1430,8 @@ private struct ResultListScrollFixture: View {
     var body: some View {
         VStack(spacing: 8) {
             HStack {
-                ForEach(["40", "2", "in 15"], id: \.self) { id in Button("Choose \(id)") { moves = [0, 0, 0]; chosen = id } }
-                Button("Later") { moves = [0, 0, 0]; DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { chosen = "30" } }
+                ForEach(["40", "2", "in 15"], id: \.self) { id in Button("Choose \(id)") { moves = Self.still; chosen = id } }
+                Button("Later") { moves = Self.still; DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { chosen = "30" } }
             }
             Text(moves.map(String.init).joined(separator: " ")).accessibilityIdentifier("list-moves")
             ScrollView {
@@ -1436,6 +1446,8 @@ private struct ResultListScrollFixture: View {
                                 moves[0] += 1
                                 if (chosen == "2") != (now < last) { moves[1] += 1 }
                                 if list.isTracking { moves[2] += 1 }
+                                moves[3] += Int(abs(now - last))
+                                moves[4] = max(moves[4], Int(abs(now - last)))
                                 last = now
                             }
                         }

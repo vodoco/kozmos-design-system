@@ -143,12 +143,19 @@ test("a style that holds reads as unchanged once the limit has passed", async ()
 // the node moving.
 test("a node replaced while it is read is not a change", async () => {
   await inEachEngine(CUE, async (page, engine) => {
-    await page.evaluate(() =>
-      setTimeout(() => {
-        const cue = document.getElementById("cue");
-        cue.replaceWith(cue.cloneNode());
-      }, 100),
-    );
+    // 100 ms after the first reading, not after this call: on a busy machine
+    // the node could be swapped before the wait had found it.
+    await page.evaluate(() => {
+      const styleOf = window.getComputedStyle.bind(window);
+      window.getComputedStyle = (...args) => {
+        window.getComputedStyle = styleOf;
+        setTimeout(() => {
+          const cue = document.getElementById("cue");
+          cue.replaceWith(cue.cloneNode());
+        }, 100);
+        return styleOf(...args);
+      };
+    });
     const moved = await styleChanged(
       page.locator("#cue"),
       "backgroundPositionX",

@@ -6,6 +6,11 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **`KozmosSelect` tells a choice only when it is one** (GAP-617). The option already chosen, chosen again, closes the
+  menu: your binding is not written and `select_value_changed` is not sent. In a `mixed` Select every option is told, the
+  one your binding holds too. An option of yours in a `Menu` of your own follows the first rule.
+- **VoiceOver hears `KozmosFileUpload`'s second line** (GAP-579), "Max 2.0 MB" or your `emptyDescription`, after the drop
+  area's name and before what is said under it. It was drawn and never read.
 - **`KozmosSlider` is Kozmos's own** (GAP-454, GAP-397, GAP-568), drawn as the web's where it was the system's: a track 8
   tall in its line, filled in the theme, and a white thumb of 20 in a ring. A call that compiled before still does, and
   VoiceOver, a hardware keyboard and right to left work as they did. **What an app sees without changing anything:**

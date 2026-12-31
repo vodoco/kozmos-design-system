@@ -1379,10 +1379,17 @@ final class InteractionTests: XCTestCase {
             app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch.frame
         }
         let go = app.buttons["Go"]
+        /// A jump covers its way in one move, whatever small ones follow it, and
+        /// is not always heard; a busy machine draws a movement in few moves,
+        /// and none of them is most of it.
+        func moved(_ log: [Int], line: UInt = #line) {
+            XCTAssertGreaterThan(log[3], 300, "it jumped, unheard: \(log)", line: line)
+            XCTAssertLessThan(Double(log[4]), 0.7 * Double(log[3]), "it jumped: \(log)", line: line)
+        }
 
         app.buttons["Choose 40"].tap()
         let down = settled()
-        XCTAssertGreaterThan(down[0], 5, "it jumped: \(down)")
+        moved(down)
         XCTAssertEqual(down[1], 0, "it went back: \(down)")
         XCTAssertTrue(go.exists)
         XCTAssertEqual(list.frame.maxY - go.frame.maxY, 12 + 16, accuracy: 6, "12 under the card, whose button is 16 from its edge")
@@ -1391,7 +1398,7 @@ final class InteractionTests: XCTestCase {
 
         app.buttons["Choose 2"].tap()
         let up = settled()
-        XCTAssertGreaterThan(up[0], 5, "it jumped: \(up)")
+        moved(up)
         XCTAssertEqual(up[1], 0, "it went back: \(up)")
         XCTAssertEqual(row("Pod 2").minY - list.frame.minY, 12, accuracy: 4)
 
@@ -4181,6 +4188,32 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(app.buttons["Toilets"].waitForExistence(timeout: 5))
         app.buttons["Toilets"].tap()
         received("toilets")
+    }
+
+    /// GAP-617: the option already chosen, chosen again, closes the menu and
+    /// tells the app and its analytics nothing, as React's Select; another
+    /// option tells both.
+    func testTheChosenSelectOptionChosenAgainIsNotTold() {
+        launch("select-again")
+        chooseFromCategory("Gates")
+        chooseFromCategory("Toilets")
+        received("select_value_changed|toilets")
+    }
+
+    /// In a mixed Select what the binding holds is one of several values, so
+    /// choosing it is a choice for all of them, and is told.
+    func testAMixedSelectTellsTheOptionItsBindingHolds() {
+        launch("select-again-mixed")
+        chooseFromCategory("Gates")
+        received("select_value_changed|gates")
+    }
+
+    private func chooseFromCategory(_ option: String) {
+        app.buttons["Category"].tap()
+        let item = app.buttons[option]
+        XCTAssertTrue(item.waitForExistence(timeout: 5), app.debugDescription)
+        item.tap()
+        XCTAssertTrue(within(3) { !item.exists }, "the menu stayed open after \(option)")
     }
 
     /// GAP-437 and GAP-419: an item of the system's menu, and of a context

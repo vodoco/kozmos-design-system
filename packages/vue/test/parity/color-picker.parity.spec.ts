@@ -12,7 +12,6 @@ import {
   type KozmosAnalyticsEvent,
 } from "../../src/index";
 import { keyOn, typeInto } from "./mounted-both";
-import { normalizeHtml } from "./normalize-html";
 import {
   alike as asDrawn,
   STEPS_TIMEOUT,

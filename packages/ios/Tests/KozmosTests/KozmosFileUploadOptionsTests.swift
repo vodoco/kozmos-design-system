@@ -65,6 +65,22 @@ final class KozmosFileUploadOptionsTests: XCTestCase {
         }
     }
 
+    /// GAP-579: the line is drawn in the button, whose name hides it, so
+    /// VoiceOver hears it after the name; the button variant draws none.
+    @MainActor func testTheDropAreaSaysItsSecondLine() async throws {
+        func hint(_ part: KozmosFileUpload) async throws -> String? {
+            var said: String?
+            try await inspectAccessibility(part.frame(maxHeight: .infinity, alignment: .top)) { window in
+                said = try accessibilityElement(named: "Add", in: window).accessibilityHint
+            }
+            return said
+        }
+        let limit = try await hint(KozmosFileUpload(browseLabel: "Add", maxSizeLabel: KozmosFileUpload.defaultMaxSizeLabel, maxSize: 2_097_152))
+        XCTAssertEqual(limit, "Max 2.0 MB")
+        let button = try await hint(KozmosFileUpload(browseLabel: "Add", variant: .button, emptyDescription: "PDF"))
+        XCTAssertEqual(button ?? "", "", "the button draws no line")
+    }
+
     /// React's hint class: 4 under the words, 12 on a 20 line, muted; the
     /// disabled grey, disabled.
     @MainActor func testTheSecondLineIsDrawnAsReacts() async throws {
@@ -93,8 +109,12 @@ final class KozmosFileUploadOptionsTests: XCTestCase {
             KozmosFileUploadFile(url: url("1742"), name: "Ground.pdf", size: 2048), KozmosFileUploadFile(url: held), KozmosFileUploadFile(url: url("site.pdf")),
         ])
         try await inspectAccessibility(part.frame(maxHeight: .infinity, alignment: .top)) { window in
-            let said = accessibilityElements(window).compactMap(\.accessibilityLabel).filter { !$0.hasPrefix("Remove") }
-            XCTAssertEqual(said, ["Tap to upload file", "Ground.pdf", "2.0 KB", held.lastPathComponent, "3.0 KB", "site.pdf"])
+            @MainActor func said() -> [String] {
+                accessibilityElements(window).compactMap(\.accessibilityLabel).filter { !$0.hasPrefix("Remove") }
+            }
+            // A held file's own size is read off the main thread, and drawn as it comes.
+            for _ in 0..<100 where !said().contains("3.0 KB") { try await Task.sleep(nanoseconds: 50_000_000) }
+            XCTAssertEqual(said(), ["Tap to upload file", "Ground.pdf", "2.0 KB", held.lastPathComponent, "3.0 KB", "site.pdf"])
             _ = try accessibilityElement(named: "Remove file: Ground.pdf", in: window)
         }
         var told: [[URL]] = []

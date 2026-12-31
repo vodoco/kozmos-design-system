@@ -43,7 +43,10 @@ enum class KozmosThemeMode {
  * [glassEnabled] false, or [reduceTransparency] true, draws a glass surface
  * whole: nothing shows through it, and it keeps its edge. [reduceMotion] keeps
  * the parts still, as they are when the phone's own animations are off. It
- * adds to the phone's setting and never turns that off.
+ * adds to the phone's setting and never turns that off. What Material moves
+ * itself, a press's ripple, a bottom sheet and a drawer that takes a
+ * `DrawerState`, follows the phone's setting alone: Compose takes that speed
+ * from the window.
  */
 data class KozmosDesignConfig(
     val glassEnabled: Boolean = true,
