@@ -779,7 +779,7 @@ private fun KozmosAIMessageListPreview() = KozmosMaterialTheme {
             KozmosUserMessage("Where's the nearest pharmacy?")
             KozmosAIMessage("Boots, on Level 1, about 2 minutes' walk.")
             KozmosUserMessage("Is it open now?")
-            KozmosAIMessage("Looking through this building…", status = KozmosAIMessageStatus.Streaming)
+            KozmosAIMessage(activity = "Looking through this building", status = KozmosAIMessageStatus.Streaming)
         }
     }
 }

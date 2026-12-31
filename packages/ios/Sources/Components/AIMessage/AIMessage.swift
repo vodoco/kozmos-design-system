@@ -5,19 +5,21 @@ import SwiftUI
 /// 85% of it, as React's recipe draws them (decision 256), with the product's
 /// `trailing` control beside the bubble and an `actionCard` under it.
 ///
-/// `status` is the reply's state. Streaming, three dots in the primary colour
-/// pulse before the words, as React's do, and rest at full strength while the
-/// reader asks for less motion, as React's rest (decision 260). Timed out, the
-/// words are `timedOutLabel` unless the product passes its own, in the muted
-/// colour.
+/// `status` is the reply's state. Streaming, it says what the assistant is
+/// doing until the first word is here (decision 330): `activity`, in a few
+/// words, "Looking through this building", a light in the assistant's colours
+/// passing over them; they are plain and still while the reader asks for less
+/// motion. From the first word there are only the words. Timed out, the words
+/// are `timedOutLabel` unless the product passes its own, in the muted colour.
 ///
 /// VoiceOver reads the bubble as one element: `speakerLabel`, then
-/// `streamingLabel` while it streams, then the words: "Assistant said,
-/// Assistant is replying". The speaker and the dots are never drawn and never
-/// read twice. In a `KozmosAIMessageList` a reply that arrives after the
-/// thread first appeared is announced once, and once more as it completes or
-/// times out; the words it grows by while it streams are not announced, so a
-/// reply is never read token by token (P07).
+/// `streamingLabel` while it streams, then the words, or before the first
+/// `activity`: "Assistant said, Assistant is replying, Looking through this
+/// building". The speaker is never drawn. In a `KozmosAIMessageList` a reply
+/// that arrives after the thread first appeared is announced once, what the
+/// assistant is doing each time that changes, and the reply once more as it
+/// completes or times out; the words it grows by while it streams are not
+/// announced, so a reply is never read token by token (P07).
 ///
 /// An answer in steps is built from its words and its lists, in the order they
 /// are read, in place of one text (GAP-502):
@@ -41,20 +43,21 @@ public struct KozmosAIMessage<Trailing: View, ActionCard: View>: View {
     /// The reply's words and lists, where it was built from them.
     let blocks: [KozmosAIMessageBlock]
     let status: KozmosAIMessageStatus
+    let activity: String?
     let streamingLabel: String
     let timedOutLabel: String
     let speakerLabel: String
     let trailing: Trailing
     let actionCard: ActionCard
-    /// The space after the streaming dots, 8 at the default text size,
-    /// growing with the words as React's `me-2` does.
-    @ScaledMetric(relativeTo: .subheadline) private var dotsEnd: CGFloat = 8
 
     /// - Parameters:
     ///   - text: The reply's words, as they stream in; nil while there are
     ///     none.
     ///   - status: Complete by default; streaming while the words arrive;
     ///     timed out when the assistant did not reply in time.
+    ///   - activity: What the assistant is doing, in a few words, drawn and
+    ///     read while the reply streams and has no word yet. Without one it
+    ///     draws "Thinking", in English, which is not read.
     ///   - streamingLabel: Read after the speaker while the reply streams.
     ///   - timedOutLabel: The words of a reply that timed out with none of
     ///     its own.
@@ -67,6 +70,7 @@ public struct KozmosAIMessage<Trailing: View, ActionCard: View>: View {
     public init(
         _ text: String? = nil,
         status: KozmosAIMessageStatus = .complete,
+        activity: String? = nil,
         streamingLabel: String = "Assistant is replying",
         timedOutLabel: String = "The assistant did not reply in time.",
         speakerLabel: String = "Assistant said",
@@ -76,6 +80,7 @@ public struct KozmosAIMessage<Trailing: View, ActionCard: View>: View {
         self.text = text
         self.blocks = []
         self.status = status
+        self.activity = activity
         self.streamingLabel = streamingLabel
         self.timedOutLabel = timedOutLabel
         self.speakerLabel = speakerLabel
@@ -88,10 +93,11 @@ public struct KozmosAIMessage<Trailing: View, ActionCard: View>: View {
     ///
     /// - Parameter content: The words, each string a paragraph of its own, and
     ///   the `KozmosList(marker:)`s among them, 8 apart. Let it grow as the
-    ///   reply streams, an item at a time. Begin with a few words, so the dots
-    ///   have a line to stand on.
+    ///   reply streams, an item at a time; with nothing in it yet, the bubble
+    ///   says what the assistant is doing.
     public init(
         status: KozmosAIMessageStatus = .complete,
+        activity: String? = nil,
         streamingLabel: String = "Assistant is replying",
         timedOutLabel: String = "The assistant did not reply in time.",
         speakerLabel: String = "Assistant said",
@@ -102,6 +108,7 @@ public struct KozmosAIMessage<Trailing: View, ActionCard: View>: View {
         self.text = nil
         self.blocks = content()
         self.status = status
+        self.activity = activity
         self.streamingLabel = streamingLabel
         self.timedOutLabel = timedOutLabel
         self.speakerLabel = speakerLabel
@@ -114,7 +121,7 @@ public struct KozmosAIMessage<Trailing: View, ActionCard: View>: View {
 
     /// What VoiceOver reads for the bubble.
     var spoken: String {
-        KozmosAssistantAnnouncement.reply(text, status: status, streamingLabel: streamingLabel,
+        KozmosAssistantAnnouncement.reply(text, status: status, activity: activity, streamingLabel: streamingLabel,
                                           timedOutLabel: timedOutLabel, speakerLabel: speakerLabel)
     }
 
@@ -143,6 +150,7 @@ public struct KozmosAIMessage<Trailing: View, ActionCard: View>: View {
                     said: said(parts),
                     status: { $0.status },
                     arrival: { $0.arrival },
+                    doing: { $0.doing },
                     change: { from, said in said.change(from: from) }
                 ))
         }
@@ -154,13 +162,13 @@ public struct KozmosAIMessage<Trailing: View, ActionCard: View>: View {
 
     private func said(_ parts: KozmosAssistantReplyParts) -> KozmosAssistantReplySaid {
         KozmosAssistantReplySaid(
-            text: blocks.isEmpty ? text : parts.text, status: status, streamingLabel: streamingLabel,
+            text: blocks.isEmpty ? text : parts.text, status: status, activity: activity, streamingLabel: streamingLabel,
             timedOutLabel: timedOutLabel, speakerLabel: speakerLabel, cards: parts.cards)
     }
 
     @ViewBuilder private var bubble: some View {
         if blocks.isEmpty {
-            card(line(words))
+            card(oneText)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: spoken))
         } else {
@@ -186,58 +194,44 @@ public struct KozmosAIMessage<Trailing: View, ActionCard: View>: View {
 
     private var ink: Color { status == .timedOut ? KozmosColors.primitivesColorsForeground400 : KozmosInk.default }
 
-    /// The dots, while it streams, and words beside them.
-    private func line(_ words: String?) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: dotsEnd) {
-            if status == .streaming {
-                // The dots' bottom on the words' baseline, as React's
-                // inline-flex row sits on it.
-                KozmosStreamingDots()
-            }
-            if let words {
-                Text(words)
-                    .kozmosFont(.small)
-                    .foregroundColor(ink)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else if status == .streaming {
-                // A line of the words' height and no width, so the bubble is
-                // as tall as one line of words, as React's line box is.
-                Text(verbatim: "\u{200B}").kozmosFont(.small)
+    /// What the bubble of one text holds: until its first word is here, what
+    /// the assistant is doing. In a stack, so that a bubble with nothing in it
+    /// is still drawn.
+    private var oneText: some View {
+        HStack(spacing: 0) {
+            if KozmosAssistantAnnouncement.waits(text, status: status) {
+                KozmosActivityWords(activity)
+            } else if let words {
+                line(words)
             }
         }
+    }
+
+    private func line(_ words: String) -> some View {
+        Text(words)
+            .kozmosFont(.small)
+            .foregroundColor(ink)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     /// The words and the lists, one under the other. The first says who is
-    /// speaking before its own words; the dots stand before it, or on a line
-    /// of their own over a list.
+    /// speaking before its own words.
     private var paragraphs: some View {
         let lead = KozmosAssistantAnnouncement.spoken(speakerLabel, status == .streaming ? streamingLabel : nil)
         return VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-            if status == .streaming, blocks.first?.words == nil {
-                line(nil).accessibilityHidden(true)
-            }
             ForEach(blocks.indices, id: \.self) { place in
-                paragraph(blocks[place], isFirst: place == 0, lead: place == 0 ? lead : nil)
+                paragraph(blocks[place], lead: place == 0 ? lead : nil)
             }
         }
     }
 
-    @ViewBuilder private func paragraph(_ block: KozmosAIMessageBlock, isFirst: Bool, lead: String?) -> some View {
+    @ViewBuilder private func paragraph(_ block: KozmosAIMessageBlock, lead: String?) -> some View {
         switch block.kind {
         case .words(let words):
-            Group {
-                if isFirst {
-                    line(words)
-                } else {
-                    Text(words)
-                        .kozmosFont(.small)
-                        .foregroundColor(ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: KozmosAssistantAnnouncement.spoken(lead, words)))
-            .preference(key: KozmosSaidWordsKey.self, value: [KozmosSaidWords(words: words)])
+            line(words)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: KozmosAssistantAnnouncement.spoken(lead, words)))
+                .preference(key: KozmosSaidWordsKey.self, value: [KozmosSaidWords(words: words)])
         case .list(let list):
             list
                 .foregroundColor(ink)
@@ -288,11 +282,12 @@ public extension KozmosAIMessage where Trailing == EmptyView, ActionCard == Empt
     init(
         _ text: String? = nil,
         status: KozmosAIMessageStatus = .complete,
+        activity: String? = nil,
         streamingLabel: String = "Assistant is replying",
         timedOutLabel: String = "The assistant did not reply in time.",
         speakerLabel: String = "Assistant said"
     ) {
-        self.init(text, status: status, streamingLabel: streamingLabel, timedOutLabel: timedOutLabel,
+        self.init(text, status: status, activity: activity, streamingLabel: streamingLabel, timedOutLabel: timedOutLabel,
                   speakerLabel: speakerLabel, trailing: { EmptyView() }, actionCard: { EmptyView() })
     }
 
@@ -300,12 +295,13 @@ public extension KozmosAIMessage where Trailing == EmptyView, ActionCard == Empt
     /// under it.
     init(
         status: KozmosAIMessageStatus = .complete,
+        activity: String? = nil,
         streamingLabel: String = "Assistant is replying",
         timedOutLabel: String = "The assistant did not reply in time.",
         speakerLabel: String = "Assistant said",
         @KozmosAIMessageContentBuilder content: () -> [KozmosAIMessageBlock]
     ) {
-        self.init(status: status, streamingLabel: streamingLabel, timedOutLabel: timedOutLabel,
+        self.init(status: status, activity: activity, streamingLabel: streamingLabel, timedOutLabel: timedOutLabel,
                   speakerLabel: speakerLabel, content: content, trailing: { EmptyView() }, actionCard: { EmptyView() })
     }
 }
@@ -315,12 +311,13 @@ public extension KozmosAIMessage where Trailing == EmptyView {
     init(
         _ text: String? = nil,
         status: KozmosAIMessageStatus = .complete,
+        activity: String? = nil,
         streamingLabel: String = "Assistant is replying",
         timedOutLabel: String = "The assistant did not reply in time.",
         speakerLabel: String = "Assistant said",
         @ViewBuilder actionCard: () -> ActionCard
     ) {
-        self.init(text, status: status, streamingLabel: streamingLabel, timedOutLabel: timedOutLabel,
+        self.init(text, status: status, activity: activity, streamingLabel: streamingLabel, timedOutLabel: timedOutLabel,
                   speakerLabel: speakerLabel, trailing: { EmptyView() }, actionCard: actionCard)
     }
 
@@ -328,13 +325,14 @@ public extension KozmosAIMessage where Trailing == EmptyView {
     /// it and nothing beside it.
     init(
         status: KozmosAIMessageStatus = .complete,
+        activity: String? = nil,
         streamingLabel: String = "Assistant is replying",
         timedOutLabel: String = "The assistant did not reply in time.",
         speakerLabel: String = "Assistant said",
         @KozmosAIMessageContentBuilder content: () -> [KozmosAIMessageBlock],
         @ViewBuilder actionCard: () -> ActionCard
     ) {
-        self.init(status: status, streamingLabel: streamingLabel, timedOutLabel: timedOutLabel,
+        self.init(status: status, activity: activity, streamingLabel: streamingLabel, timedOutLabel: timedOutLabel,
                   speakerLabel: speakerLabel, content: content, trailing: { EmptyView() }, actionCard: actionCard)
     }
 }
@@ -344,12 +342,13 @@ public extension KozmosAIMessage where ActionCard == EmptyView {
     init(
         _ text: String? = nil,
         status: KozmosAIMessageStatus = .complete,
+        activity: String? = nil,
         streamingLabel: String = "Assistant is replying",
         timedOutLabel: String = "The assistant did not reply in time.",
         speakerLabel: String = "Assistant said",
         @ViewBuilder trailing: () -> Trailing
     ) {
-        self.init(text, status: status, streamingLabel: streamingLabel, timedOutLabel: timedOutLabel,
+        self.init(text, status: status, activity: activity, streamingLabel: streamingLabel, timedOutLabel: timedOutLabel,
                   speakerLabel: speakerLabel, trailing: trailing, actionCard: { EmptyView() })
     }
 
@@ -357,116 +356,15 @@ public extension KozmosAIMessage where ActionCard == EmptyView {
     /// beside it and nothing under it.
     init(
         status: KozmosAIMessageStatus = .complete,
+        activity: String? = nil,
         streamingLabel: String = "Assistant is replying",
         timedOutLabel: String = "The assistant did not reply in time.",
         speakerLabel: String = "Assistant said",
         @KozmosAIMessageContentBuilder content: () -> [KozmosAIMessageBlock],
         @ViewBuilder trailing: () -> Trailing
     ) {
-        self.init(status: status, streamingLabel: streamingLabel, timedOutLabel: timedOutLabel,
+        self.init(status: status, activity: activity, streamingLabel: streamingLabel, timedOutLabel: timedOutLabel,
                   speakerLabel: speakerLabel, content: content, trailing: trailing, actionCard: { EmptyView() })
-    }
-}
-
-/// The three dots of a streaming reply, as React's: 6 by 6 pills in the
-/// primary colour, 4 apart, at the default text size, growing with Dynamic
-/// Type along the words' curve as React's rem and Compose's sp do; each
-/// pulsing as Tailwind's `animate-pulse` does
-/// (2 s, to half strength and back, `cubic-bezier(0.4, 0, 0.6, 1)`), the
-/// second 150 ms and the third 300 ms after the first. At rest at full
-/// strength while the reader asks for less motion. Hidden from VoiceOver: the
-/// bubble says `streamingLabel`.
-struct KozmosStreamingDots: View {
-    @KozmosReduceMotion private var reduceMotion
-    @Environment(\.kozmosAssistantMotion) private var motion
-    @State private var start = Date()
-    /// A dot's side and the space between dots, scaled with the words.
-    @ScaledMetric(relativeTo: .subheadline) private var side: CGFloat = 6
-    @ScaledMetric(relativeTo: .subheadline) private var gap: CGFloat = 4
-
-    static let delays: [Double] = [0, 0.15, 0.3]
-    static let period: Double = 2
-
-    var moves: Bool { Self.moves(motion: motion, reduceMotion: reduceMotion) }
-
-    /// Whether the dots pulse: unless the reader asks for less motion, or a
-    /// snapshot turns motion off.
-    static func moves(motion: Bool, reduceMotion: Bool) -> Bool { motion && !reduceMotion }
-
-    var body: some View {
-        Group {
-            if moves {
-                TimelineView(.animation) { context in
-                    dots(at: context.date.timeIntervalSince(start))
-                }
-            } else {
-                dots(at: nil)
-            }
-        }
-        .accessibilityHidden(true)
-    }
-
-    private func dots(at elapsed: Double?) -> some View {
-        HStack(spacing: gap) {
-            ForEach(Self.delays.indices, id: \.self) { index in
-                Capsule()
-                    .fill(KozmosColors.primitivesColorsTheme600)
-                    .frame(width: side, height: side)
-                    .opacity(elapsed.map { Self.opacity(elapsed: $0, delay: Self.delays[index]) } ?? 1)
-            }
-        }
-    }
-
-    /// A dot's strength `elapsed` seconds in: full before its delay has
-    /// passed, as a CSS animation with a delay and no fill is, then from full
-    /// to half at the period's middle and back, eased each way.
-    static func opacity(elapsed: Double, delay: Double) -> Double {
-        guard elapsed >= delay else { return 1 }
-        let phase = (elapsed - delay).truncatingRemainder(dividingBy: period) / period
-        let half = phase < 0.5 ? phase * 2 : (phase - 0.5) * 2
-        let eased = KozmosCubicBezier(0.4, 0, 0.6, 1).value(at: half)
-        return phase < 0.5 ? 1 - 0.5 * eased : 0.5 + 0.5 * eased
-    }
-}
-
-/// CSS's `cubic-bezier(x1, y1, x2, y2)`: the curve's y where its x is the
-/// given progress, found by Newton's method, then bisection.
-struct KozmosCubicBezier {
-    let x1: Double, y1: Double, x2: Double, y2: Double
-
-    init(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double) {
-        self.x1 = x1; self.y1 = y1; self.x2 = x2; self.y2 = y2
-    }
-
-    private func curve(_ t: Double, _ p1: Double, _ p2: Double) -> Double {
-        let u = 1 - t
-        return 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t
-    }
-
-    private func slope(_ t: Double, _ p1: Double, _ p2: Double) -> Double {
-        let u = 1 - t
-        return 3 * u * u * p1 + 6 * u * t * (p2 - p1) + 3 * t * t * (1 - p2)
-    }
-
-    func value(at x: Double) -> Double {
-        let x = min(max(x, 0), 1)
-        var t = x
-        for _ in 0..<8 {
-            let error = curve(t, x1, x2) - x
-            if abs(error) < 1e-6 { return curve(t, y1, y2) }
-            let d = slope(t, x1, x2)
-            if abs(d) < 1e-6 { break }
-            t -= error / d
-        }
-        var low = 0.0, high = 1.0
-        t = x
-        for _ in 0..<32 {
-            let value = curve(t, x1, x2)
-            if abs(value - x) < 1e-6 { break }
-            if value < x { low = t } else { high = t }
-            t = (low + high) / 2
-        }
-        return curve(t, y1, y2)
     }
 }
 
@@ -475,6 +373,7 @@ struct KozmosCubicBezier {
     VStack(spacing: 16) {
         KozmosAIMessage("Boots is on Level 1, about 2 minutes' walk.")
         KozmosAIMessage(status: .streaming)
+        KozmosAIMessage(status: .streaming, activity: "Looking through this building")
         KozmosAIMessage("Boots is on", status: .streaming)
         KozmosAIMessage(status: .timedOut)
     }
@@ -499,13 +398,13 @@ struct KozmosCubicBezier {
 }
 
 #Preview("Streaming, less motion") {
-    KozmosAIMessage("Boots is on", status: .streaming)
+    KozmosAIMessage(status: .streaming, activity: "Looking through this building")
         .padding(16)
         .environment(\.kozmosAssistantMotion, false)
 }
 
 #Preview("Right to left") {
-    KozmosAIMessage("صيدلية بوتس في الطابق الأول.", status: .streaming, speakerLabel: "قال المساعد")
+    KozmosAIMessage(status: .streaming, activity: "أبحث في هذا المبنى", speakerLabel: "قال المساعد")
         .padding(16)
         .environment(\.layoutDirection, .rightToLeft)
 }

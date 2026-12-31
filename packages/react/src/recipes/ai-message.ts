@@ -23,18 +23,12 @@ export const aiMessageBubbleClass = (status: AIMessageStatus | undefined) =>
 /** Who is speaking, and that a reply is on its way: read, never drawn. */
 export const AI_MESSAGE_READ_CLASS = "sr-only";
 
+/** What a coming reply says before its first word, in an app that says nothing. */
+export const AI_MESSAGE_ACTIVITY = "Thinking";
 /**
- * The dots' row, beside the words. `me-2`, not `mr-2`: right to left the dots
- * sit on the right, and a physical margin put the gap on their far side.
+ * What the assistant is doing, before its first word (decision 330): muted
+ * words that a light in the assistant's own colours passes over, from the
+ * left to the right. The owned `kozmos-ai-activity` draws it, and leaves the
+ * words plain and still under either reduced-motion signal.
  */
-export const AI_MESSAGE_DOTS_CLASS =
-  "me-2 inline-flex items-center gap-1 align-middle";
-
-/**
- * A streaming dot: 6 by 6 in the primary colour, pulsing unless motion is
- * reduced. The pulse and its stagger are the owned `kozmos-ai-message-dot`,
- * which rests under either reduced-motion signal, the system's and the
- * config's (decision 260): a utility here would outweigh that rule.
- */
-export const AI_MESSAGE_DOT_CLASS =
-  "kozmos-ai-message-dot h-1.5 w-1.5 rounded-pill bg-primary";
+export const AI_MESSAGE_ACTIVITY_CLASS = "kozmos-ai-activity";

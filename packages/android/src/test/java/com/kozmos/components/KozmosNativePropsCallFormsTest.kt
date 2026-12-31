@@ -705,6 +705,9 @@ class KozmosNativePropsCallFormsTest {
         KozmosAIMessage("Yes.", Modifier, KozmosAIMessageStatus.Complete, "Replying", "Late", "Said", { Text("Read aloud") }) { Text("Card") }
         KozmosAIMessage("Yes.", trailing = slot) { Text("Card") }
         KozmosAIMessage({ KozmosAIMessageText("Yes.") }) { Text("Card") }
+        KozmosAIMessage(activity = "Looking", status = KozmosAIMessageStatus.Streaming)
+        KozmosAIMessage(null, "Looking", Modifier, KozmosAIMessageStatus.Streaming, trailing = slot) { Text("Card") }
+        KozmosAIMessage({ KozmosAIMessageText("Yes.") }, "Looking", Modifier, KozmosAIMessageStatus.Streaming) { Text("Card") }
         KozmosAIMessage(content = { KozmosAIMessageText("Yes.", Modifier) }, status = KozmosAIMessageStatus.Streaming, trailing = slot)
     }
 

@@ -6,13 +6,15 @@ import Kozmos
 
 // The product moves status along as the model answers: streaming while the
 // words arrive, complete when they stop, timed out when none come in time.
+// Until the first word, doing says what it is at: "Looking through this building".
 struct AssistantReply<Results: View>: View {
     let words: String?
+    let doing: String?
     let status: KozmosAIMessageStatus
     @ViewBuilder let results: () -> Results
 
     var body: some View {
-        KozmosAIMessage(words, status: status, actionCard: {
+        KozmosAIMessage(words, status: status, activity: doing, actionCard: {
             KozmosActionCard(title: "2 results", content: results)
         })
     }

@@ -9,9 +9,9 @@ import {
 } from "vue";
 import type { AIMessageStatus } from "@kozmos-ds/product-contracts";
 import {
+  AI_MESSAGE_ACTIVITY,
+  AI_MESSAGE_ACTIVITY_CLASS,
   AI_MESSAGE_CLASS,
-  AI_MESSAGE_DOT_CLASS,
-  AI_MESSAGE_DOTS_CLASS,
   AI_MESSAGE_READ_CLASS,
   AI_MESSAGE_ROW_CLASS,
   aiMessageBubbleClass,
@@ -39,11 +39,12 @@ const arrived = (reply: VNode[] | undefined) =>
  * (`recipes/ai-message.ts`) under a KozmosDensityScope, touch (decision 89)
  * or its panel's (GAP-500).
  *
- * The default slot is the reply. It may grow while `status` is `streaming`:
- * the dots sit beside its words, not instead of them, and the bubble and what
- * is in it stay the same elements, so the thread's log says each word once
- * and nothing but the words. `timedOut` keeps what had arrived; when nothing
- * had, it says `timed-out-label`, so a failed reply is never an empty bubble.
+ * The default slot is the reply. While `status` is `streaming` and it has no
+ * word yet, the bubble says what the assistant is doing (`activity`); from its
+ * first word the reply stands alone. It may grow: the bubble and what is in it
+ * stay the same elements, so the thread's log says each word once and nothing
+ * but the words. `timedOut` keeps what had arrived; when nothing had, it says
+ * `timed-out-label`, so a failed reply is never an empty bubble.
  * `#trailing` stands beside the bubble, as the prototype's replay does, and
  * `#actionCard` under it, still inside the conversation.
  *
@@ -55,9 +56,15 @@ export const KozmosAIMessage = defineComponent({
   name: "KozmosAIMessage",
   inheritAttrs: false,
   props: {
-    /** `streaming` draws the dots; `timedOut` says so in words. */
+    /** `streaming` says `activity` until a word is here; `timedOut` says so. */
     status: { type: String as PropType<AIMessageStatus>, default: "complete" },
-    /** What the dots are read as: they are drawn, never read. */
+    /**
+     * What the assistant is doing, in a few words, before the reply's first:
+     * a light in the assistant's colours passes over them. "Thinking" when
+     * you give none.
+     */
+    activity: { type: String, default: undefined },
+    /** Read while streaming, before what is drawn; never drawn. */
     streamingLabel: { type: String, default: "Assistant is replying" },
     /** Said in place of a reply that never came. */
     timedOutLabel: {
@@ -106,25 +113,30 @@ export const KozmosAIMessage = defineComponent({
                       ]
                     : null,
                   props.status === "streaming"
-                    ? h("span", { class: AI_MESSAGE_DOTS_CLASS }, [
+                    ? [
                         h(
                           "span",
                           { class: AI_MESSAGE_READ_CLASS },
                           props.streamingLabel,
                         ),
-                        ...[0, 1, 2].map(() =>
-                          h("span", {
-                            "aria-hidden": "true",
-                            class: AI_MESSAGE_DOT_CLASS,
-                          }),
-                        ),
-                      ])
+                        " ",
+                      ]
                     : null,
-                  // One place for the reply whatever it draws yet, so its
-                  // first word replaces nothing around it.
-                  arrived(reply) || props.status !== "timedOut"
-                    ? reply
-                    : props.timedOutLabel,
+                  // Until its first word, what the assistant is doing. The
+                  // app's words are read; the one drawn without them is not,
+                  // since `streaming-label` has just said it.
+                  props.status === "streaming" && !arrived(reply)
+                    ? h(
+                        "span",
+                        {
+                          "aria-hidden": props.activity ? undefined : "true",
+                          class: AI_MESSAGE_ACTIVITY_CLASS,
+                        },
+                        props.activity || AI_MESSAGE_ACTIVITY,
+                      )
+                    : arrived(reply) || props.status !== "timedOut"
+                      ? reply
+                      : props.timedOutLabel,
                 ]),
                 slots.trailing?.(),
               ]),

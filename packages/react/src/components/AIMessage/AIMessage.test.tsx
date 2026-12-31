@@ -7,14 +7,41 @@ import { DesignConfigProvider } from "../../context/DesignConfigContext";
 import { AIMessage } from "./AIMessage";
 
 describe("AIMessage", () => {
-  it("streams an acknowledgement beside its dots, not instead of it", () => {
-    // Story 10 counts a streamed acknowledgement as the first visible
-    // response, so the words must show while the dots are still going.
-    render(
-      <AIMessage status="streaming">Looking through this building…</AIMessage>,
+  it("says what it is doing until the first word, and then the words alone", () => {
+    // Story 10 counts it as the first visible response, so it is drawn, in
+    // the app's words, from the moment the turn is there (decision 330).
+    const { rerender } = render(
+      <AIMessage status="streaming" activity="Looking through this building" />,
     );
-    expect(screen.getByText("Looking through this building…")).toBeVisible();
+    const doing = screen.getByText("Looking through this building");
+    expect(doing).toBeVisible();
+    expect(doing).toHaveClass("kozmos-ai-activity");
+    expect(doing).not.toHaveAttribute("aria-hidden");
     expect(screen.getByText("Assistant is replying")).toHaveClass("sr-only");
+
+    // A template's spaces are no word yet.
+    rerender(
+      <AIMessage status="streaming" activity="Checking which desks are free">
+        {" "}
+      </AIMessage>,
+    );
+    expect(screen.getByText("Checking which desks are free")).toBeVisible();
+
+    rerender(
+      <AIMessage status="streaming" activity="Checking which desks are free">
+        Two desks
+      </AIMessage>,
+    );
+    expect(screen.queryByText("Checking which desks are free")).toBeNull();
+    expect(screen.getByText("Two desks")).toBeVisible();
+  });
+
+  it("says Thinking where the app says nothing, drawn and not read twice", () => {
+    render(<AIMessage status="streaming" />);
+    const doing = screen.getByText("Thinking");
+    expect(doing).toBeVisible();
+    // "Assistant is replying" has just said it.
+    expect(doing).toHaveAttribute("aria-hidden", "true");
   });
 
   it("says plainly when a turn timed out", () => {
@@ -59,12 +86,12 @@ describe("AIMessage", () => {
     // Always there rather than added when a reply completes: the log would
     // announce a late label on its own.
     const { rerender } = render(
-      <AIMessage status="streaming">Looking through this building…</AIMessage>,
+      <AIMessage status="streaming" activity="Looking through this building" />,
     );
     expect(
-      screen.getByText("Looking through this building…"),
+      screen.getByText("Looking through this building").parentElement,
     ).toHaveTextContent(
-      /^Assistant said Assistant is replyingLooking through this building…$/,
+      /^Assistant said Assistant is replying Looking through this building$/,
     );
 
     rerender(<AIMessage status="timedOut" />);
@@ -76,16 +103,15 @@ describe("AIMessage", () => {
   });
 });
 
-// Decision 260: the streaming dots rest under either reduced-motion signal,
-// the system's and DesignConfigProvider's `motion: "reduced"`, drawn and
-// still at the look SwiftUI's and Compose's rest at: 6 by 6, theme 600, full
-// strength. Read from the stylesheet as built, the one a product ships, and
-// resolved for each dot the way a browser's cascade does — media, @scope
-// (specificity, then the nearer scope root, then source order), importance —
+// Decision 330: a light in the assistant's colours passes over what it is
+// doing, and rests under either reduced-motion signal, the system's and
+// DesignConfigProvider's `motion: "reduced"` (decision 260): plain muted
+// words, still. Read from the stylesheet as built, the one a product ships,
+// and resolved the way a browser's cascade does (media, @scope, importance),
 // because the promise is the cascade's outcome, not any one rule. A scoped
 // utility outweighs an owned rule of equal specificity, which is why a
-// `motion-safe:` class or `animate-pulse` on the element cannot keep it.
-describe("AIMessage's streaming dots at rest (decision 260)", () => {
+// `motion-safe:` class or an animation on the element cannot keep it.
+describe("what the assistant is doing, at rest (decisions 260 and 330)", () => {
   const BUILT = resolve(__dirname, "../../../../styles/dist/style.css");
   type Signal = "none" | "system" | "config";
   type Weight = [number, number, number];
@@ -134,7 +160,7 @@ describe("AIMessage's streaming dots at rest (decision 260)", () => {
     return false;
   };
 
-  /** How a dot's animation shorthand sets the two longhands asked about. */
+  /** How an animation shorthand sets the two longhands asked about. */
   const longhands = (value: string) => {
     const tokens = value.match(/[\w.-]+\([^)]*\)|[^\s]+/g) ?? [];
     const time = /^-?[\d.]+m?s$/;
@@ -269,77 +295,43 @@ describe("AIMessage's streaming dots at rest (decision 260)", () => {
     );
   };
 
-  const milliseconds = (time: string) =>
-    parseFloat(time) * (time.endsWith("ms") ? 1 : 1000);
+  const ASKED = ["animation-name", "color", "background"];
 
-  const ASKED = [
-    "animation-name",
-    "animation-delay",
-    "opacity",
-    "width",
-    "height",
-    "background-color",
-  ];
-
-  const dotsUnder = (signal: Signal) => {
+  const doingUnder = (signal: Signal) => {
     cleanup();
     render(
       <DesignConfigProvider
         persistKey={null}
         config={signal === "config" ? { motion: "reduced" } : undefined}
       >
-        <AIMessage status="streaming">Looking through this building…</AIMessage>
+        <AIMessage
+          status="streaming"
+          activity="Looking through this building"
+        />
       </DesignConfigProvider>,
     );
-    const dots = Array.from(
-      screen
-        .getByText("Assistant is replying")
-        .parentElement!.querySelectorAll('[aria-hidden="true"]'),
-    );
-    expect(dots).toHaveLength(3);
-    return dots;
+    return screen.getByText("Looking through this building");
   };
 
-  it("pulses them one after another with no signal, and rests them, all alike, under either", () => {
+  it("passes a light over the words with no signal, and leaves them plain and still under either", () => {
     const sheet = stylesheet();
-    // The pulse: full strength to half at the beat's middle and back.
-    let pulse = "";
-    sheet.walkAtRules("keyframes", (at) => {
-      if (at.params === "kozmos-pulse") pulse = at.toString();
-    });
-    expect(pulse.replace(/\s+/g, "")).toBe(
-      "@keyframeskozmos-pulse{50%{opacity:.5}}",
-    );
-
-    const moving = dotsUnder("none").map((dot) =>
-      cascade(sheet, dot, "none", ASKED),
-    );
+    const moving = cascade(sheet, doingUnder("none"), "none", ASKED);
+    expect(moving["animation-name"]).toBe("kozmos-ai-activity");
+    expect(moving.color).toMatch(/^(transparent|#0000)$/);
+    // The six colours of the assistant's ring, in the ring's order.
     expect(
-      moving.map((dot) => dot["animation-name"]),
-      "with no signal",
-    ).toEqual(["kozmos-pulse", "kozmos-pulse", "kozmos-pulse"]);
-    expect(
-      moving.map((dot) => milliseconds(dot["animation-delay"] ?? "0s")),
-      "each a little after the one before",
-    ).toEqual([0, 150, 300]);
+      [...moving.background!.matchAll(/--kozmos-ai-(\w+)/g)].map(
+        ([, name]) => name,
+      ),
+    ).toEqual(["red", "yellow", "green", "teal", "blue", "purple"]);
 
     for (const signal of ["system", "config"] as const) {
-      const resting = dotsUnder(signal).map((dot) =>
-        cascade(sheet, dot, signal, ASKED),
+      const resting = cascade(sheet, doingUnder(signal), signal, ASKED);
+      expect(resting["animation-name"] ?? "none", signal).toBe("none");
+      expect(resting.color, signal).toBe(
+        "var(--primitives-colors-foreground-400)",
       );
-      for (const [index, dot] of resting.entries()) {
-        expect(dot["animation-name"], `${signal}: dot ${index + 1}`).toBe(
-          "none",
-        );
-        // Drawn and still, at full strength, as the natives rest: no rule
-        // takes a dot's opacity, so none is left at another strength.
-        expect(dot.opacity, `${signal}: dot ${index + 1}`).toBeNull();
-        expect(dot, `${signal}: dot ${index + 1}`).toMatchObject({
-          width: ".375rem",
-          height: ".375rem",
-          "background-color": "var(--primitives-colors-theme-600)",
-        });
-      }
+      expect(resting.background ?? "none", signal).toMatch(/^(none|0 0)$/);
     }
   });
 });

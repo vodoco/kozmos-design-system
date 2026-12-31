@@ -1688,11 +1688,10 @@
           "role": "semantics-border-subtle"
         },
         "fill": "primitives-colors-background-0",
-        "words": "primitives-colors-foreground-0",
+        "words": "primitives-colors-foreground-400",
         "measures": {
           "start": 0,
-          "dots": 16,
-          "words": 50
+          "words": 16
         }
       },
       "long": {
@@ -1706,18 +1705,6 @@
         "words": "primitives-colors-foreground-0",
         "measures": {
           "start": 0
-        }
-      }
-    },
-    "AIMessage dot": {
-      "waiting": {
-        "width": 6,
-        "height": 6,
-        "corner": "round",
-        "fill": "primitives-colors-theme-600",
-        "measures": {
-          "between": 4,
-          "last": 8
         }
       }
     },

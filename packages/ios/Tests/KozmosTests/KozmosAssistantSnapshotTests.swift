@@ -51,7 +51,7 @@ final class KozmosAssistantSnapshotTests: XCTestCase {
             KozmosUserMessage("Where is the nearest pharmacy?")
             KozmosAIMessage("Boots is on Level 1, about 2 minutes' walk.")
             KozmosAIMessage(status: .streaming)
-            KozmosAIMessage("Boots is on", status: .streaming)
+            KozmosAIMessage(status: .streaming, activity: "Looking through this building")
             KozmosAIMessage(status: .timedOut)
         }
         .padding(16)
@@ -64,7 +64,7 @@ final class KozmosAssistantSnapshotTests: XCTestCase {
             VStack(spacing: 16) {
                 KozmosUserMessage("أين أقرب صيدلية؟", speakerLabel: "قلت")
                 KozmosAIMessage("صيدلية بوتس في الطابق الأول.", speakerLabel: "قال المساعد")
-                KozmosAIMessage("صيدلية", status: .streaming, speakerLabel: "قال المساعد")
+                KozmosAIMessage(status: .streaming, activity: "أبحث في هذا المبنى", speakerLabel: "قال المساعد")
             }
             .padding(16)
             .environment(\.layoutDirection, .rightToLeft),

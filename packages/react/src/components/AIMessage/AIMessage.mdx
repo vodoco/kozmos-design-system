@@ -9,12 +9,19 @@ import * as Stories from "./AIMessage.stories";
 
 An assistant turn.
 
-`status="streaming"` draws its dots **beside** the text rather than instead of
-it: a streamed acknowledgement is what arrives within the 2.5s a first visible
-response is allowed, so the words show while the dots run. The dots pulse one
-after another, and rest — drawn and still, at full strength — while the
-visitor asks for less motion: the system's reduced-motion setting, or
-`DesignConfigProvider`'s `motion: "reduced"`. Either is enough.
+`status="streaming"` says what the assistant is doing until its first word
+arrives: `activity`, in a few words, "Looking through this building". That is
+the first visible response, which is allowed 2.5s, so give it as you send the
+question, and change it as the work moves on: "Checking the opening hours".
+From the first word it is gone, and the words stand alone; nothing is drawn
+beside them while they grow. Leave it out and the bubble says "Thinking", in
+English.
+
+A light in the assistant's colours passes over those words, from the left to
+the right. They are plain and still while the visitor asks for less motion: the
+system's reduced-motion setting, or `DesignConfigProvider`'s
+`motion: "reduced"`. Either is enough. Every colour the light has reads 4.6:1
+or more on the bubble, in light and dark.
 
 `status="timedOut"` is drawn rather than left silent. A thread that simply
 stops reads exactly like one still thinking.
@@ -29,7 +36,8 @@ as the turn arrives in the thread and as a visitor moves back through it. Pass
 it in the product's language; an empty string leaves it out, for a product
 that names the speaker where everyone can see it. It is there on a streaming
 turn too, before "Assistant is replying": added only once the reply
-completed, it would be announced on its own.
+completed, it would be announced on its own. `activity` is read after those
+two, and each time it changes; "Thinking" is drawn and not read.
 
 An answer in steps is a `List` with a `marker` among the reply's words
 (GAP-502): `<List marker="number">` for steps in order, `"bullet"` for things in
@@ -37,8 +45,7 @@ no order. It takes the reply's text style, stands 8 from the words before and
 after it, and is heard as a list of so many, where numbers typed into the words
 are heard as words. Let it grow as the reply streams, a ListItem at a time, each
 with a key that stays its own: nothing already there moves, and the thread says
-only what is new. Begin with a few words, "To book a desk:", so the dots have a
-line to stand on.
+only what is new.
 
 <Canvas of={Stories.Default} />
 <Canvas of={Stories.Steps} />
@@ -49,31 +56,27 @@ line to stand on.
 ## Implementation
 
 On Vue the words are the default slot, and `#trailing` and `#actionCard` the
-other two. The slot may grow while the reply streams: the dots and the words
-stay the same elements, so the thread says each word once. A slot that draws
-nothing yet is no reply, so a turn that timed out then says so.
+other two. The slot may grow while the reply streams: the words stay the same
+elements, so the thread says each word once. A slot that draws nothing yet is
+no reply: the bubble says what the assistant is doing, and one that timed out
+says so.
 
 On SwiftUI and Compose the words are `text`, which React takes as children,
-and `trailing` and `actionCard` are the same slots. The streaming dots pulse as
-React's, grow with the reader's text size as React's do, and rest as React's
-rest: 6 by 6, 4 apart, in theme 600, at full strength, while the reader asks
-for less motion (Reduce Motion, or the system's animations off). The bubble is
-one element, read as React's turn is read; the thread, not the turn,
-announces it, with an action card's title after the words.
+and `trailing` and `actionCard` are the same slots. `activity` is drawn as
+React draws it, and is plain and still while the reader asks for less motion
+(Reduce Motion, or the system's animations off). The bubble is one element,
+read as React's turn is read; the thread, not the turn, announces it, with an
+action card's title after the words, and what the assistant is doing each time
+that changes.
 
 An answer in steps is built on SwiftUI with `content`, in place of `text`
 (GAP-502): its strings and its `KozmosList(marker:)`s, in the order they are
 read, and nothing else, so that all it shows can be read. Each string is a
 paragraph, 8 from what is over and under it. Each paragraph and each item is
 then a stop of its own for VoiceOver, the first after the speaker, and the
-thread says the whole of it once, as it completes, its numbers too. While it
-streams the dots stand before the first words, or on a line of their own over
-a list that comes first.
-
-One difference on SwiftUI is recorded, and kept: a streaming reply's words
-wrap in a column beside the dots, where React's and Compose's run on under
-them. The words are 14 on 20, as React's (decision 300), and grow with
-Dynamic Type.
+thread says the whole of it once, as it completes, its numbers too. With
+nothing in it yet the bubble says what the assistant is doing. The words are 14
+on 20, as React's (decision 300), and grow with Dynamic Type.
 
 <div className="subheading">Code</div>
 
@@ -83,11 +86,12 @@ Dynamic Type.
 import { KozmosActionCard, KozmosAIMessage } from "@kozmos-ds/vue";
 // The product moves status along as the model answers: streaming while the
 // words arrive, complete when they stop, timedOut when none come in time.
-defineProps<{ words?: string; status: "complete" | "streaming" | "timedOut" }>();
+// Until the first word, doing says what it is at: "Looking through this building".
+defineProps<{ words?: string; doing?: string; status: "complete" | "streaming" | "timedOut" }>();
 </script>
 
 <template>
-  <KozmosAIMessage :status="status">
+  <KozmosAIMessage :status="status" :activity="doing">
     {{ words }}
     <template v-if="$slots.results" #actionCard>
       <KozmosActionCard>
@@ -104,13 +108,15 @@ import Kozmos
 
 // The product moves status along as the model answers: streaming while the
 // words arrive, complete when they stop, timed out when none come in time.
+// Until the first word, doing says what it is at: "Looking through this building".
 struct AssistantReply<Results: View>: View {
     let words: String?
+    let doing: String?
     let status: KozmosAIMessageStatus
     @ViewBuilder let results: () -> Results
 
     var body: some View {
-        KozmosAIMessage(words, status: status, actionCard: {
+        KozmosAIMessage(words, status: status, activity: doing, actionCard: {
             KozmosActionCard(title: "2 results", content: results)
         })
     }
@@ -139,10 +145,12 @@ import com.kozmos.contracts.KozmosAIMessageStatus
 
 // The product moves status along as the model answers: streaming while the
 // words arrive, complete when they stop, timed out when none come in time.
+// Until the first word, doing says what it is at: "Looking through this building".
 @Composable
-fun AssistantReply(words: String?, status: KozmosAIMessageStatus, results: (@Composable () -> Unit)?) {
+fun AssistantReply(words: String?, doing: String?, status: KozmosAIMessageStatus, results: (@Composable () -> Unit)?) {
     KozmosAIMessage(
         text = words,
+        activity = doing,
         status = status,
         actionCard = if (results == null) null else ({ KozmosActionCard(title = "2 results") { results() } })
     )
@@ -156,8 +164,7 @@ On React and Vue the list is one of the reply's children. On Compose a reply
 that holds more than one text takes `content` in place of `text`, and each
 paragraph is a `KozmosAIMessageText`. TalkBack stops at each paragraph and at
 each item, which it hears with its number, and the thread says the whole reply
-once. On Compose a list that comes first has the streaming dots on a line of
-their own over it.
+once.
 
 <PlatformSnippets
     react={`

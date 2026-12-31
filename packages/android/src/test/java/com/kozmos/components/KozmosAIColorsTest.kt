@@ -57,6 +57,33 @@ class KozmosAIColorsTest {
         }
     }
 
+    /** The light over what the assistant is doing (decision 330), on a bubble, from the muted words into it and out of it. */
+    @Test fun everyColourAWordWearsReadsFourAndAHalfToOneOnABubble() {
+        for (dark in listOf(false, true)) {
+            var words = emptyList<Color>()
+            var pure = emptyList<Color>()
+            var ink = Color.Unspecified
+            var muted = Color.Unspecified
+            var bubble = Color.Unspecified
+            paparazzi.drawPart(frames, dark) {
+                words = KozmosAIColors.words
+                pure = KozmosAIColors.ring
+                ink = KozmosInk.Default
+                muted = KozmosThemeTokens.primitivesColorsForeground400
+                bubble = KozmosThemeTokens.primitivesColorsBackground0
+            }
+            val along = listOf(muted) + words + muted
+            val read = along.zipWithNext().minOf { (a, b) -> (0..10).minOf { contrast(between(a, b, it / 10f), bubble) } }
+            println("What the assistant is doing, dark $dark: $read to 1 at the least")
+            assertTrue("dark $dark: $read to 1", read >= 4.5)
+            // packages/styles/src/styles/owned-components.css, kozmos-ai-activity
+            listOf(100, 80, 64, 87, 100, 100).forEachIndexed { i, share ->
+                val want = between(ink, pure[i], share / 100f).toArgb()
+                assertTrue("dark $dark, colour $i: ${DrawnPixels.hex(words[i].toArgb())}, not ${DrawnPixels.hex(want)}", DrawnPixels.matches(words[i].toArgb(), want, 1))
+            }
+        }
+    }
+
     @Test fun aMarkIsEachColourWithTheWebsShareOfTheInk() {
         for (dark in listOf(false, true)) {
             var mark = emptyList<Color>()
