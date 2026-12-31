@@ -24,11 +24,14 @@ import {
   LOCATION_PIN_CLASS,
   LOCATION_PIN_GLYPH_BOX,
   LOCATION_PIN_LABEL_CLASS,
+  LOCATION_PIN_MOVE_LINE_BOX,
   LOCATION_PIN_POINTER,
   LOCATION_PIN_TEARDROP,
   LOCATION_PIN_UNNAMED_STATUS_WARNING,
   locationPinDescribedBy,
   locationPinKind,
+  locationPinMoveLine,
+  locationPinMoveRing,
   locationPinState,
   locationPinStatusColors,
 } from "#kozmos-recipes";
@@ -38,6 +41,7 @@ import { useListens } from "../FieldWrapper/fieldModel";
 import { callAll } from "../shared/listeners";
 import type {
   KozmosLocationPinLabelPlacement,
+  KozmosLocationPinPoint,
   KozmosLocationPinStatus,
 } from "./types";
 
@@ -388,6 +392,58 @@ export const KozmosLocationPin = defineComponent({
             ),
           ],
         },
+      );
+    };
+  },
+});
+
+/**
+ * Vue's counterpart of React's LocationPinMove (GAP-249): where a thing stood
+ * before it was moved, a dashed ring on the old point and a dashed line from
+ * it to the new one, both given in pixels as the map projects them. The ring
+ * is named by `label`; the line is not read. Put it before the pins, so they
+ * are drawn over the line's end.
+ */
+export const KozmosLocationPinMove = defineComponent({
+  name: "KozmosLocationPinMove",
+  props: {
+    /** Where it stood: the ring's centre, in pixels from the pins' box. */
+    from: { type: Object as PropType<KozmosLocationPinPoint>, required: true },
+    /** Where it is now: the point its pin stands on. */
+    to: { type: Object as PropType<KozmosLocationPinPoint>, required: true },
+    /** The ring's name, which says what stood there. */
+    label: { type: String, required: true },
+  },
+  slots: Object as SlotsType<Record<never, never>>,
+  setup(props) {
+    return () => {
+      const line = locationPinMoveLine(props.from, props.to);
+      return h(
+        "div",
+        {
+          "aria-label": props.label,
+          role: "img",
+          style: locationPinMoveRing(props.from),
+        },
+        line && [
+          h(
+            "svg",
+            {
+              "aria-hidden": "true",
+              height: "1",
+              style: LOCATION_PIN_MOVE_LINE_BOX,
+              width: "1",
+            },
+            [
+              h("line", {
+                ...line,
+                stroke: "currentColor",
+                "stroke-dasharray": "4",
+                "stroke-width": "2",
+              }),
+            ],
+          ),
+        ],
       );
     };
   },

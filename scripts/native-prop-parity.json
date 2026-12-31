@@ -198,6 +198,10 @@
       "ImageField": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "KeyValueList": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "KozmosTheme": "React's compatibility name for DesignConfigProvider (`KozmosTheme(props)` renders `<DesignConfigProvider {...props} />`), which is compared under that name",
+      "LocationPinMove": {
+        "why": "where a thing stood before it was moved, a ring and a line to its pin: React and Vue build it first, and the phones' is to come",
+        "row": "GAP-249"
+      },
       "MapEditToolbar": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "MenuPortal": "Radix's portal, which renders its content into another DOM node (`container`); a native presents its own window or overlay",
       "OpeningHoursEditor": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
@@ -239,6 +243,10 @@
       "ImageField": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "KeyValueList": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "KozmosTheme": "React's compatibility name for DesignConfigProvider (`KozmosTheme(props)` renders `<DesignConfigProvider {...props} />`), which is compared under that name",
+      "LocationPinMove": {
+        "why": "where a thing stood before it was moved, a ring and a line to its pin: React and Vue build it first, and the phones' is to come",
+        "row": "GAP-249"
+      },
       "MapEditToolbar": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "MenuPortal": "Radix's portal, which renders its content into another DOM node (`container`); a native presents its own window or overlay",
       "MenuTrigger": "React's opener, Radix's wrapper round the caller's own control: KozmosMenu opens from `expanded`, which the caller's own control sets, and that control takes its own `enabled`",

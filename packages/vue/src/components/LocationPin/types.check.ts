@@ -5,10 +5,12 @@
  */
 import type {
   LocationPinLabelPlacement,
+  LocationPinPoint,
   LocationPinStatus,
 } from "#kozmos-recipes";
 import type {
   KozmosLocationPinLabelPlacement,
+  KozmosLocationPinPoint,
   KozmosLocationPinStatus,
 } from "./types";
 
@@ -20,5 +22,6 @@ type Expect<T extends true> = T;
 
 export type LocationPinTypesMatchTheRecipe = [
   Expect<Equal<KozmosLocationPinLabelPlacement, LocationPinLabelPlacement>>,
+  Expect<Equal<KozmosLocationPinPoint, LocationPinPoint>>,
   Expect<Equal<KozmosLocationPinStatus, LocationPinStatus>>,
 ];

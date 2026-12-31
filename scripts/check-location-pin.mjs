@@ -18,6 +18,10 @@
  *   a 2 ring of surface/0, a glyph of 16 in the emotion's text or on-surface
  *   colour, 3:1 at least on its disc, no shadow; the disc's centre is the
  *   anchor. Disabled it is in the greys; selected it is the numbered pill.
+ * - Where a moved thing stood (GAP-249): a ring of 26 with a 2 dashed edge in
+ *   the themed emotion's text on surface/0, its centre on the old point, and a
+ *   dashed line from its edge to the new point, on the same physical side
+ *   right to left. Neither takes a press.
  * - The md shadow on the body, a 44 target round a pressable marker.
  *
  *   pnpm --filter "@kozmos-ds/react..." build
@@ -95,6 +99,7 @@ try {
               "--primitives-colors-emotional-success-800",
             ),
             surface0: token(board, "--semantics-surface-0"),
+            themedText: token(board, "--semantics-emotion-themed-text"),
             subtle: token(board, "--semantics-border-subtle"),
             disabledInk: token(board, "--semantics-disabled-foreground"),
             ...Object.fromEntries(
@@ -114,6 +119,45 @@ try {
             ),
           },
           pins: {},
+          moved: (() => {
+            const ring = board.querySelector("[data-moved]");
+            const box = board
+              .querySelector("[data-moved-box]")
+              .getBoundingClientRect();
+            const r = ring.getBoundingClientRect();
+            const s = getComputedStyle(ring);
+            const drawn = ring.querySelector("line");
+            const matrix = drawn.getScreenCTM();
+            const at = (x, y) => {
+              const point = new DOMPoint(
+                drawn[x].baseVal.value,
+                drawn[y].baseVal.value,
+              ).matrixTransform(matrix);
+              return { x: point.x - box.left, y: point.y - box.top };
+            };
+            const hit = document.elementFromPoint(
+              r.left + r.width / 2,
+              r.top + r.height / 2,
+            );
+            const line = getComputedStyle(drawn);
+            return {
+              ring: {
+                x: r.left + r.width / 2 - box.left,
+                y: r.top + r.height / 2 - box.top,
+                width: r.width,
+                height: r.height,
+                border: parseFloat(s.borderTopWidth),
+                borderStyle: s.borderTopStyle,
+                borderColor: rgb(s.borderTopColor),
+                background: rgb(s.backgroundColor),
+              },
+              start: at("x1", "y1"),
+              end: at("x2", "y2"),
+              stroke: rgb(line.stroke),
+              strokeWidth: parseFloat(line.strokeWidth),
+              passes: Boolean(hit) && !ring.contains(hit),
+            };
+          })(),
         };
         for (const point of board.querySelectorAll("[data-point]")) {
           const id = point.dataset.point.replace(`${key}-`, "");
@@ -220,8 +264,37 @@ try {
       return out;
     });
 
-    for (const [board, { tokens, pins }] of Object.entries(measured)) {
+    for (const [board, { tokens, pins, moved }] of Object.entries(measured)) {
       const at = (id, what) => `${mode} ${board} ${id}: ${what}`;
+      // Where a moved thing stood.
+      near(moved.ring.width, 26, at("moved", "ring width"), 0.05);
+      near(moved.ring.height, 26, at("moved", "ring height"), 0.05);
+      near(moved.ring.x, 20, at("moved", "ring's centre (x)"), 0.1);
+      near(moved.ring.y, 40, at("moved", "ring's centre (y)"), 0.1);
+      same(moved.ring.border, 2, at("moved", "ring's edge"));
+      same(moved.ring.borderStyle, "dashed", at("moved", "ring's edge"));
+      same(
+        moved.ring.borderColor,
+        tokens.themedText,
+        at("moved", "edge colour"),
+      );
+      same(moved.ring.background, tokens.surface0, at("moved", "ring's fill"));
+      near(
+        moved.end.x,
+        120,
+        at("moved", "line's end on the new point (x)"),
+        0.1,
+      );
+      near(moved.end.y, 0, at("moved", "line's end on the new point (y)"), 0.1);
+      near(
+        Math.hypot(moved.start.x - 20, moved.start.y - 40),
+        13,
+        at("moved", "line starts at the ring's edge"),
+        0.1,
+      );
+      same(moved.stroke, tokens.themedText, at("moved", "line colour"));
+      same(moved.strokeWidth, 2, at("moved", "line width"));
+      same(moved.passes, true, at("moved", "a press on the ring is the map's"));
       // The md shadow, as the boards draw it: black at 10% in light and 40% in
       // dark, 4 down, 8 of blur, whether a box-shadow or a drop-shadow filter.
       const alpha = board.startsWith("dark") ? 0.4 : 0.1;
@@ -790,7 +863,13 @@ try {
           const pill = document.querySelector(
             `[data-pin="${board}-status-danger"] .kozmos-location-pin-pill`,
           );
+          const ring = document.querySelector(
+            `[data-board="${board}"] [data-moved]`,
+          );
           const out = {
+            old: read(ring).borderTopColor,
+            line: read(ring.querySelector("line")).stroke,
+            oldFill: read(ring).backgroundColor,
             ink: read(probe).color,
             ground: read(probe).backgroundColor,
             ring: read(pill).borderTopColor,
@@ -809,6 +888,17 @@ try {
           disc.glyph,
           disc.ink,
           `${mode} ${theme}: a state's glyph, forced colours`,
+        );
+        for (const part of ["old", "line"])
+          same(
+            disc[part],
+            disc.ink,
+            `${mode} ${theme}: an old place's ${part === "old" ? "ring" : "line"}, forced colours`,
+          );
+        same(
+          disc.oldFill,
+          disc.ground,
+          `${mode} ${theme}: an old place's fill, forced colours`,
         );
         same(
           disc.fill,
@@ -830,5 +920,5 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(
-  `PASS LocationPin markers (decision 71): ${reads} reads — the result pill (32 tall, at least 32 wide and growing with its number, a 2 border in theme 600, filled when selected), its pointer's tip 6 below and on the point, the dot without a number; the featured tile (44, 52 selected, a 3 rim in foreground/0, corners of 16, the logo inside) on a dot 4 below whose centre is the point; the place's green teardrop of 40 round a disc of 20 on a dot 6 below; the md shadow on each body (inside a design configuration too), a Medium label 4 from the marker and centred on it at the side, and a 44 target, in light and dark, left to right and right to left, with and without @scope; a double click and a touch double tap open the pin without zooming a map, and a slow second tap neither opens it nor zooms; a wrapped logo fits the tile; a state's disc (28 in its tone, a 2 ring of surface/0, a glyph of 16 at 3:1 at least, centred on the point, the greys disabled, the numbered pill selected); a selected pill stays distinct, and a state's disc keeps its ring and glyph, in forced colours`,
+  `PASS LocationPin markers (decision 71): ${reads} reads — the result pill (32 tall, at least 32 wide and growing with its number, a 2 border in theme 600, filled when selected), its pointer's tip 6 below and on the point, the dot without a number; the featured tile (44, 52 selected, a 3 rim in foreground/0, corners of 16, the logo inside) on a dot 4 below whose centre is the point; the place's green teardrop of 40 round a disc of 20 on a dot 6 below; the md shadow on each body (inside a design configuration too), a Medium label 4 from the marker and centred on it at the side, and a 44 target, in light and dark, left to right and right to left, with and without @scope; a double click and a touch double tap open the pin without zooming a map, and a slow second tap neither opens it nor zooms; a wrapped logo fits the tile; a state's disc (28 in its tone, a 2 ring of surface/0, a glyph of 16 at 3:1 at least, centred on the point, the greys disabled, the numbered pill selected); a moved thing's old place (a dashed ring of 26 on its point, a dashed line from its edge to the new point); a selected pill stays distinct, and a state's disc keeps its ring and glyph, in forced colours`,
 );

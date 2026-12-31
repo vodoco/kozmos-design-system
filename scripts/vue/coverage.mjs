@@ -1240,6 +1240,7 @@ export const VUE_STORIES = {
   "vue-sdk-map-controls-locationpin--status-selected": {
     interaction: "location-pin",
   },
+  "vue-sdk-map-controls-locationpin--moved": { interaction: "location-pin" },
   "vue-sdk-map-controls-locationpin--on-a-map": { interaction: "location-pin" },
   "vue-sdk-map-controls-locationpin--right-to-left": {
     interaction: "location-pin",

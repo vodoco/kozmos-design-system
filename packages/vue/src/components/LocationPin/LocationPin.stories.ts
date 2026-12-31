@@ -1,7 +1,11 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/vue3";
 import { Flag01 } from "@kozmos-ds/icons/vue";
 import { h, type VNode } from "vue";
-import { KozmosLocationPin, KozmosThemeProvider } from "../../index";
+import {
+  KozmosLocationPin,
+  KozmosLocationPinMove,
+  KozmosThemeProvider,
+} from "../../index";
 
 /**
  * Vue's LocationPin: the stories React's has, with the same names and args,
@@ -254,6 +258,48 @@ export const StatusSelected: Story = {
         },
         { ...args, label: "Beacon 16, skipped", status: "neutral" },
       ]),
+  }),
+};
+
+/**
+ * A thing moved in a new plan, and where it stood: `KozmosLocationPinMove`
+ * draws a dashed ring on the old point and a dashed line to the new one. The
+ * map gives both points in pixels, and again when it moves.
+ */
+export const Moved: Story = {
+  render: (args) => ({
+    setup: () => () =>
+      h(
+        "div",
+        {
+          style: {
+            position: "relative",
+            width: "256px",
+            height: "144px",
+            borderRadius: "16px",
+            background: "var(--primitives-colors-background-100)",
+          },
+        },
+        [
+          h(KozmosLocationPinMove, {
+            from: { x: 48, y: 104 },
+            label: "Beacon 7, its old place",
+            to: { x: 208, y: 64 },
+          }),
+          h(
+            "div",
+            { style: { position: "absolute", left: "208px", top: "64px" } },
+            [
+              pin({
+                ...args,
+                label: "Beacon 7, moved, selected",
+                number: 7,
+                selected: true,
+              }),
+            ],
+          ),
+        ],
+      ),
   }),
 };
 

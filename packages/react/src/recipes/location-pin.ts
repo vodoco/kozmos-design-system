@@ -194,3 +194,55 @@ export function keepSecondTap(element: HTMLElement): () => void {
     element.removeEventListener("touchcancel", touchCancel);
   };
 }
+
+/** A point on the map as the app projects it: pixels from its top left. */
+export interface LocationPinPoint {
+  x: number;
+  y: number;
+}
+
+/** The old place's ring, across: smaller than a pin, which it is not. */
+const MOVE_RING = 26;
+
+/**
+ * The ring where a thing stood before it was moved (GAP-249): dashed in the
+ * theme's text colour round the surface's own, its centre on the old point.
+ * The points are physical, so nothing here follows the reading direction: a
+ * map is not mirrored. A pan that starts on it is the map's.
+ */
+export const locationPinMoveRing = ({ x, y }: LocationPinPoint) =>
+  ({
+    position: "absolute",
+    left: `${x - MOVE_RING / 2}px`,
+    top: `${y - MOVE_RING / 2}px`,
+    boxSizing: "border-box",
+    width: `${MOVE_RING}px`,
+    height: `${MOVE_RING}px`,
+    border: "2px dashed",
+    borderRadius: "50%",
+    backgroundColor: "var(--semantics-surface-0)",
+    color: "var(--semantics-emotion-themed-text)",
+    pointerEvents: "none",
+  }) as const;
+
+/** The line is drawn from the ring's centre, over its edges and out of it. */
+export const LOCATION_PIN_MOVE_LINE_BOX = {
+  position: "absolute",
+  left: "50%",
+  top: "50%",
+  overflow: "visible",
+} as const;
+
+/**
+ * The line from the ring's edge to the new point, from the ring's centre; none
+ * where the ring covers the new point.
+ */
+export function locationPinMoveLine(
+  from: LocationPinPoint,
+  to: LocationPinPoint,
+) {
+  const x2 = to.x - from.x;
+  const y2 = to.y - from.y;
+  const out = MOVE_RING / 2 / Math.hypot(x2, y2);
+  return out < 1 ? { x1: x2 * out, y1: y2 * out, x2, y2 } : undefined;
+}

@@ -1,3 +1,4 @@
+import { createRef } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import {
   Check,
@@ -7,7 +8,11 @@ import {
   SlashCircle01,
 } from "@kozmos-ds/icons";
 import { AnalyticsProvider } from "../../utils/analytics";
-import { LocationPin, type LocationPinProps } from "./LocationPin";
+import {
+  LocationPin,
+  LocationPinMove,
+  type LocationPinProps,
+} from "./LocationPin";
 import { describe, expect, it, vi } from "vitest";
 
 // The SDK's map result markers (decision 71, GAP-120). Their shape, colours
@@ -485,5 +490,98 @@ describe("LocationPin", () => {
     );
     render(<GatePin gate="Gate B12" />);
     expect(screen.getByRole("img", { name: "Gate B12" })).toBeInTheDocument();
+  });
+});
+
+// Where a thing stood before it was moved (GAP-249): a dashed ring there and
+// a dashed line to its pin. scripts/check-location-pin.mjs measures both.
+describe("LocationPinMove", () => {
+  const line = (ring: HTMLElement) => {
+    const drawn = ring.querySelector("line");
+    return (
+      drawn &&
+      ["x1", "y1", "x2", "y2"].map((name) => Number(drawn.getAttribute(name)))
+    );
+  };
+
+  it("draws a ring on the old point, named, and nothing to press", () => {
+    render(
+      <LocationPinMove
+        from={{ x: 40, y: 60 }}
+        label="Beacon 7, its old place"
+        to={{ x: 140, y: 60 }}
+      />,
+    );
+    const ring = screen.getByRole("img", { name: "Beacon 7, its old place" });
+    expect(ring).toHaveStyle({
+      left: "27px",
+      top: "47px",
+      width: "26px",
+      height: "26px",
+      pointerEvents: "none",
+    });
+    expect(ring).not.toHaveAttribute("tabindex");
+  });
+
+  it("joins the ring's edge to the new point with a line no one hears", () => {
+    render(
+      <LocationPinMove
+        from={{ x: 0, y: 0 }}
+        label="Beacon 7, its old place"
+        to={{ x: 60, y: -80 }}
+      />,
+    );
+    const ring = screen.getByRole("img");
+    // 13 out along the way to a point 100 off, then all the way to it.
+    const [x1, y1, x2, y2] = line(ring)!;
+    expect(x1).toBeCloseTo(7.8);
+    expect(y1).toBeCloseTo(-10.4);
+    expect([x2, y2]).toEqual([60, -80]);
+    expect(ring.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("draws no line to a point its ring already covers", () => {
+    const { rerender } = render(
+      <LocationPinMove
+        from={{ x: 20, y: 20 }}
+        label="Old place"
+        to={{ x: 20, y: 20 }}
+      />,
+    );
+    expect(line(screen.getByRole("img"))).toBeNull();
+    rerender(
+      <LocationPinMove
+        from={{ x: 20, y: 20 }}
+        label="Old place"
+        to={{ x: 28, y: 26 }}
+      />,
+    );
+    expect(line(screen.getByRole("img"))).toBeNull();
+    rerender(
+      <LocationPinMove
+        from={{ x: 20, y: 20 }}
+        label="Old place"
+        to={{ x: 20, y: 40 }}
+      />,
+    );
+    expect(line(screen.getByRole("img"))).toEqual([0, 13, 0, 20]);
+  });
+
+  it("keeps an app's own style, class and attributes", () => {
+    const ref = createRef<HTMLDivElement>();
+    render(
+      <LocationPinMove
+        className="old"
+        data-beacon="7"
+        from={{ x: 13, y: 13 }}
+        label="Old place"
+        ref={ref}
+        style={{ zIndex: 2 }}
+        to={{ x: 80, y: 13 }}
+      />,
+    );
+    expect(ref.current).toHaveClass("old");
+    expect(ref.current).toHaveAttribute("data-beacon", "7");
+    expect(ref.current).toHaveStyle({ zIndex: "2", left: "0px" });
   });
 });

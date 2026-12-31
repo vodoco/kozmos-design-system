@@ -8,17 +8,21 @@ import {
   LOCATION_PIN_CLASS,
   LOCATION_PIN_GLYPH_BOX,
   LOCATION_PIN_LABEL_CLASS,
+  LOCATION_PIN_MOVE_LINE_BOX,
   LOCATION_PIN_POINTER,
   LOCATION_PIN_TEARDROP,
   keepSecondTap,
   locationPinDescribedBy,
   locationPinKind,
+  locationPinMoveLine,
+  locationPinMoveRing,
   locationPinState,
   locationPinStatusColors,
+  type LocationPinPoint,
   type LocationPinStatus,
 } from "../../recipes/location-pin";
 
-export type { LocationPinStatus };
+export type { LocationPinPoint, LocationPinStatus };
 
 /**
  * The SDK's map result markers (decision 71, GAP-120). In a product these
@@ -325,4 +329,56 @@ const LocationPin = React.forwardRef<
 );
 LocationPin.displayName = "LocationPin";
 
-export { LocationPin };
+export interface LocationPinMoveProps extends Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  "children"
+> {
+  /** Where it stood: the ring's centre. Both points are pixels from the top
+   *  left of the box the pins stand in, as the map projects them; give them
+   *  again when the map moves. */
+  from: LocationPinPoint;
+  /** Where it is now: the point its pin stands on, where the line ends. */
+  to: LocationPinPoint;
+  /** The ring's name, which says what stood there ("Beacon 7, its old
+   *  place"). The line is not read. */
+  label: string;
+}
+
+/**
+ * Where a thing stood before it was moved, beside its pin: a dashed ring on
+ * the old point and a dashed line from it to the new one. Put it before the
+ * pins, so they are drawn over the line's end.
+ */
+const LocationPinMove = React.forwardRef<HTMLDivElement, LocationPinMoveProps>(
+  ({ from, to, label, style, ...props }, ref) => {
+    const line = locationPinMoveLine(from, to);
+    return (
+      <div
+        ref={ref}
+        aria-label={label}
+        role="img"
+        {...props}
+        style={{ ...locationPinMoveRing(from), ...style }}
+      >
+        {line && (
+          <svg
+            aria-hidden="true"
+            height="1"
+            style={LOCATION_PIN_MOVE_LINE_BOX}
+            width="1"
+          >
+            <line
+              {...line}
+              stroke="currentColor"
+              strokeDasharray="4"
+              strokeWidth="2"
+            />
+          </svg>
+        )}
+      </div>
+    );
+  },
+);
+LocationPinMove.displayName = "LocationPinMove";
+
+export { LocationPin, LocationPinMove };

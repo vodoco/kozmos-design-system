@@ -4,7 +4,7 @@
 
 The SDK's map result markers (decision 71): a result's number in a pill, a featured place's logo in a tile, and the green pin for a place whose details are open. In a product these markers come from the map style's sprite sheet, and a featured place's tile from the featured sprite Pointr's back end makes with its logo. LocationPin draws the same markers for prototypes and boards (decision 81). The SDK host owns geographic placement and selection state.
 
-- **Import:** `import { LocationPin } from "@kozmos-ds/react";`
+- **Import:** `import { LocationPin, LocationPinMove } from "@kozmos-ds/react";`
 - **Group:** SDK
 - **Platforms:** React, SwiftUI and Compose; linked to its Figma component through Code Connect.
 - **Storybook:** <https://vodoco.github.io/kozmos-design-system/storybook/?path=/docs/product-sdk-locationpin--docs>
@@ -111,6 +111,31 @@ It forwards its ref to `HTMLDivElement`. Its props are `(LocationPinProps | Loca
 
 It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).
 
+## LocationPinMove
+
+Where a thing stood before it was moved, beside its pin: a dashed ring on
+the old point and a dashed line from it to the new one. Put it before the
+pins, so they are drawn over the line's end.
+
+It forwards its ref to `HTMLDivElement`. Its props are `LocationPinMoveProps`, which extends `Omit<React.HTMLAttributes<HTMLDivElement>, "children">`.
+
+- `from`: `LocationPinPoint`, **required**.
+
+  Where it stood: the ring's centre. Both points are pixels from the top
+  left of the box the pins stand in, as the map projects them; give them
+  again when the map moves.
+
+- `to`: `LocationPinPoint`, **required**.
+
+  Where it is now: the point its pin stands on, where the line ends.
+
+- `label`: `string`, **required**.
+
+  The ring's name, which says what stood there ("Beacon 7, its old
+  place"). The line is not read.
+
+It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).
+
 ## Types these props take
 
 ### LocationPinStatus
@@ -124,6 +149,18 @@ From `@kozmos-ds/react`.
  * (`neutral`). Its label says it in words.
  */
 type LocationPinStatus = "neutral" | "success" | "alert" | "danger";
+```
+
+### LocationPinPoint
+
+From `@kozmos-ds/react`.
+
+```ts
+/** A point on the map as the app projects it: pixels from its top left. */
+interface LocationPinPoint {
+  x: number;
+  y: number;
+}
 ```
 
 ## Also exported

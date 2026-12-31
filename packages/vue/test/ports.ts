@@ -2649,11 +2649,24 @@ export const PORTS: Port[] = [
       Featured: "parity/location-pin.parity.spec.ts",
       Status: "parity/location-pin.parity.spec.ts",
       StatusSelected: "parity/location-pin.parity.spec.ts",
+      Moved: "parity/location-pin.parity.spec.ts",
       OnAMap: "parity/location-pin.parity.spec.ts",
       RightToLeft: "parity/location-pin.parity.spec.ts",
     },
     events: {
       open: "parity/location-pin.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosLocationPinMove",
+    react: "LocationPinMove",
+    // LocationPin's Moved story draws it, beside the pin it leads to.
+    stories: null,
+    drawnIn: "parity/location-pin.parity.spec.ts",
+    sample: {
+      from: { x: 40, y: 60 },
+      to: { x: 140, y: 60 },
+      label: "Beacon 7, its old place",
     },
   },
   {

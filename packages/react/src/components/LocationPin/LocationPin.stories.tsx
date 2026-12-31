@@ -2,7 +2,7 @@ import type { Decorator, Meta, StoryObj } from "@storybook/react";
 import type { ComponentProps, ReactNode } from "react";
 import { Flag01 } from "@kozmos-ds/icons";
 import { fn } from "@storybook/test";
-import { LocationPin } from "./LocationPin";
+import { LocationPin, LocationPinMove } from "./LocationPin";
 import { ThemeProvider } from "../ThemeProvider/ThemeProvider";
 
 const meta: Meta<typeof LocationPin> = {
@@ -256,6 +256,40 @@ export const StatusSelected: Story = {
       ]}
     />
   ),
+};
+
+/**
+ * A thing moved in a new plan, and where it stood: `LocationPinMove` draws a
+ * dashed ring on the old point and a dashed line to the new one. The map
+ * gives both points in pixels, and again when it moves. The ring has a name;
+ * the line has none, and neither can be pressed.
+ */
+export const Moved: Story = {
+  render: (args) => {
+    const from = { x: 48, y: 104 };
+    const to = { x: 208, y: 64 };
+    return (
+      <div
+        style={{
+          position: "relative",
+          width: 256,
+          height: 144,
+          borderRadius: 16,
+          background: "var(--primitives-colors-background-100)",
+        }}
+      >
+        <LocationPinMove from={from} label="Beacon 7, its old place" to={to} />
+        <div style={{ position: "absolute", left: to.x, top: to.y }}>
+          <LocationPin
+            {...args}
+            label="Beacon 7, moved, selected"
+            number={7}
+            selected
+          />
+        </div>
+      </div>
+    );
+  },
 };
 
 /** A search's results on the map, a featured place among them. */

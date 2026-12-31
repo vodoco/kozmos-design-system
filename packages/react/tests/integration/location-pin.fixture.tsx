@@ -4,6 +4,7 @@ import { Flag01 } from "@kozmos-ds/icons";
 import {
   DesignConfigProvider,
   LocationPin,
+  LocationPinMove,
   ThemeProvider,
 } from "@kozmos-ds/react";
 
@@ -167,6 +168,15 @@ function Board({
             </div>
           </div>
         ))}
+        {/* A moved thing's old place, 100 left of and 40 below its new one. */}
+        <div data-moved-box style={{ position: "relative", width: 160 }}>
+          <LocationPinMove
+            data-moved=""
+            from={{ x: 20, y: 40 }}
+            label="Beacon 7, its old place"
+            to={{ x: 120, y: 0 }}
+          />
+        </div>
       </div>
     </ThemeProvider>
   );

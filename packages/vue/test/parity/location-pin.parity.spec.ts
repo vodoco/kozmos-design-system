@@ -7,6 +7,7 @@ import { Flag01 as Flag01Vue } from "@kozmos-ds/icons/vue";
 import { h } from "vue";
 import {
   KozmosLocationPin,
+  KozmosLocationPinMove,
   KozmosThemeProvider,
   type KozmosAnalyticsEvent,
 } from "../../src/index";
@@ -188,6 +189,44 @@ describe("KozmosLocationPin draws what React's LocationPin draws", () => {
       ]),
     );
     expect(react.match(/data-kind="status"/g)).toHaveLength(2);
+    expect(vue).toBe(react);
+  });
+
+  it("Moved: draws what React's story draws", async () => {
+    const { react, vue } = await both(
+      element("div", { style: { position: "relative" } }, [
+        slotted(KozmosReact.LocationPinMove, KozmosLocationPinMove, {
+          from: { x: 48, y: 104 },
+          to: { x: 208, y: 64 },
+          label: "Beacon 7, its old place",
+        }),
+        element("div", { style: { left: "208px", top: "64px" } }, [
+          pin({
+            label: "Beacon 7, moved, selected",
+            number: 7,
+            selected: true,
+          }),
+        ]),
+      ]),
+    );
+    expect(react).toContain("<line");
+    expect(vue).toBe(react);
+  });
+
+  it.each([
+    ["on the old place still, with no line", { x: 20, y: 20 }],
+    ["up and to the left", { x: -40, y: -9 }],
+  ])("a move %s", async (_name, to) => {
+    const { react, vue } = await both(
+      slotted(KozmosReact.LocationPinMove, KozmosLocationPinMove, {
+        from: { x: 20, y: 20 },
+        to,
+        label: "Old place",
+        class: undefined,
+        "data-beacon": "7",
+      }),
+    );
+    expect(react).toContain('data-beacon="7"');
     expect(vue).toBe(react);
   });
 
