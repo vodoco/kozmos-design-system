@@ -26,9 +26,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosButton(variant: .ai)`** (GAP-532) is for what calls the assistant: `KozmosAISearchButton`'s colours, still, as
     an edge 2 wide inside the button and on its icon, with your words in the ordinary ink and no fill. It takes no
     emotion, and disabled it is the one grey without an edge. `KozmosIconButton(variant: .ai)` is drawn the same way, its
-    icon Kozmos's or an SF Symbol, and `KozmosSplitButton(variant: .ai)` has one edge round its two halves. **A `switch`
-    of yours over every case of `KozmosButtonVariant` or of `KozmosIconButtonVariant` stops compiling until it has one for
-    `.ai`;** one with a `default` still compiles, and `.ai` takes that branch.
+    icon Kozmos's or an SF Symbol, and `KozmosSplitButton(variant: .ai)` has one edge round its two halves and its arrow
+    in the icon's colours. **A `switch` of yours over every case of `KozmosButtonVariant` or of `KozmosIconButtonVariant`
+    stops compiling until it has one for `.ai`;** one with a `default` still compiles, and `.ai` takes that branch.
   - **`KozmosNavigationItem(variant: .ai)`** (GAP-529) marks the assistant's own place: its icon, and the bar of a selected
     item in a rail, in the same colours. Any icon drawn in the foreground style takes them, a `KozmosIcon`, an SF Symbol,
     a template image or a shape of yours; an image with colours of its own keeps them. Its label, its badge and its states

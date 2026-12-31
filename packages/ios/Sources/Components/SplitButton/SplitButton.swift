@@ -138,6 +138,17 @@ public struct KozmosSplitButton: View {
         }
     }
 
+    /// The menu half's arrow, in the words' colour. The assistant's is an
+    /// icon, and takes its colours as one.
+    @ViewBuilder private var arrow: some View {
+        let mark = KozmosPartMark("chevron-down", size: 16, growsWith: .body)
+        if look.wearsAIColors(disabled: !isEnabled) {
+            mark.modifier(KozmosAIMark(ink: nil))
+        } else {
+            mark
+        }
+    }
+
     private var halves: some View {
         KozmosSplitHalvesLayout {
             // The line between the halves, in the words' colour on the fill:
@@ -175,7 +186,7 @@ public struct KozmosSplitButton: View {
             Menu {
                 menuRows
             } label: {
-                KozmosPartMark("chevron-down", size: 16, growsWith: .body)
+                arrow
                     .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
                     .frame(minWidth: 44, minHeight: 44)
                     .foregroundColor(ink(isPressed: false, isFocused: false))

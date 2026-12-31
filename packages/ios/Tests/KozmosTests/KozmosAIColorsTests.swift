@@ -224,11 +224,50 @@ final class KozmosAIColorsTests: XCTestCase {
                 let colour = drawn.color(at: point)
                 XCTAssertTrue(isColoured(colour.r, colour.g, colour.b), "\(scheme): no edge at \(point): \(colour)")
             }
-            let inside = drawn.count(in: CGRect(x: 8, y: 8, width: box.width - 16, height: box.height - 16)) { r, g, b in isColoured(r, g, b) }
-            XCTAssertEqual(inside, 0, "\(scheme): an edge between the halves")
+            // The words' half, the line between the two and 10 past it: the
+            // arrow after that has the colours, in a test of its own.
+            let inside = drawn.count(in: CGRect(x: 8, y: 8, width: box.width - 42, height: box.height - 16)) { r, g, b in isColoured(r, g, b) }
+            XCTAssertEqual(inside, 0, "\(scheme): an edge between the halves, or words in the colours")
             let off = try await draw(split(.ai).disabled(true))
             let left = off.count(in: CGRect(origin: .zero, size: box)) { r, g, b in isColoured(r, g, b) }
             XCTAssertEqual(left, 0, "\(scheme): disabled, it keeps its edge")
+        }
+    }
+
+    /// The arrow is an icon, and takes the colours as one: teal at its left,
+    /// blue at its right, in every language. Disabled it is a ghost's grey.
+    @MainActor func testASplitButtonsArrowTakesTheColours() async throws {
+        func split(_ variant: KozmosButtonVariant) -> KozmosSplitButton {
+            KozmosSplitButton(label: "Summarise", mainAction: {}, menuItems: [("Translate", {})], variant: variant)
+        }
+        for scheme in Self.schemes {
+            let words = try DrawnPixels.resolved(KozmosInk.default, in: scheme)
+            for direction in Self.directions {
+                let say = "\(scheme), \(direction)"
+                let box = UIHostingController(rootView: split(.ai)).sizeThatFits(in: CGSize(width: 390, height: 200))
+                func draw(_ view: some View) async throws -> RenderedPixels {
+                    let page = view.background(KozmosColors.primitivesColorsBackground0).environment(\.colorScheme, scheme)
+                    return try await RenderedPixels.render(page.environment(\.layoutDirection, direction), size: box)
+                }
+                func isInk(_ r: UInt8, _ g: UInt8, _ b: UInt8) -> Bool { Self.apart((r, g, b, 255), words) < 60 }
+                // 16 square, in the middle of the 44 of the menu's half.
+                let arrow = CGRect(x: direction == .leftToRight ? box.width - 30 : 14, y: 14, width: 16, height: 16)
+                let start = CGRect(x: arrow.minX, y: arrow.minY, width: 8, height: 16), end = CGRect(x: arrow.midX, y: arrow.minY, width: 8, height: 16)
+                let drawn = try await draw(split(.ai))
+                XCTAssertEqual(drawn.count(in: arrow) { r, g, b in isInk(r, g, b) }, 0, "\(say): the arrow is in the words' ink")
+                XCTAssertGreaterThan(drawn.count(in: start) { r, g, b in Int(g) > Int(r) + 50 }, 4, "\(say): no green or teal at its left")
+                XCTAssertGreaterThan(drawn.count(in: end) { r, g, b in Int(b) > Int(r) + 50 && Int(b) > Int(g) + 30 }, 4, "\(say): no blue at its right")
+                // As it was on every other button, and grey on a disabled one.
+                let ghost = try await draw(split(.ghost)), off = try await draw(split(.ai).disabled(true)), plain = try await draw(split(.ghost).disabled(true))
+                func coloured(_ pixels: RenderedPixels) -> Int { pixels.count(in: arrow) { r, g, b in Int(max(r, g, b)) - Int(min(r, g, b)) > 50 } }
+                XCTAssertGreaterThan(coloured(ghost), 4, "\(say): a ghost's arrow is the theme's")
+                XCTAssertEqual(coloured(off), 0, "\(say): disabled, the arrow keeps the colours")
+                for step in 0..<32 {
+                    let at = CGPoint(x: arrow.minX + CGFloat(step) / 2, y: arrow.minY + 6 + CGFloat(step % 8) / 2)
+                    let one = off.color(at: at), other = plain.color(at: at)
+                    XCTAssertEqual([one.r, one.g, one.b], [other.r, other.g, other.b], "\(say): disabled, not a ghost's at \(at)")
+                }
+            }
         }
     }
 }
