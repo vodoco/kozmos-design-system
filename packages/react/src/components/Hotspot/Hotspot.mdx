@@ -1,0 +1,110 @@
+import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Controls } from "../DocumentationControls";
+import * as HotspotStories from "./Hotspot.stories";
+import { PlatformSnippets } from "../PlatformSnippets";
+
+<Meta of={HotspotStories} />
+
+# Hotspot
+
+A dot on the corner of the control to press: a tour's step that waits for a press, or a hint on a
+page that has no tour. It says where; the words beside it, a TourStep's or your own, say what.
+
+<Canvas>
+  <Story of={HotspotStories.Default} />
+</Canvas>
+
+<Controls />
+
+## What it draws
+
+A dot 8 across in theme 500, centred on the control's top corner at the end of the line: the right,
+or the left in a right-to-left interface. As it arrives it ripples three times, a filled circle that
+grows from 8 to 32 and fades from 35% to nothing in 1.2 seconds, with 0.4 seconds between them. Then
+a circle 24 across stays round it, at 25%. When the control is hovered or focused it ripples once
+more. It moves on `--semantics-motion-easing-in-out`.
+
+With motion reduced, by the system or by DesignConfigProvider, it is the dot and the still circle
+from the start, and it leaves without the fade.
+
+`visible={false}` fades it out in 0.15 seconds. Removing it from the tree takes it away at once.
+
+## The control
+
+`target` takes what TourStep's `target` and `anchor` take, one thing: an element, a ref to one, a
+virtual element (anything with `getBoundingClientRect()`), or a rect in the viewport's coordinates.
+In Vue it also takes a template ref on a component.
+
+- It is read every frame, so the dot follows a control that scrolls, resizes or is moved, and marks
+  a control that is drawn later. Given another control, it ripples three times there.
+- With nothing there, a control with no box, or one scrolled out of the list that holds it, no dot
+  is drawn.
+- The control is never moved, and its press is its own: the dot takes no pointer.
+- A virtual element and a rect are marked at their top corner, and have no hover or focus to answer.
+
+## In a tour
+
+Give the hotspot and the step the same ref. The dot is drawn over the step's dim, and under its card,
+whichever of them comes first. TourStep has no hotspot of its own, so a tour that wants none does
+not load one.
+
+<Canvas>
+  <Story of={HotspotStories.InATour} />
+</Canvas>
+
+## Where it is drawn
+
+In the theme's portal, at the popovers' order, so a Dialog or a Menu opened after it covers it. In a
+modal (Dialog, Drawer, BottomSheet) it is drawn in the modal's content, as Backdrop is. It is not in
+the server's HTML.
+
+## Accessibility
+
+It is hidden from assistive technology and takes no focus. Someone who can't see it needs the words:
+a step's instruction, or a hint the control names with `aria-describedby`. In forced colours it is
+drawn in the system's Highlight.
+
+Use one at a time. Two dots on a page point at nothing.
+
+<PlatformSnippets
+    react={`
+import * as React from "react";
+import { Button, Hotspot, TourStep } from "@kozmos-ds/react";
+export function Example() {
+  const room = React.useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = React.useState(true);
+  return (
+    <>
+      <Button ref={room}>Draw a room</Button>
+      <Hotspot target={room} visible={open} />
+      <TourStep
+        open={open}
+        target={room}
+        title="Draw a room"
+        body="Click each corner of the room, then click the first again."
+        onNext={() => setOpen(false)}
+      />
+    </>
+  );
+}
+    `}
+    vue={`
+<script setup>
+import { ref } from "vue"
+import { KozmosButton, KozmosHotspot, KozmosTourStep } from "@kozmos-ds/vue"
+
+const room = ref(null)
+const open = ref(true)
+</script>
+
+<template>
+  <KozmosButton ref="room">Draw a room</KozmosButton>
+  <KozmosHotspot :target="room" :visible="open" />
+  <KozmosTourStep :open="open" :target="room" @next="open = false">
+    <template #title>Draw a room</template>
+    <template #body>Click each corner of the room, then click the first again.</template>
+  </KozmosTourStep>
+</template>
+    `}
+
+/>

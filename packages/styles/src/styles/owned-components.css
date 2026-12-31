@@ -3408,7 +3408,8 @@
         .kozmos-tooltip,
         .kozmos-dialog-content,
         .kozmos-drawer-content,
-        .kozmos-modal-overlay
+        .kozmos-modal-overlay,
+        .kozmos-hotspot
       )[data-state][data-state][data-state] {
       animation: none;
     }
@@ -3420,7 +3421,8 @@
       .kozmos-tooltip,
       .kozmos-dialog-content,
       .kozmos-drawer-content,
-      .kozmos-modal-overlay
+      .kozmos-modal-overlay,
+      .kozmos-hotspot
     )[data-state][data-state][data-state] {
     animation: none;
   }

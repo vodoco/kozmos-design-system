@@ -15928,10 +15928,10 @@
   },
   "components": {
     "summary": {
-      "total": 133,
-      "stories": 133,
-      "tests": 133,
-      "exported": 133,
+      "total": 134,
+      "stories": 134,
+      "tests": 134,
+      "exported": 134,
       "codeConnectFiles": 126,
       "codeConnectScaffolds": 0,
       "codeConnectLinked": 126
@@ -18069,6 +18069,37 @@
           "unmappedProps": []
         },
         "props": ["as", "children", "level", "size"],
+        "variants": {}
+      },
+      {
+        "name": "Hotspot",
+        "source": "packages/react/src/components/Hotspot/Hotspot.tsx",
+        "story": "packages/react/src/components/Hotspot/Hotspot.stories.tsx",
+        "test": "packages/react/src/components/Hotspot/Hotspot.test.tsx",
+        "exported": true,
+        "codeConnect": {
+          "file": null,
+          "linked": false,
+          "figmaUrl": null,
+          "needsNodeId": false,
+          "status": "missing",
+          "issues": [],
+          "connectedComponents": [],
+          "mappedProps": [],
+          "unmappedProps": []
+        },
+        "props": [
+          "aria-describedby",
+          "aria-invalid",
+          "aria-label",
+          "children",
+          "id",
+          "role",
+          "tabIndex",
+          "target",
+          "title",
+          "visible"
+        ],
         "variants": {}
       },
       {

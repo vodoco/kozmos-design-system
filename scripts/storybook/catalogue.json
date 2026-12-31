@@ -525,6 +525,13 @@
       "exports": ["Default", "AllLevels"]
     },
     {
+      "file": "packages/react/src/components/Hotspot/Hotspot.stories.tsx",
+      "id": "core-overlays-hotspot",
+      "title": "Core/Overlays/Hotspot",
+      "component": "Hotspot",
+      "exports": ["Default", "InATour", "RightToLeft"]
+    },
+    {
       "file": "packages/react/src/components/Icon/Icon.stories.tsx",
       "id": "foundations-icon",
       "title": "Foundations/Icons/Icon",

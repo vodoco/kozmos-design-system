@@ -22,7 +22,7 @@ This report does **not** prove visual fidelity, accessibility conformance, behav
 
 | Lane                   | Components | Web   | Web Tests | Web CCL | iOS   | iOS CCL | Android | Android CCL |
 | ---------------------- | ---------- | ----- | --------- | ------- | ----- | ------- | ------- | ----------- |
-| Core                   | 85         | 85/85 | 85/85     | 83/85   | 84/85 | 83/85   | 84/85   | 83/85       |
+| Core                   | 86         | 86/86 | 86/86     | 83/86   | 84/86 | 83/86   | 84/86   | 83/86       |
 | Code-Only / Utility    | 4          | 4/4   | 4/4       | —       | 4/4   | —       | 4/4     | —           |
 | Product / SDK          | 42         | 42/42 | 42/42     | 41/41   | 42/42 | 41/41   | 42/42   | 41/41       |
 | Platform / Form-Factor | 2          | 2/2   | 2/2       | 2/2     | 2/2   | 2/2     | 2/2     | 2/2         |
@@ -66,6 +66,7 @@ Domain-neutral design-system components expected to reach Figma, Code Connect, a
 | FileUpload           | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | FloatingActionButton | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Grid                 | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
+| Hotspot              | ✅         | ✅          | ✅         | ❌                      | ❌                        | ✅           | ✅           | ❌         | ❌                      | ❌                        | ❌             | ❌                          | ❌                            |
 | Icon                 | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | IconButton           | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | ImageCropper         | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
@@ -216,18 +217,18 @@ Vue has BrandLoader, ImageField, KeyValueList, MapEditToolbar, OpeningHoursEdito
 
 ## Summary
 
-- Web components: 141/141
-- Web stories: 141/141
-- Web tests: 141/141
-- Web Code Connect files: 134/136
-- Web Code Connect scaffolds: 0/136
-- Web Code Connect linked: 134/136
-- iOS components: 132/141
-- iOS Code Connect files: 126/136
-- iOS Code Connect scaffolds: 0/136
-- iOS Code Connect linked: 126/136
-- Android components: 132/141
-- Android Code Connect files: 126/136
-- Android Code Connect scaffolds: 0/136
-- Android Code Connect linked: 126/136
-- Code Connect not applicable: 5/141
+- Web components: 142/142
+- Web stories: 142/142
+- Web tests: 142/142
+- Web Code Connect files: 134/137
+- Web Code Connect scaffolds: 0/137
+- Web Code Connect linked: 134/137
+- iOS components: 132/142
+- iOS Code Connect files: 126/137
+- iOS Code Connect scaffolds: 0/137
+- iOS Code Connect linked: 126/137
+- Android components: 132/142
+- Android Code Connect files: 126/137
+- Android Code Connect scaffolds: 0/137
+- Android Code Connect linked: 126/137
+- Code Connect not applicable: 5/142

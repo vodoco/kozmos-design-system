@@ -276,6 +276,8 @@ export { KozmosMultiSelect } from "./components/MultiSelect/MultiSelect";
 export { KozmosChipInput } from "./components/ChipInput/ChipInput";
 export { KozmosBackdrop } from "./components/Backdrop/Backdrop";
 export { KozmosTourStep } from "./components/TourStep/TourStep";
+export { KozmosHotspot } from "./components/Hotspot/Hotspot";
+export type { KozmosHotspotTarget } from "./components/Hotspot/types";
 export { KozmosToggleButton } from "./components/ToggleButton/ToggleButton";
 export { KozmosScrollArea } from "./components/ScrollArea/ScrollArea";
 export type {

@@ -1923,6 +1923,19 @@ export const PORTS: Port[] = [
     sample: { placement: "inline" },
   },
   {
+    vue: "KozmosHotspot",
+    react: "Hotspot",
+    stories: "components/Hotspot/Hotspot.stories.tsx",
+    elsewhere: {
+      Default: "parity/hotspot.parity.spec.ts",
+      InATour: "parity/hotspot.parity.spec.ts",
+      RightToLeft: "parity/hotspot.parity.spec.ts",
+    },
+    // In the theme's portal, where an app's attributes are seen mounted.
+    drawnIn: "parity/hotspot.parity.spec.ts",
+    sample: { target: { top: 0, left: 0, width: 0, height: 0 } },
+  },
+  {
     vue: "KozmosTourStep",
     react: "TourStep",
     stories: "components/TourStep/TourStep.stories.tsx",

@@ -6631,6 +6631,63 @@ const INTERACTIONS = {
    * Next or on the card; the cut-out lit beside it. With a Close, Escape
    * closes it; with none (the welcome card), Escape leaves it open.
    */
+  /**
+   * Hotspot (GAP-324): a dot on the control's top corner at the line's end,
+   * hidden from readers, that rests with a still circle, ripples once more
+   * when the control is hovered or focused, and leaves the press to it.
+   */
+  async hotspot(page) {
+    const layer = page.locator(".kozmos-hotspot");
+    const dot = layer.locator(".kozmos-hotspot-dot");
+    const control = controls(page, "button").nth(1);
+    assert.equal(await layer.count(), 1, "one dot is drawn");
+    assert.equal(await layer.getAttribute("aria-hidden"), "true");
+    const middle = async () => {
+      const [mark, box] = [await dot.boundingBox(), await control.boundingBox()];
+      const rtl = await control.evaluate(
+        (el) => getComputedStyle(el).direction === "rtl",
+      );
+      return {
+        x: mark.x + mark.width / 2 - (rtl ? box.x : box.x + box.width),
+        y: mark.y + mark.height / 2 - box.y,
+      };
+    };
+    const { x, y } = await middle();
+    assert(Math.abs(x) < 0.6 && Math.abs(y) < 0.6, `on the corner: ${x}, ${y}`);
+    const ripples = () => dot.getAttribute("data-ripples");
+    const finish = async () => {
+      await dot.evaluate((mark) => {
+        for (const ripple of mark.getAnimations({ subtree: true }))
+          ripple.finish();
+      });
+      await settle(page);
+    };
+    await finish();
+    assert.equal(await ripples(), null, "it rests after three ripples");
+    assert.equal(
+      await dot.evaluate((mark) => getComputedStyle(mark, "::before").opacity),
+      "0.25",
+      "the still circle is drawn",
+    );
+    const moves = await page.evaluate(
+      () => !matchMedia("(prefers-reduced-motion: reduce)").matches,
+    );
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    assert.equal(
+      await control.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the control, and never the dot (focus is on ${await focused(page)})`,
+    );
+    assert.equal(await ripples(), moves ? "1" : null, "focus asks for one more");
+    await finish();
+    await control.hover();
+    assert.equal(await ripples(), moves ? "1" : null, "hover asks for one more");
+    await finish();
+    return `a dot on the control's corner, ${moves ? "one ripple more on focus and on hover" : "still, motion reduced"}`;
+  },
+
   async "tour-step"(page) {
     const step = page.locator("[role=dialog].kozmos-tour-step");
     if ((await step.count()) === 0) {
