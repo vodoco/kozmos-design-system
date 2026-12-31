@@ -174,6 +174,14 @@ const DynamicIsland = React.forwardRef<HTMLDivElement, DynamicIslandProps>(
         <ThemeProvider theme="dark">
           <div
             className={cn(DYNAMIC_ISLAND_CLASS, className)}
+            // It stands away from focus, so its new state is said (GAP-333):
+            // the layer that comes in, by itself. Words that change in place,
+            // a distance counting down, are not. An app that says the turns
+            // itself passes `aria-live="off"`.
+            role="status"
+            aria-live="polite"
+            aria-relevant="additions"
+            aria-atomic="false"
             {...props}
             data-motion={moved ? "" : undefined}
             style={{
