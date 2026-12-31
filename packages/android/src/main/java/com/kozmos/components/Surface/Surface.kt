@@ -85,7 +85,12 @@ internal fun kozmosMutedForeground(surface: KozmosSurfaceStyle? = LocalKozmosSur
  * light edge in the dark.
  */
 object KozmosSurfaceDefaults {
-    /** The fill in `background`: whole for solid, at the token's opacity for glass. */
+    /**
+     * The fill in `background`: whole for solid, at the token's opacity for
+     * glass. It is worked out outside a composition, so it does not know what
+     * a theme provider asks for: `tint(style)` does, in the theme's colour,
+     * which an app sets with the provider's `tokens`.
+     */
     fun tint(style: KozmosSurfaceStyle, background: Color): Color = when (style) {
         KozmosSurfaceStyle.Solid -> background
         KozmosSurfaceStyle.Glass -> background.copy(alpha = KozmosEffects.semanticsEffectGlass.opacity)
