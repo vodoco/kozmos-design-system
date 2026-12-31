@@ -8,7 +8,6 @@ import {
   SLIDER_READOUT_CLASS,
   SLIDER_READOUT_SEPARATOR,
   SLIDER_TOOLTIP_CLASS,
-  SLIDER_TRACK_CLASS,
   sliderClass,
   sliderFallbackValue,
   sliderRangeClass,
@@ -17,6 +16,7 @@ import {
   sliderThumbCount,
   sliderThumbLabel,
   sliderThumbsNamed,
+  sliderTrackClass,
   UNNAMED_SLIDER_WARNING,
 } from "../../recipes/slider";
 
@@ -209,7 +209,7 @@ const Slider = React.forwardRef<
             aria-describedby={hasError && isStringError ? errorId : undefined}
             // With a readout, the caller's class sizes the row, and the
             // slider takes what the readout leaves.
-            className={sliderClass({ hasError, showValue, className })}
+            className={sliderClass({ showValue, className })}
             {...props}
             defaultValue={props.defaultValue ?? fallbackDefaultValue}
             onValueChange={(value) => {
@@ -221,7 +221,7 @@ const Slider = React.forwardRef<
               props.onValueCommit?.(value);
             }}
           >
-            <SliderPrimitive.Track className={SLIDER_TRACK_CLASS}>
+            <SliderPrimitive.Track className={sliderTrackClass(hasError)}>
               <SliderPrimitive.Range className={sliderRangeClass(hasError)} />
             </SliderPrimitive.Track>
             {thumbs.map((_, index) => (

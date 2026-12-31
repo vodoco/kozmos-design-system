@@ -236,8 +236,12 @@ export const KozmosColorPicker = defineComponent({
     const currentValue = () => normalizeHexColor(textValue());
     // The HSL last chosen, which its hex cannot always keep (GAP-319, 604).
     const chosenHsl = ref<ColorPickerHsl | null>(null);
+    // The hue last shown, which a grey after it keeps: written as it is drawn,
+    // so not a state to draw again for. Half a hex, on its way to one in the
+    // field, is no colour to take it from.
+    let shownHue: number | null = null;
     const currentHsl = () =>
-      colorPickerHeldHsl(currentValue(), chosenHsl.value);
+      colorPickerHeldHsl(currentValue(), chosenHsl.value, shownHue);
 
     /**
      * Each control is drawn from the state, as React's controlled ones: a
@@ -365,6 +369,7 @@ export const KozmosColorPicker = defineComponent({
       const isOpen = Boolean(props.open ?? internalOpen.value);
       const rgb = hexToRgb(value);
       const hsl = currentHsl();
+      if (isControlled() || isHexColor(internalValue.value)) shownHue = hsl.h;
       const hueColor = colorPickerHueColor(hsl);
       const describedBy = colorPickerDescribedBy({
         hasDescription: !!slots.description,

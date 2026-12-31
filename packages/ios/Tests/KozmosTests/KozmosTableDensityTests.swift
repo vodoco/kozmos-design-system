@@ -67,7 +67,8 @@ final class KozmosTableDensityTests: XCTestCase {
         try same(KozmosTable(Self.rows) { self.words($0) }, KozmosTable(Self.rows, density: .default) { self.words($0) }, "words")
         try same(KozmosTable(Self.rows, selection: .constant([0])) { self.words($0) },
                  KozmosTable(Self.rows, selection: .constant([0]), density: .default) { self.words($0) }, "selection")
-        XCTAssertEqual(try height(KozmosTable(Self.rows) { self.words($0) }), 3 * 53, accuracy: 0.5)
+        let tall: CGFloat = try height(KozmosTable(Self.rows) { self.words($0) })
+        XCTAssertEqual(tall, 3 * 53, accuracy: 0.5)
         // A row outside a table is a roomy one.
         XCTAssertEqual(try height(words(Self.rows[0])), 52, accuracy: 0.5)
     }
@@ -76,6 +77,7 @@ final class KozmosTableDensityTests: XCTestCase {
     @MainActor func testATableInACellKeepsItsOwn() throws {
         let inner = KozmosTable(Self.rows) { self.words($0) }
         let outer = KozmosTable([Self.rows[0]], density: .compact) { _ in KozmosTableRow { inner } }
-        XCTAssertEqual(try height(outer), 3 * 53 + 2 * 8 + 1, accuracy: 0.5)
+        let tall: CGFloat = try height(outer), rows: CGFloat = 3 * 53
+        XCTAssertEqual(tall, rows + 2 * 8 + 1, accuracy: 0.5)
     }
 }

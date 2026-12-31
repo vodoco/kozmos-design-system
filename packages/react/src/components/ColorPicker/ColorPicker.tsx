@@ -179,7 +179,15 @@ export const ColorPicker = React.forwardRef<HTMLInputElement, ColorPickerProps>(
     const [chosenHsl, setChosenHsl] = React.useState<ColorPickerHsl | null>(
       null,
     );
-    const currentHsl = colorPickerHeldHsl(currentValue, chosenHsl);
+    // The hue last shown, which a grey after it keeps. Half a hex, on its way
+    // to one in the field, is no colour to take it from.
+    const [shownHue, setShownHue] = React.useState<number | null>(null);
+    const currentHsl = colorPickerHeldHsl(currentValue, chosenHsl, shownHue);
+    if (
+      currentHsl.h !== shownHue &&
+      (isControlled || isHexColor(internalValue))
+    )
+      setShownHue(currentHsl.h);
     const hueColor = colorPickerHueColor(currentHsl);
     const compactControlClassName = COLOR_PICKER_CONTROL_CLASS;
     const describedBy = colorPickerDescribedBy({

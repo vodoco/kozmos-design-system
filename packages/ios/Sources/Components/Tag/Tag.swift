@@ -166,9 +166,9 @@ public struct KozmosTag: View {
         .background(resolvedBackground)
         // Round ends whatever the text's size, as the web's: a radius of 12
         // was a pill's at 24 tall and no taller.
-        .clipShape(Capsule(style: .circular))
+        .clipShape(Capsule())
         .overlay(
-            Capsule(style: .circular)
+            Capsule()
                 .strokeBorder(resolvedEdge, lineWidth: variant == .outline ? 1 : 0)
         )
     }

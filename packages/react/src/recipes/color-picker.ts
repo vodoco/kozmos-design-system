@@ -169,18 +169,19 @@ export function rgbToHsl({ r, g, b }: ColorPickerRgb): ColorPickerHsl {
  * a dark, pale or grey colour's HSL read back from its hex can be the step
  * before: the arrow keys then went nowhere (GAP-604), a hue of 360 jumped to
  * 0, and black, white and every grey lost the hue and the saturation chosen
- * on them. A grey chosen some other way keeps the hue last chosen, which
- * colours it once saturation is raised (GAP-319). `chosen` is null until one
- * is.
+ * on them. A grey from elsewhere has `shownHue`, the hue of the last colour
+ * there was, which colours it once saturation is raised (GAP-319). Both are
+ * null until there is one.
  */
 export function colorPickerHeldHsl(
   value: string,
   chosen: ColorPickerHsl | null,
+  shownHue: number | null,
 ): ColorPickerHsl {
+  if (chosen && rgbToHex(hslToRgb(chosen)) === normalizeHexColor(value))
+    return chosen;
   const hsl = rgbToHsl(hexToRgb(value));
-  if (!chosen) return hsl;
-  if (rgbToHex(hslToRgb(chosen)) === normalizeHexColor(value)) return chosen;
-  return hsl.s === 0 ? { ...hsl, h: chosen.h } : hsl;
+  return hsl.s === 0 && shownHue !== null ? { ...hsl, h: shownHue } : hsl;
 }
 
 /** An HSL within its bounds, as the picker keeps the one chosen. */
@@ -358,7 +359,7 @@ export const COLOR_PICKER_PANEL_CLASS =
  * docs/nested-radius.md. Figma derives the same number.
  */
 export const COLOR_PICKER_AREA_CLASS =
-  "relative h-36 w-full overflow-hidden rounded-[calc(var(--semantics-radius-control)*1px_-_13px)] border ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed";
+  "relative block h-36 w-full overflow-hidden rounded-[calc(var(--semantics-radius-control)*1px_-_13px)] border ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed";
 /**
  * The colour area's thumb: a ring of the page's own surface over the colour
  * and a 1px outline of the input border role around it (GAP-317), each a

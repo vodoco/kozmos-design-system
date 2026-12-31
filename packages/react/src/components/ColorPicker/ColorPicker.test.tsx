@@ -264,6 +264,62 @@ describe("ColorPicker's hue on a grey (GAP-319)", () => {
   );
 });
 
+// Nothing was chosen on a slider yet: a grey still has the hue of the colour
+// that was there, and it went to red.
+describe("ColorPicker's hue on a grey from elsewhere", () => {
+  const drawn = () => screen.getByRole("textbox", { name: "Theme" });
+
+  it.each([
+    [
+      "a preset",
+      () =>
+        fireEvent.click(screen.getByRole("button", { name: "Use #808080" })),
+    ],
+    [
+      "its hex",
+      () => fireEvent.change(drawn(), { target: { value: "#808080" } }),
+    ],
+  ])("keeps the hue of the colour before it, by %s", (_, grey) => {
+    render(
+      <ColorPicker
+        label="Theme"
+        defaultValue="#0F766E"
+        defaultOpen
+        presets={["#0F766E", "#808080", "#C2410C"]}
+      />,
+    );
+    expect(at("Hue")).toBe(175);
+    grey();
+    expect(drawn()).toHaveValue("#808080");
+    expect(at("Hue")).toBe(175);
+    // A colour brings its own.
+    fireEvent.click(screen.getByRole("button", { name: "Use #C2410C" }));
+    expect(at("Hue")).toBe(17);
+    grey();
+    expect(at("Hue")).toBe(17);
+  });
+
+  it("keeps it where the app sets the grey", () => {
+    const { rerender } = render(
+      <ColorPicker label="Theme" value="#0F766E" open />,
+    );
+    rerender(<ColorPicker label="Theme" value="#000000" open />);
+    expect(at("Hue")).toBe(175);
+  });
+
+  it("keeps it through a hex typed a letter at a time", () => {
+    render(<ColorPicker label="Theme" defaultValue="#0F766E" defaultOpen />);
+    for (const value of ["", "#", "#8", "#80", "#8080", "#808080"])
+      fireEvent.change(drawn(), { target: { value } });
+    expect(at("Hue")).toBe(175);
+  });
+
+  it("starts a grey at red", () => {
+    render(<ColorPicker label="Theme" defaultValue="#808080" defaultOpen />);
+    expect(at("Hue")).toBe(0);
+  });
+});
+
 // Eight bits a channel hold fewer colours than HSL has steps: read back from
 // its hex, a step on a dark or a pale colour was the step before it.
 describe("ColorPicker keeps the step it was given (GAP-604)", () => {

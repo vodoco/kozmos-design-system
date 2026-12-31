@@ -23,7 +23,6 @@ import {
   SLIDER_READOUT_CLASS,
   SLIDER_READOUT_SEPARATOR,
   SLIDER_TOOLTIP_CLASS,
-  SLIDER_TRACK_CLASS,
   sliderClass,
   sliderFallbackValue,
   sliderRangeClass,
@@ -32,6 +31,7 @@ import {
   sliderThumbCount,
   sliderThumbLabel,
   sliderThumbsNamed,
+  sliderTrackClass,
   UNNAMED_SLIDER_WARNING,
 } from "#kozmos-recipes";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
@@ -520,7 +520,6 @@ export const KozmosSlider = defineComponent({
           "aria-invalid": hasError,
           "aria-describedby": hasError && isStringError ? errorId : undefined,
           class: sliderClass({
-            hasError,
             showValue: props.showValue,
             className: normalizeClass(className),
           }),
@@ -615,7 +614,7 @@ export const KozmosSlider = defineComponent({
               {
                 "data-disabled": disabled ? "" : undefined,
                 "data-orientation": orientation(),
-                class: SLIDER_TRACK_CLASS,
+                class: sliderTrackClass(hasError),
               },
               [
                 h("span", {

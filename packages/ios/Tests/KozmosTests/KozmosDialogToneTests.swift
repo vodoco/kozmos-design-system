@@ -122,9 +122,12 @@ final class KozmosDialogToneTests: XCTestCase {
             return !isGround(p.r, p.g, p.b, p.a)
         }
         let end = try XCTUnwrap(tinted.last, "no tint")
+        let reach: CGFloat = end - box.minY
         // Two lines or more: under a title of one it is gone by 53.
-        XCTAssertGreaterThan(end - box.minY, 62, "the tint stops behind the first line")
-        XCTAssertLessThan(end - box.minY, 1 + 16 + 3 * 24 + 4 + 8, "the tint runs on under the description")
+        XCTAssertGreaterThan(reach, 62, "the tint stops behind the first line")
+        // The edge 1, the padding 16, three lines of 24, 4 under them and 8 to the description.
+        let titleArea: CGFloat = 101
+        XCTAssertLessThan(reach, titleArea, "the tint runs on under the description")
     }
 
     /// The title, the mark and the close read at 4.5 to 1 or more on the
