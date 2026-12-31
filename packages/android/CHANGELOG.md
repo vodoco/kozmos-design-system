@@ -250,9 +250,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     the field's button says "Show color picker" and "Hide color picker", as on the web (it was "Open" and "Close"), and a
     picker with no `label` says "Color" before its value. A test that finds the field by the old words needs the new ones.
   - **The values are typed in their boxes (GAP-615).** They were words. Each is a field with the name it had: a number brings a
-    number pad and counts as it is typed, one past the end as the end and none as 0; a hex is three digits or six, with "#" or
-    without, and can be pasted. What was typed stays as it was typed until the box is left, or the colour is moved from
-    elsewhere; then the box shows the colour that stands. A read-only one says so, in `readOnlyLabel`.
+    number pad and counts as it is typed, one past the end as the end; an emptied box waits for a number, and the colour with
+    it; a hex is three digits or six, with "#" or without, and can be pasted. What was typed stays as it was typed until the
+    box is left, or the colour is moved from elsewhere; then the box shows the colour that stands. A read-only one says so, in
+    `readOnlyLabel`.
   - **`color_changed` is sent,** with the colour, as on the web and the iPhone: once as a drag of the square or the hue ends, and
     at each key, preset and typed colour that is a new one. It was never sent.
   - **Its hue and its opacity are painted sliders:** every hue, and clear to the colour. They were filled in the theme's colour.

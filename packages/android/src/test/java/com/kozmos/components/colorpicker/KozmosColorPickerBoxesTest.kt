@@ -102,8 +102,8 @@ class KozmosColorPickerBoxesTest {
             with(on) {
                 focus("Red value")
                 for ((typed, shown, red) in listOf(
-                    Triple("", "", 0), Triple("7", "7", 7), Triple("500", "500", 255), Triple("-9", "9", 9), Triple("12.6", "12.6", 13),
-                    Triple("1a2", "12", 12), Triple("00", "00", 0), Triple("1,2", "1,2", 1), Triple("٤٢", "٤٢", 42), Triple(" 3 ", "3", 3), Triple(".", ".", 0)
+                    Triple("", "", 19), Triple("7", "7", 7), Triple("500", "500", 255), Triple("-9", "9", 9), Triple("12.6", "12.6", 13),
+                    Triple("1a2", "12", 12), Triple("00", "00", 0), Triple("1,2", "1,2", 1), Triple("٤٢", "٤٢", 42), Triple(" 3 ", "3", 3), Triple(".", ".", 3)
                 )) {
                     type("Red value", typed)
                     val now = named("Red value").editableText to hexToRgb(value).r
@@ -127,6 +127,37 @@ class KozmosColorPickerBoxesTest {
                     assertEquals("$name, left, shows the colour's", "$end", named(name).editableText)
                 }
             }
+        }
+    }
+
+    /** "19" emptied to type "200" was a colour with no red on the way, which the app and its analytics were told. */
+    @Test fun anEmptiedNumberWaits() {
+        for ((format, name, stands) in listOf(
+            Triple(KozmosColorPickerFormat.Rgb, "Red value", "19"), Triple(KozmosColorPickerFormat.Hsl, "Lightness value", "50"),
+            Triple(KozmosColorPickerFormat.Hex, "Opacity value", "100")
+        )) {
+            bench.start("#135BEC")
+            bench.alpha = 100f
+            picker(format) { on ->
+                with(on) {
+                    focus(name)
+                    type(name, "")
+                    assertEquals("$name is empty while it is typed", "", named(name).editableText)
+                    assertEquals("the colour waits", "#135BEC", above())
+                    view.clearFocus()
+                    frames(3)
+                    assertEquals("$name, left empty", stands, named(name).editableText)
+                    focus(name)
+                    type(name, "")
+                    checkNotNull(view.onCreateInputConnection(EditorInfo())).performEditorAction(EditorInfo.IME_ACTION_DONE)
+                    frames(3)
+                    assertEquals("$name, done with empty", stands, named(name).editableText)
+                    assertEquals("nothing was told", listOf<Any>(), told + alphas + events)
+                    type(name, "")
+                    type(name, "20")
+                }
+            }
+            assertEquals("the number alone is told", if (name == "Opacity value") 1 to 0 else 1 to 1, bench.told.size + bench.alphas.size to bench.events.size)
         }
     }
 
@@ -175,7 +206,7 @@ class KozmosColorPickerBoxesTest {
         bench.start("#135BEC")
         picker { on ->
             with(on) {
-                for ((typed, standing) in listOf("" to "0", "007" to "7", "12.6" to "13", "480" to "360")) {
+                for ((typed, standing) in listOf("" to "220", "007" to "7", "12.6" to "13", "480" to "360")) {
                     focus("Hue value")
                     type("Hue value", typed)
                     assertEquals("while it is typed", typed, named("Hue value").editableText)

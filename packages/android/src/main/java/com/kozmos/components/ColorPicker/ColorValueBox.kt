@@ -48,8 +48,8 @@ internal class ColorValueKind(
     val drawn: VisualTransformation = VisualTransformation.None
 ) {
     companion object {
-        /** A whole number from 0 to [end]: nothing typed is 0, and past the end is the end. */
-        fun number(end: Int) = ColorValueKind(KeyboardType.Number, ::typedNumber, { "${countedNumber(it, end)}" })
+        /** A whole number from 0 to [end]: past the end is the end, and with no digit typed it is none yet. */
+        fun number(end: Int) = ColorValueKind(KeyboardType.Number, ::typedNumber, { countedNumber(it, end)?.toString() })
 
         /** Three digits or six, with "#" or without, from a keyboard of Latin letters whatever the phone's language. */
         val Hex = ColorValueKind(
@@ -67,9 +67,9 @@ internal fun typedNumber(text: String): String {
     return text.filter { it.isDigit() || ((it == '.' || it == ',') && !pointed).also { point -> if (point) pointed = true } }
 }
 
-internal fun countedNumber(text: String, end: Int): Int = text
+internal fun countedNumber(text: String, end: Int): Int? = text
     .map { if (it.isDigit()) Character.digit(it, 10).digitToChar() else '.' }.joinToString("")
-    .toDoubleOrNull().let { it ?: 0.0 }.coerceIn(0.0, end.toDouble()).roundToInt()
+    .toDoubleOrNull()?.coerceIn(0.0, end.toDouble())?.roundToInt()
 
 /** What was typed, the value the app was last told of it, and those the app may still show on its way there. */
 private data class TypedValue(val text: String, val told: String, val awaited: Set<String>)
