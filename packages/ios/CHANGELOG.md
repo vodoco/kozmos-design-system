@@ -61,6 +61,8 @@ building")`, new: until the reply's first word is here the bubble holds those wo
     `KozmosTreeNode` an `id` of its own: it is the `value`.
 - **`KozmosPasswordInput`'s reveal works in a read-only field** (GAP-639), for every app. It was disabled there, so a
   password that is only to be read could not be. In a disabled field it is disabled, as it was.
+- **A tap on a checkable `KozmosTree`'s check is the check's, all of it.** On a row that opens, a finger on the half beside
+  the chevron opened or closed the row and did not check it.
 - **Changed look: `KozmosTree`'s selected band has a mark at its start** (GAP-329), for every app with `divided: true` and
   `rowFill: .band`: 2 wide, the row's height, in the theme's colour, at the bleed's edge. The fill alone hardly showed
   beside an open row. No other tree changes.

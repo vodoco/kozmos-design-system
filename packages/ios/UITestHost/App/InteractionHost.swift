@@ -1247,6 +1247,14 @@ private struct InteractionFixture: View {
         case "rating-small-thumbs":
             KozmosRating(value: Binding(get: { thumbs }, set: { thumbs = $0; events.append("rating \($0)") }), variant: .thumbs,
                          size: .sm, thumbsUpFirst: true)
+        case "tree-chevron", "tree-chevron-end", "tree-chevron-rtl":
+            // A checkable tree in a list that bleeds: a parent's chevron opens
+            // it, and the rest of its row checks it.
+            KozmosTree(nodes: [KozmosTreeNode(id: "west", value: "West Wing", children: [KozmosTreeNode(id: "cafe", value: "Cafe")])], bleed: 16,
+                       selection: Binding(get: { treeChecked }, set: { _ in events.append("checked") }), checkable: true,
+                       disclosurePosition: scenario == "tree-chevron-end" ? .end : .start)
+                .frame(height: 200)
+                .environment(\.layoutDirection, scenario == "tree-chevron-rtl" ? .rightToLeft : .leftToRight)
         case "tree-check-off", "tree-state-words":
             // Acme and Initech already have a role: their checks are off, and
             // Acme still opens (GAP-533).

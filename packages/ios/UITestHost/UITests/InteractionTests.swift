@@ -2726,6 +2726,34 @@ final class InteractionTests: XCTestCase {
         received("rating 2|rating 1")
     }
 
+    /// A checkable parent's chevron opens it anywhere in 44 by 44, past the
+    /// row's edge into the bleed, and the check beside it is the check's: half
+    /// of it opened the row.
+    func testACheckableTreesChevronEndsAtItsCheck() {
+        for (scenario, atRight) in [("tree-chevron", false), ("tree-chevron-rtl", true), ("tree-chevron-end", true)] {
+            launch(scenario)
+            let west = app.switches["West Wing"], cafe = app.switches["Cafe"]
+            XCTAssertTrue(west.waitForExistence(timeout: 3))
+            let height = west.frame.height
+            XCTAssertGreaterThanOrEqual(height, 44)
+            func tap(_ across: CGFloat, _ down: CGFloat) {
+                west.coordinate(withNormalizedOffset: CGVector(dx: atRight ? 1 : 0, dy: 0)).withOffset(CGVector(dx: atRight ? -across : across, dy: down)).tap()
+            }
+            // The glyph is from 8 to 24 in the row.
+            for (across, down) in [(-11, 1), (31, height - 1), (-11, height - 1), (31, 1)] as [(CGFloat, CGFloat)] {
+                let was = cafe.exists
+                tap(across, down)
+                XCTAssertTrue(within(3) { cafe.exists != was }, "\(scenario): \(across), \(down) of the chevron is not its own")
+            }
+            received("none")
+            // Over the check, which a finger at the chevron reaches.
+            tap(34, height / 2)
+            tap(42, height / 2)
+            received("checked|checked")
+            app.terminate()
+        }
+    }
+
     /// A tree's row whose check is off opens and closes at a tap, and is never
     /// checked; one with nothing under it does nothing; the rows under it are
     /// checked as ever (GAP-533).
@@ -3715,7 +3743,8 @@ final class InteractionTests: XCTestCase {
                 XCTAssertTrue(within(3) { mall.exists != was }, "\(scenario): \(across), \(down) of the arrow is not its own")
             }
             received("none")
-            retail.tap()
+            // Its name starts at 32.
+            retail.coordinate(withNormalizedOffset: CGVector(dx: rightToLeft ? 1 : 0, dy: 0.5)).withOffset(CGVector(dx: rightToLeft ? -34 : 34, dy: 0)).tap()
             XCTAssertTrue(gone(retail), "\(scenario): a choice closes it")
             received("option_selected|value retail")
             XCTAssertEqual(field.value as? String, "Retail")

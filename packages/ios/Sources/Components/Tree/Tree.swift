@@ -1341,15 +1341,10 @@ struct KozmosTreeDividedRow: View {
                 Color.clear.frame(height: 1)
             }
         }
-        .frame(width: 16)
-        .modifier(KozmosTreeDisclosureTap(action: onDisclosure, reach: picks ? Self.pickedReach : nil))
+        .frame(width: Self.disclosureWidth)
+        .modifier(KozmosTreeDisclosureTap(action: onDisclosure, atEnd: disclosurePosition == .end, row: action))
     }
-
-    /// Round a chevron 16 wide in a row 44 tall: 44 each way, from the panel's
-    /// edge to the name.
-    private static let pickedReach = EdgeInsets(
-        top: 14, leading: KozmosOptionPanel.inset + KozmosDimensions.primitivesLayoutSpacing100,
-        bottom: 14, trailing: KozmosDimensions.primitivesLayoutSpacing100)
+    static let disclosureWidth: CGFloat = 16
 
     @ViewBuilder
     private var icon: some View {
@@ -1598,24 +1593,31 @@ enum KozmosTreeChecks {
 }
 
 /// A checkable parent's chevron, or a parent's to choose, takes its own tap,
-/// over the row's.
+/// over the row's: 44 by 44, from the check or the name 8 beside a glyph 16
+/// wide to 20 past its other side, over the row's indent or its bleed. SwiftUI
+/// gives a finger about 19 round what is drawn, half the check too, so a tap
+/// outside the 44 is given back to the row.
 private struct KozmosTreeDisclosureTap: ViewModifier {
+    /// What is its own of the 20: with less, a finger misses the corners.
+    private static let outward: CGFloat = 12
     let action: (() -> Void)?
-    /// How far round it the tap is its own, with no room taken.
-    let reach: EdgeInsets?
+    let atEnd: Bool
+    let row: () -> Void
+    @Environment(\.layoutDirection) private var direction
 
     func body(content: Content) -> some View {
-        if let action, let reach {
-            content
-                .padding(reach)
-                .contentShape(Rectangle())
-                .highPriorityGesture(TapGesture().onEnded { action() })
-                .padding(EdgeInsets(top: -reach.top, leading: -reach.leading, bottom: -reach.bottom, trailing: -reach.trailing))
-        } else if let action {
+        if let action {
+            let outer: Edge.Set = atEnd ? .trailing : .leading
             content
                 .frame(minHeight: 24)
+                .padding(outer, Self.outward)
                 .contentShape(Rectangle())
-                .highPriorityGesture(TapGesture().onEnded { action() })
+                .highPriorityGesture(SpatialTapGesture().onEnded { tap in
+                    let wide = Self.outward + KozmosTreeDividedRow.disclosureWidth
+                    let across = atEnd == (direction == .leftToRight) ? wide - tap.location.x : tap.location.x
+                    if (-8...36).contains(across) { action() } else { row() }
+                })
+                .padding(outer, -Self.outward)
         } else {
             content
         }
