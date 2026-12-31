@@ -27,11 +27,17 @@ export function BrowseGrid() {
 }
 
 /**
- * Browse in the map's side panel on an upright tablet: 350 wide, so a tile is
- * 73.5. The first name is as wide as `wordWidth` says, whatever font the
+ * Browse in the map's side panel, on an upright tablet unless `width` says
+ * otherwise: 350 wide, so a tile is 73.5. The first name is as wide as `wordWidth` says, whatever font the
  * machine has, and the last is a word no tile holds.
  */
-export function BrowseBesideATabletsMap({ wordWidth }: { wordWidth: number }) {
+export function BrowseBesideAMap({
+  wordWidth,
+  width = 350,
+}: {
+  wordWidth: number;
+  width?: number;
+}) {
   const root = React.useRef<HTMLDivElement>(null);
   React.useLayoutEffect(() => {
     const label = root.current?.querySelector<HTMLElement>(
@@ -48,7 +54,7 @@ export function BrowseBesideATabletsMap({ wordWidth }: { wordWidth: number }) {
   }, [wordWidth]);
   return (
     <ThemeProvider theme="light">
-      <div ref={root} style={{ width: 350 }}>
+      <div ref={root} style={{ width }}>
         <BrowseCategoriesPanel
           categories={[
             { id: "accessibility", label: "Accessibility", selected: false },
