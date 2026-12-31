@@ -2393,13 +2393,11 @@
       ) !important;
     }
   }
-  /* The assistant's colours, in one list (GAP-532): AISearchButton's ring, an
-     `ai` Button's edge and icon, and an `ai` NavigationItem's icon and bar
-     all draw from it. An icon takes them a little darker or lighter where one
-     is too pale for a mark (recipes/ai-colors.ts). */
+  /* The assistant's colours, in one list (GAP-532): AISearchButton's ring and
+     an `ai` Button's edge and icon draw from it. An icon takes them a little
+     darker or lighter where one is too pale for a mark (recipes/ai-colors.ts). */
   .kozmos-ai-search-ring,
   .kozmos-button-ai,
-  .kozmos-navigation-item-ai,
   .kozmos-split-button-ai {
     --kozmos-ai-red: var(--semantics-data-red);
     --kozmos-ai-yellow: var(--semantics-data-yellow);
@@ -2670,10 +2668,6 @@
   @media print, (forced-colors: active) {
     .kozmos-ai-mark {
       --kozmos-ai-ink: currentColor;
-    }
-    /* The bar's colours are on the element. */
-    [data-slot="navigation-item-indicator"] {
-      background-image: none !important;
     }
     .kozmos-button-ai.kozmos-button-ai::before,
     .kozmos-split-button-ai.kozmos-split-button-ai::before {

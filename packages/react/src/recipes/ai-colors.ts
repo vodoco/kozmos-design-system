@@ -1,9 +1,9 @@
 /**
- * The assistant's colours, off its own round button (GAP-532, GAP-529): what
- * gives an app's icon the six colours of AISearchButton's ring, for every
- * framework. The colours are one rule in owned-components.css, which the
- * ring, Button's `ai` variant and NavigationItem's share; here is the paint
- * made of them. Framework-free (`recipes.framework-free.test.ts`).
+ * The assistant's colours, off its own round button (GAP-532): what gives an
+ * app's icon the six colours of AISearchButton's ring, for every framework.
+ * The colours are one rule in owned-components.css, which the ring and
+ * Button's `ai` variant share; here is the paint made of them. Framework-free
+ * (`recipes.framework-free.test.ts`).
  *
  * CSS cannot draw a gradient on an app's `<svg>` by itself: a line or a fill
  * takes one only from a gradient in the page. So the part that wears the
@@ -35,11 +35,6 @@ export const aiPaintColors = () =>
     (color) =>
       `color-mix(in srgb, var(--kozmos-ai-${color.replace(" ", ") ")}, var(--primitives-colors-foreground-0))`,
   );
-
-/** A bar beside such an icon, in the same colours the same way up. */
-export const aiBarStyle = () => ({
-  backgroundImage: `linear-gradient(to top, ${aiPaintColors().join(", ")})`,
-});
 
 /** The gradient's id, from the framework's own. */
 export const aiPaintId = (id: string) => `kozmos-ai-paint-${id}`;

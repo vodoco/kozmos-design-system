@@ -9,8 +9,8 @@ import {
  * The assistant's colours as a paint for the icon beside it (GAP-532): a
  * gradient, hidden and out of the row, which the stylesheet names on the
  * icon's lines and fills. Not exported from the package: Button's `ai`
- * variant and NavigationItem's draw it. The ref is made again at each draw,
- * so another icon's box is read as it comes.
+ * variant draws it. The ref is made again at each draw, so another icon's box
+ * is read as it comes.
  */
 export const AIPaint = ({ id }: { id: string }) => (
   <svg aria-hidden="true" style={AI_PAINT_BOX}>

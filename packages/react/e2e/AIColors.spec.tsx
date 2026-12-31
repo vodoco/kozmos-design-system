@@ -5,7 +5,6 @@ import { apart, boxOf, coloursAt, type Rgb } from "./drawn";
 import {
   AIButtonFamilyFixture,
   AIButtonFixture,
-  AINavigationFixture,
   type Mark,
 } from "./AIColors.fixture";
 
@@ -235,71 +234,4 @@ test("an icon button wears it as a Button does, and a split button wears one edg
   expect(await style(pair, "background-image", "::before")).toContain("conic");
   for (const half of await pair.getByRole("button").all())
     expect(await style(half, "display", "::before")).toBe("none");
-});
-
-for (const theme of ["light", "dark"] as const)
-  for (const placement of ["rail", "side"] as const)
-    for (const selected of [false, true])
-      test(`an AI item differs from a plain one in its icon${placement === "rail" && selected ? " and its bar" : ""} alone, ${placement}, ${selected ? "selected" : "at rest"}, ${theme} (GAP-529)`, async ({
-        mount,
-      }) => {
-        const look = await mount(
-          <AINavigationFixture
-            placement={placement}
-            selected={selected}
-            theme={theme}
-          />,
-        );
-        const ai = look.getByTestId("ai");
-        const plain = look.getByTestId("plain");
-        const [one, other] = [await boxOf(ai), await boxOf(plain)];
-        expect([one.width, one.height]).toEqual([other.width, other.height]);
-        // The item, its words and its badge: the same ink on the same ground.
-        for (const part of [
-          (item: Locator) => item,
-          (item: Locator) => item.getByText("AI Assistant"),
-          (item: Locator) => item.getByText("3", { exact: true }).first(),
-        ])
-          for (const name of ["color", "background-color"])
-            expect(await style(part(ai), name), name).toBe(
-              await style(part(plain), name),
-            );
-        const icon = (item: Locator) => item.locator("svg[viewBox]");
-        expect(await style(icon(ai), "stroke")).toContain("#kozmos-ai-paint-");
-        expect(await style(icon(plain), "stroke")).toBe(
-          await style(plain, "color"),
-        );
-        const { least } = await leastContrast(ai.locator("linearGradient"), ai);
-        // At rest the item has no fill of its own: the page is under it.
-        if (selected) expect(least).toBeGreaterThanOrEqual(3);
-        const bar = ai.locator('[data-slot="navigation-item-indicator"]');
-        await expect(bar).toHaveCount(placement === "rail" && selected ? 1 : 0);
-        if (await bar.count()) {
-          const { height } = await boxOf(bar);
-          const [top, bottom] = await coloursAt(bar, [
-            [1, 2],
-            [1, height - 2],
-          ]);
-          expect(top![2]).toBeGreaterThan(top![1] + 60);
-          expect(bottom![0]).toBeGreaterThan(bottom![2] + 60);
-        }
-      });
-
-test("an AI item's bar keeps its side in right to left, and on paper is a plain item's (GAP-529)", async ({
-  mount,
-  page,
-}) => {
-  const look = await mount(
-    <AINavigationFixture dir="rtl" placement="rail" selected />,
-  );
-  const ai = look.getByTestId("ai");
-  const bar = ai.locator('[data-slot="navigation-item-indicator"]');
-  const [item, drawn] = [await boxOf(ai), await boxOf(bar)];
-  expect([drawn.left, drawn.width]).toEqual([item.left, 2]);
-  expect(await style(bar, "background-image")).toContain("linear-gradient");
-  await page.emulateMedia({ media: "print" });
-  expect(await style(bar, "background-image")).toBe("none");
-  expect(await style(ai.locator("svg[viewBox]"), "stroke")).toBe(
-    await style(ai, "color"),
-  );
 });
