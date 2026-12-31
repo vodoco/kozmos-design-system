@@ -239,9 +239,34 @@ import { KozmosList, KozmosListItem } from "@kozmos-ds/vue"
   </KozmosList>
 </template>
     `}
+    kotlin={`
+import androidx.compose.runtime.Composable
+import com.kozmos.components.list.KozmosList
+import com.kozmos.components.list.KozmosListItem
+import com.kozmos.components.list.KozmosListMarker
+
+@Composable
+fun BookingSteps() {
+    KozmosList(marker = KozmosListMarker.Number) {
+        KozmosListItem("Choose the second floor on the map.")
+        // A list inside a list is its item's content.
+        KozmosListItem("Press a desk that is free. You can ask for:", content = {
+            KozmosList(marker = KozmosListMarker.Bullet) {
+                KozmosListItem("a window seat;")
+                KozmosListItem("two screens.")
+            }
+        })
+        KozmosListItem("Press Book.")
+    }
+}
+`}
 />
 
-SwiftUI's and Compose's List has rows only.
+On Compose the list of words is the `KozmosList` that takes a `KozmosListMarker`, and what stands under an item's words
+is that item's `content`. The items number themselves, and TalkBack hears each with its number, "1. Choose the second
+floor on the map." The room before the words grows with the reader's text size.
+
+SwiftUI's List has rows only.
 
 ## Implementation
 

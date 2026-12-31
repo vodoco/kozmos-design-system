@@ -111,6 +111,19 @@ internal object KozmosAssistantAnnouncement {
         return said
     }
 
+    /**
+     * Paragraphs and items said one after another, a pause between two: a full
+     * stop where the first ends on no mark of its own, "To book a desk: 1. Open
+     * the map. 2. Press Book".
+     */
+    fun passage(parts: List<String>): String = parts.filterNot { it.isEmpty() }.fold("") { said, part ->
+        when {
+            said.isEmpty() -> part
+            endsASentence(said) || said.last() in ":;,،؛" -> "$said $part"
+            else -> "$said. $part"
+        }
+    }
+
     /** Whether [words] end on a sentence's last mark, so the next sentence needs no full stop before it. */
     fun endsASentence(words: String): Boolean = words.isEmpty() || words.last() in ".!?…。！？؟"
 }

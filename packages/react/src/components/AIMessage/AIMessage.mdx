@@ -125,3 +125,70 @@ fun AssistantReply(words: String?, status: KozmosAIMessageStatus, results: (@Com
 }
     `}
 />
+
+## An answer in steps
+
+On React and Vue the list is one of the reply's children. On Compose a reply
+that holds more than one text takes `content` in place of `text`, and each
+paragraph is a `KozmosAIMessageText`. TalkBack stops at each paragraph and at
+each item, which it hears with its number, and the thread says the whole reply
+once. On Compose a list that comes first has the streaming dots on a line of
+their own over it. SwiftUI's reply is one text.
+
+<PlatformSnippets
+    react={`
+import { AIMessage, List, ListItem } from "@kozmos-ds/react";
+export function BookingReply({ steps, status }: { steps: string[]; status: "complete" | "streaming" }) {
+  return (
+    <AIMessage status={status}>
+      To book a desk for tomorrow:
+      <List marker="number">
+        {steps.map((step, index) => (
+          <ListItem key={index}>{step}</ListItem>
+        ))}
+      </List>
+    </AIMessage>
+  );
+}
+    `}
+    vue={`
+<script setup lang="ts">
+import { KozmosAIMessage, KozmosList, KozmosListItem } from "@kozmos-ds/vue";
+defineProps<{ steps: string[]; status: "complete" | "streaming" }>();
+</script>
+
+<template>
+  <KozmosAIMessage :status="status">
+    To book a desk for tomorrow:
+    <KozmosList marker="number">
+      <KozmosListItem v-for="(step, index) in steps" :key="index">{{ step }}</KozmosListItem>
+    </KozmosList>
+  </KozmosAIMessage>
+</template>
+    `}
+    kotlin={`
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import com.kozmos.components.aimessage.KozmosAIMessage
+import com.kozmos.components.aimessage.KozmosAIMessageText
+import com.kozmos.components.list.KozmosList
+import com.kozmos.components.list.KozmosListItem
+import com.kozmos.components.list.KozmosListMarker
+import com.kozmos.contracts.KozmosAIMessageStatus
+
+// Let steps grow as the answer streams: nothing already there moves, and the
+// thread says the whole of it once, when status turns to Complete.
+@Composable
+fun BookingReply(steps: List<String>, status: KozmosAIMessageStatus) {
+    KozmosAIMessage(
+        content = {
+            KozmosAIMessageText("To book a desk for tomorrow:")
+            KozmosList(marker = KozmosListMarker.Number) {
+                steps.forEachIndexed { index, step -> key(index) { KozmosListItem(step) } }
+            }
+        },
+        status = status
+    )
+}
+    `}
+/>
