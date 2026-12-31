@@ -36,6 +36,11 @@ figma.connect(
         Large: "lg",
       }),
       title: figma.string("Title Text"),
+      // GAP-327: what stands before the title, outside its h1.
+      leading: figma.boolean("Show Leading", {
+        true: figma.slot("Leading Slot"),
+        false: undefined,
+      }),
       // Decision 210: a node beside the title and outside its h1, drawn as
       // a status Tag in the alert emotion, its words Addon Text, as
       // ListItem's titleAddon is mapped.
@@ -82,6 +87,7 @@ figma.connect(
       tone,
       size,
       title,
+      leading,
       titleAddon,
       description,
       breadcrumb,
@@ -92,6 +98,7 @@ figma.connect(
         tone={tone}
         size={size}
         breadcrumb={breadcrumb}
+        leading={leading}
         title={title}
         titleAddon={<Tag emotion="alert">{titleAddon}</Tag>}
         info={info}

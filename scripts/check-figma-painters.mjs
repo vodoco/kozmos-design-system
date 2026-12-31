@@ -17874,7 +17874,7 @@ section(
   const core = plugin.CORE_UPDATE_SEQUENCE.map(([name]) => name);
   ok(
     core.includes("PageHeader") &&
-      ["Breadcrumb", "Button", "IconButton", "Container"].every(
+      ["Breadcrumb", "Button", "IconButton", "Container", "Avatar"].every(
         (name) => core.indexOf(name) < core.indexOf("PageHeader"),
       ),
     "Update All runs PageHeader after the sets it nests and the Container it pads as",
@@ -18056,8 +18056,14 @@ section(
   iconButtonSet.componentPropertyDefinitions = {
     "Icon#2:0": { type: "INSTANCE_SWAP", defaultValue: plusGlyph.id },
   };
+  const avatarSet = mockComponentSet("Avatar", [
+    {
+      properties: { Content: "Fallback", Size: "Default" },
+      build: (node) => node.resize(40, 40),
+    },
+  ]);
   const components = new MockNode("PAGE", "Components");
-  for (const set of [breadcrumbSet, buttonSet, iconButtonSet])
+  for (const set of [breadcrumbSet, buttonSet, iconButtonSet, avatarSet])
     components.appendChild(set);
   const icons = new MockNode("PAGE", "Icons");
   for (const icon of [plusGlyph, infoGlyph]) icons.appendChild(icon);
@@ -18157,10 +18163,36 @@ section(
       );
       ok(
         JSON.stringify(text.children.map((child) => child.name)) ===
-          JSON.stringify(["Title Row", "Description Text"]) &&
+          JSON.stringify(["Lead", "Description Text"]) &&
           text.itemSpacing === 4 &&
           phBound(text, "itemSpacing") === "PageHeader/text/gap",
         `${at}: the description 4 under the title's line (${text.children.map((child) => child.name)}, ${text.itemSpacing})`,
+      );
+      // GAP-327: what stands before the title, hidden by default, and the
+      // room over the actions that keeps them on its middle.
+      const lead = named(component, "Lead");
+      const leading = named(component, "Leading");
+      const leadingAvatar = leading && named(leading, "Leading Avatar");
+      ok(
+        lead &&
+          JSON.stringify(lead.children.map((child) => child.name)) ===
+            JSON.stringify(["Leading", "Title Row"]) &&
+          lead.counterAxisAlignItems === "CENTER" &&
+          lead.itemSpacing === 12 &&
+          phBound(lead, "itemSpacing") === "PageHeader/leading/gap" &&
+          phFloats.get("PageHeader/leading/gap").alias ===
+            "Layout/spacing/150" &&
+          leading.visible === false &&
+          leadingAvatar &&
+          leadingAvatar.type === "INSTANCE" &&
+          leadingAvatar.mainComponent.parent === avatarSet &&
+          leadingAvatar.width === 40,
+        `${at}: the leading place is 12 before the title and on its middle, an Avatar of 40 in it, hidden (${lead && lead.children.map((child) => child.name)}, ${lead && lead.itemSpacing}, ${leading && leading.visible})`,
+      );
+      const offset = named(actions, "Leading Offset");
+      ok(
+        offset && offset.visible === false && offset.height === (40 - line) / 2,
+        `${at}: with a leading of 40 the actions are ${(40 - line) / 2} lower, as the title's middle is, and not without (${offset && `${offset.height}, ${offset.visible}`})`,
       );
       const titleRow = named(component, "Title Row");
       const title = named(component, "Title Text");
@@ -18193,7 +18225,7 @@ section(
       const info = named(component, "Info");
       for (const [frame, name] of [
         [info, "Info"],
-        [actions, "Actions"],
+        [named(actions, "Actions Line") || actions, "Actions"],
       ])
         ok(
           frame.height === line &&
@@ -18241,6 +18273,24 @@ section(
           component.findAll((node) => node.name === "Title Text").length === 1,
         `${at}: an Update keeps the Breadcrumb and the header row once`,
       );
+      // What a library's keeper put in the leading slot outlives an Update.
+      const slot = named(component, "Leading Slot");
+      if (slot) {
+        for (const child of [...slot.children]) child.remove();
+        const logo = new MockNode("RECTANGLE", "Client Logo");
+        slot.appendChild(logo);
+        await draw(tone, size, component);
+        const kept = component.findAll((node) => node.name === "Leading Slot");
+        ok(
+          kept.length === 1 &&
+            kept[0] === slot &&
+            kept[0].children.length === 1 &&
+            kept[0].children[0] === logo,
+          `${at}: an Update keeps the Leading Slot and the logo in it (${kept.length}; ${kept[0] && kept[0].children.map((child) => child.name)})`,
+        );
+        logo.remove();
+        await draw(tone, size, component);
+      } else ok(false, `${at}: an Update keeps the Leading Slot (no slot)`);
     }
   ok(
     JSON.stringify(file.parsePageHeaderVariantName("Tone=Subtle")) ===
@@ -18272,6 +18322,7 @@ section(
     ["Info", "BOOLEAN", false],
     ["Description", "BOOLEAN", true],
     ["Actions", "BOOLEAN", true],
+    ["Show Leading", "BOOLEAN", false],
   ];
   for (const [name, type, value] of expected) {
     const key = keyOf(name, type);
@@ -18297,7 +18348,9 @@ section(
       drives("Breadcrumb", "visible", ["Breadcrumb", "BOOLEAN"]) &&
       drives("Info", "visible", ["Info", "BOOLEAN"]) &&
       drives("Description Text", "visible", ["Description", "BOOLEAN"]) &&
-      drives("Actions", "visible", ["Actions", "BOOLEAN"]),
+      drives("Actions", "visible", ["Actions", "BOOLEAN"]) &&
+      drives("Leading", "visible", ["Show Leading", "BOOLEAN"]) &&
+      drives("Leading Offset", "visible", ["Show Leading", "BOOLEAN"]),
     "PageHeader: each property drives its layer in every variant",
   );
   const titleInSet = variants[1] && named(variants[1], "Title Text");
@@ -19172,6 +19225,147 @@ section("GAP-195 and GAP-040: ListItem's slots and SettingsRow");
         axes[name],
       `${name} is in the Core sequence, the UI's actions, the page's layout and the audit's axes`,
     );
+  }
+}
+
+section("GAP-322, GAP-324, GAP-530: the sets that are new are in every list");
+{
+  const core = plugin.CORE_UPDATE_SEQUENCE.map(([name]) => name);
+  const handlers = plugin.additionalComponentActionHandlers();
+  const { names, axes } = expectations();
+  const html = fs.readFileSync(
+    path.join(path.dirname(PLUGIN), "ui.html"),
+    "utf8",
+  );
+  for (const [name, slug, option, section, after] of [
+    ["ResizeHandle", "resize-handle", "resizeHandle", "Layout", ""],
+    ["TreeSelect", "tree-select", "treeSelect", "Inputs", "Select"],
+    ["Hotspot", "hotspot", "hotspot", "Overlay", "TourStep"],
+  ]) {
+    const page = plugin.COMPONENT_PAGE_LAYOUT_SECTIONS.find(
+      (entry) => entry.title === section,
+    );
+    const missing = [
+      ["the Core sequence", core.includes(name)],
+      [
+        "the plugin's actions",
+        ["build", "update", "rebuild"].every(
+          (verb) => typeof handlers[`${verb}-${slug}`] === "function",
+        ),
+      ],
+      ["the page's layout", names.includes(name)],
+      ["the audit's axes", axes[name]],
+      ["the audit's bindings", plugin.shouldAuditLayoutBindings(name)],
+      [
+        "the docs",
+        plugin.COMPONENT_DOCS.some((entry) => entry.componentSetName === name),
+      ],
+      [
+        `the ${section} section, after ${after || "its neighbours"}`,
+        page.components.includes(name) &&
+          (!after ||
+            page.components.indexOf(name) ===
+              page.components.indexOf(after) + 1),
+      ],
+      [
+        "the plugin's window",
+        html.includes(`<option value="${option}">${name}</option>`) &&
+          html.includes(`build: "build-${slug}"`),
+      ],
+    ].filter(([, there]) => !there);
+    ok(
+      missing.length === 0,
+      `${name} is in the Core sequence, the actions, the page, the audit, the docs and the window (missing: ${missing.map(([where]) => where).join(", ") || "none"})`,
+    );
+  }
+}
+
+section("GAP-322: TreeSelect's variants, words and bindings");
+{
+  const ready = typeof plugin.updateTreeSelectVariant === "function";
+  const combinations = ready
+    ? plugin.TREE_SELECT_STATES.flatMap((value) =>
+        plugin.TREE_SELECT_CONTENT.filter((second) =>
+          plugin.treeSelectSetConfig().hasCombination(value, second),
+        ).map((second) => ({ value, second })),
+      )
+    : [];
+  const variants = [];
+  const warned = [];
+  for (const { value, second } of combinations) {
+    const component = figma.createComponent();
+    const stats = freshStats();
+    await withAutoLayout(() =>
+      plugin.updateTreeSelectVariant(component, {
+        value,
+        second,
+        variableByName: menusTokens.variableByName,
+        fonts: FONTS,
+        stats,
+      }),
+    );
+    warned.push(
+      ...stats.warnings.filter(
+        (warning) => !/is not on the Icons page|icon/i.test(warning),
+      ),
+    );
+    variants.push(component);
+  }
+  ok(
+    variants.length === 10 &&
+      variants.every((variant) =>
+        plugin.parseTreeSelectVariantName(variant.name),
+      ) &&
+      variants.filter((variant) => /Content=Open/.test(variant.name)).length ===
+        1 &&
+      warned.length === 0,
+    `TreeSelect: ten variants, one of them open, and nothing refused (${variants.map((variant) => variant.name).join("; ")}; ${warned.join("; ") || "no warning"})`,
+  );
+  if (ready) {
+    const set = figma.combineAsVariants(variants, figma.currentPage);
+    set.name = "TreeSelect";
+    plugin.configureTreeSelectProperties(set, freshStats());
+    const unbound = propertiesBoundToNoLayer(set);
+    const texts = Object.values(set.componentPropertyDefinitions).filter(
+      (definition) => definition.type === "TEXT",
+    );
+    ok(
+      unbound.length === 0 && texts.length === 10,
+      `TreeSelect: a text for the placeholder, the path, the error and each of the seven rows, each on a layer (${texts.length}; unbound: ${unbound.join(", ") || "none"})`,
+    );
+    const open = variants.find((variant) => /Content=Open/.test(variant.name));
+    const list = named(open, "Tree Select List");
+    const loose = [];
+    for (const [node, field, token, value] of [
+      [open, "itemSpacing", "list/offset", 4],
+      [list, "paddingLeft", "list/padding", 12],
+      [list, "cornerRadius", "list/radius", 16],
+      [named(open, "Row 1"), "height", "row/height", 32],
+      [named(open, "Row 1"), "paddingLeft", "row/padding/x", 8],
+      [named(open, "Row 3"), "paddingLeft", "row/padding/nested", 28],
+      [named(open, "Row 3"), "cornerRadius", "row/radius", 4],
+    ])
+      if (
+        menusBound(node, field) !== `TreeSelect/${token}` ||
+        menusValueOf(`TreeSelect/${token}`) !== value ||
+        node[field] !== value
+      )
+        loose.push(`${node.name} ${field}: ${menusBound(node, field)}`);
+    ok(
+      loose.length === 0,
+      `TreeSelect: the list and its rows are measured by TreeSelect's own tokens (${loose.join("; ") || "all bound"})`,
+    );
+    ok(
+      ["Placeholder Text", "Value Text", "Row 3 Text"].every((name) => {
+        const text = set.findOne((node) => node.name === name);
+        return (
+          text &&
+          plugin.inferTextStyleKeyForComponentText(text, set) === "fieldText"
+        );
+      }),
+      "TreeSelect: the audit expects a field's text on its path and its rows",
+    );
+    set.remove();
   }
 }
 
@@ -21431,7 +21625,9 @@ section("GAP-221: DescriptionList draws each label over its value");
     const items = component.children.map((child) => child.name);
     ok(
       JSON.stringify(items) ===
-        JSON.stringify(["Item 1", "Item 2", "Item 3"]) &&
+        JSON.stringify(["Item 1", "Item 2", "Item 3", "Item 4"]) &&
+        component.children[3].visible === false &&
+        (row || component.height === 152) &&
         component.layoutMode === (row ? "HORIZONTAL" : "VERTICAL") &&
         component.itemSpacing === (row ? 24 : 16) &&
         menusBound(component, "itemSpacing") ===
@@ -21440,7 +21636,7 @@ section("GAP-221: DescriptionList draws each label over its value");
         menusValueOf("DescriptionList/row/gap") === 24 &&
         component.fills.length === 0 &&
         component.strokes.length === 0,
-      `${value}: three items ${row ? "side by side 24" : "stacked 16"} apart, no fill and no stroke (${items}, ${component.layoutMode}, ${component.itemSpacing}, ${menusBound(component, "itemSpacing")})`,
+      `${value}: three items ${row ? "side by side 24" : "stacked 16"} apart, a fourth hidden (GAP-331), no fill and no stroke (${items}, ${component.layoutMode}, ${component.itemSpacing}, ${menusBound(component, "itemSpacing")})`,
     );
     for (const [index, label, words] of [
       [1, "Name", "Gate A12"],
@@ -21472,6 +21668,24 @@ section("GAP-221: DescriptionList draws each label over its value");
         `${value}: Item ${index} is ${label} 12/16 in foreground 400 over ${words} 14/20 in foreground 0, 4 apart${row ? ", 160 wide" : ""} (${item && `${item.itemSpacing}, ${item.width}`}, ${labelText && `${labelText.fontSize}/${labelText.lineHeight.value} ${boundVariableName(labelText.fills[0])}`}, ${valueText && `${valueText.fontSize}/${valueText.lineHeight.value} ${boundVariableName(valueText.fills[0])}`})`,
       );
     }
+    // GAP-331: a value held to its first lines, and the link under it.
+    const cut = named(component, "Value 4");
+    const more = named(component, "Read More");
+    ok(
+      cut &&
+        cut.maxLines === 3 &&
+        cut.textTruncation === "ENDING" &&
+        cut.fontSize === 14 &&
+        more &&
+        more.height === 44 &&
+        more.minWidth === 44 &&
+        more.paddingLeft === 0 &&
+        menusBound(more, "height") === "DescriptionList/more/height" &&
+        menusValueOf("DescriptionList/more/height") === 44 &&
+        boundVariableName(named(more, "Read More Text").fills[0]) ===
+          "Secondary Buttons/themed/button/foreground/content/idle",
+      `${value}: Item 4's value is held to three lines, over a link 44 tall that pads no side (${cut && cut.maxLines}, ${more && `${more.height}, ${more.paddingLeft}`})`,
+    );
     const line = named(component, "Value Row 3");
     const action = line && named(line, "Action");
     ok(
@@ -21521,7 +21735,28 @@ section("GAP-221: DescriptionList draws each label over its value");
         shown.every((node) => node.name === "Action"),
       `DescriptionList: Action, on by default, shows each variant's Action and nothing else (${action}, ${shown.map((node) => node.name)})`,
     );
-    const texts = [1, 2, 3].flatMap((index) => [
+    const long = key("Show Long Value", "BOOLEAN");
+    const link = key("Show Read More", "BOOLEAN");
+    const drivenBy = (property) =>
+      set
+        .findAll(
+          (node) =>
+            node.componentPropertyReferences &&
+            node.componentPropertyReferences.visible === property,
+        )
+        .map((node) => node.name)
+        .join();
+    ok(
+      long &&
+        defs[long].defaultValue === false &&
+        drivenBy(long) === "Item 4,Item 4" &&
+        link &&
+        defs[link].defaultValue === true &&
+        drivenBy(link) === "Read More,Read More" &&
+        key("Read More Text", "TEXT"),
+      `DescriptionList: Show Long Value, off, shows the cut value and Show Read More its link (${long && drivenBy(long)}; ${link && drivenBy(link)})`,
+    );
+    const texts = [1, 2, 3, 4].flatMap((index) => [
       `Label ${index} Text`,
       `Value ${index} Text`,
     ]);

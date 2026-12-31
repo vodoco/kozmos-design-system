@@ -42,7 +42,7 @@ token was declined, so this is not a gap to close.
 | Components with variant gaps — Vue        | 0/78   |
 | Components absent entirely — iOS          | 3/135  |
 | Components absent entirely — Android      | 3/135  |
-| Components absent entirely — Figma        | 6/135  |
+| Components absent entirely — Figma        | 4/135  |
 | Components absent entirely — Vue          | 0/135  |
 
 <!-- /generated:headline -->
@@ -213,9 +213,9 @@ Hotspot, ResizeHandle, TreeSelect.
 
 Hotspot, ResizeHandle, TreeSelect.
 
-### Figma — 6 of 135
+### Figma — 4 of 135
 
-FieldWrapper, Hotspot, Icon, NavigationAnnouncer, ThemeProvider, TreeSelect.
+FieldWrapper, Icon, NavigationAnnouncer, ThemeProvider.
 
 ### Vue — 0 of 135
 

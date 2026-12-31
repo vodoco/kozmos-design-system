@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "a37f5efefce4";
+const PLUGIN_BUILD = "9a00fc1590cb";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -1835,6 +1835,20 @@ const CODE_BLOCK_OVERFLOWS = ["Wrap", "Scroll"];
 // PersonaMarkGroup the diamonds of the personas a row is visible to. One
 // mark comes first, so the set's default is the plain diamond.
 const PERSONA_MARK_FORMS = ["Single", "Group"];
+// GAP-322: React's TreeSelect, Select's field showing the path to one item of
+// a tree. State is the field's, as Input's is, with an error's in it; Content
+// is what it shows: nothing chosen, the path, or the path over the open list.
+const TREE_SELECT_STATES = [
+  "Default",
+  "Focus",
+  "Error",
+  "Readonly",
+  "Disabled",
+];
+const TREE_SELECT_CONTENT = ["Empty", "Selected", "Open"];
+// GAP-324: React's Hotspot, the dot on the corner of the control to press: at
+// rest in its still circle, or part-way through a ripple.
+const HOTSPOT_STATES = ["Rest", "Ripple"];
 // GAP-530: React's ResizeHandle, a panel's edge. State is what shows on it: the
 // line alone, the line at 2 and the grip under a pointer (and in a drag), the
 // same with the keyboard's focus, or the grip in grey on touch. Panel is the
@@ -2321,6 +2335,8 @@ const COMPONENT_PAGE_LAYOUT_MIN_HEIGHTS = {
   Kbd: 260,
   PersonaMark: 260,
   ResizeHandle: 320,
+  TreeSelect: 640,
+  Hotspot: 260,
   PageHeader: 560,
   ListItem: 260,
   SettingsRow: 520,
@@ -2591,6 +2607,7 @@ const COMPONENT_PAGE_LAYOUT_SECTIONS = [
       "Popover",
       "Tooltip",
       "TourStep",
+      "Hotspot",
     ],
   },
   { title: "Controls", components: ["Checkbox", "Radio", "Switch"] },
@@ -2616,6 +2633,7 @@ const COMPONENT_PAGE_LAYOUT_SECTIONS = [
       "SearchBar",
       "Search",
       "Select",
+      "TreeSelect",
       "Slider",
       "Rating",
       "Textarea",
@@ -4218,6 +4236,57 @@ const COMPONENT_DOCS = [
     ],
   },
   {
+    componentName: "TreeSelect",
+    componentSetName: "TreeSelect",
+    category: "Inputs",
+    summary:
+      "TreeSelect picks one item of a tree: Select's field, showing the path to the choice, over the tree in a list (GAP-322).",
+    usage: [
+      "Use for one choice from things that sit inside other things, such as a client's type under its sector or a room under its level.",
+      "Use Select for a flat list, and Tree where the tree stays on the page.",
+      "Write a path from the top of the tree, its names parted by ›. In code a long one is cut at its start, so the choice stays; Figma cuts only the end: shorten the start of Value Text by hand, with an ellipsis.",
+    ],
+    api: [
+      "State is Default, Focus, Error (error), Readonly (readOnly) or Disabled (disabled).",
+      "Content is Empty, the placeholder; Selected, the path to value; or Open, open with the list under it.",
+      "Placeholder Text maps to placeholder. Value Text is the path code writes from data and value.",
+      "Row N Text is the name of a row of data. A parent has a chevron at its start; the chosen row has the fill and the check.",
+      "Show Error Text shows Error Text under the field in error: error as words.",
+      "The label is FormField's, as Select's is. leavesOnly draws nothing: it says whether a press on a parent chooses it.",
+    ],
+    properties: [
+      "State: Default, Focus, Error, Readonly, Disabled",
+      "Content: Empty, Selected, Open",
+      "Placeholder Text, Value Text, Row 1 Text to Row 7 Text",
+      "Error Text, Show Error Text, Focus Visible",
+    ],
+    accessibility: [
+      "The field is a combobox that opens a tree. It is named by its label and read with the path, without the separators.",
+      "The list opens at the choice. Arrows move and open, letters find a row, Enter chooses, and Escape closes with focus back on the field.",
+    ],
+  },
+  {
+    componentName: "Hotspot",
+    componentSetName: "Hotspot",
+    category: "Overlay",
+    summary:
+      "Hotspot is a dot on the corner of the control to press, in a guided tour or a hint (GAP-324).",
+    usage: [
+      "Place its middle on the control's top corner at the end of the line: the right, or the left in a right to left design.",
+      "Use it with a TourStep or a hint beside the control, which says what to press. Use a Counter or a Badge for news on a control.",
+      "Use one at a time.",
+    ],
+    api: [
+      "State is what shows and no prop: Rest, the dot in its still circle; Ripple, a moment of the ripple, three as it arrives and one more when the control is hovered or focused.",
+      "target is the control it marks, and visible whether it is drawn: a layer's place and its visibility here.",
+      "Under reduced motion it is always Rest.",
+    ],
+    properties: ["State: Rest, Ripple"],
+    accessibility: [
+      "It is hidden from assistive technology and takes no pointer: the words beside it say what to press.",
+    ],
+  },
+  {
     componentName: "ResizeHandle",
     componentSetName: "ResizeHandle",
     category: "Layout",
@@ -4440,13 +4509,14 @@ const COMPONENT_DOCS = [
       "Title Text maps to title; Description Text to description.",
       "Breadcrumb, Info and Actions show the breadcrumb, info and actions React is given.",
       "Show Title Addon shows PageHeader.titleAddon, a Tag beside the title, outside its h1 (decision 210); Addon Text is its words.",
+      "Show Leading shows PageHeader.leading before the title and on its middle, a client's logo or an Avatar in the Leading Slot (GAP-327). The actions keep to the title's middle for a leading 40 tall.",
       "Its content takes Container's window inset and block inset, 32 above and 24 below (GAP-116).",
     ],
     properties: [
       "Tone: Subtle, Default",
       "Size: Medium, Large",
       "Title Text, Description Text",
-      "Breadcrumb, Info, Description, Actions, Show Title Addon, Addon Text",
+      "Breadcrumb, Info, Description, Actions, Show Title Addon, Addon Text, Show Leading, Leading Slot",
     ],
     accessibility: [
       "In code the title is the page's one h1 at either size.",
@@ -5186,10 +5256,12 @@ const COMPONENT_DOCS = [
       'Layout maps to layout: Stack is "stack", Row is "row".',
       "Each item is a DescriptionListItem: Label N Text its label, Value N Text its value. A value can be words, tags (Badges or Chips as children), true or false (written Yes or No), or carry an action after it.",
       "Action shows the third item's trailing action, a copy IconButton: DescriptionListItem's action.",
+      "Show Long Value shows a fourth item whose value is held to its first three lines: DescriptionListItem's maxLines, with readMoreLabel's link under it (GAP-331). In code the link is there only when words are cut: turn Show Read More off where none are.",
     ],
     properties: [
       "Layout: Stack, Row",
       "Label 1 Text, Value 1 Text, Label 2 Text, Value 2 Text, Label 3 Text, Value 3 Text, Action",
+      "Show Long Value, Label 4 Text, Value 4 Text, Show Read More, Read More Text",
     ],
     accessibility: [
       "A <dl>: each item a <dt> and its <dd>, so a screen reader hears each label with its value.",
@@ -10365,6 +10437,59 @@ const COMPONENT_FLOAT_TOKENS = [
   { name: "Kbd/line-height", value: 16, scopes: ["LINE_HEIGHT"] },
   // GAP-106: React's PersonaMark, a 12 diamond, and a group's marks
   // layout spacing 25 (2) apart.
+  // GAP-322: TreeSelect's open list, a compact Tree in a Popover's panel, with
+  // an open list's room round its rows and their corner. The field is
+  // Select's, on Select's own tokens.
+  {
+    name: "TreeSelect/list/offset",
+    value: 4,
+    alias: "Select/listbox/offset",
+    scopes: ["GAP"],
+  },
+  {
+    name: "TreeSelect/list/padding",
+    value: POPOVER_ROW_INSET,
+    alias: "Select/listbox/padding",
+    scopes: ["GAP"],
+  },
+  {
+    name: "TreeSelect/list/radius",
+    value: 16,
+    alias: "Select/listbox/radius",
+    scopes: ["CORNER_RADIUS"],
+  },
+  {
+    name: "TreeSelect/list/stroke/width",
+    value: 1,
+    alias: "Select/listbox/stroke/width",
+    scopes: ["STROKE_FLOAT"],
+  },
+  { name: "TreeSelect/row/height", value: 32, scopes: ["WIDTH_HEIGHT"] },
+  {
+    name: "TreeSelect/row/padding/x",
+    value: 8,
+    alias: "Layout/spacing/100",
+    scopes: ["GAP"],
+  },
+  // A row one level down: the row's 8 and a step in, 20.
+  { name: "TreeSelect/row/padding/nested", value: 28, scopes: ["GAP"] },
+  {
+    name: "TreeSelect/row/gap",
+    value: 8,
+    alias: "Layout/spacing/100",
+    scopes: ["GAP"],
+  },
+  {
+    name: "TreeSelect/row/radius",
+    value: 4,
+    alias: "Select/option/radius",
+    scopes: ["CORNER_RADIUS"],
+  },
+  // GAP-324: Hotspot: the dot, the still circle round it, and the room a
+  // ripple grows to, which is the set's own box.
+  { name: "Hotspot/size", value: 32, scopes: ["WIDTH_HEIGHT"] },
+  { name: "Hotspot/dot/size", value: 8, scopes: ["WIDTH_HEIGHT"] },
+  { name: "Hotspot/circle/size", value: 24, scopes: ["WIDTH_HEIGHT"] },
   {
     name: "ResizeHandle/line/width",
     value: RESIZE_HANDLE_SIZE.line,
@@ -10407,6 +10532,12 @@ const COMPONENT_FLOAT_TOKENS = [
     name: "PageHeader/title/gap",
     value: 8,
     alias: "Layout/spacing/100",
+    scopes: ["GAP"],
+  },
+  {
+    name: "PageHeader/leading/gap",
+    value: 12,
+    alias: "Layout/spacing/150",
     scopes: ["GAP"],
   },
   {
@@ -11635,6 +11766,12 @@ const COMPONENT_FLOAT_TOKENS = [
   {
     name: "DescriptionList/action/icon/size",
     value: 16,
+    scopes: ["WIDTH_HEIGHT"],
+  },
+  {
+    name: "DescriptionList/more/height",
+    value: 44,
+    alias: "Button/height/default",
     scopes: ["WIDTH_HEIGHT"],
   },
   {
@@ -14393,7 +14530,7 @@ const CORE_UPDATE_SEQUENCE = [
   ["Chip", updateChipComponent],
   ["SegmentedControl", updateSegmentedControlComponent],
   ["Card", updateCardComponent],
-  ["PageHeader", updatePageHeaderComponent],
+
   ["List", updateListComponent],
   ["ListItem", updateListItemComponent],
   ["SettingsRow", updateSettingsRowComponent],
@@ -14431,12 +14568,15 @@ const CORE_UPDATE_SEQUENCE = [
   ["Select", updateSelectComponent],
   // Its header holds a Select (GAP-499).
   ["ContextMenu", updateContextMenuComponent],
+  ["TreeSelect", updateTreeSelectComponent],
   ["Slider", updateSliderComponent],
   ["Rating", updateRatingComponent],
   ["Stepper", updateStepperComponent],
   ["Progress", updateProgressComponent],
   ["Spinner", updateSpinnerComponent],
   ["Avatar", updateAvatarComponent],
+  // Its leading place holds an Avatar (GAP-327).
+  ["PageHeader", updatePageHeaderComponent],
   ["Alert", updateAlertComponent],
   ["Notice", updateNoticeComponent],
   ["Surface", updateSurfaceComponent],
@@ -14451,6 +14591,7 @@ const CORE_UPDATE_SEQUENCE = [
   ["Sidebar", updateSidebarComponent],
   ["Backdrop", updateBackdropComponent],
   ["TourStep", updateTourStepComponent],
+  ["Hotspot", updateHotspotComponent],
   ["BottomSheet", updateBottomSheetComponent],
   ["SearchBar", updateSearchBarComponent],
   ["TreeItem", updateTreeItemComponent],
@@ -14722,6 +14863,12 @@ function additionalComponentActionHandlers() {
     "build-resize-handle": buildResizeHandleComponent,
     "update-resize-handle": updateResizeHandleComponent,
     "rebuild-resize-handle": rebuildResizeHandleComponent,
+    "build-tree-select": buildTreeSelectComponent,
+    "update-tree-select": updateTreeSelectComponent,
+    "rebuild-tree-select": rebuildTreeSelectComponent,
+    "build-hotspot": buildHotspotComponent,
+    "update-hotspot": updateHotspotComponent,
+    "rebuild-hotspot": rebuildHotspotComponent,
     "build-surface": buildSurfaceComponent,
     "update-surface": updateSurfaceComponent,
     "rebuild-surface": rebuildSurfaceComponent,
@@ -21420,6 +21567,8 @@ function shouldAuditLayoutBindings(name) {
       "Kbd",
       "PersonaMark",
       "ResizeHandle",
+      "TreeSelect",
+      "Hotspot",
       "Skeleton",
       "Box",
       "Stack",
@@ -22288,6 +22437,19 @@ function expectedVariantAxesForComponentSetName(name) {
   if (canonicalName === "PersonaMark") {
     return {
       Form: PERSONA_MARK_FORMS,
+    };
+  }
+
+  if (canonicalName === "TreeSelect") {
+    return {
+      State: TREE_SELECT_STATES,
+      Content: TREE_SELECT_CONTENT,
+    };
+  }
+
+  if (canonicalName === "Hotspot") {
+    return {
+      State: HOTSPOT_STATES,
     };
   }
 
@@ -29667,6 +29829,7 @@ function inferTextStyleKeyForComponentText(text, componentSet) {
     setName === "Textarea" ||
     setName === "Search" ||
     setName === "Select" ||
+    setName === "TreeSelect" ||
     setName === "DatePicker" ||
     setName === "DateRangePicker" ||
     setName === "TimePicker" ||
@@ -76934,6 +77097,125 @@ async function rebuildTourStepComponent() {
   });
 }
 
+// --- Hotspot ------------------------------------------------------------------
+
+// The dot, the still circle and the ripple of owned-hotspot.css, on one middle.
+// The ripple grows from the dot to the box and fades by three quarters of the
+// way: here it is as wide as twice the dot, where it is at 16 %.
+const HOTSPOT_SIZE = { box: 32, dot: 8, circle: 24, ripple: 16 };
+const HOTSPOT_OPACITY = { circle: 0.25, ripple: 0.16 };
+
+function parseHotspotVariantName(name) {
+  return productSdkVariantValues(name, "State", HOTSPOT_STATES);
+}
+
+async function createHotspotVariant(options) {
+  const component = figma.createComponent();
+  await updateHotspotVariant(component, options);
+  return component;
+}
+
+/**
+ * GAP-324: React's `.kozmos-hotspot-dot`: a dot 8 across in the theme's fill
+ * with no edge, in a still circle 24 across at a quarter, or in the ripple. The
+ * box is what the ripple grows to, 32, so its middle is the dot's.
+ */
+async function updateHotspotVariant(
+  component,
+  { value, variableByName, stats },
+) {
+  const size = HOTSPOT_SIZE;
+  component.name = `State=${value}`;
+  removeDirectChildren(component);
+  component.layoutMode = "NONE";
+  component.resizeWithoutConstraints(size.box, size.box);
+  component.cornerRadius = KOZMOS_RADIUS.none;
+  component.clipsContent = false;
+  component.fills = [];
+  component.strokes = [];
+  component.effects = [];
+  component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
+  component.setSharedPluginData(RUN_NAMESPACE, "component", "Hotspot");
+  bindSizeVariables(
+    component,
+    "Hotspot/size",
+    "Hotspot/size",
+    variableByName,
+    stats,
+  );
+
+  const round = (name, across, opacity, token) => {
+    const shape = figma.createEllipse();
+    shape.name = name;
+    shape.resizeWithoutConstraints(across, across);
+    shape.fills = [
+      paintFromVariable(
+        THEME_FILL.name,
+        THEME_FILL.fallback,
+        variableByName,
+        stats,
+      ),
+    ];
+    shape.strokes = [];
+    shape.opacity = opacity;
+    component.appendChild(shape);
+    shape.x = (size.box - across) / 2;
+    shape.y = (size.box - across) / 2;
+    shape.constraints = { horizontal: "CENTER", vertical: "CENTER" };
+    if (token) bindSizeVariables(shape, token, token, variableByName, stats);
+  };
+  if (value === "Ripple")
+    round("Ripple", size.ripple, HOTSPOT_OPACITY.ripple, null);
+  else
+    round(
+      "Still Circle",
+      size.circle,
+      HOTSPOT_OPACITY.circle,
+      "Hotspot/circle/size",
+    );
+  round("Dot", size.dot, 1, "Hotspot/dot/size");
+}
+
+// Nothing in it is a caller's: where it stands says what it marks.
+function configureHotspotProperties() {}
+
+function hotspotSetConfig() {
+  return {
+    componentName: "Hotspot",
+    componentSetName: "Hotspot",
+    axisName: "State",
+    values: HOTSPOT_STATES,
+    x: 80,
+    y: 21600,
+    xStep: 96,
+    createVariant: createHotspotVariant,
+    updateVariant: updateHotspotVariant,
+    parseVariantName: parseHotspotVariantName,
+    configureProperties: configureHotspotProperties,
+    autoReorganize: true,
+    description: [
+      "Kozmos Hotspot component set generated from React Hotspot API (GAP-324).",
+      "Rest is the dot in its still circle; Ripple a moment of its ripple. Place its middle on the control's top corner at the end of the line.",
+    ],
+  };
+}
+
+function buildHotspotComponent() {
+  return buildSingleAxisComponent(hotspotSetConfig());
+}
+
+function updateHotspotComponent() {
+  return updateSingleAxisComponent(hotspotSetConfig());
+}
+
+async function rebuildHotspotComponent() {
+  return rebuildGeneratedComponentSet({
+    componentName: "Hotspot",
+    componentSetName: "Hotspot",
+    build: buildHotspotComponent,
+  });
+}
+
 async function createMenuVariant({ value, variableByName, fonts, stats }) {
   const component = figma.createComponent();
   await updateMenuVariant(component, {
@@ -77273,8 +77555,18 @@ const DESCRIPTION_LIST_ITEMS = [
   { label: "Name", value: "Gate A12" },
   { label: "Featured", value: "Yes" },
   { label: "FID", value: "f-1209", action: true },
+  // GAP-331: a value held to its first lines, and the link that shows the
+  // rest. Off until a design has one, so every other value stays whole.
+  {
+    label: "Notes",
+    value:
+      "Merged on 12 March from units 104, 105 and 106 after the wall between them came down. Unit 104 keeps its name and its opening hours; the other two were closed. The sign over the north door still says 105.",
+    long: true,
+  },
 ];
 const DESCRIPTION_LIST_ACTION_NAME = "Action";
+const DESCRIPTION_LIST_LONG_LINES = 3;
+const DESCRIPTION_LIST_MORE_NAME = "Read More";
 
 async function createDescriptionListVariant(args) {
   const component = figma.createComponent();
@@ -77292,7 +77584,7 @@ async function updateDescriptionListVariant(
 ) {
   const geometry = DESCRIPTION_LIST_GEOMETRY;
   const row = value === "Row";
-  const count = DESCRIPTION_LIST_ITEMS.length;
+  const count = DESCRIPTION_LIST_ITEMS.filter((item) => !item.long).length;
   const itemHeight = 16 + geometry.itemGap + geometry.line;
   productSdkVariantRoot(component, "DescriptionList", "Layout=" + value, {
     direction: row ? "horizontal" : "vertical",
@@ -77314,17 +77606,20 @@ async function updateDescriptionListVariant(
     stats,
   );
 
-  for (let index = 0; index < count; index += 1) {
+  for (let index = 0; index < DESCRIPTION_LIST_ITEMS.length; index += 1) {
     const spec = DESCRIPTION_LIST_ITEMS[index];
     const n = index + 1;
     const itemWidth = row ? geometry.itemWidth : geometry.width;
+    const longHeight = DESCRIPTION_LIST_LONG_LINES * geometry.line + 44;
     const item = productSdkFrame("Item " + n, {
       primarySizing: "AUTO",
       counterSizing: "FIXED",
       spacing: geometry.itemGap,
       width: itemWidth,
-      height: itemHeight,
+      height: spec.long ? itemHeight - geometry.line + longHeight : itemHeight,
     });
+    // Hidden before it joins the list, which is as long as what shows in it.
+    if (spec.long) item.visible = false;
     item.setSharedPluginData(RUN_NAMESPACE, "kind", "description-list-item");
     bindFloatVariable(
       item,
@@ -77373,10 +77668,29 @@ async function updateDescriptionListVariant(
       width: spec.action
         ? itemWidth - geometry.line - geometry.actionGap
         : itemWidth,
+      wrap: spec.long,
     });
 
     if (!spec.action) {
-      appendWithSizing(item, valueText, "FILL", "HUG");
+      if (!spec.long) {
+        appendWithSizing(item, valueText, "FILL", "HUG");
+        continue;
+      }
+      const long = productSdkFrame("Long Value " + n, {
+        primarySizing: "AUTO",
+        counterSizing: "FIXED",
+        width: itemWidth,
+        height: longHeight,
+      });
+      appendWithSizing(item, long, "FILL", "HUG");
+      appendWithSizing(long, valueText, "FILL", "HUG");
+      clampTextLines(
+        valueText,
+        DESCRIPTION_LIST_LONG_LINES,
+        "DescriptionList",
+        stats,
+      );
+      await appendDescriptionListMore(long, variableByName, fonts, stats);
       continue;
     }
     const line = productSdkFrame("Value Row " + n, {
@@ -77420,6 +77734,47 @@ async function updateDescriptionListVariant(
   }
 }
 
+/**
+ * GAP-331: React's link Button under a cut value: 44 tall, its words where the
+ * value's start, so it pads neither side, and never narrower than a target.
+ */
+async function appendDescriptionListMore(long, variableByName, fonts, stats) {
+  const more = productSdkFrame(DESCRIPTION_LIST_MORE_NAME, {
+    direction: "horizontal",
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    counterAlign: "CENTER",
+    width: 80,
+    height: 44,
+  });
+  more.setSharedPluginData(RUN_NAMESPACE, "kind", "description-list-more");
+  appendWithSizing(long, more, "HUG", "FIXED");
+  setNodePropertyIfSupported(more, "minWidth", 44);
+  bindFloatVariable(
+    more,
+    "height",
+    "DescriptionList/more/height",
+    variableByName,
+    stats,
+  );
+  const words = await productSdkText({
+    name: DESCRIPTION_LIST_MORE_NAME + " Text",
+    characters: "Read more",
+    styleKey: textStyleKeyForText("Small", "Medium"),
+    fonts,
+    weight: "Medium",
+    fontSize: 14,
+    lineHeight: 20,
+    colorToken: THEME_OUTLINE_INK.name,
+    colorFallback: THEME_OUTLINE_INK.fallback,
+    variableByName,
+    stats,
+  });
+  more.appendChild(words);
+  setTextAutoResize(words, "WIDTH_AND_HEIGHT");
+  setHugChildSizing(words);
+}
+
 function configureDescriptionListProperties(componentSet, stats) {
   DESCRIPTION_LIST_ITEMS.forEach((spec, index) => {
     const n = index + 1;
@@ -77445,11 +77800,34 @@ function configureDescriptionListProperties(componentSet, stats) {
     true,
     stats,
   );
+  // GAP-331: the cut value, off, and its link, on where the value is cut.
+  configureNamedBooleanProperty(
+    componentSet,
+    "Item " + DESCRIPTION_LIST_ITEMS.length,
+    "Show Long Value",
+    false,
+    stats,
+  );
+  configureNamedBooleanProperty(
+    componentSet,
+    DESCRIPTION_LIST_MORE_NAME,
+    "Show Read More",
+    true,
+    stats,
+  );
+  configureNamedTextProperty(
+    componentSet,
+    DESCRIPTION_LIST_MORE_NAME + " Text",
+    "Read More Text",
+    "Read more",
+    stats,
+  );
 }
 
 const DESCRIPTION_LIST_DESCRIPTION = [
   "Kozmos DescriptionList component set generated from React DescriptionList API (GAP-221, decision 199).",
   'Layout maps to layout: Stack is "stack", Row is "row". Each item is a DescriptionListItem: Label N Text its label, Value N Text its value; Action is the third item\'s action.',
+  "Show Long Value shows a fourth item whose value is held to three lines, maxLines, with the link that shows the rest, Show Read More and Read More Text (GAP-331).",
   "A <dl>: each item a <dt> and its <dd>, heard as label and value. No field chrome.",
 ];
 
@@ -77492,6 +77870,394 @@ async function rebuildDescriptionListComponent() {
     componentName: "DescriptionList",
     componentSetName: "DescriptionList",
     build: buildDescriptionListComponent,
+  });
+}
+
+// --- TreeSelect -----------------------------------------------------------------
+
+// GAP-322: the words of its story: what a client does, a sector and what is
+// under it. The path is written as code writes it, a name to a level.
+const TREE_SELECT_WORDS = {
+  placeholder: "Choose a type",
+  value: "Healthcare \u203a Clinic",
+  error: "Choose the client's type.",
+};
+const TREE_SELECT_ROWS = [
+  { text: "Aviation" },
+  { text: "Healthcare", chevron: "chevron-down" },
+  { text: "Clinic", nested: true, chosen: true },
+  { text: "Hospital", nested: true },
+  { text: "Laboratory", nested: true },
+  { text: "Retail", chevron: "chevron-right" },
+  { text: "Workplace" },
+];
+
+function parseTreeSelectVariantName(name) {
+  return twoAxisVariantValues(
+    name,
+    "State",
+    TREE_SELECT_STATES,
+    "Content",
+    TREE_SELECT_CONTENT,
+  );
+}
+
+async function createTreeSelectVariant(options) {
+  const component = figma.createComponent();
+  await updateTreeSelectVariant(component, options);
+  return component;
+}
+
+/**
+ * GAP-322: React's TreeSelect. The field is Select's, 44 tall, with the path in
+ * the foreground where a choice is and the placeholder in the muted grey where
+ * none is; read only it takes the grey of every read-only field, and its
+ * chevron stays as it is. The list is a Popover's panel 4 under it, as wide as
+ * the field, 12 round a compact Tree's rows.
+ */
+async function updateTreeSelectVariant(
+  component,
+  { value, second, variableByName, fonts, stats },
+) {
+  const inError = value === "Error";
+  const disabled = value === "Disabled";
+  const open = second === "Open";
+  const config = inputConfig(
+    inError ? "Default" : value,
+    inError ? "Error" : "Default",
+  );
+  component.name = `State=${value}, Content=${second}`;
+  removeDirectChildren(component);
+  component.layoutMode = "VERTICAL";
+  component.primaryAxisSizingMode = "AUTO";
+  component.counterAxisSizingMode = "FIXED";
+  component.primaryAxisAlignItems = "MIN";
+  component.counterAxisAlignItems = "MIN";
+  component.itemSpacing = open ? 4 : 6;
+  component.paddingLeft = 0;
+  component.paddingRight = 0;
+  component.paddingTop = 0;
+  component.paddingBottom = 0;
+  component.resizeWithoutConstraints(320, 44);
+  component.primaryAxisSizingMode = "AUTO";
+  component.cornerRadius = KOZMOS_RADIUS.none;
+  component.clipsContent = false;
+  component.fills = [];
+  component.strokes = [];
+  component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
+  component.setSharedPluginData(RUN_NAMESPACE, "component", "TreeSelect");
+
+  const field = productSdkFrame("Tree Select Field", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "FIXED",
+    counterAlign: "CENTER",
+    spacing: 8,
+    paddingLeft: 12,
+    paddingRight: 12,
+    width: 320,
+    height: 44,
+  });
+  field.cornerRadius = KOZMOS_RADIUS.control;
+  field.setSharedPluginData(RUN_NAMESPACE, "kind", "input-field");
+  field.fills = [
+    paintFromVariable(
+      config.fieldFill,
+      config.fieldFillFallback,
+      variableByName,
+      stats,
+    ),
+  ];
+  field.strokes = [
+    paintFromVariable(
+      config.fieldStroke,
+      config.fieldStrokeFallback,
+      variableByName,
+      stats,
+    ),
+  ];
+  field.strokeWeight = 1;
+  keepStrokeOutOfLayout(field);
+  appendWithSizing(component, field, "FILL", "FIXED");
+
+  const empty = second === "Empty";
+  const words = await treeSelectText({
+    name: empty ? "Placeholder Text" : "Value Text",
+    characters: empty ? TREE_SELECT_WORDS.placeholder : TREE_SELECT_WORDS.value,
+    ink: disabled
+      ? DISABLED_FOREGROUND
+      : empty
+        ? { name: "Colors/foreground/400", fallback: "#5D626F" }
+        : { name: "Colors/foreground/0", fallback: "#000000" },
+    variableByName,
+    fonts,
+    stats,
+  });
+  field.appendChild(words);
+  setHorizontalFillTextSizing(words);
+  setTextAutoResize(words, "TRUNCATE");
+  const chevron = await createFixedIconInstance(
+    "chevron-down",
+    config.muted,
+    config.mutedFallback,
+    variableByName,
+    stats,
+    16,
+    "Select/icon/size",
+  );
+  chevron.name = "Icon";
+  field.appendChild(chevron);
+  syncFocusRing(field, {
+    enabled: !disabled,
+    width: 320,
+    height: 44,
+    radius: KOZMOS_RADIUS.control,
+    variableName: focusRingVariableForInputStatus(inError ? "Error" : ""),
+    fallback: focusRingFallbackForInputStatus(inError ? "Error" : ""),
+    variableByName,
+    stats,
+  });
+  // The field is Select's: its width, height, padding, corner and edge.
+  bindSelectGeometryVariables(component, field, chevron, variableByName, stats);
+
+  await syncFieldErrorText(component, {
+    inError,
+    words: TREE_SELECT_WORDS.error,
+    tokenPrefix: "Select",
+    fonts,
+    variableByName,
+    stats,
+  });
+  if (!open) return;
+  bindFloatVariable(
+    component,
+    "itemSpacing",
+    "TreeSelect/list/offset",
+    variableByName,
+    stats,
+  );
+  await appendTreeSelectList(component, variableByName, fonts, stats);
+}
+
+/** A name in the field or on a row: 14/20, as every field's words are. */
+async function treeSelectText({
+  name,
+  characters,
+  ink,
+  variableByName,
+  fonts,
+  stats,
+}) {
+  const text = figma.createText();
+  text.name = name;
+  await applyFieldTextTypography(text, fonts, "Select", variableByName, stats);
+  text.characters = characters;
+  text.fills = [
+    paintFromVariable(ink.name, ink.fallback, variableByName, stats),
+  ];
+  text.textAlignVertical = "CENTER";
+  return text;
+}
+
+async function appendTreeSelectList(component, variableByName, fonts, stats) {
+  const list = productSdkFrame("Tree Select List", {
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    padding: POPOVER_ROW_INSET,
+    width: 320,
+    height: TREE_SELECT_ROWS.length * 32 + 2 * POPOVER_ROW_INSET,
+  });
+  list.primaryAxisSizingMode = "AUTO";
+  list.cornerRadius = KOZMOS_RADIUS.control;
+  list.setSharedPluginData(RUN_NAMESPACE, "kind", "tree-select-list");
+  list.fills = [
+    paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
+  ];
+  list.strokes = [
+    paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
+  ];
+  list.strokeWeight = 1;
+  list.effects = [elevationEffect("overlay")];
+  appendWithSizing(component, list, "FILL", "HUG");
+  const bind = (node, fields) => {
+    for (const field of Object.keys(fields))
+      bindFloatVariable(
+        node,
+        field,
+        "TreeSelect/" + fields[field],
+        variableByName,
+        stats,
+      );
+  };
+  bind(list, {
+    paddingLeft: "list/padding",
+    paddingRight: "list/padding",
+    paddingTop: "list/padding",
+    paddingBottom: "list/padding",
+    cornerRadius: "list/radius",
+    strokeWeight: "list/stroke/width",
+  });
+
+  for (let index = 0; index < TREE_SELECT_ROWS.length; index += 1) {
+    const spec = TREE_SELECT_ROWS[index];
+    const n = index + 1;
+    const row = productSdkFrame("Row " + n, {
+      direction: "horizontal",
+      primarySizing: "FIXED",
+      counterSizing: "FIXED",
+      counterAlign: "CENTER",
+      spacing: 8,
+      paddingLeft: spec.nested ? 28 : 8,
+      paddingRight: 8,
+      width: 294,
+      height: 32,
+    });
+    row.cornerRadius = KOZMOS_RADIUS.marker;
+    row.setSharedPluginData(RUN_NAMESPACE, "kind", "tree-select-row");
+    if (spec.chosen)
+      row.fills = [
+        paintFromVariable(
+          "Colors/background/100",
+          "#E3E4E8",
+          variableByName,
+          stats,
+        ),
+      ];
+    appendWithSizing(list, row, "FILL", "FIXED");
+    bind(row, {
+      height: "row/height",
+      paddingLeft: spec.nested ? "row/padding/nested" : "row/padding/x",
+      paddingRight: "row/padding/x",
+      itemSpacing: "row/gap",
+      cornerRadius: "row/radius",
+    });
+    await appendTreeSelectMark(row, {
+      name: "Disclosure",
+      iconName: spec.chevron,
+      ink: { name: "Colors/foreground/400", fallback: "#5D626F" },
+      variableByName,
+      stats,
+    });
+    const words = await treeSelectText({
+      name: `Row ${n} Text`,
+      characters: spec.text,
+      ink: { name: "Colors/foreground/0", fallback: "#000000" },
+      variableByName,
+      fonts,
+      stats,
+    });
+    row.appendChild(words);
+    setHorizontalFillTextSizing(words);
+    setTextAutoResize(words, "TRUNCATE");
+    await appendTreeSelectMark(row, {
+      name: "Check",
+      iconName: spec.chosen ? "check" : null,
+      ink: { name: "Colors/theme/600", fallback: "#1051E8" },
+      variableByName,
+      stats,
+    });
+  }
+}
+
+/** A row's 16 at either end: its icon, or the place that keeps the words still. */
+async function appendTreeSelectMark(
+  row,
+  { name, iconName, ink, variableByName, stats },
+) {
+  if (iconName) {
+    const icon = await createFixedIconInstance(
+      iconName,
+      ink.name,
+      ink.fallback,
+      variableByName,
+      stats,
+      16,
+      "Select/icon/size",
+    );
+    icon.name = name + " Icon";
+    row.appendChild(icon);
+    return;
+  }
+  const place = productSdkFrame(name + " Slot", {
+    primarySizing: "FIXED",
+    counterSizing: "FIXED",
+    width: 16,
+    height: 16,
+  });
+  appendWithSizing(row, place, "FIXED", "FIXED");
+  bindSizeVariables(
+    place,
+    "Select/icon/size",
+    "Select/icon/size",
+    variableByName,
+    stats,
+  );
+}
+
+function configureTreeSelectProperties(componentSet, stats) {
+  configurePlaceholderTextProperty(
+    componentSet,
+    TREE_SELECT_WORDS.placeholder,
+    stats,
+  );
+  configureNamedTextProperty(
+    componentSet,
+    "Value Text",
+    "Value Text",
+    TREE_SELECT_WORDS.value,
+    stats,
+  );
+  configureErrorTextProperties(componentSet, TREE_SELECT_WORDS.error, stats);
+  configureFocusVisibleProperty(componentSet, stats);
+  TREE_SELECT_ROWS.forEach((row, index) => {
+    const name = `Row ${index + 1} Text`;
+    configureNamedTextProperty(componentSet, name, name, row.text, stats);
+  });
+}
+
+function treeSelectSetConfig() {
+  return {
+    componentName: "TreeSelect",
+    componentSetName: "TreeSelect",
+    axisName: "State",
+    values: TREE_SELECT_STATES,
+    axis2Name: "Content",
+    axis2Values: TREE_SELECT_CONTENT,
+    // Open, the list has the focus and the field is as at rest; read only is
+    // there to be read, so it has a choice.
+    hasCombination: (state, content) =>
+      content === "Selected" ||
+      (content === "Open" ? state === "Default" : state !== "Readonly"),
+    x: 80,
+    y: 22000,
+    xStep: 360,
+    yStep: 96,
+    createVariant: createTreeSelectVariant,
+    updateVariant: updateTreeSelectVariant,
+    parseVariantName: parseTreeSelectVariantName,
+    configureProperties: configureTreeSelectProperties,
+    autoReorganize: true,
+    description: [
+      "Kozmos TreeSelect component set generated from React TreeSelect API (GAP-322).",
+      "Select's field, showing the path to one item of a tree: Value Text, its names parted by \u203a. Content=Open is the tree under it, with a Row N Text to each name.",
+      "Figma cuts a long path at its end where code cuts its start: shorten the start by hand.",
+    ],
+  };
+}
+
+function buildTreeSelectComponent() {
+  return buildSingleAxisComponent(treeSelectSetConfig());
+}
+
+function updateTreeSelectComponent() {
+  return updateSingleAxisComponent(treeSelectSetConfig());
+}
+
+async function rebuildTreeSelectComponent() {
+  return rebuildGeneratedComponentSet({
+    componentName: "TreeSelect",
+    componentSetName: "TreeSelect",
+    build: buildTreeSelectComponent,
   });
 }
 
@@ -78639,6 +79405,11 @@ const PAGE_HEADER_INFO_NAME = "Info";
 // a Tag's pill, here in the alert emotion ("Changes Awaiting Publish").
 const PAGE_HEADER_TITLE_ADDON_NAME = "Title Addon";
 const PAGE_HEADER_BREADCRUMB_NAME = "Breadcrumb";
+// GAP-327: what stands before the title, off until a page has one.
+const PAGE_HEADER_LEADING_NAME = "Leading";
+const PAGE_HEADER_LEADING_SLOT = "Leading Slot";
+const PAGE_HEADER_LEADING_SIZE = 40;
+const PAGE_HEADER_ACTIONS_OFFSET_NAME = "Leading Offset";
 
 function pageHeaderTitleMetrics(size) {
   return size === "Large"
@@ -78762,7 +79533,14 @@ async function updatePageHeaderVariant(
   );
 
   // Redrawn whole on every Update: the layers hold nothing a designer
-  // overrides but the texts and the booleans, which the properties carry.
+  // overrides but the texts and the booleans, which the properties carry, and
+  // the leading slot, which is kept with what is in it.
+  const leadingSlot = aiReusableSlot(
+    component,
+    PAGE_HEADER_LEADING_SLOT,
+    "PageHeader",
+    stats,
+  );
   removeDirectChildren(component);
 
   const breadcrumb = await createPageHeaderInstance({
@@ -78798,6 +79576,21 @@ async function updatePageHeaderVariant(
   row.appendChild(text);
   setLayoutSizingHorizontal(text, "FILL");
 
+  // GAP-327: the leading place, 12 before the title and on its middle, the
+  // line as tall as the taller of the two.
+  const lead = pageHeaderFrame("Lead", "page-header-lead", "HORIZONTAL");
+  lead.counterAxisAlignItems = "CENTER";
+  lead.itemSpacing = 12;
+  bindFloatVariable(
+    lead,
+    "itemSpacing",
+    "PageHeader/leading/gap",
+    variableByName,
+    stats,
+  );
+  text.appendChild(lead);
+  await appendPageHeaderLeading(component, lead, leadingSlot, stats);
+
   const line = pageHeaderFrame("Title Row", "page-header-title", "HORIZONTAL");
   line.itemSpacing = 8;
   bindFloatVariable(
@@ -78807,7 +79600,7 @@ async function updatePageHeaderVariant(
     variableByName,
     stats,
   );
-  text.appendChild(line);
+  lead.appendChild(line);
 
   const title = figma.createText();
   title.name = "Title Text";
@@ -78928,7 +79721,28 @@ async function updatePageHeaderVariant(
   setLayoutSizingHorizontal(description, "FILL");
   setTextAutoResize(description, "HEIGHT");
 
-  const actions = pageHeaderLine(PAGE_HEADER_ACTIONS_NAME, metrics.lineHeight);
+  // The actions keep to the title's middle, which a leading taller than the
+  // line lowers by half of what it is over: the room over them, shown with it.
+  const actionsColumn = pageHeaderFrame(
+    PAGE_HEADER_ACTIONS_NAME,
+    "page-header-actions",
+    "VERTICAL",
+  );
+  row.appendChild(actionsColumn);
+  const offset = pageHeaderFrame(
+    PAGE_HEADER_ACTIONS_OFFSET_NAME,
+    "page-header-actions-offset",
+    "HORIZONTAL",
+  );
+  offset.primaryAxisSizingMode = "FIXED";
+  offset.counterAxisSizingMode = "FIXED";
+  offset.resizeWithoutConstraints(
+    1,
+    (PAGE_HEADER_LEADING_SIZE - metrics.lineHeight) / 2,
+  );
+  actionsColumn.appendChild(offset);
+  offset.visible = false;
+  const actions = pageHeaderLine("Actions Line", metrics.lineHeight);
   actions.itemSpacing = 8;
   bindFloatVariable(
     actions,
@@ -78937,7 +79751,7 @@ async function updatePageHeaderVariant(
     variableByName,
     stats,
   );
-  row.appendChild(actions);
+  actionsColumn.appendChild(actions);
   const created = await createNestedComponentInstance({
     componentSetName: "Button",
     variantProperties: {
@@ -78982,6 +79796,61 @@ function pageHeaderLine(name, lineHeight) {
   frame.counterAxisAlignItems = "CENTER";
   frame.resizeWithoutConstraints(44, lineHeight);
   return frame;
+}
+
+/**
+ * GAP-327: React's `leading`, a slot as wide as what is in it, an Avatar here.
+ * An Update keeps the slot and what a library's keeper put in it.
+ */
+async function appendPageHeaderLeading(component, lead, reusableSlot, stats) {
+  const leading = pageHeaderFrame(
+    PAGE_HEADER_LEADING_NAME,
+    "page-header-leading",
+    "HORIZONTAL",
+  );
+  leading.counterAxisAlignItems = "CENTER";
+  lead.appendChild(leading);
+  const slot = createOrReuseShellSlot({
+    component,
+    reusableSlot,
+    ownerName: "PageHeader",
+    stats,
+    slotName: PAGE_HEADER_LEADING_SLOT,
+    width: PAGE_HEADER_LEADING_SIZE,
+    height: PAGE_HEADER_LEADING_SIZE,
+    layoutMode: "HORIZONTAL",
+    itemSpacing: 8,
+  });
+  leading.appendChild(slot.node);
+  setNodePropertyIfSupported(slot.node, "counterAxisAlignItems", "CENTER");
+  setLayoutSizingHorizontal(slot.node, "HUG");
+  setLayoutSizingVertical(slot.node, "HUG");
+  leading.visible = false;
+  if (slot.reusedContent) return;
+  const created = await createNestedComponentInstance({
+    componentSetName: "Avatar",
+    variantProperties: { Content: "Fallback", Size: "Default" },
+    name: "Leading Avatar",
+    role: "page-header-leading",
+    stats,
+  });
+  if (created)
+    setInstanceTextProperty(
+      created.instance,
+      created.componentSet,
+      "Fallback",
+      "NH",
+      stats,
+    );
+  slot.node.appendChild(
+    created
+      ? created.instance
+      : createMissingNestedComponentNode(
+          "Leading Avatar",
+          "Build Avatar before updating PageHeader.",
+          stats,
+        ),
+  );
 }
 
 async function createPageHeaderInstance({
@@ -79136,6 +80005,24 @@ function configurePageHeaderProperties(componentSet, stats) {
     true,
     stats,
   );
+  // GAP-327: the place before the title, off, with the actions' room over
+  // them.
+  configureSharedSlotProperties(
+    componentSet,
+    [PAGE_HEADER_LEADING_SLOT],
+    stats,
+  );
+  for (const layer of [
+    PAGE_HEADER_LEADING_NAME,
+    PAGE_HEADER_ACTIONS_OFFSET_NAME,
+  ])
+    configureNamedBooleanProperty(
+      componentSet,
+      layer,
+      "Show Leading",
+      false,
+      stats,
+    );
 }
 
 const PAGE_HEADER_DESCRIPTION = [
@@ -79144,6 +80031,7 @@ const PAGE_HEADER_DESCRIPTION = [
   "Title Text maps to title; Description Text to description.",
   "Breadcrumb, Info, Description and Actions show what React draws when it is given each.",
   "Show Title Addon shows PageHeader.titleAddon beside the title, outside its h1 (decision 210); Addon Text is its Tag's words.",
+  "Show Leading shows PageHeader.leading before the title, what is in the Leading Slot (GAP-327).",
 ];
 
 async function buildPageHeaderComponent() {

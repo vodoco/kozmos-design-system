@@ -5353,6 +5353,252 @@ for (const [marker, start, mark, wide] of [
   );
 }
 
+const middleOf = (box) => box.y + box.height / 2;
+for (const size of ["Medium", "Large"])
+  await hold(
+    `GAP-327: what stands before a ${size.toLowerCase()} title is 12 before it, and its middle, the title's and the actions' are one`,
+    {
+      width: 40,
+      height: 40,
+      corner: "round",
+      measures: { before: 12, title: 0, actions: 0, under: 4 },
+    },
+    {
+      set: "PageHeader",
+      v: `Size=${size}`,
+      on: "Show Leading",
+      box: ["Leading Avatar"],
+      measures: ({ box }) => {
+        const leading = box(["Leading Avatar"]);
+        const title = box(["Title Text"]);
+        return {
+          before: title.x - leading.x - leading.width,
+          title: middleOf(title) - middleOf(leading),
+          actions: middleOf(box(["Primary Action"])) - middleOf(leading),
+          under: box(["Description Text"]).y - leading.y - leading.height,
+        };
+      },
+    },
+  );
+await hold(
+  "GAP-327: with nothing before it the title starts the header, and the actions are on its middle",
+  { measures: { start: 0, actions: 0 } },
+  {
+    set: "PageHeader",
+    v: "",
+    measures: ({ box }) => ({
+      start: box(["Title Text"]).x - box(["Header Row"]).x,
+      actions:
+        middleOf(box(["Primary Action"])) - middleOf(box(["Title Text"])),
+    }),
+  },
+);
+await hold(
+  "GAP-331: a long value is held to three lines, its link 44 tall under it with its words where the value's start",
+  {
+    height: 44,
+    type: { size: 14, line: 20, weight: 500 },
+    words: "components-secondary-buttons-themed-button-foreground-content-idle",
+    measures: { lines: 3, value: 60, start: 0, under: 0, label: 4 },
+  },
+  {
+    set: "DescriptionList",
+    v: "",
+    on: "Show Long Value",
+    box: ["Read More"],
+    words: ["Read More Text"],
+    measures: ({ box }) => {
+      const value = box(["Value 4"]);
+      const label = box(["Label 4"]);
+      return {
+        lines: value.node.maxLines,
+        value: value.height,
+        start: box(["Read More Text"]).x - value.x,
+        under: box(["Read More"]).y - value.y - value.height,
+        label: value.y - label.y - label.height,
+      };
+    },
+  },
+);
+await hold(
+  "GAP-324: a hotspot is a dot of 8 in the theme's fill, with no edge, in the middle of what its ripple grows to",
+  {
+    width: 8,
+    height: 8,
+    corner: "round",
+    edge: { width: 0 },
+    fill: "primitives-colors-theme-500",
+    measures: { across: 0, down: 0, room: 32, opacity: 1 },
+  },
+  {
+    set: "Hotspot",
+    v: "",
+    box: ["Dot"],
+    measures: ({ box, variant }) => {
+      const dot = box(["Dot"]);
+      return {
+        across: dot.x + 4 - variant.width / 2,
+        down: dot.y + 4 - variant.height / 2,
+        room: variant.width,
+        opacity: dot.node.opacity === undefined ? 1 : dot.node.opacity,
+      };
+    },
+  },
+);
+await hold(
+  "GAP-324: at rest its still circle is 24 across, at a quarter",
+  {
+    fill: "primitives-colors-theme-500 25%",
+    measures: { across: 24, tall: 24, middle: 0, under: true },
+  },
+  {
+    set: "Hotspot",
+    v: "State=Rest",
+    box: [],
+    wash: ["Still Circle"],
+    measures: ({ box, variant }) => ({
+      across: box(["Still Circle"]).width,
+      tall: box(["Still Circle"]).height,
+      middle: box(["Still Circle"]).x + 12 - variant.width / 2,
+      under: variant.children[0].name === "Still Circle",
+    }),
+  },
+);
+await hold(
+  "GAP-322: TreeSelect's field is Select's, 44 with a corner of 16, and its path is in black",
+  {
+    height: 44,
+    corner: 16,
+    edge: { width: 1, role: "semantics-border-input" },
+    fill: "primitives-colors-background-0",
+    type: { size: 14, line: 20, weight: 400 },
+    words: "primitives-colors-foreground-0",
+    mark: "primitives-colors-foreground-400",
+  },
+  {
+    set: "TreeSelect",
+    v: "State=Default, Content=Selected|Open",
+    box: ["Tree Select Field"],
+    words: ["Value Text"],
+    mark: ["Tree Select Field", "Icon"],
+  },
+);
+await hold(
+  "GAP-322: with nothing chosen it says so in the muted grey",
+  { words: "primitives-colors-foreground-400" },
+  {
+    set: "TreeSelect",
+    v: "State=Default|Focus|Error, Content=Empty",
+    words: ["Placeholder Text"],
+  },
+);
+await hold(
+  "GAP-322: read only it is grey, with its path in black and its chevron as at rest",
+  {
+    fill: "primitives-colors-background-100",
+    words: "primitives-colors-foreground-0",
+    mark: "primitives-colors-foreground-400",
+  },
+  {
+    set: "TreeSelect",
+    v: "State=Readonly",
+    box: ["Tree Select Field"],
+    words: ["Value Text"],
+    mark: ["Tree Select Field", "Icon"],
+  },
+);
+await hold(
+  "GAP-322: disabled, its fill and its words are the disabled pair, its edge as at rest",
+  {
+    fill: "semantics-disabled-fill",
+    words: "semantics-disabled-foreground",
+    mark: "semantics-disabled-foreground",
+    edge: { width: 1, role: "semantics-border-input" },
+  },
+  {
+    set: "TreeSelect",
+    v: "State=Disabled",
+    box: ["Tree Select Field"],
+    words: [/^(Placeholder|Value) Text$/],
+    mark: ["Tree Select Field", "Icon"],
+  },
+);
+await hold(
+  "GAP-322: in error its edge is the danger's, and Error Text says why 6 under it",
+  {
+    edge: { width: 1, role: "primitives-colors-emotional-danger-600" },
+    words: "semantics-emotion-danger-text",
+    measures: { over: 6 },
+  },
+  {
+    set: "TreeSelect",
+    v: "State=Error",
+    on: "Show Error Text",
+    box: ["Tree Select Field"],
+    words: ["Error Text"],
+    measures: ({ box }) => ({ over: box(["Error Text"]).y - 44 }),
+  },
+);
+await hold(
+  "GAP-322: its list is 4 under the field and as wide, a corner of 16 and 12 round its rows",
+  {
+    width: 320,
+    corner: 16,
+    edge: { width: 1, role: "semantics-border-subtle" },
+    fill: "semantics-surface-0",
+    measures: { under: 4, side: 12, top: 12, foot: 12, between: 0 },
+  },
+  {
+    set: "TreeSelect",
+    v: "Content=Open",
+    box: ["Tree Select List"],
+    measures: ({ box }) => {
+      const list = box(["Tree Select List"]);
+      const first = box(["Row 1"]);
+      const second = box(["Row 2"]);
+      const last = box(["Row 7"]);
+      // From inside the list's line, as its padding is.
+      return {
+        under: list.y - 44,
+        side: first.x - list.x - 1,
+        top: first.y - list.y - 1,
+        foot: list.y + list.height - 1 - last.y - last.height,
+        between: second.y - first.y - first.height,
+      };
+    },
+  },
+);
+await hold(
+  "GAP-322: a row is 32 with a corner of 4, a level in is 20, and the chosen one is filled, its words in black and its check 8 after them at the end",
+  {
+    height: 32,
+    corner: 4,
+    fill: "primitives-colors-background-100",
+    words: "primitives-colors-foreground-0",
+    mark: "primitives-colors-theme-600",
+    markSize: 16,
+    measures: { level: 20, words: 24, before: 8, end: 8 },
+  },
+  {
+    set: "TreeSelect",
+    v: "Content=Open",
+    box: ["Row 3"],
+    words: ["Row 3 Text"],
+    mark: ["Row 3", "Check Icon"],
+    measures: ({ box }) => {
+      const row = box(["Row 3"]);
+      const words = box(["Row 3 Text"]);
+      const check = box(["Check Icon"]);
+      return {
+        level: words.x - box(["Row 2 Text"]).x,
+        words: words.x - box(["Row 3", "Disclosure Slot"]).x,
+        before: check.x - words.x - words.width,
+        end: row.x + row.width - check.x - check.width,
+      };
+    },
+  },
+);
+
 // --- What a decision settles and no table holds ----------------------------------
 
 section("What a decision settles and no table holds");
@@ -5833,7 +6079,7 @@ section("What an Update must not move");
     SplitButton: 9,
     Tag: 24,
   };
-  const SETS_ADDED = ["ResizeHandle"];
+  const SETS_ADDED = ["ResizeHandle", "TreeSelect", "Hotspot"];
   const TREE_ADDED = ["Check Disabled", "Actions Always"];
   const ERROR_ADDED = ["Error Text", "Show Error Text"];
   const shownAndSaid = (names) =>
@@ -5841,7 +6087,15 @@ section("What an Update must not move");
   const PROPERTIES_ADDED = {
     AICompanionPanel: ["Actions Slot", "Show Actions"],
     AIMessage: ["Activity Text"],
+    DescriptionList: [
+      "Show Long Value",
+      "Label 4 Text",
+      "Value 4 Text",
+      "Show Read More",
+      "Read More Text",
+    ],
     NavigationItem: ["Rail Count", "Rail Dot", "Rail Count Text"],
+    PageHeader: ["Leading Slot", "Show Leading"],
     POIResultCard: [
       "Category Text",
       ...shownAndSaid([

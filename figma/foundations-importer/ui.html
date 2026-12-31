@@ -1142,6 +1142,7 @@
                 <option value="popover">Popover</option>
                 <option value="tooltip">Tooltip</option>
                 <option value="tourStep">TourStep</option>
+                <option value="hotspot">Hotspot</option>
               </optgroup>
               <optgroup label="Controls">
                 <option value="checkbox">Checkbox</option>
@@ -1168,6 +1169,7 @@
                 <option value="searchBar">SearchBar</option>
                 <option value="search">Search</option>
                 <option value="select">Select</option>
+                <option value="treeSelect">TreeSelect</option>
                 <option value="slider">Slider</option>
                 <option value="rating">Rating</option>
                 <option value="textarea">Textarea</option>
@@ -2027,7 +2029,7 @@
           build: "build-page-header",
           update: "update-page-header",
           rebuild: "rebuild-page-header",
-          hint: "Build creates PageHeader (GAP-036) after Breadcrumb, Button, IconButton and Curated Icons: a band with Subtle and Default Tone and Medium and Large Size variants, a live Breadcrumb, an Info IconButton, a Description and a live Button action, each shown by its boolean, and editable Title Text and Description Text. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates PageHeader (GAP-036) after Breadcrumb, Button, IconButton, Avatar and Curated Icons: a band with Subtle and Default Tone and Medium and Large Size variants, a live Breadcrumb, an Info IconButton, a Description and a live Button action, each shown by its boolean, and editable Title Text and Description Text. Show Leading, off, puts a client's logo or an Avatar before the title, in the Leading Slot. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         breadcrumb: {
           label: "Breadcrumb",
@@ -2097,7 +2099,7 @@
           build: "build-description-list",
           update: "update-description-list",
           rebuild: "rebuild-description-list",
-          hint: "Build creates DescriptionList (GAP-221) after Curated Icons: three items, each a label over its value with no field chrome, the third with a copy Action, in Stack and Row Layout variants, with a text property for each label and value and an Action boolean. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+          hint: "Build creates DescriptionList (GAP-221) after Curated Icons: three items, each a label over its value with no field chrome, the third with a copy Action, in Stack and Row Layout variants, with a text property for each label and value and an Action boolean. Show Long Value, off, adds a value held to three lines with its Read more link. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         codeBlock: {
           label: "CodeBlock",
@@ -2295,6 +2297,13 @@
           rebuild: "rebuild-popover",
           hint: "Build creates Popover with Side variants plus editable title and description text. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
+        hotspot: {
+          label: "Hotspot",
+          build: "build-hotspot",
+          update: "update-hotspot",
+          rebuild: "rebuild-hotspot",
+          hint: "Build creates Hotspot (GAP-324), the dot on the corner of the control to press, with Rest and Ripple State variants: the dot in its still circle, or a moment of its ripple. Place its middle on the control's top corner at the end of the line. Update preserves its future Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+        },
         tourStep: {
           label: "TourStep",
           build: "build-tour-step",
@@ -2476,6 +2485,13 @@
           update: "update-select",
           rebuild: "rebuild-select",
           hint: "Build creates Select for SelectTrigger with State and Status axes plus editable Placeholder Text; Show Error Text says why it is in error. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+        },
+        treeSelect: {
+          label: "TreeSelect",
+          build: "build-tree-select",
+          update: "update-tree-select",
+          rebuild: "rebuild-tree-select",
+          hint: "Build creates TreeSelect (GAP-322) after Curated Icons: Select's field with Default, Focus, Error, Readonly and Disabled State variants, and a Content axis: Empty, Selected, the path to the choice, or Open, the tree under it. Value Text is the path, its names parted by ›; Row 1 Text to Row 7 Text are the tree's; Show Error Text says why it is in error. Update preserves its future Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         slider: {
           label: "Slider",
