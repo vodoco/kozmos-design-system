@@ -38,7 +38,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     what is chosen tells nothing.
   - VoiceOver hears the hue as its number, "220", where it said how far along the track that is, and each value box by its
     name, "Hue value".
-  - `color_changed` tells the colour that was chosen. A hue or a preset could tell the one before it.
+  - `color_changed` tells the colour that was chosen. A hue or a preset could tell the one before it. A drag of the hue sends
+    it once, as it ends, and only if the colour is another (GAP-625); it was sent at each step. `value` follows all along.
 
 - **`KozmosColorPicker`'s square and its value boxes work** (GAP-615). They showed the colour and took nothing. It looks as
   it did until it is touched. **What an app sees without changing anything:**

@@ -293,6 +293,39 @@ final class KozmosColorPickerPanelTests: XCTestCase {
         }
     }
 
+    /// What VoiceOver moves the hue to is told at once, and a grey, which has
+    /// no hue to lose, tells nothing.
+    @MainActor func testTheHueTellsAColourOnlyWhenItIsAnother() async throws {
+        for (colour, colours) in [("#135BEC", [256.0, 292].map { KozmosColorPicker.hex(HSLColor(h: $0, s: 85, l: 50)) }), ("#808080", [])] {
+            let app = App(colour)
+            var told: [String] = []
+            let host = Host(app: app).environment(\.kozmosAnalytics) { event in
+                if event.eventName == "color_changed", case .string(let value)? = event.properties?["value"] { told.append(value) }
+            }
+            try await inspectAccessibility(host, size: CGSize(width: 390, height: 700)) { window in
+                for _ in 0..<2 { try hue(window).accessibilityIncrement(); try await settle() }
+                XCTAssertEqual(try hue(window).accessibilityValue, colour == "#808080" ? "72" : "292")
+                XCTAssertEqual(told, colours, colour)
+                XCTAssertEqual(app.told, colours, "\(colour): the app hears what its analytics do")
+            }
+        }
+    }
+
+    /// A finger's colour is the last it chose, and none when it goes back to
+    /// the one it began from, whoever chose another since.
+    func testAFingersColourIsTheOneItEndsOn() {
+        let press = KozmosColorPress()
+        XCTAssertNil(press.end())
+        press.hold("#000001", over: "#000000")
+        press.hold("#000002", over: "#000001")
+        XCTAssertEqual(press.end(), "#000002")
+        press.hold("#000003", over: "#000002")
+        press.hold("#000002", over: "#000003")
+        XCTAssertNil(press.end(), "back where it was")
+        press.hold("#000002", over: "#000009")
+        XCTAssertEqual(press.end(), "#000002", "from another colour the same one is a change")
+    }
+
     /// Chosen again, the option that is chosen tells nothing.
     @MainActor func testTheOptionAlreadyChosenTellsNothing() {
         var told: [String] = []

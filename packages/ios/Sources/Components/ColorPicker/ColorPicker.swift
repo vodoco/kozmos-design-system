@@ -168,8 +168,8 @@ public struct KozmosColorPicker: View {
     @FocusState private var hexFocused: Bool
     /// The value box that is typed in.
     @FocusState private var typing: KozmosColorBox?
-    /// The colour a finger on the square began from, and the one it is on.
-    @State private var pressed: (from: String, to: String)?
+    /// The colours of a finger that is on the square or on the hue.
+    @State private var press = KozmosColorPress()
     @Environment(\.locale) private var locale
     @Environment(\.kozmosAnalytics) private var trackEvent
     @Environment(\.isEnabled) private var isEnabled
@@ -336,22 +336,25 @@ public struct KozmosColorPicker: View {
         KozmosColorSquare(hsl: currentHsl, hue: hueColor, corner: Self.areaCorner, enabled: !drawsDisabled && !readOnly, labels: labels, moved: move)
     }
 
-    /// The square's: the app has the colour as a finger moves, and the event
-    /// once it is gone, when it changed the colour. A key's and VoiceOver's
-    /// are told at once.
     private func move(_ move: KozmosColorSquare.Move) {
         switch move {
-        case let .held(s, l):
-            let next = HSLColor(h: currentHsl.h, s: s, l: l)
-            pressed = (pressed?.from ?? normalizedValue, Self.hex(next))
-            change(to: next, tells: false)
-        case .lifted:
-            if let pressed, pressed.from != pressed.to { tell(pressed.to) }
-            pressed = nil
-            typing = nil
-        case let .stepped(s, l):
-            change(to: HSLColor(h: currentHsl.h, s: s, l: l))
+        case let .held(s, l): hold(HSLColor(h: currentHsl.h, s: s, l: l))
+        case .lifted: lift()
+        case let .stepped(s, l): change(to: HSLColor(h: currentHsl.h, s: s, l: l))
         }
+    }
+
+    /// The square's and the hue's: the app has the colour as a finger moves,
+    /// and the event once it is gone, when it changed the colour. A key's and
+    /// VoiceOver's are told at once.
+    private func hold(_ hsl: HSLColor) {
+        press.hold(Self.hex(hsl), over: normalizedValue)
+        change(to: hsl, tells: false)
+    }
+
+    private func lift() {
+        if let colour = press.end() { tell(colour) }
+        typing = nil
     }
 
     /// Every hue, from red round to red.
@@ -360,9 +363,11 @@ public struct KozmosColorPicker: View {
     private var hueSlider: some View {
         let hue = Binding(get: { currentHsl.h }, set: { next in
             let now = currentHsl
-            choose(HSLColor(h: next, s: now.s, l: now.l))
+            hold(HSLColor(h: next, s: now.s, l: now.l))
         })
-        return painted(KozmosSlider(value: hue, range: 0...360, label: labels.hue, formatValue: { "\(Int($0))" }, step: 1, onValueCommit: { _ in typing = nil }), Self.hues)
+        var slider = KozmosSlider(value: hue, range: 0...360, label: labels.hue, formatValue: { "\(Int($0))" }, step: 1, onValueCommit: { _ in lift() })
+        slider.lifted = lift
+        return painted(slider, Self.hues)
     }
 
     /// From nothing of the colour to all of it, over the page's ground.
@@ -754,16 +759,15 @@ public struct KozmosColorPicker: View {
         openState.wrappedValue.toggle()
     }
 
-    /// - Parameter chosen: What made it, where a slider did.
-    private func commitValue(_ nextValue: String, chosen: HSLColor? = nil) {
+    private func commitValue(_ nextValue: String) {
         let next = normalizedHexColor(nextValue)
         // A grey keeps the hue, whichever control chose it.
-        heldHsl = chosen ?? .held(by: next, chosen: currentHsl)
+        heldHsl = .held(by: next, chosen: currentHsl)
         value = next
         tell(next)
     }
 
-    /// A colour of the square's or a value box's. On black, white or a grey it
+    /// A colour of the square's, the hue's or a value box's. On black, white or a grey it
     /// can be held with no change to the colour, and then nobody is told.
     private func change(to hsl: HSLColor, tells: Bool = true) {
         let next = Self.hex(hsl)
@@ -780,12 +784,27 @@ public struct KozmosColorPicker: View {
         trackEvent(KozmosAnalyticsEvent(eventName: "color_changed", component: "ColorPicker", properties: ["value": colour]))
     }
 
-    private func choose(_ hsl: HSLColor) {
-        commitValue(Self.hex(hsl), chosen: hsl)
-    }
-
     static func hex(_ hsl: HSLColor) -> String {
         rgbToHex(hslToRgb(h: hsl.h, s: hsl.s, l: hsl.l))
+    }
+}
+
+/// The colour a finger began from, and the last it chose. Not a value of the
+/// view's: a key moves a slider and is done with it in one event, in which a
+/// `State` still reads as it did before.
+final class KozmosColorPress {
+    private var from: String?
+    private var to: String?
+
+    func hold(_ colour: String, over standing: String) {
+        from = from ?? standing
+        to = colour
+    }
+
+    /// The finger is gone: the colour it leaves, if that is another.
+    func end() -> String? {
+        defer { from = nil; to = nil }
+        return from == to ? nil : to
     }
 }
 

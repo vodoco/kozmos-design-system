@@ -2655,6 +2655,30 @@ final class InteractionTests: XCTestCase {
         XCTAssertEqual(callbacks { _ in false }.last, "#808080")
     }
 
+    /// A drag of the hue gives the app each colour and tells its analytics
+    /// one, the one it ends on, as the square does (GAP-625). On a grey there
+    /// is none to tell.
+    func testADragOnTheHueIsToldOnceAsItEnds() {
+        openColourSquare("color-square")
+        let hue = app.sliders["Hue"]
+        func drag(to degrees: Int) {
+            thumb(hue, CGFloat(number(hue)) / 3.6, beside: CGVector(dx: 0, dy: 6))
+                .press(forDuration: 0.05, thenDragTo: thumb(hue, CGFloat(degrees) / 3.6, beside: CGVector(dx: 0, dy: 6)), withVelocity: .slow, thenHoldForDuration: 0.1)
+            XCTAssertTrue(within(3) { abs(number(hue) - degrees) <= 3 }, "\(number(hue)), not \(degrees)")
+        }
+        func state() -> [String] { app.staticTexts["colour-state"].label.components(separatedBy: " ") }
+        drag(to: 60)
+        XCTAssertTrue(within(3) { colourState("told") > 0 })
+        XCTAssertEqual(colourState("told"), 1)
+        XCTAssertGreaterThan(colourState("changes"), 5, "the app has the colours between")
+        XCTAssertEqual(state().firstIndex(of: "last").map { state()[$0 + 1] }, state()[0], "the colour it ended on")
+        onSquare(0, 50).tap()
+        XCTAssertTrue(within(3) { colourState("told") == 2 })
+        let changes = colourState("changes")
+        drag(to: 250)
+        XCTAssertEqual([colourState("told"), colourState("changes")], [2, changes], "a grey")
+    }
+
     // MARK: The colour picker's square and value boxes (GAP-615)
 
     private var colourSquare: XCUIElement { app.descendants(matching: .any)["Choose saturation and lightness"].firstMatch }

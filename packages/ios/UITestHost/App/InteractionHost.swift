@@ -1289,6 +1289,7 @@ private struct ColourSquareFixture: View {
     @State private var alpha = 100.0
     @State private var changes = 0
     @State private var told = 0
+    @State private var last = "none"
     @State private var first: Date?
     @State private var held = 0.0
     @State private var shown = false
@@ -1306,7 +1307,7 @@ private struct ColourSquareFixture: View {
     private var page: some View {
         VStack {
             HStack {
-                Text("\(colour) \(Int(alpha)) changes \(changes) told \(told) held \(Int(held * 10))").accessibilityIdentifier("colour-state")
+                Text("\(colour) \(Int(alpha)) changes \(changes) told \(told) last \(last) held \(Int(held * 10))").accessibilityIdentifier("colour-state")
                 Button("Keyboard") { keyboard = true }
             }
             .font(.caption)
@@ -1320,8 +1321,9 @@ private struct ColourSquareFixture: View {
                     }), alpha: $alpha, label: "Brand colour", presets: isLast ? [] : ["#808080"], defaultOpen: true)
                     .focused($keyboard)
                     .environment(\.kozmosAnalytics) { event in
-                        guard event.eventName == "color_changed" else { return }
+                        guard event.eventName == "color_changed", case .string(let value)? = event.properties?["value"] else { return }
                         told += 1
+                        last = value
                         held = first.map { Date().timeIntervalSince($0) } ?? 0
                         first = nil
                     }
