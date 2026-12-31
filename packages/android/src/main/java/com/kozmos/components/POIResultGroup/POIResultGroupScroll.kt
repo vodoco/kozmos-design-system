@@ -106,6 +106,16 @@ internal class KozmosPOIResultGroupScroll(
 
     private var place: LayoutCoordinates? = null
 
+    /** Where the group is, for the list it is in. */
+    val box: LayoutCoordinates? get() = place
+
+    /** Whether its members scroll inside it now, and whether they are on the move. */
+    val scrolls: Boolean get() = rests && capped && (members.canScrollForward || members.canScrollBackward)
+    val scrolling: Boolean get() = members.isScrollInProgress
+
+    /** Whether the member at [index] is drawn, [count] of them being drawn closed. */
+    fun draws(index: Int, count: Int): Boolean = rests || index < count
+
     /** What the list scrolls in, and how tall it is full. */
     private var list: LayoutCoordinates? = null
     private var full = 0
@@ -223,10 +233,9 @@ internal class KozmosPOIResultGroupScroll(
         }
         val list = list?.takeIf { it.isAttached } ?: return
         full = max(full, list.size.height)
+        val panel = panel
         if (panel != null) {
-            val content = box?.takeIf { it.isAttached } ?: return
-            val top = content.localPositionOf(list, Offset.Zero).y.roundToInt()
-            beside = max(0, content.size.height - list.size.height).coerceAtLeast(max(0, top))
+            beside = panel.beside(box?.takeIf { it.isAttached } ?: return, list)
         } else {
             view = if (list.size.height == full) {
                 list.findRootCoordinates().localBoundingBoxOf(list, clipBounds = true).height.roundToInt()
@@ -331,7 +340,7 @@ internal class KozmosPOIResultGroupScroll(
         // Once it is drawn selected, with the actions that makes room for.
         repeat(2) { withFrameNanos { } }
         snapshotFlow { moves }.first { !it }
-        if (!rests && index >= count) return
+        if (!draws(index, count)) return
         coroutineScope {
             if (rests && capped) launch { revealInside(index, animated) }
             revealGroup(animated)
@@ -362,7 +371,7 @@ internal class KozmosPOIResultGroupScroll(
         }
     }
 
-    private suspend fun revealInside(index: Int, animated: Boolean) {
+    suspend fun revealInside(index: Int, animated: Boolean) {
         fun shown() = members.layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
         fun tall() = members.layoutInfo.run { viewportEndOffset - viewportStartOffset }
         if (shown() == null) {

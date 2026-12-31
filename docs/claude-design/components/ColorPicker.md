@@ -35,7 +35,13 @@ export function ColorPickerExample() {
 It forwards its ref to `HTMLInputElement`. Its props are `ColorPickerProps`, which extends `Omit<React.InputHTMLAttributes<HTMLInputElement>, "defaultValue" | "onChange" | "type" | "value">`.
 
 - `alpha`: `number`, optional.
+
+  The opacity, 0 to 100.
+
 - `defaultAlpha`: `number`, optional, default `100`.
+
+  The opacity to start from, 0 to 100, where the picker keeps its own.
+
 - `defaultFormat`: `ColorPickerFormat`, optional, default `"hsl"`.
 - `defaultOpen`: `boolean`, optional, default `false`.
 - `defaultValue`: `string`, optional, default `"#135BEC"`.

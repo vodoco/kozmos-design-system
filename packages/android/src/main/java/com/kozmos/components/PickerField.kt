@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import com.kozmos.components.fieldwrapper.KozmosMixedReset
+import com.kozmos.components.fieldwrapper.KozmosFieldDescription
 import com.kozmos.components.fieldwrapper.KozmosFieldLabel
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.KozmosMixedValue
@@ -106,6 +107,11 @@ internal fun KozmosPickerField(
     hint: String? = null,
     // Told when [value] does not fit on its line.
     onOverflow: () -> Unit = {},
+    // Between the label and the field.
+    description: String? = null,
+    // False, the label is only said, and is the hint of an empty field that
+    // has none: a range's `hideFieldLabels`.
+    labelShown: Boolean = true,
     panel: @Composable () -> Unit = {}
 ) {
     val statusColor = status.fieldWords
@@ -113,6 +119,7 @@ internal fun KozmosPickerField(
     val focused by interaction.collectIsFocusedAsState()
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
     val look = kozmosFieldLook(enabled, readOnly, status)
+    val words = hint ?: label.takeUnless { labelShown }
     val edge = when {
         status == KozmosInputStatus.Default && (focused || open) && enabled && !readOnly -> KozmosThemeTokens.primitivesColorsTheme600
         else -> look.edge
@@ -122,7 +129,7 @@ internal fun KozmosPickerField(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
     ) {
-        if (label != null) {
+        if (label != null && labelShown) {
             KozmosFieldLabel(
                 text = label,
                 required = required && marked,
@@ -134,6 +141,7 @@ internal fun KozmosPickerField(
                 modifier = Modifier.clearAndSetSemantics { }
             )
         }
+        KozmosFieldDescription(description)
         // The panel anchors to the field's box, the 44 row.
         Box {
             Row(
@@ -192,14 +200,15 @@ internal fun KozmosPickerField(
                         onTextLayout = { if (it.hasVisualOverflow) onOverflow() },
                         modifier = Modifier.weight(1f)
                     )
-                } else if (!hint.isNullOrBlank()) {
+                } else if (!words.isNullOrBlank()) {
                     Text(
-                        text = hint,
+                        text = words,
                         style = MaterialTheme.typography.bodyMedium,
                         color = look.hint,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                        // The field carries its label as its name.
+                        modifier = Modifier.weight(1f).kozmosUnsaidWhen(hint == null)
                     )
                 } else {
                     // No value, no words: the chevron still keeps to the end.

@@ -172,6 +172,7 @@ public struct KozmosAIInputBar<Trailing: View>: View {
             "", text: $text,
             prompt: .kozmosHint(rules.shownPlaceholder, disabled: drawsDisabled)
         )
+        .kozmosWordsAtStart()
         .textFieldStyle(.plain)
         .kozmosFont(.small, lineBox: false)
         .foregroundColor(drawsDisabled ? KozmosDisabledLook.ink : KozmosInk.default)

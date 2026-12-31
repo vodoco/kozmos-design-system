@@ -7,8 +7,8 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -152,10 +152,13 @@ fun KozmosUserLocationMarker(
             modifier = Modifier
                 // The dot: 18, with a 3 ring: the map marker's white, the same in
                 // both themes, or for the compact dot the surface it sits on.
-                // Off the map's level the two change places.
+                // Off the map's level the two change places. The middle is laid
+                // on the ring: under it, its colour showed as a hairline round
+                // the ring's outer edge.
                 .size(18.dp)
+                .background(if (offFloor) markerBlue else if (compact) KozmosThemeTokens.primitivesColorsBackground0 else KozmosThemeTokens.semanticsMapMarkerRing, CircleShape)
+                .padding(3.dp)
                 .background(if (offFloor) KozmosThemeTokens.primitivesColorsBackground0 else markerBlue, CircleShape)
-                .border(3.dp, if (offFloor) markerBlue else if (compact) KozmosThemeTokens.primitivesColorsBackground0 else KozmosThemeTokens.semanticsMapMarkerRing, CircleShape)
         )
     }
 }

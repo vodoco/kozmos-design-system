@@ -23,11 +23,21 @@ card's edges, 2 between the name and its subtitle and 8 between the actions. The
 own Buttons: give one the default fill and the others `variant="outline"` with `emotion="neutral"`,
 which are black on a subtle edge here, as on a place's details (decision 303).
 
+In SwiftUI the badges are `badgesContent`, and `onClick` and `selectionLabel` are as React's: the
+press takes the card from its picture to its description, edge to edge, and never its actions or its
+close. VoiceOver stops once for it, then on the close and on each action. A press is only dimmed, as
+the web has no fill of its own for one; under a pointer the picture grows, as on the web.
+
 The web card has no close button. SwiftUI's and Compose's draw one when given `onClose`, named by
 `closeLabel`, which a product that translates passes in its own words. Left out, Compose's is
 "Close", and SwiftUI's says the system's word for its cross in the reader's language ("Close",
 "Schließen"). It draws as the web's card closes do, WayfindingCard's: Pointr's `x-close` at 16 in
 the ghost icon button (decision 253).
+
+Compose's card takes the web's `badges`, 12 under the subtitle and 8 apart, `onClick` and
+`selectionLabel`. The press is everything but the close and the actions, TalkBack hears it as one
+button, and named by `selectionLabel` it says that and none of the words in it. Under a pointer the
+picture grows as the web's does, and a keyboard's focus is the web's ring.
 
 <div className="subheading">Code</div>
 
@@ -62,13 +72,19 @@ import SwiftUI
 import Kozmos
 
 // The line under the title is category, where React's is subtitle, and the
-// description is content of your own. The card fills the width it is given,
-// with no badges or selection, and its title is not a heading.
+// description and the badges are content of your own. The card fills the width
+// it is given, and its title is not a heading.
 struct CafeCard: View {
+    let onChoose: () -> Void
+
     var body: some View {
         KozmosPOICard(
             title: "Atrium Café",
             category: "Ground floor",
+            // The card's own press, for choosing the place. Its actions and
+            // its close are not part of it.
+            onClick: onChoose,
+            badgesContent: { KozmosTag("Open", variant: .success) },
             descriptionContent: {
                 KozmosText("Coffee and refreshments by the main entrance.", tone: .muted)
             }
@@ -82,9 +98,9 @@ import com.kozmos.components.poicard.KozmosPOICard
 import com.kozmos.components.text.KozmosText
 
 // The line under the title is category, where React's is subtitle, and the
-// description is content of your own. The card is 300dp wide, with no badges
-// or selection, and its title is not a heading. Compose's KozmosText takes no
-// tone, so the description is not muted as React's is.
+// description is content of your own. The card fills the width it is given,
+// and its title is not a heading. Compose's KozmosText takes no tone, so the
+// description is not muted as React's is.
 @Composable
 fun CafeCard() {
     KozmosPOICard(

@@ -360,7 +360,12 @@ function drawTreeItemRow(
         ? h(
             "span",
             {
-              class: cn(...treeActionsClasses(row.actionsVisibility)),
+              class: cn(
+                ...treeActionsClasses(
+                  row.actionsVisibility,
+                  row.density === "compact",
+                ),
+              ),
               onClick: stopPropagation,
               onDblclick: stopPropagation,
               onKeydown: stopPropagation,

@@ -9,18 +9,23 @@ public extension View {
     ///
     /// - Parameters:
     ///   - content: The menu's label and items, as `KozmosMenu` takes them.
+    ///   - disabled: The menu is off on this view (GAP-419): a long press and
+    ///     a secondary click open nothing, and VoiceOver offers none. The view
+    ///     is not disabled: it draws as it did and takes its own presses.
     ///   - onItemSelect: Called with the item picked; the menu closes.
     func kozmosContextMenu(
         _ content: KozmosMenuContent,
+        disabled: Bool = false,
         onItemSelect: @escaping (KozmosMenuItem) -> Void = { _ in }
     ) -> some View {
-        modifier(KozmosContextMenuModifier(content: content, onItemSelect: onItemSelect))
+        modifier(KozmosContextMenuModifier(content: content, disabled: disabled, onItemSelect: onItemSelect))
     }
 }
 
 /// SwiftUI's `.contextMenu` with `KozmosMenu`'s rows.
 struct KozmosContextMenuModifier: ViewModifier {
     let content: KozmosMenuContent
+    var disabled = false
     let onItemSelect: (KozmosMenuItem) -> Void
 
     /// The rows the menu draws: `KozmosMenu`'s own.
@@ -28,7 +33,12 @@ struct KozmosContextMenuModifier: ViewModifier {
         KozmosMenuRows(content: content, onItemSelect: onItemSelect)
     }
 
+    /// What the system is given: nothing while the menu is off.
+    var shownRows: KozmosMenuRows? { disabled ? nil : rows }
+
     func body(content view: Content) -> some View {
-        view.contextMenu { rows }
+        // A menu with nothing in it does not open. The rows go, and not the
+        // menu, so what is in the view keeps its state as this changes.
+        view.contextMenu { shownRows }
     }
 }

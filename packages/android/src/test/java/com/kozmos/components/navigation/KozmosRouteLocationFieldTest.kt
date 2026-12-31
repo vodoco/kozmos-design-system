@@ -388,10 +388,14 @@ class KozmosRouteLocationFieldTest {
                 pressed.clear()
                 val from = tree.merged.filter { it.setText != null }.minBy { it.frame.top }.frame
                 val clears = tree.merged.filter { it.click != null && "Clear search" in it.texts }.maxBy { it.frame.top }.frame
-                press(Offset(clears.center.x, from.bottom - density), how)
-                assertEquals("$how: the foot of the field over To", emptyList<String>(), pressed)
                 press(Offset(clears.center.x, clears.bottom - density), how)
                 assertEquals("$how: To's own", listOf("Clear To"), pressed)
+                pressed.clear()
+                // Last: it opens From's list, in the page, which moves To down.
+                press(Offset(clears.center.x, from.bottom - density), how)
+                assertEquals("$how: the foot of the field over To", emptyList<String>(), pressed)
+                frames(3)
+                assertTrue("$how: From's list is open", read().merged.any { it.description == "Close options" })
             }
         }
     }

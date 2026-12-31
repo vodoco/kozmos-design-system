@@ -201,6 +201,7 @@ const everything: MenuSpec = {
         { item: "Floor 3" },
       ],
     },
+    { sub: "Share", props: { disabled: true }, items: [{ item: "A link" }] },
     { item: "Delete" },
   ],
 };

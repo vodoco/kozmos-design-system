@@ -91,8 +91,8 @@ class KozmosFileUploadStatusPaparazziTest {
      * size and its remove button; the words under the list.
      */
     @Test fun theFilesHeldUnderTheDropAreaAndTheButton() {
-        val plan = KozmosFileUploadHeldFile(Uri.parse("content://com.example.documents/document/2"), "Grundriss Ebene 2.pdf", 1_536_000L)
-        val site = KozmosFileUploadHeldFile(Uri.parse("content://com.example.documents/document/1"), "Lageplan.pdf", 2048L)
+        val plan = KozmosFileUploadFile(Uri.parse("content://com.example.documents/document/2"), "Grundriss Ebene 2.pdf", 1_536_000L)
+        val site = KozmosFileUploadFile(Uri.parse("content://com.example.documents/document/1"), "Lageplan.pdf", 2048L)
         for (dark in listOf(false, true)) {
             paparazzi.snapshot(name = "held-${if (dark) "dark" else "light"}") {
                 CompositionLocalProvider(LocalKozmosUseDarkTokens provides dark, LocalActivityResultRegistryOwner provides noPicker) {
@@ -101,16 +101,18 @@ class KozmosFileUploadStatusPaparazziTest {
                             modifier = Modifier.fillMaxWidth().background(KozmosThemeTokens.semanticsSurface0).padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(20.dp)
                         ) {
-                            CompositionLocalProvider(LocalKozmosFileUploadHeldAtStart provides listOf(plan, site)) {
-                                KozmosFileUpload(multiple = true, label = "Floor plans", errorMessage = "Upload the signed plans.") {}
-                            }
-                            CompositionLocalProvider(LocalKozmosFileUploadHeldAtStart provides listOf(plan)) {
-                                KozmosFileUpload(
-                                    variant = KozmosFileUploadVariant.Button,
-                                    label = "Signed plan",
-                                    errorMessage = "Upload the signed plan."
-                                ) {}
-                            }
+                            KozmosFileUpload(
+                                multiple = true,
+                                label = "Floor plans",
+                                errorMessage = "Upload the signed plans.",
+                                defaultFiles = listOf(plan, site)
+                            ) {}
+                            KozmosFileUpload(
+                                variant = KozmosFileUploadVariant.Button,
+                                label = "Signed plan",
+                                errorMessage = "Upload the signed plan.",
+                                defaultFiles = listOf(plan)
+                            ) {}
                         }
                     }
                 }

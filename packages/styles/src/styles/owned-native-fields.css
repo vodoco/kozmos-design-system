@@ -273,15 +273,11 @@
   .kozmos-color-picker-value {
     @apply uppercase tabular-nums;
   }
-  /* The panel's hue and opacity sliders, and its format, value and palette
-     controls. */
-  .kozmos-color-picker-range {
-    @apply mt-1.5 block h-5 w-full min-w-0 cursor-pointer disabled:cursor-not-allowed;
-  }
+  /* The panel's value boxes. */
   .kozmos-color-picker-control {
     @apply h-9 min-w-0 rounded-control border border-input bg-background px-2 text-sm;
   }
-  /* Each control fills the label that holds it, as it filled its cell. */
+  /* Each box fills the label that holds it. */
   .kozmos-color-picker-target > .kozmos-color-picker-control {
     flex: 1 1 0%;
   }
@@ -302,7 +298,6 @@
   }
   /* What the preflight gave the panel's controls before they were reset:
      Firefox's own focus ring, a disabled cursor. */
-  .kozmos-color-picker-range:-moz-focusring,
   .kozmos-color-picker-control:-moz-focusring {
     outline: auto;
   }
@@ -317,22 +312,15 @@
   }
   /* On touch (GAP-523) every control of the field and its panel holds a 44
      target, its look unchanged, as Calendar's days do (GAP-313): each keeps
-     its drawn size, a 44 hit area centred on it. An <input> or a <select>
-     draws no ::after, so the label that holds it draws the target, and a
-     press there is a press on it: the swatch's (24), each format, value and
-     palette control's (36) and each slider's, whose words and range are 46
-     tall. The open button (36) and the presets (32) draw their own. In the field the swatch's and the button's targets lie in the
-     text's 48 of room at each end; in the panel a value's lies in its row's
-     gap (8 apart), and a slider's and the palette's in the panel's (12);
-     the presets stand 12 or more apart, so their targets meet and do not cross.
-     A press on a label only focuses a <select> or a range: its list does
-     not open and its value does not move. So each <select> and range stands
-     over its label's target, and a press on its own box opens it or moves
-     it; the rest of the 44 focuses it. Neither can take more without
-     drawing otherwise: a <select> draws the box it is, and padding round a
-     range changes how Firefox draws its thumb (GAP-523's row has the
-     measures). Each label is its own layer, so the labels stack as they did
-     and the <select> or range rises over its own label's target alone.
+     its drawn size, a 44 hit area centred on it. An <input> draws no
+     ::after, so the label that holds it draws the target, and a press there
+     is a press on it: the swatch's (24) and each value box's (36). The open
+     button (36) and the presets (32) draw their own, and the panel's sliders
+     and lists are Kozmos's Slider and Select, which hold theirs (GAP-525).
+     In the field the swatch's and the button's targets lie in the text's 48
+     of room at each end; in the panel a value's lies in its row's gap (8
+     apart); the presets stand 12 or more apart, so their targets meet and do
+     not cross. Each label is its own layer, so the labels stack as they did.
      Only here: under a fine pointer the presets keep their 8, as Calendar's
      days keep theirs (the owner's ruling of 30 Nov). */
   @media (pointer: coarse) {
@@ -342,11 +330,6 @@
     }
     .kozmos-color-picker-target {
       z-index: 0;
-    }
-    .kozmos-color-picker-target > select,
-    .kozmos-color-picker-target > input[type="range"] {
-      position: relative;
-      z-index: 1;
     }
     /* Every press on the swatch is its label's, which presses it. Where a
        finger's circle met the <input>, Chromium measured the finger from that
@@ -365,6 +348,27 @@
       left: calc(50% - max(50%, var(--kozmos-tap-target, 2.75rem) / 2));
       width: max(100%, var(--kozmos-tap-target, 2.75rem));
       height: max(100%, var(--kozmos-tap-target, 2.75rem));
+    }
+    /* Chrome gives a finger's press to the nearest thing that takes one, and
+       measures a field from its line of text, 17 of its 36, not from its
+       label's target (GAP-606): a press at the top of a value moved the
+       Opacity slider above it. So a slider's 44, and its thumb's, stands 18
+       over it and 6 under, and the values stand 4 lower: a press in a box is
+       the box's. */
+    .kozmos-color-picker .kozmos-slider::before {
+      inset-block: calc(
+          max(0px, var(--kozmos-tap-target, 2.75rem) - 1.25rem) * -0.75
+        )
+        calc(max(0px, var(--kozmos-tap-target, 2.75rem) - 1.25rem) * -0.25);
+    }
+    .kozmos-color-picker .kozmos-slider [role="slider"]::after {
+      top: calc(max(0px, var(--kozmos-tap-target, 2.75rem) - 1.25rem) * -0.75);
+    }
+    .kozmos-color-picker-values {
+      padding-top: max(
+        0px,
+        calc(var(--kozmos-tap-target, 2.75rem) - 1.75rem - 0.75rem)
+      );
     }
     .kozmos-color-picker-presets {
       gap: max(0.5rem, calc(var(--kozmos-tap-target, 2.75rem) - 2rem));

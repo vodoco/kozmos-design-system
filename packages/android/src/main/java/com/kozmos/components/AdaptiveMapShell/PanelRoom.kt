@@ -13,9 +13,11 @@ import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
+import kotlin.math.roundToInt
 
 /** An open result group in the shell's panel, as the shell needs to know it (decision 293). */
 internal interface KozmosPanelGroup {
@@ -43,6 +45,12 @@ internal class KozmosPanelRoom {
 
     /** The content's own box, for where a list in it is. */
     var content: LayoutCoordinates? = null
+
+    /** What [content] holds above and below [list], a scroller in it. */
+    fun beside(content: LayoutCoordinates, list: LayoutCoordinates): Int {
+        val top = content.localPositionOf(list, Offset.Zero).y.roundToInt()
+        return maxOf(0, content.size.height - list.size.height, top)
+    }
 
     private val groups = mutableStateListOf<KozmosPanelGroup>()
 

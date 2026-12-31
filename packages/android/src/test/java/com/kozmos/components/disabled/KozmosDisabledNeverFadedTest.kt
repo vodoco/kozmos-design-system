@@ -39,6 +39,7 @@ class KozmosDisabledNeverFadedTest {
         "SearchBar.kt: .alpha(if (clearTakesPress) 1f else KozmosDisabled.Clear)" to "the bar's own ruling, decision 267",
         "SpriteIcon.kt: .alpha(LocalKozmosPictureAlpha.current)" to "a picture in a disabled card or tile has no grey of ours",
         "Table.kt" to "a row's highlight, going out",
+        "Tree.kt: alpha = strength }" to "a row's actions on their way in or out",
         "TourStep.kt" to "a step on its way in",
         "UserLocationMarker.kt" to "the visitor's pulse"
     )

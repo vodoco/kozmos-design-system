@@ -135,6 +135,7 @@ public struct KozmosSearch: View {
                 // At most `maxLength` characters (GAP-471).
                 KozmosLimitedText(text: $text, limit: maxLength) { (query: Binding<String>) in
                     TextField("", text: query, prompt: .kozmosHint(placeholder, disabled: !isEnabled))
+                        .kozmosWordsAtStart()
                 }
                     // Disabled, the query is in the disabled grey.
                     .foregroundColor(isEnabled ? nil : KozmosDisabledLook.ink)

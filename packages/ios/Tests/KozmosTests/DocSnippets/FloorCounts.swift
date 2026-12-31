@@ -4,8 +4,8 @@
 import SwiftUI
 import Kozmos
 
-// SwiftUI's table has no sortable header or numeric column (GAP-037 is for
-// the web and Vue): order the rows before you hand them over.
+// A press on the name asks, and the app sorts: pass the new direction, and
+// the rows in their new order.
 struct FloorCounts: View {
     struct Floor: Identifiable {
         let name: String
@@ -13,13 +13,21 @@ struct FloorCounts: View {
         var id: String { name }
     }
 
-    let floors = [Floor(name: "Roof", pois: 3), Floor(name: "Ground", pois: 1204)]
+    let floors = [Floor(name: "Ground", pois: 1204), Floor(name: "Roof", pois: 3)]
+    @State private var direction = KozmosTableSortDirection.descending
 
     var body: some View {
-        KozmosTable(floors.sorted { $0.pois > $1.pois }) { floor in
+        KozmosTable(floors.sorted { direction == .ascending ? $0.pois < $1.pois : $0.pois > $1.pois }) { floor in
             KozmosTableRow {
                 KozmosTableCell(floor.name)
-                KozmosTableCell(floor.pois.formatted())
+                KozmosTableCell(floor.pois.formatted(), numeric: true)
+            }
+        } header: {
+            KozmosTableRow {
+                KozmosTableHeaderCell("Floor")
+                KozmosTableHeaderCell("POIs", numeric: true, sortDirection: direction) {
+                    direction = direction == .ascending ? .descending : .ascending
+                }
             }
         }
     }

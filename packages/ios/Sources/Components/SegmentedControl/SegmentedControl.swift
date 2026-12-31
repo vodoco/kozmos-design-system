@@ -6,6 +6,20 @@ public enum KozmosSegmentedControlSize {
     case lg
 }
 
+/// An option of a `KozmosSegmentedControl`: its `value`, the words it draws,
+/// and `disabled` for one that is shown and cannot be chosen now.
+public struct KozmosSegmentedControlItem: Equatable, Hashable, Sendable {
+    public let value: String
+    public let label: String
+    public let disabled: Bool
+
+    public init(value: String, label: String, disabled: Bool = false) {
+        self.value = value
+        self.label = label
+        self.disabled = disabled
+    }
+}
+
 /// A choice of one option from a few, drawn as segments in a track.
 ///
 /// Its options keep their width, 97, 117 or 137pt by `size`, when there is
@@ -37,7 +51,7 @@ public struct KozmosSegmentedControl: View {
     @Binding private var selection: Int
     private let disabled: Bool
     private let fullWidth: Bool
-    private let items: [String]
+    private var items: [KozmosSegmentedControlItem]
     private let size: KozmosSegmentedControlSize
     let label: String?
     let error: Bool
@@ -64,7 +78,7 @@ public struct KozmosSegmentedControl: View {
         resetMixedLabel: String = KozmosMixedValue.resetLabel
     ) {
         self._selection = selection
-        self.items = items
+        self.items = items.map { KozmosSegmentedControlItem(value: $0, label: $0) }
         self.size = size
         self.disabled = disabled
         self.fullWidth = fullWidth
@@ -75,6 +89,36 @@ public struct KozmosSegmentedControl: View {
         self.mixedLabel = mixedLabel
         self.onResetMixed = onResetMixed
         self.resetMixedLabel = resetMixedLabel
+    }
+
+    /// The same, with a value behind each option's words, React's `items`
+    /// (GAP-450): `value` is the chosen item's, nil for none. The words may
+    /// then change with the language, or be the same twice, and an item may
+    /// be disabled on its own: its words are grey, and VoiceOver says it is
+    /// dimmed.
+    public init(
+        value: Binding<String?>,
+        items: [KozmosSegmentedControlItem],
+        size: KozmosSegmentedControlSize = .default,
+        disabled: Bool = false,
+        fullWidth: Bool = false,
+        label: String? = nil,
+        error: Bool = false,
+        errorMessage: String? = nil,
+        mixed: Bool = false,
+        mixedLabel: String = KozmosMixedValue.label,
+        onResetMixed: (() -> Void)? = nil,
+        resetMixedLabel: String = KozmosMixedValue.resetLabel
+    ) {
+        self.init(
+            selection: Binding(
+                get: { items.firstIndex { $0.value == value.wrappedValue } ?? -1 },
+                set: { value.wrappedValue = items[$0].value }
+            ),
+            items: [], size: size, disabled: disabled, fullWidth: fullWidth, label: label, error: error, errorMessage: errorMessage,
+            mixed: mixed, mixedLabel: mixedLabel, onResetMixed: onResetMixed, resetMixedLabel: resetMixedLabel
+        )
+        self.items = items
     }
 
     /// Drawn disabled: by its own argument, or from outside it.
@@ -146,19 +190,26 @@ public struct KozmosSegmentedControl: View {
         !mixed && index == selection
     }
 
+    /// The option VoiceOver goes back to after a reset: the chosen one, or,
+    /// where that is none or cannot be chosen, the first that can.
+    var resetOption: Int? {
+        let open = items.indices.filter { !items[$0].disabled }
+        return open.contains(selection) ? selection : open.first
+    }
+
     private func track(resetFocus: Bool) -> some View {
         KozmosSegmentedLayout(minimum: fullWidth ? 0 : metrics.itemMinWidth, share: fullWidth) {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 Button {
-                    guard !drawsDisabled else { return }
+                    guard !drawsDisabled, !item.disabled else { return }
                     selection = index
                 } label: {
-                    Text(item)
+                    Text(item.label)
                         // Larger with the reader's text size as far as its
                         // segment holds it: a word cut short names nothing.
                         .kozmosFont(metrics.step, weight: .medium, shrinksToFit: true)
                         .lineLimit(1)
-                        .foregroundColor(isSelected(index) ? selectedForeground : idleForeground)
+                        .foregroundColor(ink(index))
                         .padding(.horizontal, metrics.horizontalPadding)
                         // The width the track gives it: its minimum, its
                         // words, or between them when the space is short.
@@ -170,10 +221,10 @@ public struct KozmosSegmentedControl: View {
                         .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
                 .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: RoundedRectangle(cornerRadius: 12, style: .continuous)))
-                .disabled(disabled)
+                .disabled(disabled || item.disabled)
                 .accessibilityAddTraits(isSelected(index) ? .isSelected : [])
                 .accessibilityHint(optionHint)
-                .modifier(KozmosSegmentResetFocus(focus: resetFocus && index == selection ? $chosenFocused : nil))
+                .modifier(KozmosSegmentResetFocus(focus: resetFocus && index == resetOption ? $chosenFocused : nil))
             }
         }
         .padding(4)
@@ -216,6 +267,13 @@ public struct KozmosSegmentedControl: View {
                 step: .small
             )
         }
+    }
+
+    /// An option's words: one disabled alone is a step lighter than the rest,
+    /// which are the disabled grey already.
+    private func ink(_ index: Int) -> Color {
+        if items[index].disabled, !drawsDisabled { return KozmosDisabledLook.quietInk }
+        return isSelected(index) ? selectedForeground : idleForeground
     }
 
     /// The surface over the track, and disabled the grey next to the track's.

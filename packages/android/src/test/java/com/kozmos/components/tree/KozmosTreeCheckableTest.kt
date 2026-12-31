@@ -18,6 +18,8 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.LiveSemantics
 import com.kozmos.components.ReadNode
 import com.kozmos.components.live
+import com.kozmos.components.menu.KozmosMenuContent
+import com.kozmos.components.menu.KozmosMenuItem
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import org.junit.Assert.assertEquals
@@ -51,7 +53,8 @@ class KozmosTreeCheckableTest {
     private fun tree(
         expanded: Set<String> = setOf("acme"),
         rule: KozmosTreeCheckRule = KozmosTreeCheckRule.Exclusive,
-        position: KozmosTreeDisclosurePosition = KozmosTreeDisclosurePosition.Start
+        position: KozmosTreeDisclosurePosition = KozmosTreeDisclosurePosition.Start,
+        menu: Boolean = false
     ): @androidx.compose.runtime.Composable () -> Unit = {
         KozmosMaterialTheme {
             Box { Box(Modifier.size(300.dp, 500.dp)) {
@@ -60,10 +63,11 @@ class KozmosTreeCheckableTest {
                     selectionMode = KozmosTreeSelectionMode.Multiple,
                     selectedIds = checked,
                     onSelectedIdsChange = { checked = it },
-                    expandedIds = expanded,
+                    initiallyExpandedIds = expanded,
                     checkable = true,
                     checkRule = rule,
-                    disclosurePosition = position
+                    disclosurePosition = position,
+                    contextMenu = if (menu) ({ KozmosMenuContent(items = listOf(KozmosMenuItem("Copy"))) }) else null
                 )
             } }
         }
@@ -99,6 +103,17 @@ class KozmosTreeCheckableTest {
             assertEquals(setOf("acme", "initech"), checked)
             click(row("Old").bounds.center)
             assertEquals("a disabled row was checked", setOf("acme", "initech"), checked)
+        }
+    }
+
+    /** As on the web: a menu is about the row, and the checks are the reader's. */
+    @Test fun openingARowsMenuLeavesTheChecksAsTheyAre() {
+        checked = setOf("initech")
+        paparazzi.live(content = tree(menu = true)) {
+            frames(2)
+            checkNotNull(row("Acme").longClick) { "Acme has no menu" }.invoke()
+            frames(2)
+            assertEquals(setOf("initech"), checked)
         }
     }
 

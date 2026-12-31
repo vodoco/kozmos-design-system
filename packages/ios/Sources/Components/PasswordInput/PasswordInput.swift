@@ -114,6 +114,7 @@ public struct KozmosPasswordInput: View {
                                 SecureField("", text: typed, prompt: .kozmosHint(placeholder, disabled: drawsDisabled))
                             }
                         }
+                        .kozmosWordsAtStart()
                     }
                 }
                 .disabled(drawsDisabled)

@@ -172,6 +172,7 @@ public struct KozmosTextarea: View {
                     // At most `maxLength` characters (GAP-471).
                     KozmosLimitedText(text: $text, limit: maxLength) { (words: Binding<String>) in
                         TextEditor(text: words)
+                            .kozmosWordsAtStart(area: true)
                     }
                         // The box below draws the ground: the editor's own is
                         // white, whatever the field's state.

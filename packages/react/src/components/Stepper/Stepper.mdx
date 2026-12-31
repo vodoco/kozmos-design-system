@@ -33,7 +33,8 @@ dots read 2.59:1 there, and the dark theme's done and current ones 2.32:1.
 The dots are a group whose name is the position, "Step 2 of 5" by default: give `positionLabel`
 the product's words, as a function of the step (from 1) and the count, or as a template with
 `{step}` and `{count}`. Each dot is a list item named by its step, and the current one is
-`aria-current="step"`, as in the numbered stepper.
+`aria-current="step"`, as in the numbered stepper. SwiftUI's `KozmosStepper(variant: .dots)` and Compose's
+`variant = KozmosStepperVariant.Dots` draw the same dots, and take `positionLabel` as a function.
 
 `variant` is the indicator's style alone; an orientation, and a status for each step, would sit
 beside it (GAP-173).

@@ -55,6 +55,22 @@ final class KozmosPOIDetailHeightTests: XCTestCase {
         }
     }
 
+    /// Go's label, 16 on 24, and its estimate, 11 on 14, with nothing between
+    /// their lines, as the web's and Compose's: they stood 2 further apart.
+    @MainActor func testGosEstimateStandsStraightUnderItsLabel() throws {
+        let texts = DrawnTexts.read(KozmosPOIDetailPanel(
+            poi: KozmosPOIPresentation(id: "gate-12", name: "Gate 12", floorLabel: "Level 1", actions: [.navigate]),
+            actionLabels: [.navigate: "Go"], onAction: { _, _ in },
+            details: .init(travelEstimate: .init(durationSeconds: 120, durationLabel: "2 min", distanceMetres: 120, distanceLabel: "120 m"))))
+        let go = try XCTUnwrap(texts.first { $0.words == "Go" }?.baselines.first, "\(texts)")
+        let estimate = try XCTUnwrap(texts.first { $0.words.hasPrefix("2 min") }?.baselines.first, "\(texts)")
+        func baseline(_ size: CGFloat, _ line: CGFloat) -> CGFloat {
+            let font = UIFont.systemFont(ofSize: size)
+            return (line - font.lineHeight) / 2 + font.ascender
+        }
+        XCTAssertEqual(estimate - go, 24 - baseline(16, 24) + baseline(11, 14), accuracy: 0.5)
+    }
+
     /// In a sheet the card paints no surface, and keeps the room it is given:
     /// the sheet decides how tall it is.
     @MainActor func testASheetCardKeepsTheRoomItIsGiven() async throws {

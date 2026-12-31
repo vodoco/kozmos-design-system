@@ -132,8 +132,9 @@ private val LocalKozmosThemeInk = compositionLocalOf { Color.Black }
  *   foreground, and the containers theme 100 and 200 under 900 and 1000:
  *   the theme ramp throughout, so no Material role is purple. The ramp turns
  *   over with the theme, so each is the same step in dark.
- * - `inversePrimary` is theme 400, which is the other theme's 600: the
- *   theme as it reads on `inverseSurface`, foreground/100.
+ * - `inverseSurface` is the inverse surface token, which the inverse Tooltip
+ *   draws too, and `inversePrimary` theme 300, the other theme's 700: the
+ *   theme as it reads there. Theme 400, the other's 600, reads 3.83:1.
  * - `surface` and `background` are background/0, and `surfaceTint` is the
  *   surface itself, so a lifted surface (a menu, a sheet, a drawer) is never
  *   tinted; `surfaceVariant` is surface/200. `onSurface` and `onBackground`
@@ -160,7 +161,7 @@ internal fun kozmosColorScheme(): ColorScheme {
         onPrimary = KozmosThemeTokens.primitivesColorsForeground1000,
         primaryContainer = KozmosThemeTokens.semanticsEmotionThemedSurface,
         onPrimaryContainer = KozmosThemeTokens.semanticsEmotionThemedOnsurface,
-        inversePrimary = KozmosThemeTokens.primitivesColorsTheme400,
+        inversePrimary = KozmosThemeTokens.primitivesColorsTheme300,
         secondary = KozmosThemeTokens.primitivesColorsTheme700,
         onSecondary = KozmosThemeTokens.primitivesColorsForeground1000,
         secondaryContainer = KozmosThemeTokens.primitivesColorsTheme100,
@@ -176,7 +177,7 @@ internal fun kozmosColorScheme(): ColorScheme {
         surfaceVariant = KozmosThemeTokens.semanticsSurface200,
         onSurfaceVariant = KozmosThemeTokens.primitivesColorsForeground400,
         surfaceTint = KozmosThemeTokens.primitivesColorsBackground0,
-        inverseSurface = KozmosThemeTokens.primitivesColorsForeground100,
+        inverseSurface = KozmosThemeTokens.semanticsInverseSurface,
         inverseOnSurface = KozmosThemeTokens.primitivesColorsBackground0,
         error = KozmosThemeTokens.primitivesColorsEmotionalDanger600,
         onError = KozmosThemeTokens.primitivesColorsForeground1000,

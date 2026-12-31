@@ -6,6 +6,163 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **Fields take more of what React's do.** Every option is new and is off until you pass it: a call that compiled before
+  draws and says what it did.
+  - **`KozmosFieldWrapper` and `KozmosFormField`** (GAP-424): `.labelAction { }`, a link or a button at the end of the
+    label's line, in the optional text's place; `group`, for several controls under one label, which VoiceOver is given as
+    one named group; `count`, the words of a count ahead of the message, "28/512 · Too short."; and `mixed`, `mixedLabel`,
+    `onResetMixed` and `resetMixedLabel`, for a control of your own that stands for several values. A long label now
+    ends 12 from the words at its line's end, as on the web, where it kept 36.
+  - **`KozmosDatePicker` and `KozmosTimePicker`** (GAP-420, GAP-463): `description`, the words between the label and the
+    field, grey whatever the field's status.
+  - **`KozmosDateRangePicker`** (GAP-421): `description`; `hideFieldLabels`, for a filter bar one field tall whose one
+    label names the range, where VoiceOver still names each field and an empty one draws its label as its hint; and
+    `value`, a binding to a `KozmosDateRangeValue`, either end of which may be empty, in place of `startDate` and
+    `endDate`, which cannot be.
+  - **`KozmosColorPicker`** (GAP-416): `description`; `onFormatChange`, with which `format` is followed as you change it;
+    `open`, a binding, and `onOpenChange`; `placeholder`, for an empty `value`; and `showPickerPanel`, which false leaves
+    the swatch and a hex that is typed in the field.
+  - **`KozmosFileUpload`** (GAP-425): `value`, the files held by your app, or `defaultFiles` to start from, each a new
+    `KozmosFileUploadFile(url:name:size:)` whose name and size may be your own; `description`; `emptyDescription`, a
+    second line in the drop area, or `maxSizeLabel` to write `maxSize` there, for which
+    `KozmosFileUpload.defaultMaxSizeLabel` gives React's words; and `listLabel`, the list's name to VoiceOver.
+  - **`KozmosChipInput`** (GAP-414): `inputValue`, a binding, for an app that holds the text being typed.
+  - **`KozmosCombobox`** (GAP-417): `popupLayout`, `.overlay` for a list that opens over the page as the field takes the
+    focus, and moves nothing; the field keeps its keyboard, whose arrows, from iOS 17, open the list and go through its
+    rows and commands. `.inline` is the default and what it was.
+  - **`KozmosMultiSelect`** (GAP-439): `maxSelected`, at which every option not chosen is disabled, and
+    `maxSelectedLabel`, what VoiceOver hears then, "Limit of 3 reached"; and `filterOption`, your own rule for which
+    options are listed for what is typed.
+  - **`KozmosRadioGroup`** (GAP-446): `label`, drawn over the options and the group's name to VoiceOver, with the
+    required mark; and `error` or `errorMessage`, which draws the label in the danger text and its words under the group.
+  - **`KozmosSelectItem`** (GAP-451): `disabled`, true for an option that is listed and cannot be chosen.
+  - **A row the keyboard reaches keeps the list's room,** 12 from the panel's edge, over the first and under the last, in
+    `KozmosCombobox`'s overlaid list and `KozmosTimePicker`'s, where it stood on the edge. So does the chosen time as the
+    list opens.
+  - **A required field's mark stays by a long label.** On a label that broke over two lines the "\*" stood at the end of
+    the first; it follows the last word now, as on the web, on every field that draws a label.
+  - **"Reset to multiple values" takes a press 44 tall**, on every part that offers it, where it took one on its words
+    alone, 20 tall.
+  - **A press anywhere in `KozmosMultiSelect`'s field opens its list,** with the keyboard: on the line that is typed in,
+    on a chosen chip's words and on the room round them. The line gave the keyboard and no list, and the rest nothing. A
+    chip's remove still only removes.
+  - **What is typed stands at the right in an app that reads right to left,** whatever language it is in, as on the web and
+    as its hint does. An English name or a number in an Arabic app stood at the left. It is so in every field that is
+    typed in; `KozmosTextarea`'s from iOS 26. From iOS 26 too an Arabic value in an app that reads left to right stands at
+    the left, for the same reason.
+
+- **More of React's words and names.** Every option is new, and off until you pass it. What changes without one is in bold.
+  - **Headings have levels** (GAP-403, GAP-411, GAP-428). An accordion's triggers are headings to VoiceOver now, level 3
+    unless `KozmosAccordion(headingLevel:)` or a trigger's own `headingLevel:` says otherwise: **its headings rotor stops on
+    each of them, where it passed them by.** `KozmosCardTitle` takes `level:`, and is heard at level 3 where it had none.
+    `KozmosHeading` takes `rank:`, the level VoiceOver hears where it is not the one the heading is drawn at.
+  - **`KozmosAlert`** (GAP-405): `live`, `.polite` or `.assertive`, has VoiceOver say the alert as it appears and as its
+    words change, after what it is saying or at once; and `KozmosAlertTitle` takes `level:`, which makes it a heading.
+  - **`KozmosAvatar`** (GAP-406): `delayMs`, how long the initials wait for the picture, so that one that comes at once
+    never flashes them; and `onLoadingStatusChange`, told `.loading`, then `.loaded` or `.error`, for each picture.
+  - **`KozmosClientAppBanner`** (GAP-415): `appIconAlt`, what the icon shows, for one that says something the app's name
+    does not: it is then an image with that name.
+  - **`KozmosFeedbackCard`** (GAP-423): `variant`, `.thumbs` for a yes or a no; `count`, the comment's characters under
+    it, as `KozmosTextarea`'s; and the card's own words, `submitLabel`, `submittingLabel` and `commentPlaceholder`. **Its
+    title is a heading to VoiceOver now, and so are the thanks,** level 3 unless `titleLevel:` says otherwise.
+  - **`KozmosProgress`** (GAP-445): `getValueLabel`, given the value and the total, says how far it has got in your words,
+    "11 of 15", in place of the percentage.
+  - **`KozmosTooltip` and `.kozmosTooltip`** (GAP-466): `isPresented`, a binding, for an app that shows the bubble itself:
+    a press anywhere else closes it, as does Escape; `onOpenChange`, told as it opens and as it closes; and
+    `accessibilityLabel`, what VoiceOver reads in place of the bubble's words.
+
+- **Small parts take more of what React's do.** Every option is new, and off until you pass it. What changes without
+  one is in bold.
+  - **`KozmosBadge`** (GAP-407): `icon: { KozmosIcon("check", size: .sm) }`, 16 before the words, in their colour, as far
+    from the round end as from the top and bottom. At `size: .icon` it is drawn in the words' place, and they are its name.
+  - **`KozmosBreadcrumb`** (GAP-410): `separator: { Text("/") }`, your own mark between the titles in place of the chevron,
+    in the muted colour. VoiceOver does not hear it.
+  - **`KozmosChipGroup`** (GAP-413): `selectionMode: .single` with `value`, a binding, makes its chips one choice: each
+    `KozmosChip` with a `value:` is an option, chosen where it is the group's. A press on another moves the choice; one on
+    the chosen chip keeps it. Such a chip has no remove. Name the group with `.accessibilityLabel(_:)`: **a
+    name given to a group, of either kind, is the group's now, where each chip in it took it for its own.**
+  - **`KozmosIconButton`** (GAP-430): `emotion`, as `KozmosButton`'s: the fill of a filled variant, the icon and the edge of
+    an outline, the icon of a ghost or a link. Glass takes none.
+  - **`KozmosFloatingActionButton`** (GAP-426): `emotion`, which decides the fill over the `variant`; and `isLoading`, the
+    spinner in the icon's place, with no press. It keeps its size, its own colours and its name.
+  - **`KozmosLink`** (GAP-433): `variant: .subtle`, muted, and in full ink under a pointer. It is underlined as every link.
+  - **`KozmosMetaStripItem`** (GAP-438): `icon: { KozmosIcon("clock", size: .sm) }`, before the value and in its colour.
+    `systemImage` stays, for a symbol of the system's. And **`KozmosMetaStrip`**'s facts share a strip with room to spare, as
+    the web's do: two were 128 each at its start.
+  - **`KozmosSegmentedControl`** (GAP-450): `items` may be `KozmosSegmentedControlItem(value:label:disabled:)`, with `value`,
+    a binding to the chosen one's, nil for none, in place of `selection`: the words can change with the language, two can be
+    the same, and one alone can be disabled.
+  - **`KozmosSplitButton`** (GAP-455): `variant` and `size`, `KozmosButton`'s own, for both halves. A size is the room
+    beside the words, 12, 16 or 32; every one is 44 tall. `ghost` and `link` have a thin pale edge round the pair, so the
+    halves read as one button.
+  - **`KozmosStepper`** (GAP-457): `variant: .dots`, one dot a step and the current one long, for a tour; and
+    `positionLabel`, what VoiceOver calls them, "Step 2 of 5" unless you say otherwise.
+
+- **Lists and menus take more of what React's do.** Every option is new, and off until you pass it. What changes without
+  one is in bold.
+  - **`KozmosMenu`** (GAP-437): `KozmosMenuItem(disabled:)`, an item that is listed in the system's grey, said to be dimmed
+    and cannot be chosen, in a menu and in a context menu; one with a submenu is drawn without its chevron and does not
+    open, as the system has no disabled submenu. And `disabled` on the menu: its title is in the disabled grey and opens
+    nothing.
+  - **`.kozmosContextMenu`** (GAP-419): `disabled`, a menu that is off on its view: a long press and a secondary click open
+    nothing, and the view keeps its own presses, its look and its state.
+  - **`KozmosDialog`** (GAP-422): `footerLayout: .stacked`, its two buttons one over the other at every width, each as wide
+    as the contents, the primary one on top and read first.
+  - **`KozmosBottomSheet` and `.kozmosBottomSheet`** (GAP-409): `title`, drawn at the sheet's top beside the grip, a heading
+    and the sheet's name to VoiceOver; `label`, the name alone, for contents that draw their own title; and
+    `showsCloseButton`, the close in the sheet's corner, named by `closeLabel`. It closes a sheet that is not `dismissible`
+    too. The contents start where the title ends, and the room round them is still yours.
+  - **`KozmosSidebar`** (GAP-453): `collapsible`, with which its width moves as `variant` changes, in 0.15 s, and what
+    stands beside it moves with its edge. Where Reduce Motion is on it changes at once, as it does without the option.
+  - **`KozmosTable`** (GAP-458, GAP-601): `numeric` on `KozmosTableCell` and `KozmosTableHeaderCell`, for a number at its
+    column's end in figures of one width, 32 before the next column's words, as on the web; `onSort`, `sortDirection` and `sortLabel` on the
+    header cell, whose name becomes a button with an arrow, heard with the column's order; and, where rows can be
+    selected, `rowSelectDisabled` and `selectAllDisabled`. **The first words are 16 after a row's checkbox, where they were
+    40,** as on Compose, so the columns beside the boxes begin further left and share 24 more; and a box takes its press
+    from the row's edge to those words.
+  - **`KozmosTree`** (GAP-467): `expandedIds`, a binding, for an app that holds which rows are open: a press asks, and the
+    tree draws the answer; `indent`, a level's step, 20 as it was; `renderMeta`, what you draw where a node's `meta`
+    stands, a Tag say; `renderActions`, a row's own buttons at its end, each a stop for VoiceOver, with
+    `actionsVisibility: .auto` to show them only on the row in use; and `KozmosTreeNode(icon:)`, a Kozmos icon in the
+    folder's or the file's place.
+  - **`KozmosToast`** (GAP-464): `live: .polite`, to be said after what VoiceOver is saying and not over it;
+    `actionAltText`, what is said last of an action the reader may not reach in time; and `actionDisabled` and
+    `closeDisabled`, its two buttons in the disabled grey, which take no press.
+  - **`KozmosAccordion`** (GAP-403): several items open at once, when a trigger and its content are given a `Set<String>` as
+    their `selection`; and `collapsible: false`, with which the one open item stays open until another is opened, and
+    VoiceOver hears that it is dimmed and, from iOS 18, expanded.
+
+- **Places and the map take more of what React's do.** Every option is new, and off until you pass it. What changes without
+  one is in bold.
+  - **`KozmosAdaptiveMapShell`** (GAP-404): `panelPresentation`, `.side` for a panel beside the map or `.bottom` for a sheet
+    at any width, where the width class chose. `safeAreaInsets`, a strip along an edge that the map, the panel, the controls
+    and the messages all keep out of, for an app's own banner; the device's safe areas are kept inside it. `usableRegions`,
+    the parts of the shell either side of a hinge, which your app gives it: the map stands in one and the panel fills the
+    other. `onLayoutChange`, told a `KozmosAdaptiveMapLayout` with the map's box, the panel's and how the panel stands: once
+    as the shell is laid out and once for each change, each step of a sheet under a finger among them. And
+    `panelHandleLabel`, `panelDetentLabel` and `panelHandleHint`, the grip's words to VoiceOver, which were in English
+    whatever the reader's language.
+  - **A `controls` column too tall for its room is not drawn in a shell with no attribution** (GAP-548), as in one with it. It
+    ran past the 16 at the map's edge, and under what stands there. It keeps its state and comes back with the room. One
+    that must show on a short map can hold a `ViewThatFits`.
+  - **A menu in the shell's bottom corner opens clear of a side panel above it.** The panel was taken for 0 tall, so the menu
+    could run up behind it.
+  - **`KozmosMapOverlay`** (GAP-436): `collisionInsets`, room for what stands at the map's edges, the map engine's compass or
+    its credits, added to the 16 at each physical edge.
+  - **`KozmosCategoryField`** (GAP-412): `trailing: { }`, before `icon`, what ends the search row while a category is chosen, the
+    assistant's button, in `KozmosSearchBar`'s own row: the field takes what is left, 8 before it.
+  - **`KozmosPOICard`** (GAP-440): `onClick`, a press on the card that chooses its place, from its picture to its description
+    and to its edges, with `selectionLabel` for its name; its actions and its close keep their own. And `badgesContent`, tags
+    under the names, on as many rows as they take. The press is reported to analytics as the web's is: `poi_selected`.
+  - **`KozmosPOIResultList`** (GAP-442): `header`, a notice inside the list, over its results. Groups among its rows, given as
+    `KozmosPOIResultListEntry`s, with `showMoreLabel`, `hideLabel` and `onGroupExpandedChange`. And `scrollSelectedIntoView`,
+    which brings the result of `selectedPoiId` into view by the least distance, once for each, and never under a finger.
+  - **`KozmosUserLocationMarker`** (GAP-468): `offFloor`, for a visitor on another level than the one the map shows: a hollow dot
+    in a ring of the marker's blue, with no halo, pulse or heading; and `offFloorLabel`, what VoiceOver calls it then, "User
+    location, on another level" unless you say otherwise.
+  - **For every app: the estimate under Go stands straight under its label,** as the web's does. It was 2 lower, and the label 1
+    higher; Go is 56 tall as before.
+
 - **Changed look: every text is the size it is on the web (decision 300, GAP-567).** Kozmos drew Apple's text styles, 15
   and 17 where the web and Figma have 14 and 16. A control's label, a field's words and a description are now 14 on a
   line of 20, running text is 16 on 24, a caption 12 on 16 and a panel's title 20 on 28; the headings are 36, 30, 24, 20,
@@ -120,6 +277,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   could lie over them. Toasts that show together stand 8 apart, the newest the lowest; the older ones lay under it.
 - **`KozmosDialog`'s two actions are 8 apart,** where they were 12, and stack at the end, the main one on top, when their words do
   not fit one row. They were squeezed into it, each on several lines.
+- **`KozmosDialog`'s description runs from edge to edge,** under its close, as on the web; it stopped 12 before the close and
+  broke a line early.
 - **`KozmosDialog`'s main action is the ordinary Button,** 16 at its label's sides, as the other one and as the web's; it was the
   large one, with 32.
 - **A fixed `KozmosDrawer` has a line only where it faces the page.** It had one along the screen's edges too, and its contents and
@@ -140,8 +299,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   under the second, where it was 2.
 - **A `KozmosDescriptionListItem`'s action is on its value's line,** where it was between the label and the value, and makes the item
   no taller. In a row the items are 24 apart, where they were 16.
-- **`KozmosTree`'s folders are grey, as its files are,** where they were blue, and a row with a note under its name is 48 tall, where
-  it was 54, or 44 when compact.
+- **`KozmosTree`'s folders are grey, as its files are,** where they were blue, and a row with a note under its name is 52 tall, where
+  it was 54, or 48 when compact: the note stands 4 under the name (GAP-505), as on the web.
 - **An icon name Kozmos does not know is logged,** once, in a debug build. It still draws nothing.
 - **Fixed: a double tap on a busy app opens the place (GAP-569).** With `onOpen`, `KozmosPOIResultCard`, a group's branch
   and `KozmosLocationPin` time two taps by the touches. An app that took a second over the first tap read the second as a
@@ -255,6 +414,30 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   A `Text` of your own in `KozmosPOICard`'s `description` that names no colour is muted now. A `KozmosMapOverlay` at the
   bottom that stood over a tab bar of your own by its 48 needs its own room.
 
+- **New: `KozmosIcon` takes `color: .warning` (GAP-531),** the ink `KozmosAlert`'s and `KozmosDialog`'s warnings are in, light
+  and dark. A `switch` of your own over every `KozmosIconColor` has one more case to write.
+- **New: `KozmosDialog` says what it is about (GAP-531).** `tone:` is `.warning`, for what may be lost, `.critical`, for what
+  cannot be undone, `.success` or `.info`: the status's mark stands before the title and a tint of its colour fades out
+  behind it, in the title's area alone. VoiceOver hears "Warning", "Critical", "Success" or "Information" before the title;
+  give the word in your language with `toneLabel:`. Under `.media` there is no tint. A dialog with no `tone` is as it was.
+- **New: `KozmosDialog`'s first button can be red.** `primaryActionVariant: .destructive` is for what cannot be undone, such as
+  Delete, as the web's destructive Button is. It is the brand's button until you say, whatever the `tone`.
+- **New: `KozmosRating` for a line of small controls (GAP-507).** `size: .sm` draws a star or a thumb at 16, a thumb's disc at
+  28, each still 44 to press, and `thumbsUpFirst: true` draws thumbs up before thumbs down. The values keep their meaning, 1
+  down and 2 up.
+- **Changed look: thumbs only to read are as tall as their discs.** `KozmosRating(variant: .thumbs, readOnly: true)` is 40 tall and
+  its discs stand 4 apart, as the web's; it was 44 tall and they stood 8 apart. Thumbs to choose keep their targets of 44.
+- **New: a `KozmosTree` row that opens but cannot be checked (GAP-533).** `isCheckDisabled: true` on a `KozmosTreeNode` turns
+  off its check alone, in a checkable tree: a client that already has a role, whose sites can still be chosen. Its box is
+  grey with the check you gave it, a tap opens the row, and no parent counts it. Say why in its `meta`. `isDisabled` closes
+  the whole row, as before.
+- **A checkable `KozmosTree`'s box that is off has no fill,** so on an open row it shows the row's surface, as the web's does. It was
+  the page's colour there, a white square on the grey.
+- **New: `KozmosTable(density: .compact)` (GAP-503)** pads a cell by 8 above and below its words, not 16, so a row of one line is
+  36, not 52. The row of the columns' names, and a row with a checkbox, are 44.
+- **New: a badge on a rail item's icon (GAP-504).** `KozmosNavigationItem(placement: .rail, badgeVariant: .count)` draws its
+  `badge` on the icon's corner, "3" or "99+", and never covers the icon; `.dot` draws a dot, for the words you give in
+  `badge`. VoiceOver hears both after the label, "Alerts, 12". The default is as it was: a rail draws no badge.
 - **Changed look: routes, guidance and the assistant look as the web's do.** Your calls compile as they are. What moves most:
   - **`KozmosRouteLocationField` has its buttons in its label's row.** Clear, Cancel and a chosen place's Clear are words at the
     end of the label's line, where Clear was an outlined button as wide as the field, under it, and Cancel another under that.
@@ -270,7 +453,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosRoutingInputGroup`'s marks stand level with their fields** at every text size, with a line 8 clear of the two it joins
     (decision 320). They ran down from the card's top, so the pin was 14 under the middle of its field, and with a stop more. A
     card with stops is as tall as its fields: 10 shorter with one stop.
-  - **A press over or under the words of `KozmosCombobox`'s field opens it,** with the keyboard. Only the words took it.
+  - **A press anywhere in `KozmosCombobox`'s field opens it,** with the keyboard: on its words, over them and under them. One
+    on the words gave the keyboard and no list in the page, and the rest nothing.
   - **The commands in an open list are rows,** as its options are, 44 tall, the first under a line; they were ghost buttons with
     their words in the middle. It is so in `KozmosListbox`, `KozmosCombobox` and `KozmosRouteLocationField`.
     **New:** `KozmosPickerAction(id:label:disabled:iconName:action:)` takes the name of an icon to draw before the words.

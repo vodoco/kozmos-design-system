@@ -399,6 +399,9 @@ fun ExposedDropdownMenuBoxScope.KozmosSelectTrigger(
  *
  * The count belongs to the open list only: pass [KozmosSelectTrigger] the
  * label alone as its value, so the closed select never repeats it.
+ *
+ * Not [enabled] (GAP-451), as React's `disabled`: its words are the disabled
+ * grey, it takes no press, and TalkBack says it is disabled.
  */
 @Composable
 fun KozmosSelectItem(
@@ -408,7 +411,8 @@ fun KozmosSelectItem(
     onDismissRequest: () -> Unit,
     modifier: Modifier = Modifier,
     count: Int? = null,
-    selected: Boolean? = null
+    selected: Boolean? = null,
+    enabled: Boolean = true
 ) {
     val trackEvent = com.kozmos.providers.LocalKozmosAnalytics.current
     val locale = LocalConfiguration.current.locales[0]
@@ -424,9 +428,10 @@ fun KozmosSelectItem(
         // in place of the two texts.
         modifier = if (countText == null) modifier else modifier.semantics { contentDescription = "$label, $countText" },
         selected = selected,
+        enabled = enabled,
         keepsCheck = true
     ) {
-        KozmosOptionWords(AnnotatedString(label), Modifier.weight(1f))
+        KozmosOptionWords(AnnotatedString(label), Modifier.weight(1f), enabled = enabled)
         if (countText != null) KozmosCounter(text = countText, tone = KozmosCounterTone.Neutral)
     }
 }

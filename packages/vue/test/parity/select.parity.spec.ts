@@ -910,6 +910,43 @@ describe("KozmosSelect, mounted, as React's", () => {
     expect(vue.after).toBe(reactAfter);
   });
 
+  it.each([true, false])(
+    "the row that is chosen, chosen again, closes the list and says no change (GAP-605), held by its owner: %s",
+    async (controlled) => {
+      const steps = async () => {
+        trigger().focus();
+        key(trigger(), "Enter");
+        await settle();
+        const chosen = document.querySelector(
+          "[role=option][data-state=checked]",
+        )!;
+        key(chosen, "Enter");
+        await settle();
+        return { words: chosen.textContent, after: body() };
+      };
+      const drawn = await drawEach(
+        {
+          trigger: fruitTrigger,
+          placeholder: "Pick",
+          nodes: fruit,
+          root: controlled ? { value: "apple" } : { defaultValue: "apple" },
+        },
+        { controlled },
+      );
+      const react = await asReact(steps);
+      await drawn.swap();
+      const vue = await steps();
+      expect(drawn.heard.react.root).toEqual([
+        ["open", true],
+        ["open", false],
+      ]);
+      expect(drawn.heard.vue.root).toEqual(drawn.heard.react.root);
+      expect(read(drawn.heard.react.events)).toEqual([]);
+      expect(read(drawn.heard.vue.events)).toEqual([]);
+      expect(vue).toEqual(react);
+    },
+  );
+
   it("an item taken away takes its words out of the trigger and its option out of the form's select", async () => {
     const items = ref(["apple", "banana"]);
     let setItems: (next: string[]) => void = () => {};

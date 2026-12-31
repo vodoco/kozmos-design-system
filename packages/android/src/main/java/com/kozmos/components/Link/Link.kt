@@ -1,12 +1,17 @@
 package com.kozmos.components.link
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -20,7 +25,15 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.em
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosThemeTokens
+
+/**
+ * How much a [KozmosLink] stands out, React's `variant`: [Default] in the
+ * theme's colour, [Subtle] in the muted one, for a link among many or in
+ * small print.
+ */
+enum class KozmosLinkVariant { Default, Subtle }
 
 /**
  * Medium, underlined text in the theme colour, at the size of the text round
@@ -33,6 +46,9 @@ import com.kozmos.tokens.KozmosThemeTokens
  * @param externalLabel The click's label when [external], which TalkBack
  *   reads as "Double-tap to open in your browser": "open in your browser" by
  *   default. Pass the product's own words; empty, TalkBack says its own.
+ * @param variant [KozmosLinkVariant.Subtle] is muted, foreground/400, and in
+ *   full ink under a pointer (GAP-433). It is underlined too: colour alone
+ *   does not tell a link from the words round it.
  */
 @Composable
 fun KozmosLink(
@@ -40,18 +56,26 @@ fun KozmosLink(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     external: Boolean = false,
-    externalLabel: String = "open in your browser"
+    externalLabel: String = "open in your browser",
+    // Last, so a call by position still compiles.
+    variant: KozmosLinkVariant = KozmosLinkVariant.Default
 ) {
+    val source = remember { MutableInteractionSource() }
+    val hovered by source.collectIsHoveredAsState()
     // Theme-coloured text on a surface is theme/600, as React's is
     // (decision 59): theme/500 read 3.13:1 on the dark greys.
-    val color = KozmosThemeTokens.primitivesColorsTheme600
+    val color = when {
+        variant == KozmosLinkVariant.Default -> KozmosThemeTokens.primitivesColorsTheme600
+        hovered -> KozmosInk.Default
+        else -> KozmosThemeTokens.primitivesColorsForeground400
+    }
     if (!external) {
         Text(
             text = text,
             color = color,
             fontWeight = FontWeight.Medium,
             textDecoration = TextDecoration.Underline,
-            modifier = modifier.clickable { onClick() }
+            modifier = modifier.clickable(source, LocalIndication.current) { onClick() }
         )
         return
     }
@@ -83,7 +107,7 @@ fun KozmosLink(
         ),
         color = color,
         fontWeight = FontWeight.Medium,
-        modifier = modifier.clickable(onClickLabel = externalLabel.ifEmpty { null }) { onClick() }
+        modifier = modifier.clickable(source, LocalIndication.current, onClickLabel = externalLabel.ifEmpty { null }) { onClick() }
     )
 }
 

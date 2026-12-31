@@ -24,8 +24,13 @@ presets make the sanctioned choice the easy one.
 colour. Treat it as a display preference, not as data; persist the value, not
 the format the user happened to be viewing.
 
-Alpha is separate from the colour value via `alpha` / `onAlphaChange`, so a
-surface that does not support transparency can simply ignore it.
+Alpha is separate from the colour value via `alpha` / `onAlphaChange`, 0 to 100,
+so a surface that does not support transparency can simply ignore it.
+
+The panel's hue and opacity are `Slider`s, each track painted with what it
+chooses, and its format and palette are `Select`s, so they take the keys and the
+touch targets those parts do. An arrow key always moves the hue, the saturation
+or the lightness by one, on a dark or a pale colour too.
 
 ## Implementation
 
@@ -40,7 +45,7 @@ import { ColorPicker } from "@kozmos-ds/react";
 export function Example() {
   const [brandColor, setBrandColor] = useState("#135BEC");
   const [color, setColor] = useState("#0B357F");
-  const [alpha, setAlpha] = useState(0.5);
+  const [alpha, setAlpha] = useState(50);
   return (
     <>
       <ColorPicker
@@ -89,7 +94,7 @@ import Kozmos
 
 struct ThemeSettings: View {
     @State private var brand = "#135BEC"
-    @State private var alpha = 1.0
+    @State private var alpha = 100.0
 
     var body: some View {
         KozmosColorPicker(
@@ -112,7 +117,7 @@ import com.kozmos.components.colorpicker.KozmosColorPicker
 @Composable
 fun ThemeSettings() {
     var brand by remember { mutableStateOf("#135BEC") }
-    var alpha by remember { mutableStateOf(1f) }
+    var alpha by remember { mutableStateOf(100f) }
 
     KozmosColorPicker(
         value = brand,
@@ -125,6 +130,14 @@ fun ThemeSettings() {
 }
   `}
 />
+
+## SwiftUI and Compose
+
+`KozmosColorPicker` takes `description`, `placeholder`, `onFormatChange` and `onOpenChange`, the last
+beside `open`, a binding in SwiftUI and `expanded` in Compose. `format` is where the panel starts;
+with `onFormatChange` it is followed as the app changes it too. The field is a button that opens the
+panel, so its hex is typed only where `showPickerPanel` is false: a whole colour is reported, "#FFF"
+as "#FFFFFF", and half of one stays in the field.
 
 ## Accessibility
 

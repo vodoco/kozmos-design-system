@@ -110,6 +110,12 @@ badge when there is nothing to show.
 
 Off a rail, and on an item with no icon, the badge is the pill whatever `badgeVariant` is.
 
+SwiftUI's `KozmosNavigationItem` takes `badgeVariant: .count` and `.dot`, and Compose's takes
+`badgeVariant = KozmosNavigationItemBadgeVariant.Count` and `Dot`, drawn and read the same. Neither rail draws a pill, so
+the default, `.pill` and `Pill`, shows none there. In SwiftUI a badge whose `@ViewBuilder` gives nothing draws no mark, and
+the count grows with the reader's text up to two sizes, as an IconButton's does, so it never covers the icon. Compose's item
+shows the icon it is told to, so give it a `content` other than `Label`, its default.
+
 <Canvas of={NavigationItemStories.RailBadges} />
 
 <PlatformSnippets
@@ -143,6 +149,44 @@ defineProps({ unread: Number })
     AI Assistant
   </KozmosNavigationItem>
 </template>
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+struct AssistantItem: View {
+    let unread: Int
+
+    var body: some View {
+        KozmosNavigationItem(label: "AI Assistant", placement: .rail, badgeVariant: .count) {
+            KozmosIcon("stars-01", size: .lg)
+        } badge: {
+            if unread > 0 { Text(unread, format: .number) }
+        }
+    }
+}
+    `}
+    kotlin={`
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import com.kozmos.components.icon.KozmosIcon
+import com.kozmos.components.icon.KozmosIconSize
+import com.kozmos.components.navigationitem.KozmosNavigationItem
+import com.kozmos.components.navigationitem.KozmosNavigationItemBadgeVariant
+import com.kozmos.components.navigationitem.KozmosNavigationItemContent
+import com.kozmos.components.navigationitem.KozmosNavigationItemPlacement
+
+@Composable
+fun AssistantItem(unread: Int) {
+    KozmosNavigationItem(
+        label = "AI Assistant",
+        placement = KozmosNavigationItemPlacement.Rail,
+        content = KozmosNavigationItemContent.IconLabel,
+        icon = { KozmosIcon(name = "stars-01", size = KozmosIconSize.Lg) },
+        badge = if (unread > 0) ({ Text("$unread") }) else null,
+        badgeVariant = KozmosNavigationItemBadgeVariant.Count
+    )
+}
     `}
 />
 

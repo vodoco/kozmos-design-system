@@ -17,6 +17,9 @@ import SwiftUI
 public struct KozmosDatePicker: View {
     @Binding var selection: Date
     let label: String
+    /// Words between the label and the field (GAP-420): grey whatever the
+    /// field's status, and read by VoiceOver before it.
+    let description: String?
     let helperText: String?
     let status: KozmosInputStatus
     let disabled: Bool
@@ -75,6 +78,7 @@ public struct KozmosDatePicker: View {
         nextMonthLabel: String = "Next month",
         required: Bool = false,
         requiredLabel: String = KozmosFieldState.requiredLabel,
+        description: String? = nil,
         onValueChange: ((Date) -> Void)? = nil
     ) {
         self.readOnlyLabel = readOnlyLabel
@@ -82,6 +86,7 @@ public struct KozmosDatePicker: View {
         self.requiredLabel = requiredLabel
         self._selection = selection
         self.label = label
+        self.description = description
         self.helperText = helperText
         self.status = status
         self.disabled = disabled
@@ -119,7 +124,7 @@ public struct KozmosDatePicker: View {
             label: label, value: shown, helperText: helperText, status: status, disabled: disabled,
             readOnly: readOnly, iconName: "calendar", isOpen: isOpen,
             mixed: mixed, mixedLabel: mixedLabel, onResetMixed: onResetMixed, resetMixedLabel: resetMixedLabel,
-            readOnlyLabel: readOnlyLabel, required: required, requiredLabel: requiredLabel, unlabelledName: chooseDateLabel
+            readOnlyLabel: readOnlyLabel, required: required, requiredLabel: requiredLabel, unlabelledName: chooseDateLabel, description: description
         ) {
             KozmosTemporalPanel(name: label.isEmpty ? chooseDateLabel : label, onEscape: { isOpen.wrappedValue = false }) {
                 KozmosCalendar(

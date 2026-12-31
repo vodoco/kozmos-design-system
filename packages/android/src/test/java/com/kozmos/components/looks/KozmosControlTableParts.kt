@@ -68,6 +68,7 @@ import com.kozmos.components.routeoptioncard.KozmosRouteOptionCard
 import com.kozmos.components.search.KozmosSearch
 import com.kozmos.components.searchbar.KozmosSearchBar
 import com.kozmos.components.segmentedcontrol.KozmosSegmentedControl
+import com.kozmos.components.segmentedcontrol.KozmosSegmentedControlItem
 import com.kozmos.components.select.KozmosSelect
 import com.kozmos.components.select.KozmosSelectTrigger
 import com.kozmos.components.slider.KozmosSlider
@@ -285,6 +286,9 @@ internal val controlTableParts: List<ControlPart> = listOf(
     },
     ControlPart("SegmentedControl", words = { text("Map") }, ringed = true) { Segments(it) },
     ControlPart("SegmentedControl chosen", box = choice(true), words = { text("List") }, cornerAtTheRight = true) { Segments(it) },
+    ControlPart("SegmentedControl one segment", box = choice(false), words = { text("Map") }) {
+        KozmosSegmentedControl(listOf(KozmosSegmentedControlItem("list", "List"), KozmosSegmentedControlItem("map", "Map", disabled = !it.enabled)), "list", {})
+    },
     ControlPart("ToggleButton", words = { text("Labels") }, mark = { box -> text("Labels")?.let { Rect(box.left + 6, it.top, it.left - 2, it.bottom) } }) {
         KozmosToggleButton(it.on, {}, label = "Labels", icon = WholeIcon, enabled = it.enabled)
     },
@@ -307,7 +311,10 @@ internal val controlTableParts: List<ControlPart> = listOf(
         KozmosNavigationItem("Places", placement = KozmosNavigationItemPlacement.Rail, content = KozmosNavigationItemContent.IconLabel, enabled = it.enabled, icon = { Pin() })
     },
     ControlPart("Menu item", words = { text("Rename") }) {
-        androidx.compose.foundation.layout.Column { KozmosMenuItems(KozmosMenuContent(items = listOf(KozmosMenuItem(text = "Rename"))), {}, {}) }
+        androidx.compose.foundation.layout.Column { KozmosMenuItems(KozmosMenuContent(items = listOf(KozmosMenuItem(text = "Rename", enabled = it.enabled))), {}, {}) }
+    },
+    ControlPart("Menu shortcut", words = { text("Ctrl R") }) {
+        androidx.compose.foundation.layout.Column { KozmosMenuItems(KozmosMenuContent(items = listOf(KozmosMenuItem(text = "Rename", shortcut = "Ctrl R", enabled = it.enabled))), {}, {}) }
     },
     ControlPart("Tree row", box = { node { "Gate 1" in it.texts } ?: drawing.extent() }, words = { text("Gate 1") }, mark = { text("3") }) { Places(it) },
     // Before the row's icon, which is 16 with 8 at either side of it.
@@ -335,7 +342,7 @@ internal val controlTableParts: List<ControlPart> = listOf(
         "Toast action",
         box = { text("Undo")?.let { words -> drawnIn(Rect(words.left - 20, words.center.y - 20, words.right + 20, words.center.y + 20), "semantics-border-subtle") } },
         words = { text("Undo") }
-    ) { Window(300.dp, 140.dp) { KozmosToast(KozmosToastContent("Saved", actionText = "Undo"), onAction = {}) } },
+    ) { Window(300.dp, 140.dp) { KozmosToast(KozmosToastContent("Saved", actionText = "Undo", actionEnabled = it.enabled), onAction = {}) } },
     ControlPart(
         "LocationPin",
         // Its pill, over the pointer under it, inside the shadow round both.

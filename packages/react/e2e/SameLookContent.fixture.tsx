@@ -31,12 +31,16 @@ import {
 export function ToastClosePlace({
   dir,
   close = true,
+  theme = "light",
+  disabled,
 }: {
   dir?: "ltr" | "rtl";
   close?: boolean;
+  theme?: "light" | "dark";
+  disabled?: boolean;
 }) {
   return (
-    <ThemeProvider theme="light" dir={dir}>
+    <ThemeProvider theme={theme} dir={dir}>
       <ToastProvider duration={Infinity}>
         <Toast open tone="success" data-testid="toast">
           <div data-testid="words" style={{ flex: 1 }}>
@@ -44,7 +48,13 @@ export function ToastClosePlace({
             <ToastDescription>Find it in your saved places.</ToastDescription>
           </div>
           <ToastAction altText="Undo the save">Undo</ToastAction>
-          {close && <ToastClose visible="always" aria-label="Dismiss" />}
+          {close && (
+            <ToastClose
+              visible="always"
+              aria-label="Dismiss"
+              disabled={disabled}
+            />
+          )}
         </Toast>
         <ToastViewport />
       </ToastProvider>

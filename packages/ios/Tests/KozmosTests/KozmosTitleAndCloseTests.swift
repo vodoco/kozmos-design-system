@@ -102,6 +102,21 @@ final class KozmosTitleAndCloseTests: XCTestCase {
         }
     }
 
+    /// Under a title alone a drawer's content starts 16 below its line, 58
+    /// from the drawer's top as the web's and Android's, with its close or
+    /// with none. Beside a close it started under the close's 44, 68 down.
+    @MainActor func testADrawersContentStartsUnderItsTitleNotUnderItsClose() async throws {
+        for (closes, title, top) in [(true, "Filters", 58.0), (false, "Filters", 58), (true, nil, 68)] as [(Bool, String?, CGFloat)] {
+            let content = Color(red: 1, green: 0, blue: 0).frame(height: 40)
+            let drawer = title.map {
+                KozmosDrawer(isPresented: .constant(true), side: .right, title: $0, showsCloseButton: closes) { content }
+            } ?? KozmosDrawer(isPresented: .constant(true), side: .right, label: "Filters", showsCloseButton: closes) { content }
+            let drawn = try await RenderedPixels.render(drawer.ignoresSafeArea().environment(\.colorScheme, .light), size: Self.size)
+            let red = try XCTUnwrap(drawn.boundingBox(in: CGRect(origin: .zero, size: Self.size)) { r, g, b in r > 200 && g < 60 && b < 60 })
+            XCTAssertEqual(red.minY, top, accuracy: 0.6, "\(title ?? "no title"), \(closes ? "with its close" : "with no close")")
+        }
+    }
+
     /// At the largest text size a panel's header keeps its words while the
     /// room under it is free.
     @MainActor func testAHeadersWordsAreWholeAtTheLargestTextSize() {

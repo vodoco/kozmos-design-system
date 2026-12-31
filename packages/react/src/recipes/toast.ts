@@ -42,21 +42,22 @@ export function toastTone(tone: ToastToneName | undefined) {
 export const TOAST_VIEWPORT_CLASS =
   "pointer-events-none fixed bottom-0 end-0 z-toast flex max-h-screen w-full flex-col justify-end gap-2 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:max-w-[420px]";
 
-// The same room at both ends, and with a close the room for it, its cross 16
-// from what is before it, as a tone's icon has at the start. Both, and the
+// The same room at both ends, 24 from the toast's edge with its line of 1 in
+// it, as Figma's and the phones', and with a close the room for it, its cross
+// 16 from what is before it, as a tone's icon has at the start. Both, and the
 // space between the words and the action, follow the reading direction. It
 // leaves the way it is swiped: the provider's `swipeDirection`, the inline
 // end by default.
 export const TOAST_CLASS =
-  "group pointer-events-auto relative flex w-full items-center justify-between gap-4 overflow-hidden rounded-control border bg-background p-6 has-[>.kozmos-toast-close]:pe-14 text-foreground shadow-floating transition-all data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=closed]:slide-out-to-right-full data-[swipe-direction=left]:data-[state=closed]:slide-out-to-left-full data-[state=open]:slide-in-from-bottom-full";
+  "group pointer-events-auto relative flex w-full items-center justify-between gap-4 overflow-hidden rounded-control border bg-background p-[calc(1.5rem-1px)] has-[>.kozmos-toast-close]:pe-[calc(3.5rem-1px)] text-foreground shadow-floating transition-all data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=closed]:slide-out-to-right-full data-[swipe-direction=left]:data-[state=closed]:slide-out-to-left-full data-[state=open]:slide-in-from-bottom-full";
 /**
  * With a tone's icon: the icon sits in the start padding, 16 from the words,
  * so a toast's own layout is the same with a tone and without.
  */
-export const TOAST_WITH_ICON_CLASS = "ps-14";
+export const TOAST_WITH_ICON_CLASS = "ps-[calc(3.5rem-1px)]";
 /** The tone's icon, at the inline start, centred; its ink is the tone's. */
 export const TOAST_ICON_CLASS =
-  "absolute start-6 top-1/2 h-4 w-4 -translate-y-1/2";
+  "absolute start-[calc(1.5rem-1px)] top-1/2 h-4 w-4 -translate-y-1/2";
 
 /**
  * Disabled, the action is grey words in its edge, as an outline Button. On a
@@ -68,13 +69,14 @@ export const TOAST_ACTION_CLASS =
 
 /**
  * In the toast's row, centred at its inline end, its cross as far in as a
- * tone's icon is at the start. On a toast the caller marks `destructive`
+ * tone's icon is at the start, in the muted grey of every close (Figma's
+ * foreground/400), which the disabled grey is too. On a toast the caller marks `destructive`
  * (and paints with the destructive fill, as the action's hooks assume), the
  * fill's own ink and the fill, never Tailwind's red-300 to red-600 — fixed
  * colours a re-themed product never reached.
  */
 export const TOAST_CLOSE_CLASS =
-  "kozmos-tap-target kozmos-toast-close absolute end-5 top-1/2 -translate-y-1/2 rounded-control p-1 text-foreground/50 transition-opacity hover:text-foreground focus:outline-none focus:ring-2 group-[.destructive]:text-destructive-foreground/70 group-[.destructive]:hover:text-destructive-foreground group-[.destructive]:focus:ring-destructive-foreground group-[.destructive]:focus:ring-offset-destructive";
+  "kozmos-tap-target kozmos-toast-close absolute end-[calc(1.25rem-1px)] top-1/2 -translate-y-1/2 rounded-control p-1 text-muted-foreground transition-opacity hover:text-foreground focus:outline-none focus:ring-2 disabled:pointer-events-none disabled:text-disabled-foreground group-[.destructive]:text-destructive-foreground/70 group-[.destructive]:hover:text-destructive-foreground group-[.destructive]:focus:ring-destructive-foreground group-[.destructive]:focus:ring-offset-destructive";
 /**
  * Hidden at rest only where the primary input can hover, Kozmos's hover
  * query: on a phone nothing hovers it, so it shows as "always".

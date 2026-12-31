@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.aiinputbar.KozmosAIInputBar
 import com.kozmos.components.chipinput.KozmosChipInput
+import com.kozmos.components.colorpicker.KozmosColorPicker
 import com.kozmos.components.combobox.KozmosCombobox
 import com.kozmos.components.input.KozmosInput
 import com.kozmos.components.input.KozmosWashedField
@@ -87,6 +88,9 @@ class KozmosFieldHintColourTest {
         },
         Field("Textarea/Textarea.kt") { on, read ->
             KozmosTextarea(value = "", onValueChange = {}, placeholder = HINT, enabled = on, readOnly = read)
+        },
+        Field("ColorPicker/ColorPicker.kt") { on, read ->
+            KozmosColorPicker(value = "", onValueChange = {}, placeholder = HINT, showPickerPanel = false, enabled = on, readOnly = read)
         },
         Field("AIInputBar/AIInputBar.kt", states = listOf(State.Enabled, State.Disabled)) { on, _ ->
             KozmosAIInputBar(value = "", onValueChange = {}, onSubmit = {}, placeholder = HINT, disabled = !on)

@@ -52,6 +52,7 @@ import {
   PaginationLink,
   PaginationPrevious,
 } from "../src/components/Pagination";
+import { IconButton } from "../src/components/IconButton";
 import { Stepper } from "../src/components/Stepper";
 import {
   Tabs,
@@ -366,6 +367,56 @@ export function LongTree({ density }: { density: "default" | "compact" }) {
   );
 }
 
+/**
+ * Two rows, the first with two actions: Kozmos's own small icon buttons, or an
+ * app's own of 28 (GAP-607).
+ */
+export function TreeWithActions({
+  density,
+  compactPage,
+  own,
+  dir,
+}: {
+  density: "default" | "compact";
+  compactPage?: boolean;
+  own?: boolean;
+  dir?: Dir;
+}) {
+  return (
+    <ThemeProvider
+      theme="light"
+      density={compactPage ? "compact" : undefined}
+      dir={dir}
+    >
+      <Tree
+        ariaLabel="Levels"
+        density={density}
+        data={[
+          { id: "a", name: "Level 1", meta: "Draft" },
+          { id: "b", name: "Level 2" },
+        ]}
+        renderActions={({ item }) =>
+          item.id === "a" &&
+          ["Edit", "Delete"].map((name) =>
+            own ? (
+              <button
+                key={name}
+                type="button"
+                aria-label={name}
+                style={{ width: 28, height: 28 }}
+              />
+            ) : (
+              <IconButton key={name} aria-label={name} size="sm">
+                <InfoCircle aria-hidden />
+              </IconButton>
+            ),
+          )
+        }
+      />
+    </ThemeProvider>
+  );
+}
+
 /** A trail of three. */
 export function Trail({ dir }: { dir: "ltr" | "rtl" }) {
   return (
@@ -389,9 +440,11 @@ export function Trail({ dir }: { dir: "ltr" | "rtl" }) {
 export function MenuInAMenu({
   dir,
   context,
+  disabled,
 }: {
   dir: "ltr" | "rtl";
   context?: true;
+  disabled?: true;
 }) {
   return (
     <ThemeProvider theme="light" dir={dir}>
@@ -400,7 +453,7 @@ export function MenuInAMenu({
           <ContextMenuTrigger>Level 1</ContextMenuTrigger>
           <ContextMenuContent>
             <ContextMenuSub>
-              <ContextMenuSubTrigger>
+              <ContextMenuSubTrigger disabled={disabled}>
                 Move this place to a level
               </ContextMenuSubTrigger>
             </ContextMenuSub>
@@ -411,7 +464,9 @@ export function MenuInAMenu({
           <MenuTrigger>Level 1</MenuTrigger>
           <MenuContent>
             <MenuSub>
-              <MenuSubTrigger>Move this place to a level</MenuSubTrigger>
+              <MenuSubTrigger disabled={disabled}>
+                Move this place to a level
+              </MenuSubTrigger>
             </MenuSub>
           </MenuContent>
         </Menu>

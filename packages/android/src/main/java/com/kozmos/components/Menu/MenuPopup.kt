@@ -42,6 +42,8 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -146,25 +148,34 @@ internal fun KozmosMenuPanel(
     modifier: Modifier = Modifier,
     surface: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
+) = KozmosMenuSurface(surface) {
+    Column(
+        modifier = modifier
+            .widthIn(min = KozmosPanelMinWidth)
+            .kozmosInsideEdge()
+            .width(IntrinsicSize.Max)
+            .verticalScroll(rememberScrollState())
+            .padding(KozmosDimensions.primitivesLayoutSpacing150),
+        content = content
+    )
+}
+
+/** What a menu's panel is drawn on, its line and its shadow, on the control's [corner], or a panel's where it holds a field. */
+@Composable
+internal fun KozmosMenuSurface(
+    modifier: Modifier = Modifier,
+    corner: Dp = KozmosDimensions.semanticsRadiusControl,
+    content: @Composable () -> Unit
 ) {
-    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
+    val shape = RoundedCornerShape(corner)
     Surface(
-        modifier = surface.kozmosShadow(MenuShadow, shape),
+        modifier = modifier.kozmosShadow(MenuShadow, shape),
         shape = shape,
         color = KozmosThemeTokens.primitivesColorsBackground0,
         contentColor = KozmosInk.Default,
-        border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle)
-    ) {
-        Column(
-            modifier = modifier
-                .widthIn(min = KozmosPanelMinWidth)
-                .kozmosInsideEdge()
-                .width(IntrinsicSize.Max)
-                .verticalScroll(rememberScrollState())
-                .padding(KozmosDimensions.primitivesLayoutSpacing150),
-            content = content
-        )
-    }
+        border = BorderStroke(1.dp, KozmosThemeTokens.semanticsBorderSubtle),
+        content = content
+    )
 }
 
 /**
@@ -172,6 +183,8 @@ internal fun KozmosMenuPanel(
  * target, where the web's is 44. [mark] stands in the 14 before the words of a
  * menu whose rows can be ticked, with 8 before it and 10 after; [icon] takes
  * 16 with 8 after it; [end] is at the row's end, 8 after the words or more.
+ * [state] is what TalkBack hears of a row that is ticked or not, as its mark
+ * is drawn and says nothing.
  */
 @Composable
 internal fun KozmosMenuRow(
@@ -181,7 +194,8 @@ internal fun KozmosMenuRow(
     clickLabel: String? = null,
     mark: (@Composable () -> Unit)? = null,
     icon: (@Composable () -> Unit)? = null,
-    end: (@Composable () -> Unit)? = null
+    end: (@Composable () -> Unit)? = null,
+    state: (SemanticsPropertyReceiver.() -> Unit)? = null
 ) {
     val gap = KozmosDimensions.primitivesLayoutSpacing100
     CompositionLocalProvider(LocalContentColor provides if (enabled) KozmosInk.Default else KozmosDisabled.Ink) {
@@ -191,13 +205,14 @@ internal fun KozmosMenuRow(
                 // Guarded too: in Compose 1.6 a disabled node's semantics
                 // click still runs its handler.
                 .clickable(enabled = enabled, onClickLabel = clickLabel) { if (enabled) onClick() }
+                .then(if (state == null) Modifier else Modifier.semantics(properties = state))
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .padding(horizontal = gap, vertical = KozmosDimensions.primitivesLayoutSpacing75),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (mark != null) {
-                Box(Modifier.padding(end = 10.dp).size(14.dp), contentAlignment = Alignment.Center) { mark() }
+                Box(Modifier.padding(end = MenuMarkGap).size(MenuMarkRoom), contentAlignment = Alignment.Center) { mark() }
             }
             if (icon != null) {
                 // Whatever the icon's own size, it is drawn 16.
@@ -215,11 +230,17 @@ internal fun KozmosMenuRow(
     }
 }
 
-/** The name of a menu's rows, over them: words, which take no press. */
+/** What a row's mark stands in, and what is between it and the words: they start 32 in. */
+private val MenuMarkRoom = 14.dp
+private val MenuMarkGap = 10.dp
+
+/** The name of a menu's rows, over them: words, which take no press. [inset], they start where a ticked row's do. */
 @Composable
-internal fun KozmosMenuLabel(text: String) = Text(
+internal fun KozmosMenuLabel(text: String, inset: Boolean = false) = Text(
     text,
-    modifier = Modifier.padding(horizontal = KozmosDimensions.primitivesLayoutSpacing100, vertical = KozmosDimensions.primitivesLayoutSpacing75),
+    modifier = Modifier
+        .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing100, vertical = KozmosDimensions.primitivesLayoutSpacing75)
+        .padding(start = if (inset) MenuMarkRoom + MenuMarkGap else 0.dp),
     style = kozmosTextStyle(14.sp, weight = FontWeight.SemiBold),
     color = KozmosInk.Default
 )

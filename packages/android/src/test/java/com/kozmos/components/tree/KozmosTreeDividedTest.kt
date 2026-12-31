@@ -66,7 +66,7 @@ class KozmosTreeDividedTest {
                     Box(Modifier.size(170.dp, 300.dp).background(Color.White).padding(16.dp)) {
                         KozmosTree(
                             data, divided = divided, bleed = bleed.dp, selectedIds = selectedIds,
-                            onSelectedIdsChange = {}, expandedIds = setOf("main"), rowFill = rowFill
+                            onSelectedIdsChange = {}, initiallyExpandedIds = setOf("main"), rowFill = rowFill
                         )
                     }
                 }
@@ -142,7 +142,7 @@ class KozmosTreeDividedTest {
             CompositionLocalProvider(LocalKozmosUseDarkTokens provides false) {
                 KozmosMaterialTheme {
                     Box(Modifier.size(170.dp, 300.dp).padding(16.dp)) {
-                        KozmosTree(data, divided = true, bleed = 16.dp, expandedIds = setOf("main"))
+                        KozmosTree(data, divided = true, bleed = 16.dp, initiallyExpandedIds = setOf("main"))
                     }
                 }
             }

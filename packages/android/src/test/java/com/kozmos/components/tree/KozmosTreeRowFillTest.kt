@@ -54,11 +54,11 @@ class KozmosTreeRowFillTest {
                             when (band) {
                                 null -> KozmosTree(
                                     data, divided = divided, bleed = bleed.dp,
-                                    selectedIds = setOf("a"), expandedIds = emptySet()
+                                    selectedIds = setOf("a"), initiallyExpandedIds = emptySet()
                                 )
                                 else -> KozmosTree(
                                     data, divided = divided, bleed = bleed.dp,
-                                    selectedIds = setOf("a"), expandedIds = emptySet(),
+                                    selectedIds = setOf("a"), initiallyExpandedIds = emptySet(),
                                     rowFill = if (band) KozmosTreeRowFill.Band else KozmosTreeRowFill.Inset
                                 )
                             }

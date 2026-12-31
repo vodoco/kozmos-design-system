@@ -93,6 +93,7 @@ final class KozmosToastAndRouteOptionTests: XCTestCase {
         let cross = try XCTUnwrap(drawn.boundingBox(in: CGRect(x: button.maxX + 4, y: box.minY + 10, width: box.maxX - button.maxX - 14, height: box.height - 20)) {
             r, g, b in r < 160 && g < 160 && b < 200 }, "no cross")
         XCTAssertEqual(cross.midY, box.midY, accuracy: 0.7)
+        XCTAssertEqual(box.maxX - cross.midX, 24 + 8, accuracy: 0.7, "the cross's 16, 24 from the end as the words are from the start")
 
         let old = try XCTUnwrap(setAutomation(1))
         defer { _ = setAutomation(old) }

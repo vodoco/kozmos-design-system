@@ -1,5 +1,6 @@
 package com.kozmos.components.listbox
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,10 +14,25 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewResponder
+import androidx.compose.foundation.relocation.bringIntoViewResponder
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.layout
@@ -31,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.composed
@@ -103,6 +120,9 @@ data class KozmosPickerAction(
     constructor(id: String, label: String, disabled: Boolean, onAction: () -> Unit) : this(id, label, disabled, null, onAction)
 }
 
+/** An action's row, told from an option's, which goes by its value. */
+internal val KozmosPickerAction.rowKey: String get() = "action:$id"
+
 internal fun validPickerActions(actions: List<KozmosPickerAction>): List<KozmosPickerAction> {
     val counts = actions.groupingBy { it.id }.eachCount()
     return actions.filter { it.id.isNotBlank() && counts[it.id] == 1 }
@@ -130,14 +150,63 @@ fun KozmosListbox(
      * search field driving the list with a hardware keyboard does: drawn
      * with the hover fill, as React's active row; a chosen row keeps its own.
      */
-    activeValue: String? = null
-) = KozmosOptionList(
-    options = options, selectedValues = selectedValues, onSelectionChange = onSelectionChange, modifier = modifier,
-    multiple = multiple, enabled = enabled, maxHeight = maxHeight, actions = actions, emptyText = emptyText,
-    embedded = embedded, activeValue = activeValue, apart = KozmosDimensions.primitivesLayoutSpacing50,
-    // Always in view, it does not open.
-    startsAtChosen = false
-)
+    activeValue: String? = null,
+    /**
+     * Told the option the list would make active, for a product that holds
+     * [activeValue] (GAP-434): the one a hardware keyboard's focus comes to,
+     * by the arrows, Home or End, the one a mouse comes over, and the one that
+     * is chosen. Not told the one that is active already. A finger marks
+     * nothing but what it chooses.
+     */
+    onActiveValueChange: ((String) -> Unit)? = null
+) {
+    val rows = remember { mutableMapOf<String, FocusRequester>() }
+    // The active one, the product's or the last it was told: a product that
+    // moves its own is told anew from there.
+    val active = remember(activeValue) { arrayOf(activeValue) }
+    val tell by rememberUpdatedState(onActiveValueChange)
+    fun activate(value: String) {
+        if (value == active[0]) return
+        active[0] = value
+        tell?.invoke(value)
+    }
+    val listed = options.filter { enabled && !it.disabled }.map { it.value }
+    KozmosOptionList(
+        options = options, selectedValues = selectedValues,
+        onSelectionChange = { values, option ->
+            activate(option.value)
+            onSelectionChange(values, option)
+        },
+        // The arrows are the platform's own; these two move to the ends.
+        modifier = modifier.onKeyEvent { event ->
+            val end = when (event.key) {
+                Key.MoveHome -> listed.firstOrNull()
+                Key.MoveEnd -> listed.lastOrNull()
+                else -> null
+            } ?: return@onKeyEvent false
+            if (event.type == KeyEventType.KeyDown) rows[end]?.requestFocus()
+            true
+        },
+        multiple = multiple, enabled = enabled, maxHeight = maxHeight, actions = actions, emptyText = emptyText,
+        embedded = embedded, activeValue = activeValue, apart = KozmosDimensions.primitivesLayoutSpacing50,
+        // Always in view, it does not open.
+        startsAtChosen = false,
+        rowModifier = { value ->
+            if (value !in listed) Modifier
+            else Modifier
+                .focusRequester(rows.getOrPut(value) { FocusRequester() })
+                .onFocusChanged { if (it.isFocused) activate(value) }
+                .pointerInput(value, active) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            if (event.type == PointerEventType.Enter && event.changes.none { it.type == PointerType.Touch }) activate(value)
+                        }
+                    }
+                }
+        }
+    )
+}
 
 /**
  * A panel of options, as every list of them is drawn (F8): the overlay's
@@ -166,6 +235,17 @@ private fun Modifier.saysItIsChosen(): Modifier = layout { measurable, constrain
 private class ChosenRow(var top: Int = AlignmentLine.Unspecified, var foot: Int = AlignmentLine.Unspecified)
 
 /**
+ * A row that asks to be seen, as one a key gives the focus to does, asks with
+ * [room] over and under it: it stops that far from the panel's edge, where it
+ * stood on it (GAP-599). The scroller round it does the moving.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+private class KeepsRoom(private val room: Float) : BringIntoViewResponder {
+    override fun calculateRectForParent(localRect: Rect) = Rect(localRect.left, localRect.top - room, localRect.right, localRect.bottom + room)
+    override suspend fun bringChildIntoView(localRect: () -> Rect?) = Unit
+}
+
+/**
  * How a panel's rows scroll, [inset] inside it. A list that opens starts with
  * its chosen row in view, as the web's: moved the least that shows it, [inset]
  * over the foot. Where the row is seen already nothing moves, and nothing does
@@ -175,6 +255,7 @@ private class ChosenRow(var top: Int = AlignmentLine.Unspecified, var foot: Int 
  * not at first; until then the rows are not drawn, so they are never seen
  * anywhere else.
  */
+@OptIn(ExperimentalFoundationApi::class)
 internal fun Modifier.kozmosOptionScroll(inset: Dp = KozmosOptionPanelInset, startsAtChosen: Boolean = true): Modifier = composed {
     val scroll = rememberScrollState()
     val chosen = remember { ChosenRow() }
@@ -199,6 +280,7 @@ internal fun Modifier.kozmosOptionScroll(inset: Dp = KozmosOptionPanelInset, sta
             }
             layout(rows.width, rows.height) { rows.place(0, 0) }
         }
+        .bringIntoViewResponder(remember(room) { KeepsRoom(room.toFloat()) })
         .padding(inset)
 }
 
@@ -293,7 +375,9 @@ internal fun KozmosOptionList(
     embedded: Boolean = false,
     activeValue: String? = null,
     apart: androidx.compose.ui.unit.Dp = KozmosOptionRowsApart,
-    startsAtChosen: Boolean = true
+    startsAtChosen: Boolean = true,
+    /** On each row, given its option's value or its action's [rowKey]. */
+    rowModifier: (String) -> Modifier = { Modifier }
 ) {
     Column(
         modifier = modifier
@@ -328,6 +412,7 @@ internal fun KozmosOptionList(
                     }
                     onSelectionChange(nextValues, option)
                 },
+                modifier = rowModifier(option.value),
                 selected = selected,
                 enabled = !inert,
                 active = option.value == activeValue
@@ -380,7 +465,8 @@ internal fun KozmosOptionList(
             val active = enabled && !action.disabled
             KozmosOptionRow(
                 onClick = action.onAction,
-                modifier = if (index == 0) Modifier.kozmosHairline(KozmosThemeTokens.semanticsBorderSubtle, top = true) else Modifier,
+                modifier = rowModifier(action.rowKey)
+                    .then(if (index == 0) Modifier.kozmosHairline(KozmosThemeTokens.semanticsBorderSubtle, top = true) else Modifier),
                 enabled = active,
                 role = Role.Button
             ) {

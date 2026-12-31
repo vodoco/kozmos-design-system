@@ -30,7 +30,6 @@ final class KozmosTextTableTests: XCTestCase {
         "BottomSheet / title": "the sheet has no title of its own here: what is in it is the app's",
         "BottomSheet / description": "as its title",
         "FileUpload / instruction": "a phone has no dragging of files, and says \"Tap to upload file\"",
-        "FileUpload / limits": "iPhone says the limits in the helper text",
         "Menu / label": "the system draws a menu's rows",
         "Menu / item": "the system draws a menu's rows",
         "Menu / shortcut": "the system draws a menu's rows",
@@ -209,6 +208,9 @@ extension KozmosTextTableTests {
             KozmosFieldWrapper(label: "Name\nof it", description: "As the sign\nsays it", optionalText: "Not\nneeded", helperText: "Up to 40\ncharacters") { EmptyView() }
         })
         all.append(draw("FieldWrapper", ["count": "4/40"]) { KozmosInput(text: .constant("Cafe"), label: "Title", count: KozmosCharacterCount(limit: 40)) })
+        all.append(draw("FieldWrapper", ["optional": "Copy\nit", "count": "28/512"]) {
+            KozmosFieldWrapper(label: "Name", count: "28/512") { EmptyView() }.labelAction { Text("Copy\nit") }
+        })
         all.append(draw("Input", ["value": "Cafe"]) { KozmosInput(text: .constant("Cafe"), label: "Name") })
         all.append(draw("Input", ["placeholder": "Enter email"]) { KozmosInput(text: .constant(""), label: "Email", placeholder: "Enter email") })
         all.append(draw("Input", ["mixed reset": "Reset to\nmany values"]) { KozmosInput(text: .constant("Cafe"), label: "Name", onResetMixed: {}, resetMixedLabel: "Reset to\nmany values") })
@@ -248,11 +250,23 @@ extension KozmosTextTableTests {
         all.append(draw("Slider", ["value": "50 of 100"]) { KozmosSlider(value: .constant(50), range: 0...100, showValue: true, label: "Volume", formatValue: { "\(Int($0)) of 100" }) })
         all.append(draw("ColorPicker", ["value": "#135BEC", "channel label": "Hue", "channel value": "220"]) { KozmosColorPicker(label: "Brand color", defaultOpen: true) })
         all.append(draw("DatePicker", ["value": "May 25, 2026"]) { KozmosDatePicker(selection: .constant(day(25)), label: "Visit date", locale: us) })
+        // FieldWrapper's words, drawn by the parts that take them.
+        all.append(draw("FieldWrapper", ["message": "Choose\nthe floor."]) {
+            KozmosRadioGroup(errorMessage: "Choose\nthe floor.") { KozmosRadioGroupItem(value: "a", label: "Ground", selection: .constant("a")) }
+        })
+        all.append(draw("FieldWrapper", ["description": "One for\neach floor"]) { KozmosFileUpload(description: "One for\neach floor") })
+        all.append(draw("FileUpload", ["limits": "PDF or PNG,\nup to 2 MB"]) { KozmosFileUpload(emptyDescription: "PDF or PNG,\nup to 2 MB") })
+        all.append(draw("FileUpload", ["limits": "Max 2.0 MB"]) { KozmosFileUpload(maxSizeLabel: KozmosFileUpload.defaultMaxSizeLabel, maxSize: 2_097_152) })
+        all.append(draw("FieldWrapper", ["description": "Used on\nbuttons"]) { KozmosColorPicker(description: "Used on\nbuttons") })
+        all.append(draw("ColorPicker", ["value": "#135BEC"]) { KozmosColorPicker(value: .constant("#135BEC"), showPickerPanel: false) })
+        all.append(draw("FieldWrapper", ["description": "Shut on\nMondays"]) { KozmosDatePicker(selection: .constant(day(25)), description: "Shut on\nMondays") })
+        all.append(draw("FieldWrapper", ["description": "Shut\nat night"]) { KozmosTimePicker(selection: .constant(day(25)), description: "Shut\nat night") })
         all.append(draw("TimePicker", ["value": "9:30 AM"]) { KozmosTimePicker(selection: .constant(day(25, 9, 30)), label: "Opens at", locale: us) })
         all.append(draw("TimePicker", ["time": "9:00 AM"]) {
             // The list itself: a popover opens in a window of the system's.
             KozmosTimeList(options: [.init(minutes: 540, label: "9:00 AM")], selected: nil, name: "Opens at", choose: { _ in }, close: {})
         })
+        all.append(draw("FieldWrapper", ["description": "Up to\na week"]) { KozmosDateRangePicker(value: .constant(KozmosDateRangeValue()), description: "Up to\na week") })
         all.append(draw("DateRangePicker", ["label": "Travel\nwindow", "date label": "The first day", "value": "May 21, 2026", "message": "Choose\ntwo dates"]) {
             KozmosDateRangePicker(startDate: .constant(day(21)), endDate: .constant(day(25)), label: "Travel\nwindow", startLabel: "The first day", helperText: "Choose\ntwo dates", locale: us)
         })

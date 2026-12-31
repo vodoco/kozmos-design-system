@@ -9,12 +9,20 @@ final class InteractionTests: XCTestCase {
 
     override func setUpWithError() throws { continueAfterFailure = false }
     override func tearDownWithError() throws {
+        if hasTurned {
+            // Turned back while the app is there to turn with it, or the next
+            // test starts on its side.
+            XCUIDevice.shared.orientation = .portrait
+            afterTouch { app.frame.width < app.frame.height }
+        }
         app?.terminate()
         if hasPasted { UIPasteboard.general.items = [] }
     }
 
     /// Whether the test left words on the pasteboard, for its end to clear.
     private var hasPasted = false
+    /// Whether the test turned the screen, for its end to turn back.
+    private var hasTurned = false
 
     func testSavedLocationActionsKeepSeparateCallbacksAndTelemetry() {
         launch("save-location-unsaved")
@@ -167,6 +175,288 @@ final class InteractionTests: XCTestCase {
         received("map")
         XCTAssertFalse(app.buttons["Map"].exists)
         XCTAssertTrue(hasKeyboardFocus(field), "The visitor was typing: the field keeps its focus")
+    }
+
+    // MARK: GAP-417: Combobox's list over the page
+
+    /// Typed in with its list over the page, the field keeps the focus and
+    /// the keyboard; a row over the page's own button takes its press.
+    func testAnOverlaidListLeavesTheFieldItsKeyboard() {
+        launch("combobox-overlay")
+        let field = app.textFields["From"], under = app.buttons["Under"]
+        let at = under.frame
+        field.tap()
+        XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3), "a tap on the field opens it")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
+        field.typeText("ga")
+        XCTAssertTrue(gone(app.buttons["Lobby"]), "the list narrows as it is typed")
+        XCTAssertEqual(field.value as? String, "ga")
+        XCTAssertTrue(hasKeyboardFocus(field))
+        XCTAssertEqual(under.frame, at, "the page is where it was")
+        let gate = app.buttons["Gate 12"]
+        XCTAssertTrue(gate.frame.intersects(at), "over the page's own: \(gate.frame), \(at)")
+        gate.tap()
+        received("select gate 12")
+        XCTAssertTrue(gone(gate))
+        XCTAssertEqual(field.value as? String, "Gate 12")
+        XCTAssertTrue(hasKeyboardFocus(field), "choosing leaves the field its focus")
+        XCTAssertTrue(app.keyboards.firstMatch.exists)
+    }
+
+    /// The list keeps off the keyboard, as tall as that leaves it.
+    func testAnOverlaidListIsAboveTheKeyboardAndScrolls() {
+        launch("combobox-overlay-low")
+        let field = app.textFields["From"]
+        field.tap()
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 3))
+        let last = app.buttons["Toilets"], first = app.buttons["Lobby"]
+        XCTAssertTrue(first.waitForExistence(timeout: 3))
+        XCTAssertTrue(within(3) { first.frame.maxY < keyboard.frame.minY && first.isHittable }, "\(first.frame), the keyboard \(keyboard.frame)")
+        XCTAssertFalse(first.frame.intersects(field.frame), "nor on its field")
+        for _ in 0..<4 where !last.isHittable { app.buttons["Gate 12"].swipeUp() }
+        XCTAssertTrue(within(3) { last.isHittable }, "it scrolls to its end")
+        XCTAssertLessThan(last.frame.maxY, keyboard.frame.minY)
+        last.tap()
+        received("select toilets")
+        XCTAssertTrue(hasKeyboardFocus(field))
+    }
+
+    /// A press on the page closes the list and is the page's; one on the
+    /// field's button closes it and does not open it again.
+    func testAPressOutsideAnOverlaidListClosesItAndIsThePages() {
+        launch("combobox-overlay")
+        app.buttons["Open options"].tap()
+        XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "its button raises no keyboard")
+        app.buttons["Elsewhere"].tap()
+        received("elsewhere")
+        XCTAssertTrue(gone(app.buttons["Lobby"]))
+        app.buttons["Open options"].tap()
+        XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3))
+        app.buttons["Close options"].tap()
+        XCTAssertTrue(gone(app.buttons["Lobby"]))
+        XCTAssertTrue(app.buttons["Open options"].waitForExistence(timeout: 3))
+        received("elsewhere")
+    }
+
+    /// Another field that takes the focus closes it.
+    func testAnotherFieldClosesAnOverlaidList() {
+        launch("combobox-overlay")
+        let field = app.textFields["From"]
+        field.tap()
+        field.typeText("zz")
+        XCTAssertTrue(app.staticTexts["No results found"].waitForExistence(timeout: 3))
+        app.textFields["Note"].tap()
+        XCTAssertTrue(gone(app.staticTexts["No results found"]))
+        XCTAssertTrue(within(3) { self.hasKeyboardFocus(self.app.textFields["Note"]) })
+    }
+
+    /// In a sheet the list is the sheet's: over it, pressed, and typed for.
+    func testAnOverlaidListInASheet() {
+        launch("combobox-overlay-sheet")
+        app.buttons["Open"].tap()
+        let field = app.textFields["From"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.tap()
+        field.typeText("sec")
+        let row = app.buttons["Security"]
+        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        row.tap()
+        XCTAssertTrue(within(3) { self.app.staticTexts["sheet-events"].label == "select security" }, app.staticTexts["sheet-events"].label)
+        XCTAssertTrue(hasKeyboardFocus(field), "in the sheet still")
+    }
+
+    /// A hardware keyboard's arrows go through the rows, past a disabled one,
+    /// with the focus in the field; Escape closes. XCUITest's Return never
+    /// reaches the app (see the calendar's), so it is not pressed here.
+    func testAKeyboardGoesThroughAnOverlaidList() {
+        launch("combobox-overlay-keys")
+        let field = app.textFields["From"]
+        field.tap()
+        XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3))
+        let last = app.buttons["Toilets"]
+        XCTAssertFalse(last.exists && last.isHittable, "the seventh of seven is out of sight")
+        for _ in 0..<6 { app.typeKey(XCUIKeyboardKey.downArrow, modifierFlags: []) }
+        XCTAssertTrue(within(3) { last.isHittable }, "six arrows go to it, and it comes into sight")
+        XCTAssertTrue(hasKeyboardFocus(field))
+        escape()
+        XCTAssertTrue(gone(app.buttons["Lobby"]), "Escape closes it")
+        XCTAssertTrue(hasKeyboardFocus(field))
+        app.typeKey(XCUIKeyboardKey.downArrow, modifierFlags: [])
+        XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3), "the arrow opens it again")
+    }
+
+    /// GAP-598: closed, the first press of an arrow opens the list and is on a
+    /// row already, as on the web: six downs reach the sixth that can be
+    /// chosen, and one up the last, past the options to a command.
+    func testOneArrowOpensAnOverlaidListAndGoesOnToARow() {
+        launch("combobox-overlay-keys")
+        app.textFields["From"].tap()
+        XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3))
+        escape()
+        XCTAssertTrue(gone(app.buttons["Lobby"]))
+        for _ in 0..<6 { app.typeKey(XCUIKeyboardKey.downArrow, modifierFlags: []) }
+        let last = app.buttons["Toilets"]
+        XCTAssertTrue(within(3) { last.exists && last.isHittable }, "the first of the six opened it and was on a row")
+
+        launch("combobox-overlay-commands")
+        app.textFields["From"].tap()
+        XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3))
+        escape()
+        XCTAssertTrue(gone(app.buttons["Lobby"]))
+        app.typeKey(XCUIKeyboardKey.upArrow, modifierFlags: [])
+        let command = app.buttons["Choose on the map"]
+        XCTAssertTrue(within(3) { command.exists && command.isHittable }, "one up opens it at its foot, on the command")
+        XCTAssertTrue(hasKeyboardFocus(app.textFields["From"]))
+    }
+
+    /// GAP-599: a row the keys bring into view keeps the list's room, 12,
+    /// from the panel's edge, as it has at its sides: the last and the first
+    /// of a field's list, and the time list's last, where they stood on it.
+    func testARowTheKeysReachKeepsTheListsRoom() {
+        launch("combobox-overlay-commands")
+        app.textFields["From"].tap()
+        XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3))
+        app.typeKey(XCUIKeyboardKey.upArrow, modifierFlags: [])
+        let last = app.buttons["Choose on the map"]
+        XCTAssertTrue(within(3) { last.exists && last.isHittable })
+        XCTAssertTrue(within(3) { self.room(under: last) == 12 }, "\(room(under: last)) under the last")
+        app.typeKey(XCUIKeyboardKey.downArrow, modifierFlags: [])
+        let first = app.buttons["Lobby"]
+        XCTAssertTrue(within(3) { first.exists && self.room(over: first) == 12 }, "\(room(over: first)) over the first")
+
+        launch("time-picker")
+        app.buttons["Opens at"].tap()
+        let chosen = app.buttons["21:00"], final = app.buttons["23:30"]
+        XCTAssertTrue(chosen.waitForExistence(timeout: 3))
+        XCTAssertTrue(within(3) { self.room(under: chosen) == 12 }, "\(room(under: chosen)) under the chosen time as it opens")
+        for _ in 0..<5 { app.typeKey(XCUIKeyboardKey.downArrow, modifierFlags: []) }
+        XCTAssertTrue(within(3) { final.isHittable && self.room(under: final) == 12 }, "\(room(under: final)) under the last time")
+    }
+
+    /// From a row to the foot, or the head, of the list that scrolls it: the
+    /// shortest scroller that has it, inside the page's own.
+    private func room(under row: XCUIElement) -> CGFloat { (scroller(of: row).maxY - row.frame.maxY).rounded() }
+    private func room(over row: XCUIElement) -> CGFloat { (row.frame.minY - scroller(of: row).minY).rounded() }
+    private func scroller(of row: XCUIElement) -> CGRect {
+        app.scrollViews.containing(.button, identifier: row.label).allElementsBoundByIndex.map(\.frame).min { $0.height < $1.height } ?? .null
+    }
+
+    // MARK: A press on a field with a list in the page
+
+    /// A press anywhere in the field's box, on its words, over them or under
+    /// them, opens the list in the page and gives the field the keyboard.
+    func testAPressOnAComboboxOpensItsListInThePage() {
+        // Each case its own launch, so one that fails does not stop the rest.
+        continueAfterFailure = true
+        for at in [CGFloat(0), -19, 19] {
+            launch("combobox-action-closed")
+            let field = app.textFields["From"], map = app.buttons["Map"]
+            tap(field, dx: 0, dy: at)
+            XCTAssertTrue(map.waitForExistence(timeout: 3), "\(at) from the middle: the list is closed")
+            XCTAssertTrue(within(3) { self.hasKeyboardFocus(field) }, "\(at) from the middle: no focus")
+            app.typeText("ga")
+            XCTAssertEqual(field.value as? String, "Lobbyga", "\(at) from the middle: no keyboard")
+            // Closed again with the focus still in it, a press on what was typed opens it.
+            app.buttons["Close options"].tap()
+            XCTAssertTrue(gone(map))
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: 8, dy: 0)).tap()
+            XCTAssertTrue(map.waitForExistence(timeout: 3), "\(at) from the middle: a press on its words, the focus in it")
+            received("none")
+            app.terminate()
+        }
+    }
+
+    /// The same of MultiSelect: the typing line, the chips' words and the room
+    /// round them, as a click there does on the web. A chip's remove only
+    /// removes, and the chevron raises no keyboard.
+    func testAPressOnAMultiSelectOpensItsListInThePage() {
+        continueAfterFailure = true
+        let press: [(String, String, (CGRect, CGRect) -> CGPoint)] = [
+            ("multiselect", "the typing line", { _, field in CGPoint(x: field.midX, y: field.midY) }),
+            ("multiselect", "over the typing line", { _, field in CGPoint(x: field.midX, y: field.midY - 19) }),
+            ("multiselect", "under the typing line", { _, field in CGPoint(x: field.midX, y: field.midY + 19) }),
+            ("multiselect", "a chip's words", { chip, _ in CGPoint(x: chip.midX, y: chip.midY) }),
+            ("multiselect", "over a chip", { chip, _ in CGPoint(x: chip.midX, y: chip.midY - 19) }),
+            ("multiselect-rows", "beside a chip, over the next row", { chip, _ in CGPoint(x: chip.maxX + 100, y: chip.midY) }),
+        ]
+        for (scenario, place, point) in press {
+            launch(scenario)
+            let field = app.textFields.firstMatch, ramp = app.buttons["Ramp"]
+            let at = point(app.staticTexts["Lift"].firstMatch.frame, field.frame)
+            tap(atX: at.x, y: at.y)
+            XCTAssertTrue(ramp.waitForExistence(timeout: 3), "\(place): the list is closed")
+            let focused = within(3) { self.hasKeyboardFocus(field) }
+            XCTAssertTrue(focused, "\(place): no focus")
+            if focused {
+                app.typeText("lif")
+                XCTAssertTrue(gone(ramp), "\(place): what is typed does not narrow the list")
+            }
+            received("none")
+            app.terminate()
+        }
+
+        launch("multiselect")
+        app.buttons["Remove Lift"].tap()
+        received("values none")
+        XCTAssertFalse(app.buttons["Ramp"].exists, "the remove opened the list")
+        XCTAssertFalse(hasKeyboardFocus(app.textFields.firstMatch), "the remove took the focus")
+        app.buttons["Open options"].tap()
+        XCTAssertTrue(app.buttons["Ramp"].waitForExistence(timeout: 3))
+        XCTAssertFalse(hasKeyboardFocus(app.textFields.firstMatch), "the chevron raised the keyboard")
+        app.terminate()
+
+        for scenario in ["multiselect-readonly", "multiselect-disabled"] {
+            launch(scenario)
+            let chip = app.staticTexts["Lift"].firstMatch.frame
+            for x in [chip.midX, chip.maxX + 60] { tap(atX: x, y: chip.midY) }
+            XCTAssertFalse(app.buttons["Ramp"].waitForExistence(timeout: 1), "\(scenario): a press opened the list")
+            XCTAssertEqual(app.keyboards.count, 0, scenario)
+            app.terminate()
+        }
+    }
+
+    /// GAP-439: at the limit an option not chosen takes no press, until one
+    /// that is is let go.
+    func testAMultiSelectAtItsLimitTakesNoOther() {
+        launch("multiselect-limit")
+        let chosen = app.staticTexts["chosen"]
+        func choose(_ option: String) { app.buttons.matching(identifier: option).element(boundBy: 0).tap() }
+        choose("Lift")
+        choose("Ramp")
+        XCTAssertTrue(within(3) { chosen.label == "lift,ramp" }, chosen.label)
+        XCTAssertFalse(app.buttons["Desk"].isEnabled)
+        XCTAssertTrue(app.buttons["Lift"].isEnabled)
+        choose("Desk")
+        choose("Lift")
+        XCTAssertTrue(within(3) { chosen.label == "ramp" }, chosen.label)
+        XCTAssertTrue(within(3) { self.app.buttons["Desk"].isEnabled })
+        choose("Desk")
+        XCTAssertTrue(within(3) { chosen.label == "ramp,desk" }, chosen.label)
+    }
+
+    /// The reset under a field takes a press round its words, and none that is
+    /// the control's over it or the next one's under it.
+    func testAFieldsResetTakesAPressRoundItsWords() {
+        launch("mixed-reset")
+        let reset = app.buttons["Reset to multiple values"]
+        XCTAssertTrue(reset.waitForExistence(timeout: 3))
+        // Its words are 6 under the control, 20 tall, and 12 over the next.
+        let control = app.buttons["Control"].frame.maxY
+        XCTAssertEqual(app.buttons["Next"].frame.minY - control, 38, accuracy: 1)
+        func press(_ under: CGFloat) {
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: reset.frame.midX, dy: control + under)).tap()
+        }
+        press(35)
+        received("reset")
+        press(3)
+        received("reset|reset")
+        press(41)
+        received("reset|reset|next")
+        press(-3)
+        received("reset|reset|next|control")
+        assertTouchTarget(reset)
     }
 
     /// XCUI's own snapshot attribute; XCUIElement has no public accessor for it.
@@ -770,14 +1060,18 @@ final class InteractionTests: XCTestCase {
     /// Whether a thread's last turn, `reply`, has its last words in view at the
     /// end: its bottom inside the thread's, by no more than the 16 the thread
     /// leaves under its last turn at the very end, its bottom padding, and the
-    /// 16 that still counts as the end. Read up to three times: the two frames
-    /// are read one after the other, and a streaming reply grows between.
+    /// 16 that still counts as the end. Read for up to two seconds: the two
+    /// frames are read one after the other, a streaming reply grows between,
+    /// and a read can lay its new line out before the thread's frame does. Three
+    /// reads were not enough on CI once, each a line (20) less the 16 early.
+    /// That the thread kept to the end all along is the trace's to say.
     private func lastWordsInView(_ reply: XCUIElement, _ thread: XCUIElement) -> (inView: Bool, below: CGFloat) {
         var below = CGFloat.nan
-        for _ in 0..<3 {
+        let end = Date().addingTimeInterval(2)
+        repeat {
             below = thread.frame.maxY - reply.frame.maxY
             if (0...32).contains(below) { return (true, below) }
-        }
+        } while Date() < end
         return (false, below)
     }
 
@@ -1034,6 +1328,141 @@ final class InteractionTests: XCTestCase {
         // Beside the 44 the row is the place's, which has no action there.
         press(middle - 26, grip.frame.minY + 8)
         received("large|medium|large|map")
+    }
+
+    /// GAP-440: a card takes a press from its picture's corner to under its
+    /// description, edge to edge; its close and its actions keep their own, and
+    /// the rest of the actions' row is nobody's.
+    func testAPlacesCardIsPressedAnywhereButOnItsCloseAndItsActions() {
+        launch("poi-card-press")
+        let card = app.buttons["Choose Harbour Coffee"], close = app.buttons["Close card"], share = app.buttons["Share"]
+        XCTAssertTrue(card.waitForExistence(timeout: 5))
+        assertTouchTarget(close)
+        assertTouchTarget(share)
+        let box = card.frame
+        XCTAssertEqual(box.width, app.frame.width - 32, accuracy: 1)
+        press(box.minX + 24, box.minY + 4)
+        received("card")
+        press(box.maxX - 3, box.midY + 40)
+        received("card|card")
+        press(box.midX, box.maxY - 2)
+        received("card|card|card")
+        press(close.frame.minX + 2, close.frame.midY)
+        received("card|card|card|close")
+        share.tap()
+        received("card|card|card|close|share")
+        press(box.maxX - 20, share.frame.midY)
+        received("card|card|card|close|share")
+    }
+
+    /// GAP-442: a list brings the result chosen into view in one movement, far
+    /// below and back up, and a member of a group in its group; and it waits
+    /// for a finger that rests on the list.
+    func testAListBringsItsChosenResultIntoViewAndWaitsForAFinger() {
+        launch("result-list-scroll")
+        let list = app.scrollViews["results"], log = app.staticTexts["list-moves"]
+        XCTAssertTrue(list.waitForExistence(timeout: 5))
+        func moves() -> [Int] { log.label.split(separator: " ").compactMap { Int($0) } }
+        /// Once the list has moved and is still.
+        func settled() -> [Int] {
+            afterTouch { (moves().first ?? 0) > 0 }
+            var last = moves()
+            for _ in 0..<10 {
+                usleep(400_000)
+                let now = moves()
+                if now == last { break }
+                last = now
+            }
+            return last
+        }
+        func row(_ name: String) -> CGRect {
+            app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch.frame
+        }
+        let go = app.buttons["Go"]
+
+        app.buttons["Choose 40"].tap()
+        let down = settled()
+        XCTAssertGreaterThan(down[0], 5, "it jumped: \(down)")
+        XCTAssertEqual(down[1], 0, "it went back: \(down)")
+        XCTAssertTrue(go.exists)
+        XCTAssertEqual(list.frame.maxY - go.frame.maxY, 12 + 16, accuracy: 6, "12 under the card, whose button is 16 from its edge")
+        let under = row("Pod 40")
+        XCTAssertGreaterThan(under.minY, list.frame.minY)
+
+        app.buttons["Choose 2"].tap()
+        let up = settled()
+        XCTAssertGreaterThan(up[0], 5, "it jumped: \(up)")
+        XCTAssertEqual(up[1], 0, "it went back: \(up)")
+        XCTAssertEqual(row("Pod 2").minY - list.frame.minY, 12, accuracy: 4)
+
+        app.buttons["Choose in 15"].tap()
+        _ = settled()
+        XCTAssertTrue(go.exists && go.isHittable)
+        XCTAssertGreaterThan(go.frame.minY, list.frame.minY)
+        XCTAssertLessThan(go.frame.maxY, app.buttons["Hide"].frame.minY)
+
+        app.buttons["Choose 2"].tap()
+        _ = settled()
+        list.swipeDown(velocity: .fast)
+        let notice = app.staticTexts["Hours may differ today."]
+        XCTAssertTrue(notice.waitForExistence(timeout: 5) && notice.isHittable)
+        app.buttons["Later"].tap()
+        notice.press(forDuration: 3)
+        let waited = settled()
+        XCTAssertEqual(waited[2], 0, "it moved under a finger: \(waited)")
+        XCTAssertGreaterThan(waited[0], 0, "it never moved: \(waited)")
+        XCTAssertTrue(row("Pod 30").maxY <= list.frame.maxY && row("Pod 30").minY >= list.frame.minY, "\(row("Pod 30")) in \(list.frame)")
+    }
+
+    /// GAP-404: the shell tells the app of its layout once for each change and
+    /// then falls silent: as it opens, through a drag of its sheet, as a
+    /// keyboard comes and goes, and through a turn of the screen.
+    func testTheShellTellsOfEachLayoutOnceAndSettles() {
+        launch("shell-layout")
+        let log = app.staticTexts["told-layouts"]
+        func told() -> [String] { log.label.split(separator: "|").map(String.init) }
+        func panel(_ layout: String) -> Int { layout.split(separator: " ").last.flatMap { Int($0) } ?? -1 }
+        /// What was told once nothing more is for a second.
+        func settled(after count: Int, _ what: String) -> [String] {
+            afterTouch { told().count > count }
+            var last = told()
+            for _ in 0..<10 {
+                sleep(1)
+                let now = told()
+                if now == last { return Array(now.dropFirst(count)) }
+                last = now
+            }
+            XCTFail("\(what): still told after ten seconds: \(last)")
+            return []
+        }
+        XCTAssertTrue(log.waitForExistence(timeout: 5))
+        let first = settled(after: 0, "at first")
+        XCTAssertEqual(first.count, 1, "at first: \(first)")
+
+        let grip = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Resize the places'")).firstMatch
+        XCTAssertTrue(grip.waitForExistence(timeout: 5))
+        let from = grip.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -220)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        let drag = settled(after: 1, "a drag")
+        XCTAssertGreaterThan(drag.count, 5, "no steps of the drag: \(drag)")
+        XCTAssertEqual(zip(drag, drag.dropFirst()).filter(==).count, 0, "a layout told twice: \(drag)")
+        // The finger's steps only grow the sheet, and letting go is one more.
+        let steps = drag.dropLast().map(panel)
+        XCTAssertEqual(steps, steps.sorted(), "\(drag)")
+        XCTAssertGreaterThan(panel(drag.last ?? ""), panel(first[0]), "the sheet is at rest where it was")
+
+        var count = 1 + drag.count
+        app.textFields["Search"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        let up = settled(after: count, "the keyboard")
+        XCTAssertLessThanOrEqual(up.count, 3, "the keyboard: \(up)")
+        count += up.count
+
+        hasTurned = true
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let turned = settled(after: count, "a turn")
+        XCTAssertLessThanOrEqual(turned.count, 4, "a turn: \(turned)")
+        XCTAssertEqual(Set(told().map { $0.split(separator: " ")[0] }), ["bottom"], "asked for a sheet at every width")
     }
 
     /// Decision 316: a place's buttons stand beside the grip, 8 under the
@@ -2021,6 +2450,47 @@ final class InteractionTests: XCTestCase {
         }
     }
 
+    /// GAP-466: a tooltip tells its app as it opens and closes, once each.
+    /// The finger on it opens it, and lifting closes it: a tap does both.
+    func testATooltipTellsItsAppAsItOpensAndCloses() {
+        launch("tooltip")
+        let map = app.buttons["Map"], words = app.staticTexts["Centre map"]
+        map.press(forDuration: 1)
+        received("opened|closed|map")
+        XCTAssertTrue(gone(words))
+        map.tap()
+        received("opened|closed|map|opened|closed|map")
+    }
+
+    /// One its app holds: a press anywhere else closes it, once, and is
+    /// pressed all the same; so does Escape; and so does a tap on the view.
+    func testATooltipItsAppShowsClosesAtAPressOutsideAndAtEscape() {
+        launch("tooltip-app")
+        let words = app.staticTexts["Centre map"]
+        var expected: [String] = []
+        func shows() {
+            app.buttons["Show"].tap()
+            XCTAssertTrue(words.waitForExistence(timeout: 3))
+        }
+        func closes(_ more: [String]) {
+            expected += more
+            received(expected.joined(separator: "|"))
+            XCTAssertTrue(gone(words))
+        }
+        shows()
+        app.buttons["Elsewhere"].tap()
+        closes(["set false", "closed", "elsewhere"])
+        shows()
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "label == ''")).count, 0, "what takes Escape is no button of its own")
+        escape()
+        closes(["set false", "closed"])
+        shows()
+        app.buttons["Map"].tap()
+        closes(["set false", "closed", "map"])
+        app.buttons["Map"].press(forDuration: 1)
+        closes(["set true", "opened", "set false", "closed", "map"])
+    }
+
     /// The floor switcher's tile is one button, named by the level it shows,
     /// closed and open, and its open column one button a level, top floor
     /// first, the current one selected: three levels, three buttons in the
@@ -2083,6 +2553,43 @@ final class InteractionTests: XCTestCase {
         for name in ["Poor", "Good"] { assertTouchTarget(app.buttons[name]) }
         app.buttons["Good"].tap()
         received("rating 2")
+    }
+
+    /// A small thumb is a 44pt target round its 28pt disc (GAP-507), pressed
+    /// 19 from its middle, past the disc. Thumbs up is drawn first and is
+    /// still 2.
+    func testASmallRatingsThumbsAre44PointTargetsWithThumbsUpFirst() {
+        launch("rating-small-thumbs")
+        let up = app.buttons["Good"], down = app.buttons["Poor"]
+        for thumb in [up, down] { assertTouchTarget(thumb) }
+        XCTAssertLessThan(up.frame.maxX, down.frame.minX + 1, "thumbs up is not first")
+        tap(up, dx: -19, dy: 0)
+        received("rating 2")
+        tap(down, dx: 19, dy: 0)
+        received("rating 2|rating 1")
+    }
+
+    /// A tree's row whose check is off opens and closes at a tap, and is never
+    /// checked; one with nothing under it does nothing; the rows under it are
+    /// checked as ever (GAP-533).
+    func testATreeRowWhoseCheckIsOffOpensAtATap() {
+        launch("tree-check-off")
+        // A row that can be checked is a switch; one whose check is off opens.
+        let acme = app.buttons["Acme"], site = app.switches["Acme HQ"], initech = app.buttons["Initech"]
+        XCTAssertTrue(acme.waitForExistence(timeout: 3))
+        XCTAssertEqual(acme.value as? String, "Unchecked, Cannot be changed, Collapsed")
+        XCTAssertTrue(acme.isEnabled, "VoiceOver could not open it")
+        acme.tap()
+        XCTAssertTrue(site.waitForExistence(timeout: 3), "a tap did not open it")
+        XCTAssertEqual(acme.value as? String, "Unchecked, Cannot be changed, Expanded")
+        initech.tap()
+        site.tap()
+        received("checked acme-hq,initech")
+        XCTAssertEqual(initech.value as? String, "Checked, Cannot be changed")
+        acme.tap()
+        afterTouch { !site.exists }
+        XCTAssertFalse(site.exists, "a tap did not close it")
+        received("checked acme-hq,initech")
     }
 
     /// The colour format box opens its menu from anywhere in it, as React's
@@ -2359,6 +2866,41 @@ final class InteractionTests: XCTestCase {
         received("open|range 2026-05-21T12:00:00Z none|range 2026-05-21T12:00:00Z 2026-05-27T12:00:00Z|close")
         XCTAssertEqual(app.buttons["Start date"].value as? String, "May 21, 2026")
         XCTAssertEqual(app.buttons["End date"].value as? String, "May 27, 2026")
+    }
+
+    /// GAP-421: a range held as one value starts empty, holds its start alone
+    /// once that is chosen, then both.
+    func testARangeHeldAsOneValueStartsEmptyAndIsChosen() {
+        launch("date-range-picker-value")
+        let stay = app.staticTexts["stay"]
+        XCTAssertEqual(stay.label, "none none")
+        app.buttons["Start date"].tap()
+        let start = app.buttons["Thursday, May 21, 2026"]
+        XCTAssertTrue(start.waitForExistence(timeout: 3), "the calendar never opened")
+        start.tap()
+        app.buttons["Wednesday, May 27, 2026"].tap()
+        XCTAssertTrue(gone(start), "the range's end left the calendar open")
+        XCTAssertEqual(callbacks { $0.count < 4 }.count, 4, "open, the start, both, close")
+        XCTAssertTrue(within(3) { stay.label.hasPrefix("2026-05-21") && stay.label.contains(" 2026-05-27") }, stay.label)
+        XCTAssertEqual(app.buttons["Start date"].value as? String, "May 21, 2026")
+        XCTAssertEqual(app.buttons["End date"].value as? String, "May 27, 2026")
+    }
+
+    /// GAP-416: with no panel the hex is typed, in capitals whatever the
+    /// keyboard gives, and an empty field says its placeholder.
+    func testAHexIsTypedWhereThereIsNoPanel() {
+        launch("color-typed")
+        let field = app.textFields["Brand colour"], colour = app.staticTexts["colour"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3), app.debugDescription)
+        XCTAssertEqual(field.value as? String, "#135BEC")
+        XCTAssertFalse(app.buttons["Brand colour"].exists, "nothing opens")
+        field.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 7))
+        XCTAssertTrue(within(3) { field.value as? String == "#2563EB" }, "empty, its placeholder: \(field.value ?? "")")
+        field.typeText("#ff8800")
+        XCTAssertTrue(within(3) { field.value as? String == "#FF8800" }, "\(field.value ?? "")")
+        XCTAssertTrue(within(3) { colour.label == "#FF8800" }, colour.label)
     }
 
     /// The time field opens its list, the chosen time in view and selected;
@@ -3247,6 +3789,221 @@ final class InteractionTests: XCTestCase {
             XCTAssertTrue(["natural", "left"].contains(second[count]?.components(separatedBy: " ").last ?? ""),
                           "\(count) is not drawn from its leading edge: \(second[count] ?? "missing")")
         }
+    }
+
+    /// GAP-451: a disabled option is listed in the system's menu, said to be
+    /// disabled, and takes no press; the others do.
+    func testADisabledSelectOptionTakesNoPress() {
+        launch("select-disabled")
+        app.buttons["Category"].tap()
+        let cafes = app.buttons["Cafes, \(12.formatted())"]
+        XCTAssertTrue(cafes.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(cafes.isEnabled)
+        XCTAssertTrue(app.buttons["Toilets"].isEnabled)
+        cafes.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        if !app.buttons["Toilets"].exists { app.buttons["Category"].tap() }
+        XCTAssertTrue(app.buttons["Toilets"].waitForExistence(timeout: 5))
+        app.buttons["Toilets"].tap()
+        received("toilets")
+    }
+
+    /// GAP-437 and GAP-419: an item of the system's menu, and of a context
+    /// menu, that is disabled is listed, said to be disabled and takes no
+    /// press; a submenu's row does not open. The others do what they did.
+    func testADisabledMenuItemTakesNoPress() {
+        for scenario in ["menu-disabled", "context-menu-disabled-item"] {
+            launch(scenario)
+            func open() {
+                if scenario == "menu-disabled" { app.buttons["Options"].tap() } else { app.staticTexts["Gate A12"].press(forDuration: 1.2) }
+            }
+            open()
+            let delete = app.buttons["Delete"]
+            XCTAssertTrue(delete.waitForExistence(timeout: 5), "\(scenario): the menu opened\n\(app.debugDescription)")
+            XCTAssertTrue(delete.isEnabled)
+            for name in ["Rename", "Move to"] {
+                let row = app.buttons[name]
+                XCTAssertTrue(row.exists, "\(scenario): \(name) is not listed")
+                XCTAssertFalse(row.isEnabled, "\(scenario): \(name)")
+                row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+                XCTAssertFalse(app.buttons["Level 1"].waitForExistence(timeout: 1), "\(scenario): the submenu opened")
+                if !delete.exists { open() }
+                XCTAssertTrue(delete.waitForExistence(timeout: 5))
+            }
+            delete.tap()
+            received("Delete")
+            app.terminate()
+        }
+    }
+
+    /// A disabled menu opens nothing; nor does a context menu that is off,
+    /// whose view still takes its own press, and which opens once it is on.
+    func testAMenuThatIsOffDoesNotOpen() {
+        launch("menus-off")
+        let options = app.buttons["Options"], gate = app.buttons["Gate A12"], copy = app.buttons["Copy gate"]
+        XCTAssertFalse(options.isEnabled)
+        options.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertFalse(copy.waitForExistence(timeout: 1), "a disabled menu opened")
+        XCTAssertTrue(gate.isEnabled)
+        gate.press(forDuration: 1.2)
+        XCTAssertFalse(copy.waitForExistence(timeout: 1), "a context menu that is off opened")
+        // A press let go after a second is still the button's own.
+        let held = app.staticTexts["received-events"].label
+        gate.tap()
+        received(held == "none" ? "gate" : held + "|gate")
+        app.buttons["Turn on"].tap()
+        gate.press(forDuration: 1.2)
+        XCTAssertTrue(copy.waitForExistence(timeout: 5), "turned on, it does not open")
+        copy.tap()
+        XCTAssertTrue(within(3) { self.app.staticTexts["received-events"].label.hasSuffix("Copy gate") })
+    }
+
+    /// GAP-409: a real sheet's title and close are in its corner, over what
+    /// scrolls under them, and the close closes a sheet nothing else does.
+    func testASheetsOwnCloseClosesIt() {
+        launch("sheet-header")
+        app.buttons["Open sheet"].tap()
+        let close = app.buttons["Close bottom sheet"], title = app.staticTexts["Reception"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(within(3) { close.isHittable })
+        XCTAssertEqual(close.frame.midY, title.frame.midY, accuracy: 1)
+        // 44, which the system draws a little smaller in a sheet that stands
+        // in from the screen's edges, with all the rest in it.
+        XCTAssertEqual(close.frame.width, close.frame.height, accuracy: 0.1)
+        XCTAssertGreaterThan(close.frame.width, 42)
+        let place = close.frame
+        app.staticTexts["Desk 5"].swipeUp()
+        XCTAssertTrue(close.isHittable && title.isHittable, "they scrolled away with the contents")
+        XCTAssertEqual(close.frame.minX, place.minX, accuracy: 1)
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 3), "the close did not close the sheet")
+    }
+
+    /// GAP-453: a collapsible sidebar's width moves between its two; any other
+    /// sidebar's jumps, as it did, and so does this one's under Reduce Motion.
+    func testACollapsibleSidebarsWidthMoves() {
+        for (scenario, how) in [("sidebar-collapsible", "moved"), ("sidebar-still", "at once"), ("sidebar-reduced", "at once")] {
+            launch(scenario)
+            let width = app.staticTexts["sidebar-width"]
+            for (press, room) in [("Collapse", "95"), ("Expand", "223")] {
+                app.buttons[press].tap()
+                _ = within(3) { width.label == "\(room), \(how)" }
+                XCTAssertEqual(width.label, "\(room), \(how)", "\(scenario), \(press)")
+            }
+            app.terminate()
+        }
+    }
+
+    /// GAP-458: a column's name sorts from 14 above and below its words, and
+    /// from its arrow, and says so; and GAP-601: a checkbox takes a press from
+    /// the row's edge to the first words, which keep their own.
+    func testATableIsSortedByItsNameAndItsBoxesReachToTheWords() {
+        launch("table-sorting")
+        let name = app.buttons["Floor"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertEqual(name.value as? String, "Not sorted")
+        XCTAssertGreaterThanOrEqual(name.frame.height, 44)
+        let middle = name.frame.midY
+        tap(atX: name.frame.minX + 10, y: middle - 20)
+        received("ascending")
+        XCTAssertEqual(name.value as? String, "Sorted ascending")
+        tap(atX: name.frame.maxX - 10, y: middle + 20)
+        received("ascending|descending")
+        XCTAssertEqual(name.value as? String, "Sorted descending")
+
+        func box(_ name: String) -> XCUIElement { app.descendants(matching: .any)[name].firstMatch }
+        let roof = app.buttons["Roof"], hall = app.buttons["Hall"], edge = box("Select Hall").frame.minX
+        XCTAssertEqual(hall.frame.minX - edge, 52, accuracy: 1, "16 to the box, 20 of it, 16 to the words")
+        XCTAssertFalse(box("Select Roof").isEnabled)
+        tap(atX: edge + 26, y: roof.frame.midY)
+        tap(atX: edge + 2, y: hall.frame.midY)
+        received("ascending|descending|[Hall]")
+        tap(atX: hall.frame.minX - 3, y: hall.frame.midY)
+        received("ascending|descending|[Hall]|[]")
+        tap(atX: hall.frame.minX + 3, y: hall.frame.midY)
+        received("ascending|descending|[Hall]|[]|Hall")
+        box("Select all rows").tap()
+        received("ascending|descending|[Hall]|[]|Hall|[Hall+Roof]")
+    }
+
+    /// GAP-467: a press asks the app which rows are open. It answers, and what
+    /// it closed leaves the selection; it refuses, and nothing moves.
+    func testATreesPressAsksTheAppWhichRowsAreOpen() {
+        for scenario in ["tree-held", "tree-refused"] {
+            launch(scenario)
+            let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'West Wing'")).firstMatch, cafe = app.buttons["Cafe"], picked = app.staticTexts["tree-picked"]
+            XCTAssertTrue(row.waitForExistence(timeout: 5), app.debugDescription)
+            XCTAssertFalse(cafe.exists)
+            row.tap()
+            received("asked west")
+            if scenario == "tree-refused" {
+                XCTAssertFalse(cafe.waitForExistence(timeout: 1), "it opened by itself")
+                XCTAssertEqual(row.value as? String, "Collapsed")
+                XCTAssertEqual(picked.label, "cafe+west")
+            } else {
+                XCTAssertTrue(cafe.waitForExistence(timeout: 3))
+                XCTAssertEqual(row.value as? String, "Expanded")
+                XCTAssertEqual(picked.label, "cafe+west")
+                row.tap()
+                received("asked west|asked none")
+                XCTAssertTrue(within(3) { !cafe.exists })
+                XCTAssertTrue(within(3) { picked.label.isEmpty }, "a closed row's own are still selected: \(picked.label)")
+            }
+            app.terminate()
+        }
+    }
+
+    /// GAP-467: a press on an action is not the row's; nor is one between two of
+    /// them, or on one that is disabled. The chevron at the end is the row's.
+    func testATreesActionsTakeTheirOwnPress() {
+        launch("tree-actions")
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'West Wing'")).firstMatch
+        let show = app.buttons["Show"], delete = app.buttons["Delete"], lock = app.buttons["Lock"], cafe = app.buttons["Cafe"]
+        XCTAssertTrue(show.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertEqual(show.frame.width, 44, accuracy: 0.5)
+        XCTAssertEqual(delete.frame.minX, show.frame.maxX, accuracy: 0.5)
+        show.tap()
+        received("show")
+        delete.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        lock.tap()
+        received("show|lock")
+        // The system gives a press this near a button to the button.
+        tap(atX: (delete.frame.maxX + lock.frame.minX) / 2, y: lock.frame.midY)
+        XCTAssertFalse(cafe.waitForExistence(timeout: 1), "a press between two actions was the row's")
+        let before = app.staticTexts["received-events"].label
+        XCTAssertFalse(before.contains("picked"))
+        tap(atX: lock.frame.maxX + 16, y: lock.frame.midY)
+        received(before + "|picked")
+        XCTAssertTrue(cafe.waitForExistence(timeout: 3), "the chevron is not the row's")
+        row.tap()
+        XCTAssertTrue(within(3) { !cafe.exists }, "the row's own press did not close it")
+        received(before + "|picked")
+    }
+
+    /// Hidden, they are listed and a finger's press where they stand is the
+    /// row's, which selects it and shows them.
+    func testATreesHiddenActionsAreTheRowsUntilItIsSelected() {
+        launch("tree-actions-auto")
+        let show = app.buttons["Show"]
+        XCTAssertTrue(show.waitForExistence(timeout: 5), "hidden, they are not there for VoiceOver\n\(app.debugDescription)")
+        let place = show.frame
+        tap(atX: place.midX, y: place.midY)
+        received("picked")
+        XCTAssertTrue(app.buttons["Cafe"].waitForExistence(timeout: 3), "the press was not the row's")
+        tap(atX: place.midX, y: place.midY)
+        received("picked|show")
+    }
+
+    /// GAP-403: a second press leaves the open section open; another's opens it
+    /// and closes the first.
+    func testAnAccordionThatKeepsOneOpen() {
+        launch("accordion-stays-open")
+        let hours = app.staticTexts["Nine to five"], access = app.staticTexts["Lifts at both ends"]
+        XCTAssertTrue(hours.waitForExistence(timeout: 5), app.debugDescription)
+        app.buttons["Opening hours"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertFalse(hours.waitForNonExistence(timeout: 1), "a second press closed it")
+        app.buttons["Step-free access"].tap()
+        XCTAssertTrue(access.waitForExistence(timeout: 3))
+        XCTAssertTrue(within(3) { !hours.exists })
     }
 
     /// `received` itself: a callback the app reports a second after the touch

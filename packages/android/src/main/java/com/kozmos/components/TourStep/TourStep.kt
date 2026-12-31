@@ -559,7 +559,7 @@ internal val LocalKozmosTouchExploration = staticCompositionLocalOf<Boolean?> { 
 
 /** Whether a service that explores by touch is on, read when asked. */
 @Composable
-private fun rememberTouchExploration(): () -> Boolean {
+internal fun rememberTouchExploration(): () -> Boolean {
     val said = LocalKozmosTouchExploration.current
     val context = LocalContext.current
     return remember(said, context) {

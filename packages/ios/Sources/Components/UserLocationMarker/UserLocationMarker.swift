@@ -8,17 +8,27 @@ public struct KozmosUserLocationMarker: View {
     /// name until row 67, so VoiceOver passed over the visitor's own position;
     /// React's was "User location" in English whatever the device's language.
     public let label: String
+    /// The visitor is on another level than the one the map shows (GAP-468):
+    /// the dot turns inside out, the ground's colour in a ring of the marker's
+    /// blue, with no halo, pulse or heading, and is called `offFloorLabel`.
+    public let offFloor: Bool
+    /// What the marker is called then, in `label`'s place: "User location"
+    /// would not be true of the level on screen.
+    public let offFloorLabel: String
 
     /// One full expand-and-fade of the pulse, in seconds.
     private static let pulsePeriod: Double = 1.5
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public init(heading: Double = 0, showHeading: Bool = true, label: String = "User location", compact: Bool = false) {
+    public init(heading: Double = 0, showHeading: Bool = true, label: String = "User location", compact: Bool = false,
+                offFloor: Bool = false, offFloorLabel: String = "User location, on another level") {
         self.heading = heading
         self.showHeading = showHeading
         self.label = label
         self.compact = compact
+        self.offFloor = offFloor
+        self.offFloorLabel = offFloorLabel
     }
 
     public var body: some View {
@@ -31,7 +41,7 @@ public struct KozmosUserLocationMarker: View {
             // repeating implicit animation left mid-flight by a rebuild renders
             // a stray ring adrift from the marker. A clock cannot get stranded.
             // The halo: 64 at 14 %, still.
-            if !compact { Circle()
+            if !compact && !offFloor { Circle()
                 .fill(KozmosColors.semanticsMapMarkerDot)
                 .opacity(0.14)
                 .frame(width: 64, height: 64)
@@ -47,7 +57,7 @@ public struct KozmosUserLocationMarker: View {
             }
 
             // Heading Cone
-            if showHeading && !compact {
+            if showHeading && !compact && !offFloor {
                 ConeShape()
                     .fill(
                         RadialGradient(
@@ -72,22 +82,24 @@ public struct KozmosUserLocationMarker: View {
             // The dot: 18, with a 3 ring inside it: the map marker's white, the
             // same in both themes, or for the compact dot the surface it sits
             // on. Inside, as Compose's border and React's are: a stroke on the
-            // edge drew the full marker 21 across.
+            // edge drew the full marker 21 across. Off the level in view it is
+            // hollow, its ring in the blue. The middle is laid on the ring:
+            // under it, its colour showed as a hairline round the ring's outer
+            // edge.
             Circle()
-                .fill(KozmosColors.semanticsMapMarkerDot)
+                .fill(offFloor ? KozmosColors.semanticsMapMarkerDot : compact ? KozmosColors.primitivesColorsBackground0 : KozmosColors.semanticsMapMarkerRing)
                 .frame(width: 18, height: 18)
                 .overlay(
-                    Group {
-                        if compact { Circle().strokeBorder(KozmosColors.primitivesColorsBackground0, lineWidth: 3) }
-                        else { Circle().strokeBorder(KozmosColors.semanticsMapMarkerRing, lineWidth: 3) }
-                    }
+                    Circle()
+                        .fill(offFloor ? KozmosColors.primitivesColorsBackground0 : KozmosColors.semanticsMapMarkerDot)
+                        .padding(3)
                 )
         }
         .frame(width: compact ? 18 : 64, height: compact ? 18 : 64)
         // One element, an image, as React's `role="img"` is: the rings and the
         // cone are drawing, and the name is the whole of what it says.
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(label)
+        .accessibilityLabel(offFloor ? offFloorLabel : label)
         .accessibilityAddTraits(.isImage)
     }
 

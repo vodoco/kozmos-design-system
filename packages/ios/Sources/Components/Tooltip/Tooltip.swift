@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
 /// The side of the view a tooltip opens on.
 ///
@@ -89,21 +92,47 @@ public struct KozmosTooltip: ViewModifier {
     /// does by default. Pass `false` where the text repeats the view's own
     /// label, or VoiceOver reads it twice; the bubble still shows.
     let isAccessibilityHint: Bool
+    let isPresented: Binding<Bool>?
+    let accessibilityLabel: String?
+    let onOpenChange: ((Bool) -> Void)?
 
-    @State private var isPresented: Bool
+    @State private var ownPresented: Bool
     @Environment(\.layoutDirection) private var layoutDirection
 
-    public init(text: String, side: KozmosTooltipSide = .top, tone: KozmosTooltipTone = .default, isAccessibilityHint: Bool = true) {
-        self.init(text: text, side: side, tone: tone, isAccessibilityHint: isAccessibilityHint, isPresented: false)
-    }
-
-    /// Shown from the start, so a test can draw it without pressing anything.
-    init(text: String, side: KozmosTooltipSide, tone: KozmosTooltipTone = .default, isAccessibilityHint: Bool, isPresented: Bool) {
+    /// - Parameters:
+    ///   - isPresented: React's `open` (GAP-466): the app shows the bubble,
+    ///     and hides it. A hover or a hold still opens it, through the
+    ///     binding. While it is shown a press anywhere else closes it, as
+    ///     does Escape on a keyboard.
+    ///   - accessibilityLabel: What VoiceOver reads in place of `text`, for
+    ///     words that read badly: React's `TooltipContent` `aria-label`.
+    ///   - onOpenChange: Told as the reader opens it and closes it, once
+    ///     each; not of what the app does through `isPresented` itself.
+    public init(text: String, side: KozmosTooltipSide = .top, tone: KozmosTooltipTone = .default, isAccessibilityHint: Bool = true,
+                isPresented: Binding<Bool>? = nil, accessibilityLabel: String? = nil, onOpenChange: ((Bool) -> Void)? = nil) {
         self.text = text
         self.side = side
         self.tone = tone
         self.isAccessibilityHint = isAccessibilityHint
-        _isPresented = State(initialValue: isPresented)
+        self.isPresented = isPresented
+        self.accessibilityLabel = accessibilityLabel
+        self.onOpenChange = onOpenChange
+        _ownPresented = State(initialValue: false)
+    }
+
+    /// Shown from the start, so a test can draw it without pressing anything.
+    init(text: String, side: KozmosTooltipSide, tone: KozmosTooltipTone = .default, isAccessibilityHint: Bool, isPresented: Bool) {
+        self.init(text: text, side: side, tone: tone, isAccessibilityHint: isAccessibilityHint)
+        _ownPresented = State(initialValue: isPresented)
+    }
+
+    /// Whether the bubble is shown, whoever holds it.
+    private var shown: Binding<Bool> {
+        KozmosOpenState(open: isPresented, own: $ownPresented, onOpenChange: onOpenChange).binding
+    }
+
+    private func show(_ next: Bool) {
+        withAnimation(.easeOut(duration: 0.12)) { shown.wrappedValue = next }
     }
 
     /// Where the bubble goes in the layout: the side as drawn, which is the
@@ -125,7 +154,7 @@ public struct KozmosTooltip: ViewModifier {
                 // inside it they were lost, and the bubble was drawn over
                 // the view, against its edge, until 2026-10-21.
                 ZStack {
-                    if isPresented {
+                    if shown.wrappedValue {
                         KozmosTooltipBubble(text: text, side: side, tone: tone)
                             .fixedSize()
                             .transition(.opacity.combined(with: .scale(scale: 0.96)))
@@ -134,33 +163,23 @@ public struct KozmosTooltip: ViewModifier {
                 .modifier(KozmosTooltipPosition(placement: placement))
                 .allowsHitTesting(false)
             }
-            .onHover { hovering in
-                withAnimation(.easeOut(duration: 0.12)) {
-                    isPresented = hovering
-                }
+            .background {
+                if isPresented != nil, shown.wrappedValue { KozmosTooltipDismiss { show(false) } }
             }
+            .onHover { show($0) }
             .onLongPressGesture(
                 minimumDuration: 0.45,
-                pressing: { pressing in
-                    withAnimation(.easeOut(duration: 0.12)) {
-                        isPresented = pressing
-                    }
-                },
-                perform: {
-                    withAnimation(.easeOut(duration: 0.12)) {
-                        isPresented = true
-                    }
-                }
+                pressing: { show($0) },
+                perform: { show(true) }
             )
-            .simultaneousGesture(
-                TapGesture()
-                    .onEnded {
-                        withAnimation(.easeOut(duration: 0.12)) {
-                            isPresented = false
-                        }
-                    }
-            )
-            .modifier(KozmosTooltipHint(text: text, isActive: isAccessibilityHint))
+            .simultaneousGesture(TapGesture().onEnded { show(false) })
+            .modifier(KozmosTooltipHint(text: text, spoken: spoken, isActive: isAccessibilityHint))
+    }
+
+    /// What VoiceOver reads for the bubble: its words, unless it was given others.
+    private var spoken: String {
+        guard let accessibilityLabel, !accessibilityLabel.isEmpty else { return text }
+        return accessibilityLabel
     }
 
     private var overlayAlignment: Alignment {
@@ -179,19 +198,88 @@ public struct KozmosTooltip: ViewModifier {
 /// that drops the system's help tag too; the bubble still shows.
 private struct KozmosTooltipHint: ViewModifier {
     let text: String
+    let spoken: String
     let isActive: Bool
 
     @ViewBuilder
     func body(content: Content) -> some View {
         if isActive {
+            #if os(macOS)
+            // The help tag is seen, and the hint heard.
             content
-                .accessibilityHint(text)
                 .help(text)
+                .accessibilityHint(spoken)
+            #else
+            content
+                .accessibilityHint(spoken)
+                .help(spoken)
+            #endif
         } else {
             content
         }
     }
 }
+
+/// Behind the view while the app's own tooltip shows: closes it at a press
+/// anywhere but on the view, whose own gestures close it, and at Escape.
+private struct KozmosTooltipDismiss: View {
+    let dismiss: () -> Void
+
+    var body: some View {
+        ZStack {
+            #if os(iOS)
+            KozmosPressOutside(onPress: dismiss)
+            #endif
+            // No element of its own, as the floor switcher's.
+            Button(action: dismiss) { EmptyView() }
+                .kozmosBorderlessButtonStyle()
+                .keyboardShortcut(.cancelAction)
+                .opacity(0)
+                .accessibilityRepresentation { EmptyView() }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+#if os(iOS)
+/// Tells of a press anywhere in its window but on itself, as it lands, and
+/// takes none: what is pressed is pressed all the same.
+private struct KozmosPressOutside: UIViewRepresentable {
+    let onPress: () -> Void
+
+    func makeUIView(context: Context) -> KozmosPressOutsideView { KozmosPressOutsideView() }
+    func updateUIView(_ view: KozmosPressOutsideView, context: Context) { view.onPress = onPress }
+}
+
+final class KozmosPressOutsideView: UIView, UIGestureRecognizerDelegate {
+    var onPress: () -> Void = {}
+    private let presses = UITapGestureRecognizer()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        presses.delegate = self
+        presses.cancelsTouchesInView = false
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override func willMove(toWindow window: UIWindow?) {
+        super.willMove(toWindow: window)
+        presses.view?.removeGestureRecognizer(presses)
+        window?.addGestureRecognizer(presses)
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        pressed(at: touch.location(in: self))
+        return false
+    }
+
+    func pressed(at point: CGPoint) {
+        if !bounds.contains(point) { onPress() }
+    }
+}
+#endif
 
 /// Where the bubble sits round the view, in the layout's own terms.
 enum KozmosTooltipPlacement {
@@ -333,8 +421,15 @@ public extension View {
     /// Shows `text` in a bubble on hover or a long press. Pass
     /// `isAccessibilityHint: false` where the text repeats the view's label,
     /// and `tone: .inverse` for the dark bubble (decision 192).
+    ///
+    /// `isPresented` is for an app that shows the bubble itself, and closes it
+    /// at a press anywhere else or Escape; `onOpenChange` is told as the
+    /// reader opens it and closes it; and `accessibilityLabel` is what
+    /// VoiceOver reads in place of `text`.
     func kozmosTooltip(_ text: String, side: KozmosTooltipSide = .top, tone: KozmosTooltipTone = .default,
-                       isAccessibilityHint: Bool = true) -> some View {
-        modifier(KozmosTooltip(text: text, side: side, tone: tone, isAccessibilityHint: isAccessibilityHint))
+                       isAccessibilityHint: Bool = true, isPresented: Binding<Bool>? = nil,
+                       accessibilityLabel: String? = nil, onOpenChange: ((Bool) -> Void)? = nil) -> some View {
+        modifier(KozmosTooltip(text: text, side: side, tone: tone, isAccessibilityHint: isAccessibilityHint,
+                               isPresented: isPresented, accessibilityLabel: accessibilityLabel, onOpenChange: onOpenChange))
     }
 }

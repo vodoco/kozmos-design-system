@@ -77,7 +77,7 @@ enum class KozmosButtonSize {
 // own ground. A filled tier answers a touch with its own tokens: pressed,
 // focus and hover (decision 59), never Material's ripple over it.
 @Composable
-private fun emotionPrimaryFill(e: KozmosButtonEmotion): KozmosFillStates = when (e) {
+internal fun emotionPrimaryFill(e: KozmosButtonEmotion): KozmosFillStates = when (e) {
     KozmosButtonEmotion.Themed -> KozmosFillStates.themed
     KozmosButtonEmotion.Neutral -> KozmosFillStates.neutral
     KozmosButtonEmotion.Success -> KozmosFillStates.success
@@ -87,7 +87,7 @@ private fun emotionPrimaryFill(e: KozmosButtonEmotion): KozmosFillStates = when 
 }
 
 @Composable
-private fun emotionSubtleFill(e: KozmosButtonEmotion): KozmosFillStates = when (e) {
+internal fun emotionSubtleFill(e: KozmosButtonEmotion): KozmosFillStates = when (e) {
     KozmosButtonEmotion.Themed -> KozmosFillStates.subtleThemed
     KozmosButtonEmotion.Neutral -> KozmosFillStates.subtleNeutral
     KozmosButtonEmotion.Success -> KozmosFillStates.subtleSuccess
@@ -97,7 +97,7 @@ private fun emotionSubtleFill(e: KozmosButtonEmotion): KozmosFillStates = when (
 }
 
 @Composable
-private fun emotionSecondaryForeground(e: KozmosButtonEmotion): Color = when (e) {
+internal fun emotionSecondaryForeground(e: KozmosButtonEmotion): Color = when (e) {
     KozmosButtonEmotion.Themed -> KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle
     KozmosButtonEmotion.Neutral -> KozmosThemeTokens.componentsSecondaryButtonsNeutralButtonForegroundContentIdle
     KozmosButtonEmotion.Success -> KozmosThemeTokens.componentsSecondaryButtonsSuccessButtonForegroundContentIdle

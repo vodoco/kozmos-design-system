@@ -9412,8 +9412,20 @@ assertContains(
 assertContains(
   files.reactColorPicker,
   source.reactColorPicker,
-  "gridTemplateColumns:",
+  "className={COLOR_PICKER_VALUES_CLASS}",
   "React ColorPicker compact popover controls are responsive",
+);
+assertContains(
+  files.reactColorPicker,
+  source.reactColorPicker,
+  "<Slider",
+  "React ColorPicker reuses the Slider component for hue and opacity controls",
+);
+assertContains(
+  files.reactColorPicker,
+  source.reactColorPicker,
+  "<SelectTrigger",
+  "React ColorPicker reuses the Select component for its format and palette",
 );
 assertContains(
   files.reactColorPicker,

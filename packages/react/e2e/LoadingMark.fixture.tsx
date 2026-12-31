@@ -1,5 +1,6 @@
 import React from "react";
 import { HelpCircle } from "@kozmos-ds/icons";
+import { Button } from "../src/components/Button";
 import { FloatingActionButton } from "../src/components/FloatingActionButton";
 import { IconButton } from "../src/components/IconButton";
 import { ThemeProvider } from "../src/components/ThemeProvider";
@@ -9,7 +10,8 @@ const SIZES = ["sm", "default", "icon", "lg"] as const;
 /**
  * IconButton and FloatingActionButton at every size, each holding what a
  * product puts in one: an icon, a letter, a name read from its content, a
- * count over it, and the plus a FloatingActionButton draws of its own.
+ * count over it, and the plus a FloatingActionButton draws of its own. Then
+ * a Button of the size `icon`, which some products use as one (GAP-600).
  */
 export function LoadingMarks({
   theme,
@@ -88,6 +90,22 @@ export function LoadingMarks({
             </FloatingActionButton>
           </React.Fragment>
         ))}
+        <Button
+          {...state}
+          aria-label="Help"
+          data-testid="Button icon: an icon"
+          size="icon"
+          variant="outline"
+        >
+          {icon}
+        </Button>
+        <Button
+          {...state}
+          data-testid="Button icon: its icon's name"
+          size="icon"
+        >
+          <HelpCircle aria-label="Help" className="h-5 w-5" role="img" />
+        </Button>
       </div>
     </ThemeProvider>
   );

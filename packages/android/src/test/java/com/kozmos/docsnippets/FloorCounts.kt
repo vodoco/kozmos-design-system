@@ -4,28 +4,42 @@
 package com.kozmos.docsnippets
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import com.kozmos.components.table.KozmosTable
 import com.kozmos.components.table.KozmosTableCell
 import com.kozmos.components.table.KozmosTableHeaderCell
 import com.kozmos.components.table.KozmosTableRow
+import com.kozmos.components.table.KozmosTableSortDirection
+import java.text.NumberFormat
 
-// Compose's table has no sortable header or numeric column (GAP-037 is for
-// the web and Vue): order the rows before you draw them.
 @Composable
 fun FloorCounts() {
-    val floors = listOf("Roof" to 3, "Ground" to 1204)
+    val floors = listOf("Ground" to 1204, "Roof" to 3)
+    var direction by remember { mutableStateOf(KozmosTableSortDirection.Descending) }
+    val ascending = direction == KozmosTableSortDirection.Ascending
     KozmosTable(
         header = {
             KozmosTableRow {
                 KozmosTableHeaderCell(text = "Floor")
-                KozmosTableHeaderCell(text = "POIs")
+                KozmosTableHeaderCell(
+                    text = "POIs",
+                    numeric = true,
+                    sortDirection = direction,
+                    onSort = {
+                        direction = if (ascending) KozmosTableSortDirection.Descending else KozmosTableSortDirection.Ascending
+                    }
+                )
             }
         }
     ) {
-        floors.sortedByDescending { it.second }.forEach { (name, pois) ->
+        val rows = if (ascending) floors.sortedBy { it.second } else floors.sortedByDescending { it.second }
+        rows.forEach { (name, pois) ->
             KozmosTableRow {
                 KozmosTableCell(text = name)
-                KozmosTableCell(text = pois.toString())
+                KozmosTableCell(text = NumberFormat.getIntegerInstance().format(pois), numeric = true)
             }
         }
     }

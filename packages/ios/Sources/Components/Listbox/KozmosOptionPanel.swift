@@ -19,6 +19,15 @@ enum KozmosOptionPanel {
 }
 
 extension View {
+    /// The room over and under a panel's rows, given to the scroll view that
+    /// holds them: a row brought into view stops that far from the panel's
+    /// edge, where one whose rows held the room themselves put it on the edge
+    /// (GAP-599). The rows start and end as they did.
+    func kozmosOptionRoom(_ room: CGFloat = KozmosOptionPanel.inset) -> some View {
+        safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: room).allowsHitTesting(false).accessibilityHidden(true) }
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: room).allowsHitTesting(false).accessibilityHidden(true) }
+    }
+
     /// The panel's surface, edge and shadow. A list inside a popover has the
     /// popover's shadow and casts none of its own.
     @ViewBuilder func kozmosOptionPanel(casts: Bool = true) -> some View {

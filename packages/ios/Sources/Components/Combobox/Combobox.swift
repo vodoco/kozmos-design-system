@@ -1,5 +1,22 @@
 import SwiftUI
 
+/// Where Combobox's open list goes, as React's `popupLayout` (GAP-417).
+public enum KozmosComboboxPopupLayout: String, CaseIterable, Sendable {
+    /// Under the field, over the page, as wide as the field; over the field
+    /// where there is more room. It opens as the field takes the focus, and
+    /// the field keeps the focus and its keyboard. A press outside, Escape
+    /// and focus that leaves the field close it.
+    /// From iOS 17 the down and up arrows of a keyboard go through its rows,
+    /// its commands too, and Return chooses, as on the web: closed, one press
+    /// opens it and goes on from the row they were last on. VoiceOver goes into
+    /// them when the list is opened by the field's button. On a Mac it is as
+    /// `inline`.
+    case overlay
+
+    /// In the page under the field, which it moves down; the default.
+    case inline
+}
+
 public struct KozmosCombobox: View {
     @Binding public var value: String
     @Binding public var inputValue: String
@@ -36,6 +53,9 @@ public struct KozmosCombobox: View {
     public let mixedLabel: String
     public let onResetMixed: (() -> Void)?
     public let resetMixedLabel: String
+    /// Where the open list goes: `overlay` opens it over what is under the
+    /// field; see there.
+    public let popupLayout: KozmosComboboxPopupLayout
     private let expanded: Binding<Bool>?
     /// Internal: set by `labelledByPart()`.
     private var drawsLabel = true
@@ -51,6 +71,20 @@ public struct KozmosCombobox: View {
     /// Whether the field had keyboard focus while the popup was open: only
     /// then does a command hand it back.
     @State private var restoresInputFocus = false
+    /// The row of an overlaid list the keyboard's arrows are on.
+    @State private var activeValue: String?
+    /// The row they were last on, until something is typed: closed and opened
+    /// again, they go on from it, as from the web's active option.
+    @State private var lastRow: String?
+    /// VoiceOver is in an overlaid list, which the field's button opened.
+    @State private var listEntered = false
+    private var overlays: Bool {
+        #if canImport(UIKit) && !os(watchOS)
+        return popupLayout == .overlay
+        #else
+        return false
+        #endif
+    }
     private var isOpen: Bool { (expanded?.wrappedValue ?? internalOpen) && !disabled && !readOnly }
     private func setOpen(_ next: Bool) {
         if let expanded { expanded.wrappedValue = next } else { internalOpen = next }
@@ -84,8 +118,10 @@ public struct KozmosCombobox: View {
         readOnlyLabel: String = KozmosFieldState.readOnlyLabel,
         required: Bool = false,
         requiredLabel: String = KozmosFieldState.requiredLabel,
-        maxLength: Int? = nil
+        maxLength: Int? = nil,
+        popupLayout: KozmosComboboxPopupLayout = .inline
     ) {
+        self.popupLayout = popupLayout
         self.readOnlyLabel = readOnlyLabel
         self.required = required
         self.requiredLabel = requiredLabel
@@ -148,7 +184,9 @@ public struct KozmosCombobox: View {
                     // At most `maxLength` characters (GAP-471).
                     KozmosLimitedText(text: editableInput, limit: maxLength) { (typed: Binding<String>) in
                         TextField("", text: typed, prompt: .kozmosHint(mixed ? mixedLabel : placeholder, disabled: drawsDisabled))
+                            .kozmosWordsAtStart()
                     }
+                        .modifier(KozmosComboboxKeys(isOn: overlays, press: press))
                         .focused($inputFocused)
                         .accessibilityFocused($inputAccessibilityFocused)
                         .accessibilityLabel(label ?? placeholder)
@@ -160,14 +198,12 @@ public struct KozmosCombobox: View {
                         .foregroundColor(textColor)
                         .padding(.leading, KozmosDimensions.primitivesLayoutSpacing150)
                         .frame(minHeight: 44)
-                        // All of the box takes the press, over its words and
-                        // under them too, as the web's: iOS gave one there to
-                        // the nearest button.
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            guard !disabled, !readOnly else { return }
+                        .kozmosFieldPress {
+                            guard !drawsDisabled, !readOnly else { return }
+                            listEntered = false
                             inputFocused = true
-                            setOpen(true)
+                            // Open already, a host's `expanded` hears nothing.
+                            if !isOpen { setOpen(true) }
                         }
                 }
 
@@ -202,44 +238,22 @@ public struct KozmosCombobox: View {
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                     .strokeBorder(fieldBorderColor, lineWidth: 1)
             )
-
-            if isOpen {
-                if filteredOptions.isEmpty && popupActions.isEmpty {
-                    if emptyText != supportingText {
-                        Text(emptyText)
-                            .kozmosFont(.small)
-                            .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                            // Its words start where an option's would.
-                            .padding(KozmosOptionPanel.inset + KozmosDimensions.primitivesLayoutSpacing150)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .kozmosOptionPanel()
+            #if canImport(UIKit) && !os(watchOS)
+            // With nothing in it, there is no list, as on the web.
+            .modifier(KozmosFieldPopup(isPresented: isOpen && overlays && listSays, isEntered: listEntered,
+                                       onDismiss: { setOpen(false) }) {
+                ScrollViewReader { rows in
+                    openList.onChange(of: activeValue) { value in
+                        if let value { rows.scrollTo(value) }
                     }
-                } else {
-                    KozmosListbox(
-                        options: filteredOptions,
-                        selectedValues: listboxSelection,
-                        multiple: false,
-                        disabled: disabled || readOnly,
-                        maxHeight: 256,
-                        actions: popupActions.map { action in
-                            KozmosPickerAction(id: action.id, label: action.label, disabled: action.disabled, iconName: action.iconName) {
-                                guard !disabled, !readOnly, !action.disabled else { return }
-                                // Focusing a field that did not have focus raises the keyboard
-                                // over the map a command may be sending the visitor to.
-                                if restoresInputFocus { inputFocused = true }
-                                inputAccessibilityFocused = true
-                                setOpen(false)
-                                action.action()
-                            }
-                        },
-                        emptyText: emptyText == supportingText ? nil : emptyText
-                    ) { _, option in
-                        guard !disabled, !readOnly, !option.disabled else { return }
-                        inputValue = option.label
-                        setOpen(false)
-                    }
-                    .openedByField()
+                    // Opened by an arrow, it has its row already.
+                    .task { if let activeValue { rows.scrollTo(activeValue) } }
                 }
+            })
+            #endif
+
+            if isOpen && !overlays {
+                openList
             }
 
             if KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: disabled, readOnly: readOnly) {
@@ -271,11 +285,56 @@ public struct KozmosCombobox: View {
         .onChange(of: disabled || readOnly) { locked in
             if locked { internalOpen = false }
         }
+        .onChange(of: inputValue) { _ in lastRow = nil }
         .onChange(of: isOpen) { open in
-            if open { restoresInputFocus = inputFocused }
+            if open { restoresInputFocus = inputFocused; return }
+            activeValue = nil
+            if listEntered { inputAccessibilityFocused = true }
+            listEntered = false
         }
         .onChange(of: inputFocused) { focused in
             if focused && isOpen { restoresInputFocus = true }
+            // Over the page the list is the field's while it has the focus,
+            // as on the web.
+            guard overlays, !disabled, !readOnly, focused != isOpen else { return }
+            listEntered = false
+            setOpen(focused)
+        }
+    }
+
+    /// Whether an open list has anything in it: not where the words for an
+    /// empty one are under the field already.
+    private var listSays: Bool { !filteredOptions.isEmpty || !popupActions.isEmpty || emptyText != supportingText }
+
+    @ViewBuilder private var openList: some View {
+        if filteredOptions.isEmpty && popupActions.isEmpty {
+            if emptyText != supportingText {
+                Text(emptyText)
+                    .kozmosFont(.small)
+                    .foregroundColor(KozmosColors.primitivesColorsForeground400)
+                    // Its words start where an option's would.
+                    .padding(KozmosOptionPanel.inset + KozmosDimensions.primitivesLayoutSpacing150)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .kozmosOptionPanel()
+            }
+        } else {
+            KozmosListbox(
+                options: filteredOptions,
+                selectedValues: listboxSelection,
+                multiple: false,
+                disabled: disabled || readOnly,
+                maxHeight: 256,
+                actions: popupActions.map { action in
+                    KozmosPickerAction(id: action.id, label: action.label, disabled: action.disabled, iconName: action.iconName) { run(action) }
+                },
+                emptyText: emptyText == supportingText ? nil : emptyText,
+                activeValue: activeValue
+            ) { _, option in
+                guard !disabled, !readOnly, !option.disabled else { return }
+                inputValue = option.label
+                setOpen(false)
+            }
+            .openedByField()
         }
     }
 
@@ -303,6 +362,8 @@ public struct KozmosCombobox: View {
         Binding(get: { inputValue }, set: { next in
             guard !disabled, !readOnly, next != inputValue else { return }
             inputValue = next
+            activeValue = nil
+            listEntered = false
             setOpen(true)
         })
     }
@@ -316,9 +377,62 @@ public struct KozmosCombobox: View {
         })
     }
 
+    private func run(_ action: KozmosPickerAction) {
+        guard !disabled, !readOnly, !action.disabled else { return }
+        // Focusing a field that did not have focus raises the keyboard
+        // over the map a command may be sending the visitor to.
+        if restoresInputFocus { inputFocused = true }
+        inputAccessibilityFocused = true
+        setOpen(false)
+        action.action()
+    }
+
     private func toggleOpen() {
         guard !disabled, !readOnly else { return }
+        listEntered = !isOpen && overlays && KozmosVoiceOver.explores()
         setOpen(!isOpen)
+    }
+
+    /// A key of a hardware keyboard, in the field of an overlaid list, as on
+    /// the web; false leaves it to the field.
+    private func press(_ key: KozmosComboboxKey) -> Bool {
+        guard !disabled, !readOnly else { return false }
+        let options = filteredOptions.filter { !$0.disabled }
+        let commands = validPickerActions(popupActions).filter { !$0.disabled }
+        switch key {
+        case .down, .up:
+            // One press opens it and goes on to a row.
+            if !isOpen { setOpen(true) }
+            guard let next = Self.row(after: activeValue ?? lastRow, in: options.map(\.value) + commands.map(\.rowKey), back: key == .up)
+            else { return true }
+            activeValue = next
+            lastRow = next
+            if let name = options.first(where: { $0.value == next }).map(KozmosListbox.accessibilityLabel(for:))
+                ?? commands.first(where: { $0.rowKey == next })?.label {
+                KozmosVoiceOver.say(name, false)
+            }
+        case .escape:
+            guard isOpen else { return false }
+            setOpen(false)
+        case .return:
+            guard isOpen else { return false }
+            if let option = options.first(where: { $0.value == activeValue }) {
+                listboxSelection.wrappedValue = [option.value]
+                inputValue = option.label
+            } else if let command = commands.first(where: { $0.rowKey == activeValue }) {
+                run(command)
+            } else {
+                return false
+            }
+        }
+        return true
+    }
+
+    /// The row an arrow goes to: the next, or the one before, round the ends;
+    /// from none, the first or the last.
+    static func row(after row: String?, in rows: [String], back: Bool) -> String? {
+        guard let at = rows.firstIndex(where: { $0 == row }) else { return back ? rows.last : rows.first }
+        return rows[(at + (back ? rows.count - 1 : 1)) % rows.count]
     }
 
     /// Back to the several values: the text goes with the choice, typed or
@@ -399,5 +513,30 @@ public struct KozmosCombobox: View {
     /// the label and the message carry the status.
     var textColor: Color {
         KozmosFieldLook.words(disabled: drawsDisabled)
+    }
+}
+
+private enum KozmosComboboxKey { case down, up, escape, `return` }
+
+/// The keys of a hardware keyboard, heard before the field has them, from iOS 17.
+private struct KozmosComboboxKeys: ViewModifier {
+    let isOn: Bool
+    let press: (KozmosComboboxKey) -> Bool
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 17.0, macOS 14.0, *), isOn {
+            content.onKeyPress(keys: [.downArrow, .upArrow, .escape, .return]) { key in
+                let which: KozmosComboboxKey
+                switch key.key {
+                case .downArrow: which = .down
+                case .upArrow: which = .up
+                case .escape: which = .escape
+                default: which = .return
+                }
+                return press(which) ? .handled : .ignored
+            }
+        } else {
+            content
+        }
     }
 }
