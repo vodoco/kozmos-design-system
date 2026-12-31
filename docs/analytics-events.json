@@ -35,7 +35,7 @@
       "components": ["ColorPicker"],
       "react": "sent",
       "swiftui": "sent",
-      "compose": "Not sent yet: Compose's ColorPicker sends no color_changed; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "compass_reset": {
       "components": ["MapControls", "MapControlsGroup"],

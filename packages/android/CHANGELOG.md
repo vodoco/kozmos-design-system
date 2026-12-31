@@ -236,8 +236,20 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **For every app: the arrow keys, Page Up, Page Down, Home and End move a slider,** and `slider_value_changed` is sent
     only when the value is not what it was before the drag; it was sent at every touch.
 
-- **For every app: `KozmosColorPicker`'s open panel looks and works as React's does.** No option is new, and a call compiles
-  as it did. Screenshot tests of an open picker change.
+- **For every app: `KozmosColorPicker`'s open panel looks and works as React's does.** One option is new, `labels`, and a call
+  compiles as it did. Screenshot tests of an open picker change.
+  - **The square is chosen from (GAP-615).** It showed the colour and took no press. A press moves the ring there at once and a
+    drag moves it on, held to the edges when the finger leaves; one begun on the square scrolls no page and moves no sheet. The
+    arrow keys move it by 1 and by 10 with Shift, up to lighter and right to more saturated, whichever way the language is
+    read. TalkBack hears one control, "Choose saturation and lightness, 85 percent saturation, 50 percent lightness", whose
+    swipes move the saturation by 10, and whose actions are Lighter, Darker, More saturated and Less saturated. `labels`, a
+    `KozmosColorPickerLabels`, is those words in your language.
+  - **The values are typed in their boxes (GAP-615).** They were words. Each is a field with the name it had: a number brings a
+    number pad and counts as it is typed, one past the end as the end and none as 0; a hex is three digits or six, with "#" or
+    without, and can be pasted. What was typed stays as it was typed until the box is left, or the colour is moved from
+    elsewhere; then the box shows the colour that stands. A read-only one says so, in `readOnlyLabel`.
+  - **`color_changed` is sent,** with the colour, as on the web and the iPhone: once as a drag of the square or the hue ends, and
+    at each key, preset and typed colour that is a new one. It was never sent.
   - **Its hue and its opacity are painted sliders:** every hue, and clear to the colour. They were filled in the theme's colour.
     Each is told to your app in whole numbers.
   - **The hue is held on a grey and on black (GAP-604),** and comes back with the colour, whichever control moved it. It went to

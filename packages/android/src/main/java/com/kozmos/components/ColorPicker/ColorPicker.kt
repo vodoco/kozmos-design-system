@@ -5,20 +5,16 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentSize
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -29,29 +25,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -108,6 +103,10 @@ enum class KozmosColorPickerFormat {
  * On a grey or a black, which has no hue, the panel keeps the one there was,
  * and a new colour from the app brings its own.
  *
+ * The panel's square takes a press, a drag, the arrows and TalkBack's moves,
+ * which [labels] words, and each value's box is typed in, so a colour can be
+ * chosen from any of them.
+ *
  * [placeholder] is what the field shows while [value] is empty; without it an
  * empty value is drawn as #135BEC.
  */
@@ -137,7 +136,9 @@ fun KozmosColorPicker(
     onOpenChange: ((Boolean) -> Unit)? = null,
     placeholder: String? = null,
     showPickerPanel: Boolean = true,
-    readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL
+    readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL,
+    /** What TalkBack is told of the panel's square, in the product's language. */
+    labels: KozmosColorPickerLabels = KozmosColorPickerLabels()
 ) {
     var internalExpanded by rememberSaveable { mutableStateOf(defaultExpanded) }
     // Followed only where the app hears of the visitor's: else where it starts.
@@ -157,6 +158,35 @@ fun KozmosColorPicker(
     SideEffect { lastHue[0] = hsl.h }
     val fieldShape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
     val look = kozmosFieldLook(enabled, readOnly, status)
+    val usable = enabled && !readOnly
+
+    val trackEvent = LocalKozmosAnalytics.current
+    /** Tells analytics of a colour once it is chosen: a drag's as it ends. */
+    fun tell(before: String, after: String) {
+        if (after != before) trackEvent(KozmosAnalyticsEvent(component = "ColorPicker", eventName = "color_changed", properties = mapOf("value" to after)))
+    }
+    fun choose(hex: String) {
+        onValueChange(hex)
+        tell(if (isHexColor(value)) normalizedValue else "", hex)
+    }
+    // What a move began on and has come to, until it ends.
+    val moving = remember { arrayOfNulls<String>(2) }
+    fun move(next: HslColor) {
+        if (moving[0] == null) moving[0] = normalizedValue
+        moving[1] = next.hex
+        chosenHsl = next
+        onValueChange(next.hex)
+    }
+    fun moved() {
+        moving[0]?.let { from -> tell(from, moving[1] ?: from) }
+        moving[0] = null
+    }
+    // Whether a value's box is being typed in: a press on the square or a
+    // slider leaves it as it lifts, as on the web, where that takes the focus.
+    // As it lifts, for the keyboard that goes may move what is under the finger.
+    val typing = remember { booleanArrayOf(false) }
+    val focus = LocalFocusManager.current
+    val leaveTheBox = { if (typing[0]) focus.clearFocus() }
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -178,7 +208,7 @@ fun KozmosColorPicker(
         if (!showPickerPanel) {
             HexField(
                 value = value,
-                onValueChange = onValueChange,
+                onValueChange = ::choose,
                 placeholder = placeholder,
                 enabled = enabled,
                 readOnly = readOnly,
@@ -246,19 +276,29 @@ fun KozmosColorPicker(
                     .padding(1.dp + KozmosDimensions.primitivesLayoutSpacing150),
                 verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)
             ) {
-                ColorArea(hue = colorFromHex(rgbToHex(hslToRgb(HslColor(hsl.h, 100, 50)))), hsl = hsl)
+                ColorArea(
+                    hsl = hsl,
+                    enabled = usable,
+                    labels = labels,
+                    onMove = ::move,
+                    onMoved = {
+                        moved()
+                        leaveTheBox()
+                    }
+                )
 
                 KozmosSlider(
                     label = "Hue",
                     value = hsl.h.toFloat(),
                     valueRange = 0f..360f,
-                    enabled = enabled && !readOnly,
+                    enabled = usable,
                     paint = HuePaint,
                     spoken = { "${it.roundToInt()}" },
-                    onValueChange = { nextHue ->
-                        val next = hsl.copy(h = nextHue.roundToInt())
-                        chosenHsl = next
-                        onValueChange(rgbToHex(hslToRgb(next)))
+                    onValueChange = { nextHue -> move(hsl.copy(h = nextHue.roundToInt())) },
+                    onValueCommit = { moved() },
+                    onRelease = {
+                        moved()
+                        leaveTheBox()
                     }
                 )
 
@@ -266,9 +306,10 @@ fun KozmosColorPicker(
                     label = "Opacity",
                     value = alpha.coerceIn(0f, 100f),
                     valueRange = 0f..100f,
-                    enabled = enabled && !readOnly,
+                    enabled = usable,
                     paint = listOf(color.copy(alpha = 0f), color),
-                    onValueChange = onAlphaChange
+                    onValueChange = onAlphaChange,
+                    onRelease = leaveTheBox
                 )
 
                 FormatControls(
@@ -280,9 +321,17 @@ fun KozmosColorPicker(
                     value = normalizedValue,
                     alpha = alpha,
                     hsl = hsl,
+                    onHex = ::choose,
+                    onHsl = { next ->
+                        move(next)
+                        moved()
+                    },
+                    onAlphaChange = onAlphaChange,
                     enabled = enabled,
                     readOnly = readOnly,
-                    look = look
+                    readOnlyLabel = readOnlyLabel,
+                    look = look,
+                    modifier = Modifier.onFocusChanged { typing[0] = it.hasFocus }
                 )
 
                 PanelSelect(
@@ -297,8 +346,8 @@ fun KozmosColorPicker(
                 PresetGrid(
                     presets = presets,
                     selectedValue = normalizedValue,
-                    enabled = enabled && !readOnly,
-                    onValueChange = onValueChange
+                    enabled = usable,
+                    onValueChange = ::choose
                 )
             }
         }
@@ -393,7 +442,7 @@ private fun HexHint(text: String, color: Color) {
 }
 
 /** A hex is read in capitals however it is typed, as the web's `uppercase`: one letter for one, so the caret stays where it is. */
-private val HexCapitals = VisualTransformation { typed ->
+internal val HexCapitals = VisualTransformation { typed ->
     TransformedText(AnnotatedString(typed.text.map { it.uppercaseChar() }.joinToString("")), OffsetMapping.Identity)
 }
 
@@ -421,50 +470,7 @@ private fun FieldSwatch(color: Color) {
 /** The hue slider's paint: every hue, from red round to red. */
 private val HuePaint = listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red)
 
-private val AreaHandle = 20.dp
-
-/**
- * The hue at every saturation, left to right, and every lightness, top to
- * bottom, with a ring round the colour chosen: 2 of the page's own surface and
- * 1 of the input's edge round that, so one stands clear of a dark colour and
- * the other of a light one, and the colour shows inside it.
- */
-@Composable
-private fun ColorArea(hue: Color, hsl: HslColor) {
-    // The panel's corner less the 12 and the line it stands in from the edge,
-    // so the two curves share a centre, as the web's.
-    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl - KozmosDimensions.primitivesLayoutSpacing150 - 1.dp)
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(144.dp)
-            .clip(shape)
-            .background(Brush.horizontalGradient(listOf(Color.White, hue)))
-            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black)))
-            .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, shape)
-            .padding(1.dp)
-    ) {
-        // The square is drawn physically, as React draws it: white at the
-        // left and the hue at the right in either reading direction, since
-        // horizontalGradient runs left to right. The ring is placed from the
-        // left too, its middle on the colour, and cut where that is an edge.
-        val ring = AreaHandle + 2.dp
-        Box(
-            modifier = Modifier
-                .align(AbsoluteAlignment.TopLeft)
-                .absoluteOffset(
-                    x = maxWidth * (hsl.s / 100f) - ring / 2,
-                    y = maxHeight * (1f - hsl.l / 100f) - ring / 2
-                )
-                .size(ring)
-                .border(1.dp, KozmosThemeTokens.semanticsBorderInput, CircleShape)
-                .padding(1.dp)
-                .border(2.dp, KozmosThemeTokens.primitivesColorsBackground0, CircleShape)
-        )
-    }
-}
-
-/** The format's Select, and the colour in its numbers, or its hex, and the opacity. */
+/** The format's Select, and the colour in its numbers, or its hex, and the opacity, each typed in its box. */
 @Composable
 private fun FormatControls(
     format: KozmosColorPickerFormat,
@@ -472,21 +478,31 @@ private fun FormatControls(
     value: String,
     alpha: Float,
     hsl: HslColor,
+    onHex: (String) -> Unit,
+    onHsl: (HslColor) -> Unit,
+    onAlphaChange: (Float) -> Unit,
     enabled: Boolean,
     readOnly: Boolean,
-    look: KozmosFieldLook
+    readOnlyLabel: String,
+    look: KozmosFieldLook,
+    modifier: Modifier
 ) {
-    val values = when (format) {
-        KozmosColorPickerFormat.Hex -> listOf("Hex value" to value)
-        KozmosColorPickerFormat.Rgb -> hexToRgb(value).let {
-            listOf("Red value" to "${it.r}", "Green value" to "${it.g}", "Blue value" to "${it.b}")
-        }
-        KozmosColorPickerFormat.Hsl -> listOf("Hue value" to "${hsl.h}", "Saturation value" to "${hsl.s}", "Lightness value" to "${hsl.l}")
-    } + ("Opacity value" to "${alpha.coerceIn(0f, 100f).roundToInt()}")
+    @Composable
+    fun box(name: String, shown: String, kind: ColorValueKind, onChange: (String) -> Unit) = key(name) {
+        ColorValueBox(
+            name, shown, kind, onChange, enabled, readOnly, readOnlyLabel, look,
+            Modifier.layoutId(ValueRowPart(if (kind == ColorValueKind.Hex) 96.dp else 44.dp, grows = true))
+        )
+    }
+
+    @Composable
+    fun number(name: String, shown: Int, end: Int, onChange: (Int) -> Unit) =
+        box(name, "$shown", ColorValueKind.number(end)) { onChange(it.toInt()) }
+
     ValueRow(
         // 4 more than the panel's 12 under the opacity's slider, as the web's
         // on touch: the format's 44 and the slider's meet there.
-        Modifier.fillMaxWidth().padding(top = KozmosDimensions.primitivesLayoutSpacing50)
+        modifier.fillMaxWidth().padding(top = KozmosDimensions.primitivesLayoutSpacing50)
     ) {
         PanelSelect(
             name = "Color format",
@@ -498,9 +514,21 @@ private fun FormatControls(
             side = 1.dp + KozmosDimensions.primitivesLayoutSpacing100,
             modifier = Modifier.layoutId(ValueRowPart(72.dp, grows = false))
         )
-        values.forEach { (name, words) ->
-            ValueBox(name, words, look, Modifier.layoutId(ValueRowPart(if (name == "Hex value") 96.dp else 44.dp, grows = true)))
+        when (format) {
+            KozmosColorPickerFormat.Hex -> box("Hex value", value, ColorValueKind.Hex, onHex)
+            KozmosColorPickerFormat.Rgb -> {
+                val rgb = hexToRgb(value)
+                number("Red value", rgb.r, 255) { onHex(rgbToHex(rgb.copy(r = it))) }
+                number("Green value", rgb.g, 255) { onHex(rgbToHex(rgb.copy(g = it))) }
+                number("Blue value", rgb.b, 255) { onHex(rgbToHex(rgb.copy(b = it))) }
+            }
+            KozmosColorPickerFormat.Hsl -> {
+                number("Hue value", hsl.h, 360) { onHsl(hsl.copy(h = it)) }
+                number("Saturation value", hsl.s, 100) { onHsl(hsl.copy(s = it)) }
+                number("Lightness value", hsl.l, 100) { onHsl(hsl.copy(l = it)) }
+            }
         }
+        number("Opacity value", alpha.coerceIn(0f, 100f).roundToInt(), 100) { onAlphaChange(it.toFloat()) }
     }
 }
 
@@ -557,39 +585,11 @@ private fun ValueRow(modifier: Modifier, content: @Composable () -> Unit) {
     }
 }
 
-/**
- * A value in the middle of its box, both ways: the box is at least 36 tall,
- * and taller with its text, and the value on one line in the text's own face,
- * its digits as wide as each other so it stands still as it changes. TalkBack
- * hears its [name], and the value.
- */
-@Composable
-private fun ValueBox(name: String, words: String, look: KozmosFieldLook, modifier: Modifier) {
-    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
-    Text(
-        text = words,
-        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-        color = look.words,
-        maxLines = 1,
-        softWrap = false,
-        modifier = modifier
-            .semantics {
-                contentDescription = name
-                stateDescription = words
-            }
-            .heightIn(min = 36.dp)
-            .background(look.fill, shape)
-            .border(1.dp, KozmosThemeTokens.semanticsBorderInput, shape)
-            .padding(horizontal = 1.dp + KozmosDimensions.primitivesLayoutSpacing100, vertical = KozmosDimensions.primitivesLayoutSpacing75)
-            .wrapContentSize(Alignment.Center)
-    )
-}
-
 /** From a panel's list's 36 to its 44. */
 private val PanelSelectReach = 4.dp
 
 /** Takes no room for what it has [over] and under what is drawn, for a press: a sibling's reach that ends there leaves it its own. */
-private fun Modifier.reaching(over: Dp): Modifier = layout { measurable, constraints ->
+internal fun Modifier.reaching(over: Dp): Modifier = layout { measurable, constraints ->
     val reach = over.roundToPx()
     val all = measurable.measure(constraints.offset(vertical = 2 * reach))
     layout(all.width, all.height - 2 * reach) { all.place(0, -reach) }
