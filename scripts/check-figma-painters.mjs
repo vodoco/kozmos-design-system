@@ -10,7 +10,12 @@
  * paint bound to the category's variable. Each assertion is a fact about a
  * node the painter wrote; none is a picture.
  *
- * Usage: node scripts/check-figma-painters.mjs [path/to/code.js]
+ * Its sections' constants are the module's own, so every file it draws stays
+ * in memory until it ends: over 2 GB, Node 20's limit. `figma:painters:check`
+ * asks for 4.
+ *
+ * Usage: node --max-old-space-size=4096 scripts/check-figma-painters.mjs
+ *   [path/to/code.js]
  */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
