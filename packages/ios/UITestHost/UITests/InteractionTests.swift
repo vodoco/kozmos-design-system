@@ -277,8 +277,8 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3))
         let last = app.buttons["Toilets"]
         XCTAssertFalse(last.exists && last.isHittable, "the seventh of seven is out of sight")
-        for _ in 0..<6 { app.typeKey(XCUIKeyboardKey.downArrow, modifierFlags: []) }
-        XCTAssertTrue(within(3) { last.isHittable }, "six arrows go to it, and it comes into sight")
+        for _ in 0..<5 { app.typeKey(XCUIKeyboardKey.downArrow, modifierFlags: []) }
+        XCTAssertTrue(within(3) { last.isHittable }, "from the first of six, five arrows go to it, and it comes into sight")
         XCTAssertTrue(hasKeyboardFocus(field))
         escape()
         XCTAssertTrue(gone(app.buttons["Lobby"]), "Escape closes it")
@@ -287,18 +287,19 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3), "the arrow opens it again")
     }
 
-    /// GAP-598: closed, the first press of an arrow opens the list and is on a
-    /// row already, as on the web: six downs reach the sixth that can be
-    /// chosen, and one up the last, past the options to a command.
+    /// GAP-598: closed, the first press of an arrow opens the list and goes on
+    /// from the row it is on already, the first, as on the web: five downs
+    /// reach the sixth that can be chosen, and one up the last, past the
+    /// options to a command.
     func testOneArrowOpensAnOverlaidListAndGoesOnToARow() {
         launch("combobox-overlay-keys")
         app.textFields["From"].tap()
         XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3))
         escape()
         XCTAssertTrue(gone(app.buttons["Lobby"]))
-        for _ in 0..<6 { app.typeKey(XCUIKeyboardKey.downArrow, modifierFlags: []) }
+        for _ in 0..<5 { app.typeKey(XCUIKeyboardKey.downArrow, modifierFlags: []) }
         let last = app.buttons["Toilets"]
-        XCTAssertTrue(within(3) { last.exists && last.isHittable }, "the first of the six opened it and was on a row")
+        XCTAssertTrue(within(3) { last.exists && last.isHittable }, "the first of the five opened it and went on a row")
 
         launch("combobox-overlay-commands")
         app.textFields["From"].tap()
@@ -309,6 +310,66 @@ final class InteractionTests: XCTestCase {
         let command = app.buttons["Choose on the map"]
         XCTAssertTrue(within(3) { command.exists && command.isHittable }, "one up opens it at its foot, on the command")
         XCTAssertTrue(hasKeyboardFocus(app.textFields["From"]))
+    }
+
+    /// Which row the first arrow goes to is the web's: an open list is on its
+    /// first option, or on the choice while the field shows its name, and an
+    /// arrow goes on from there; a closed one on a choice opens on the choice
+    /// itself, whichever arrow opens it. The row it is on is drawn, as the
+    /// web draws it, and the choice keeps its own fill.
+    func testTheFirstArrowGoesOnFromTheRowTheListIsOn() {
+        continueAfterFailure = true
+        let down = XCUIKeyboardKey.downArrow, up = XCUIKeyboardKey.upArrow
+        func open(_ scenario: String, closed: Bool = false) {
+            launch(scenario)
+            app.textFields["From"].tap()
+            XCTAssertTrue(app.buttons["Lobby"].waitForExistence(timeout: 3), scenario)
+            guard closed else { return }
+            escape()
+            XCTAssertTrue(gone(app.buttons["Lobby"]), scenario)
+        }
+        func press(_ keys: [XCUIKeyboardKey], _ rows: [String], _ what: String, line: UInt = #line) {
+            for key in keys { app.typeKey(key, modifierFlags: []) }
+            XCTAssertTrue(within(3) { self.filledRows() == rows }, "\(what): \(filledRows())", line: line)
+        }
+        let none = "combobox-overlay-keys", choice = "combobox-overlay-choice"
+        open(none)
+        press([], ["Lobby"], "open, on its first option")
+        press([down], ["Gate 12"], "down from it")
+        press([down], ["Security"], "past a disabled one")
+        escape()
+        XCTAssertTrue(gone(app.buttons["Lobby"]))
+        press([down], ["Lost property"], "opened again, it goes on")
+        app.textFields["From"].typeText("o")
+        XCTAssertTrue(gone(app.buttons["Gate 12"]))
+        press([], ["Lobby"], "typed, on the first that matches")
+        press([down], ["Lost property"], "and down from it")
+        open(none, closed: true)
+        press([down], ["Gate 12"], "closed, with no choice")
+
+        open(choice)
+        press([], ["Security"], "open, on the choice")
+        press([down], ["Security", "Lost property"], "down from the choice")
+        open(choice)
+        press([up], ["Gate 12", "Security"], "up from the choice")
+        for key in [down, up] {
+            open(choice, closed: true)
+            press([key], ["Security"], "closed on a choice")
+        }
+        press([down], ["Security", "Lost property"], "and then on from it")
+    }
+
+    /// The rows of the list under "From" that wear a fill, by their names, in
+    /// order: at a row's start, before its words, against the panel beside it.
+    private func filledRows() -> [String] {
+        let names = ["Lobby", "Gate 12", "Security", "Lost property", "Prayer room", "Toilets"]
+        // A row cut by the list's foot may have its middle past it.
+        let rows = names.map { app.buttons[$0] }.filter { row in
+            row.exists && row.isHittable && scroller(of: row).insetBy(dx: 0, dy: 4).contains(CGPoint(x: row.frame.midX, y: row.frame.midY))
+        }.map { ($0.label, $0.frame) }
+        let screen = app.screenshot().image
+        let colour = { (x: CGFloat, y: CGFloat) in Self.colour(screen, at: CGPoint(x: x, y: y), pointsWide: self.app.frame.width) }
+        return rows.filter { colour($0.1.minX + 6, $0.1.midY) != colour($0.1.minX - 6, $0.1.midY) }.map(\.0)
     }
 
     /// GAP-599: a row the keys bring into view keeps the list's room, 12,
@@ -4959,5 +5020,146 @@ final class InteractionTests: XCTestCase {
             app.buttons["Report later"].tap()
             received(expected)
         }
+    }
+
+    // MARK: GAP-648: what a part tells analytics of, in the real app
+
+    /// A choice in a field's list is one event, before the app hears of it;
+    /// a route's field leaves its place out, as on the web.
+    func testAChoiceInAFieldsListIsOneEvent() {
+        launch("combobox-overlay-keys", arguments: ["-analytics"])
+        app.textFields["From"].tap()
+        let lobby = app.buttons["Lobby"]
+        XCTAssertTrue(lobby.waitForExistence(timeout: 3))
+        lobby.tap()
+        received("Combobox option_selected value=lobby|select lobby")
+
+        launch("route-location", arguments: ["-analytics"])
+        app.buttons["Open options"].tap()
+        let place = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lobby'")).firstMatch
+        XCTAssertTrue(place.waitForExistence(timeout: 3))
+        place.tap()
+        afterTouch { app.staticTexts["received-events"].label.contains("select lobby") }
+        XCTAssertEqual(callbacks { !$0.contains("select lobby") }.filter { !$0.hasPrefix("query") }, ["Combobox option_selected", "select lobby"])
+
+        launch("multiselect", arguments: ["-analytics"])
+        app.buttons["Open options"].tap()
+        let lift = app.buttons["Lift"]
+        XCTAssertTrue(lift.waitForExistence(timeout: 3))
+        // Chosen from the start, a press of its row lets it go.
+        lift.tap()
+        received("values none|MultiSelect option_removed value=lift")
+        lift.tap()
+        received("values none|MultiSelect option_removed value=lift|values lift|MultiSelect option_selected value=lift")
+    }
+
+    /// A picker's day is its calendar's, and then its own, as on the web; the
+    /// day it has already is no change of its own. A time is the picker's.
+    func testAPickersChoiceIsItsCalendarsAndThenItsOwn() {
+        continueAfterFailure = true
+        launch("date-picker", arguments: ["-analytics"])
+        let field = app.buttons["Visit date"]
+        field.tap()
+        let next = app.buttons["Wednesday, May 27, 2026"]
+        XCTAssertTrue(next.waitForExistence(timeout: 3), "the calendar never opened")
+        next.tap()
+        XCTAssertTrue(gone(next))
+        let first = "open|Calendar date_selected value=2026-05-27|DatePicker date_selected value=2026-05-27|value 2026-05-27T12:00:00Z|close"
+        received(first)
+        field.tap()
+        XCTAssertTrue(next.waitForExistence(timeout: 3))
+        next.tap()
+        XCTAssertTrue(gone(next))
+        received(first + "|open|Calendar date_selected value=2026-05-27|value 2026-05-27T12:00:00Z|close")
+
+        launch("date-picker-mixed", arguments: ["-analytics"])
+        field.tap()
+        let held = app.buttons["Monday, May 25, 2026"]
+        XCTAssertTrue(held.waitForExistence(timeout: 3))
+        held.tap()
+        XCTAssertTrue(gone(held))
+        received("open|Calendar date_selected value=2026-05-25|DatePicker date_selected value=2026-05-25|value 2026-05-25T12:00:00Z|close")
+
+        launch("date-range-picker", arguments: ["-analytics"])
+        app.buttons["Start date"].tap()
+        let start = app.buttons["Thursday, May 21, 2026"]
+        XCTAssertTrue(start.waitForExistence(timeout: 3))
+        start.tap()
+        app.buttons["Wednesday, May 27, 2026"].tap()
+        XCTAssertTrue(gone(start))
+        received(["open", "Calendar date_range_changed start=2026-05-21", "DateRangePicker date_range_changed end= start=2026-05-21",
+                  "range 2026-05-21T12:00:00Z none",
+                  "Calendar date_range_changed end=2026-05-27 start=2026-05-21", "DateRangePicker date_range_changed end=2026-05-27 start=2026-05-21",
+                  "range 2026-05-21T12:00:00Z 2026-05-27T12:00:00Z", "close"].joined(separator: "|"))
+
+        launch("time-picker", arguments: ["-analytics"])
+        app.buttons["Opens at"].tap()
+        let late = app.buttons["21:30"]
+        XCTAssertTrue(late.waitForExistence(timeout: 3))
+        late.tap()
+        XCTAssertTrue(gone(late))
+        let time = "open|TimePicker time_selected value=21:30|time 2026-05-25T21:30:00Z|close"
+        received(time)
+        app.buttons["Opens at"].tap()
+        XCTAssertTrue(late.waitForExistence(timeout: 3))
+        late.tap()
+        XCTAssertTrue(gone(late))
+        received(time + "|open|time 2026-05-25T21:30:00Z|close")
+    }
+
+    /// The system draws the menus, and presses their rows.
+    func testASystemMenusItemIsSentAsTheMenusItIsIn() {
+        continueAfterFailure = true
+        launch("menu-external", arguments: ["-analytics"])
+        app.buttons["Help"].tap()
+        let shortcuts = app.buttons["Keyboard shortcuts"]
+        XCTAssertTrue(shortcuts.waitForExistence(timeout: 3))
+        shortcuts.tap()
+        received("Menu menu_item_selected|Keyboard shortcuts")
+
+        launch("context-menu-external", arguments: ["-analytics"])
+        app.staticTexts["Gate A12"].press(forDuration: 1)
+        XCTAssertTrue(shortcuts.waitForExistence(timeout: 3))
+        shortcuts.tap()
+        received("ContextMenu menu_item_selected|Keyboard shortcuts")
+
+        launch("menu-submenu", arguments: ["-analytics"])
+        app.buttons["Options"].tap()
+        let more = app.buttons["Move to"]
+        XCTAssertTrue(more.waitForExistence(timeout: 3))
+        more.tap()
+        let level = app.buttons["Level 1"]
+        XCTAssertTrue(level.waitForExistence(timeout: 3))
+        received("none")
+        level.tap()
+        received("Menu menu_item_selected|Level 1")
+
+        launch("split-button", arguments: ["-analytics"])
+        app.buttons["Save"].tap()
+        received("SplitButton split_button_main_clicked|save")
+        app.buttons["More options"].tap()
+        let copy = app.buttons["Save a copy"]
+        XCTAssertTrue(copy.waitForExistence(timeout: 3))
+        copy.tap()
+        received("SplitButton split_button_main_clicked|save|Menu menu_item_selected|SplitButton split_button_menu_item_clicked label=Save a copy|copy")
+    }
+
+    /// The keyboard's Send is the bar's Send: one press of it is told, and
+    /// words that are none are sent by neither.
+    func testTheKeyboardsSendIsToldAsTheBarsButtons() {
+        launch("ai-input-bar", arguments: ["-analytics"])
+        let field = app.textFields["Ask the assistant"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.tap()
+        field.typeText("  \n")
+        received("none")
+        field.tap()
+        field.typeText("Where is gate 7\n")
+        let press = "Button button_clicked disabled=false emotion=null variant=default"
+        received("\(press)|submit Where is gate 7")
+        field.tap()
+        field.typeText("And gate 8")
+        app.buttons.matching(NSPredicate(format: "label == %@", "Send")).element.tap()
+        received("\(press)|submit Where is gate 7|\(press)|submit And gate 8")
     }
 }

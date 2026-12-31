@@ -343,12 +343,32 @@ private struct InteractionFixture: View {
     var body: some View {
         VStack(spacing: 16) {
             fixture
+                .transformEnvironment(\.kozmosAnalytics) { tracker in
+                    if tellsAnalytics { tracker = { events.append(Self.line($0)) } }
+                }
             // Observable callback evidence, not a second implementation of the control.
             Text(events.isEmpty ? "none" : events.joined(separator: "|"))
                 .accessibilityIdentifier("received-events")
             Spacer(minLength: 0)
         }
         .padding(16)
+    }
+
+    /// "-analytics" after any scenario: each event its parts send is in the
+    /// list with the callbacks, `<component> <name> <property>=<value>`.
+    private let tellsAnalytics = ProcessInfo.processInfo.arguments.contains("-analytics")
+
+    private static func line(_ event: KozmosAnalyticsEvent) -> String {
+        let properties = (event.properties ?? [:]).sorted { $0.key < $1.key }.map { name, value in
+            switch value {
+            case .string(let words): return "\(name)=\(words)"
+            case .int(let number): return "\(name)=\(number)"
+            case .double(let number): return "\(name)=\(number)"
+            case .bool(let yes): return "\(name)=\(yes)"
+            case .null: return "\(name)=null"
+            }
+        }
+        return ([event.component, event.eventName] + properties).joined(separator: " ")
     }
 
     /// The OTP scenarios' analytics: each `OTPInput` event as `<name> <length>`.
@@ -492,7 +512,7 @@ private struct InteractionFixture: View {
             KozmosCombobox(options: [.init(value: "lobby", label: "Lobby")], label: "From",
                 disabled: scenario == "combobox-locked-disabled", readOnly: scenario == "combobox-locked-readonly",
                 popupActions: [.init(id: "map", label: "Map") { events.append("map") }], expanded: .constant(true))
-        case "combobox-overlay", "combobox-overlay-keys", "combobox-overlay-commands", "combobox-overlay-sheet", "combobox-overlay-low":
+        case "combobox-overlay", "combobox-overlay-keys", "combobox-overlay-commands", "combobox-overlay-choice", "combobox-overlay-sheet", "combobox-overlay-low":
             OverlaidCombobox(mode: scenario) { events.append($0) }
         case "mixed-reset":
             // A field no longer mixed, its reset under it, and a button close
@@ -1349,6 +1369,14 @@ private struct InteractionFixture: View {
             } else {
                 Text("Gate A12").padding(24).kozmosContextMenu(content) { events.append($0.text) }
             }
+        case "menu-submenu":
+            KozmosMenu(title: "Options", content: KozmosMenuContent(items: [
+                KozmosMenuItem(text: "Move to", submenuItems: ["Level 1"]), KozmosMenuItem(text: "Delete"),
+            ], contentType: .submenu)) { events.append($0.text) }
+        case "split-button":
+            KozmosSplitButton(label: "Save", mainAction: { events.append("save") }, items: [
+                .action("Save a copy") { events.append("copy") }, .action("Export", disabled: true) { events.append("export") },
+            ])
         case "menus-off":
             // A menu that cannot be opened, and a view whose context menu is
             // off until the app turns it on; the button in it still works.
@@ -1975,10 +2003,19 @@ private struct TreeSelectFixture: View {
 private struct OverlaidCombobox: View {
     let mode: String
     let event: (String) -> Void
-    @State private var query = ""
+    @State private var query: String
+    /// "combobox-overlay-choice": the field starts on a choice, and holds it.
+    @State private var choice: String
     @State private var note = ""
     @State private var presented = false
     @State private var heard: [String] = []
+
+    init(mode: String, event: @escaping (String) -> Void) {
+        self.mode = mode
+        self.event = event
+        _query = State(initialValue: mode == "combobox-overlay-choice" ? "Security" : "")
+        _choice = State(initialValue: mode == "combobox-overlay-choice" ? "security" : "")
+    }
 
     var body: some View {
         if mode == "combobox-overlay-sheet" {
@@ -1988,7 +2025,7 @@ private struct OverlaidCombobox: View {
                     Text(heard.joined(separator: "|")).accessibilityIdentifier("sheet-events")
                 }
         } else {
-            page.onAppear { if ["combobox-overlay-keys", "combobox-overlay-commands"].contains(mode) { KeyEventLog.shared.install() } }
+            page.onAppear { if ["combobox-overlay-keys", "combobox-overlay-commands", "combobox-overlay-choice"].contains(mode) { KeyEventLog.shared.install() } }
         }
     }
 
@@ -1996,7 +2033,10 @@ private struct OverlaidCombobox: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if mode == "combobox-overlay-low" { Color.clear.frame(height: 480) }
-                KozmosCombobox(value: Binding(get: { "" }, set: { tell("select \($0)") }), inputValue: $query,
+                KozmosCombobox(value: Binding(get: { choice }, set: {
+                        if mode == "combobox-overlay-choice" { choice = $0 }
+                        tell("select \($0)")
+                    }), inputValue: $query,
                     options: ["Lobby", "Gate 12", "Gate 14", "Security", "Lost property", "Prayer room", "Toilets"].map {
                         .init(value: $0.lowercased(), label: $0, disabled: $0 == "Gate 14")
                     }, label: "From", clearable: false,

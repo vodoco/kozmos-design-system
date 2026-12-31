@@ -59,8 +59,42 @@ building")`, new: until the reply's first word is here the bubble holds those wo
     too long. Its list, over the page, is a `KozmosTree`, at the choice, whose row ends in a check. Every row can be
     chosen and a parent opens by its arrow; with `leavesOnly` only a row with nothing under it can be. Give each
     `KozmosTreeNode` an `id` of its own: it is the `value`.
+- **More parts send React's analytics events** (GAP-648), to the tracker you give `\.kozmosAnalytics` or `.kozmosAnalytics(onDispatch:)`: each
+  once for what the visitor does, never for a change your app makes, with React's names and properties. An app that counts events
+  will see new ones.
+  - `KozmosCombobox` sends `option_selected` with the option's `value`, as React's does unless it is told not to, and
+    `selection_cleared`. If your values are sensitive, drop the property in your tracker. `KozmosRouteLocationField`'s choice is sent
+    without its place.
+  - `KozmosMultiSelect` sends `option_selected` and `option_removed` with the `value`, a chip's remove too, and `selection_cleared`.
+  - `KozmosCalendar` sends `date_selected` or `date_range_changed` with its days, as `2026-05-14`. `KozmosDatePicker` and
+    `KozmosDateRangePicker` send their calendar's and then their own, so a day chosen there is two events, as on the web: count by the
+    component. `KozmosTimePicker` sends `time_selected` as `09:30`. A day or a time chosen again that the field has already is no
+    change of the field's.
+  - `KozmosFileUpload` sends `files_selected` with the `count`, and `file_removed`. Unlike React's, neither carries a file's name, which
+    can be personal: take it from `onFilesChange` or `onFileRemoved` where you need it.
+  - `KozmosMenu` and `kozmosContextMenu` send `menu_item_selected`, not for a ticked row or one that opens a submenu.
+    `KozmosSplitButton` sends `split_button_main_clicked`, and for an item its menu's event and then `split_button_menu_item_clicked`
+    with the `label`.
+  - `KozmosBottomNavigation` sends `bottom_nav_item_clicked` with the `label`; `KozmosRating` `rating_changed` with `value`, `max` and
+    `variant`, in `KozmosFeedbackCard` too; `KozmosSegmentedControl` `segmented_control_toggled` with the item's `value`, its words where
+    you give words alone; `KozmosTag` `tag_removed` with the `label`; and `KozmosNavigationAnnouncer` `navigation_announced` with the
+    `message`, once for each message it speaks.
+  - `KozmosToast` sends `toast_shown` once as each toast appears, though your app shows it and not the visitor, with none of its words.
+  - Every Kozmos button sends `button_clicked` as the component `Button`, with its `variant`, its `emotion`, null where it has none, and
+    `disabled`, always `false`: `KozmosButton`, `KozmosIconButton`, `KozmosFloatingActionButton`, `KozmosMapControlButton`, and the
+    buttons Kozmos's own parts draw, such as a panel's close or `KozmosAIInputBar`'s Send, by the keyboard too. It comes before your
+    `action` runs. A button that is off or loading sends nothing. The menu half of a `KozmosSplitButton` sends none: iOS does not say
+    that a menu was opened.
+  - A press its part has an event for is sent as that event alone, as on the web: `KozmosSaveLocationCard`'s Save and Guide Me,
+    `KozmosPOIResultCard`'s actions, `KozmosFeedbackCard`'s Submit, `KozmosFileUpload`'s buttons, and `KozmosWayfindingCard`'s close, which
+    sends `wayfinding_card_closed`. `KozmosMapControlsGroup`'s controls and a collapsible `KozmosFloorSelector`'s tile send both, as the
+    web's do: count by the component.
+  - `KozmosLink` sends `link_clicked` with its `href`, and so do `KozmosMapAttribution`'s credits and `KozmosMapInfoPanel`'s links. It opens
+    as it did, by your own `openURL` where you set one.
 - **`KozmosPasswordInput`'s reveal works in a read-only field** (GAP-639), for every app. It was disabled there, so a
   password that is only to be read could not be. In a disabled field it is disabled, as it was.
+- **Changed look: a read-only `KozmosPasswordInput`'s dots are the system field's**, as large, as far apart and on the same line as
+  those of one you can type in, at every text size and right to left. They were half as large and closer together. For every app.
 - **A tap on a checkable `KozmosTree`'s check is the check's, all of it.** On a row that opens, a finger on the half beside
   the chevron opened or closed the row and did not check it.
 - **Changed look: `KozmosTree`'s selected band has a mark at its start** (GAP-329), for every app with `divided: true` and
@@ -241,7 +275,8 @@ building")`, new: until the reply's first word is here the bubble holds those wo
   - **`KozmosChipInput`** (GAP-414): `inputValue`, a binding, for an app that holds the text being typed.
   - **`KozmosCombobox`** (GAP-417): `popupLayout`, `.overlay` for a list that opens over the page as the field takes the
     focus, and moves nothing; the field keeps its keyboard, whose arrows, from iOS 17, open the list and go through its
-    rows and commands. `.inline` is the default and what it was.
+    rows and commands. As on the web, the list fills the row it is on from the start, the choice or else the first option,
+    and Return chooses it. `.inline` is the default and what it was.
   - **`KozmosMultiSelect`** (GAP-439): `maxSelected`, at which every option not chosen is disabled, and
     `maxSelectedLabel`, what VoiceOver hears then, "Limit of 3 reached"; and `filterOption`, your own rule for which
     options are listed for what is typed.

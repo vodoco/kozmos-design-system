@@ -67,6 +67,7 @@ public struct KozmosLink: View {
 
     public var body: some View {
         link
+            .modifier(KozmosToldLink())
             .foregroundColor(Self.ink(variant, hovered: hovered))
             .onHover { hovered = $0 }
     }

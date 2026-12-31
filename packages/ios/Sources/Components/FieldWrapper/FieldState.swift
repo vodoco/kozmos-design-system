@@ -135,12 +135,27 @@ struct KozmosReadOnlyValue: View {
         return secure ? String(repeating: "\u{2022}", count: text.count) : text
     }
 
+    /// A secret's dots are the system field's own, which are no letter of its
+    /// font: twice a bullet's size, on another line and further apart, and the
+    /// system's to change. The field only draws: it is disabled, holds as many
+    /// bullets and never the secret, and is no element of its own. A Mac's
+    /// disabled field is dimmed, so there they are the font's bullets.
+    @ViewBuilder private var dots: some View {
+        #if os(iOS)
+        SecureField("", text: .constant(shown)).disabled(true).kozmosWordsAtStart()
+        #else
+        Text(verbatim: shown)
+        #endif
+    }
+
     /// What VoiceOver says as the value: the text, never a secret.
     var spokenValue: String { secure ? "" : text }
 
     var body: some View {
         Group {
-            if secure || text.isEmpty {
+            if secure && !text.isEmpty {
+                dots
+            } else if text.isEmpty {
                 Text(verbatim: shown)
             } else {
                 Text(verbatim: shown).textSelection(.enabled)

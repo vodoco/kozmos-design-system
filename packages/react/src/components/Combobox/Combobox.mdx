@@ -64,10 +64,10 @@ The Clear button empties typed text and a draft too, and the text it leaves is t
 
 Web's existing generic `option_selected` analytics includes the value by default for
 compatibility. Set `includeValueInAnalytics={false}` for sensitive values. RouteLocationField
-does this automatically, so place IDs and search text are not sent in that event. Compose's
-Combobox sends the value too, and its RouteLocationField leaves it out; it has no
+does this automatically, so place IDs and search text are not sent in that event. SwiftUI's
+and Compose's Combobox send the value too, and their RouteLocationField leaves it out; they have no
 `includeValueInAnalytics`, so an app with sensitive values drops the property in the tracker it
-gives `LocalKozmosAnalytics` or in its `onDispatch`. SwiftUI's Combobox sends no analytics.
+gives `\.kozmosAnalytics` or `LocalKozmosAnalytics`, or in its `onDispatch`.
 
 ## Media and trailing words
 
@@ -182,9 +182,11 @@ wide, over the page, and over the field where there is more room. It opens as th
 as on the web, and the field keeps the focus and its keyboard. A choice, a press outside, Escape and focus
 that leaves the field close it, as Back does on Android. A press outside leaves the focus in the field on
 Android: the list stays closed until the field is pressed or typed in, or its button or an arrow, down or up,
-is pressed. The arrows go through the rows and the commands under them, open or not: one press opens the list
-and goes to the row after or before the one they were last on, or to the first or the last, as it does once
-something is typed; on Android, where it was opened on a choice, to that choice. They go round its ends, as on the web; on Android in `Overlay` only, since in the page they go on
+is pressed. The arrows go through the rows and the commands under them, open or not. On iPhone, as on the web, an open list
+is on a row from the start, which it fills and Return chooses: the choice while the field shows its name, else the
+first option, or the first that matches what is typed. An arrow goes on from it, and one that opens the list on a
+choice stops at the choice. On Android no row is filled before the first arrow, which goes to that choice, or to the
+first row or the last. Opened again with no choice, both go on from the row they were last on. They go round its ends, as on the web; on Android in `Overlay` only, since in the page they go on
 to what follows. On Android, with Alt or without, the focus goes into the rows; on iPhone, from iOS 17, it stays in the field, as on the web, and Return chooses. Opened by the field's button, VoiceOver and TalkBack go into its rows. The natives' Combobox takes
 no `includeValueInAnalytics`; Usage, above, says what each sends.
 

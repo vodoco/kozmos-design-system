@@ -43,6 +43,7 @@ public struct KozmosFileUploadFile: Hashable, Sendable {
 public struct KozmosFileUpload: View {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.kozmosAnalytics) private var trackEvent
     @State private var isImporting = false
     @State private var picked: [KozmosFileUploadFile]
     /// Each held file's size in bytes, read as it is picked, or once it is
@@ -389,6 +390,8 @@ public struct KozmosFileUpload: View {
         }
         onFilesChange?(files)
         onFileSelected?(files[0])
+        // React's `names` stay with the app: a file's name is its owner's.
+        trackEvent(KozmosAnalyticsEvent(eventName: "files_selected", component: "FileUpload", properties: ["count": files.count]))
     }
 
     private func remove(_ removed: URL) {
@@ -400,6 +403,7 @@ public struct KozmosFileUpload: View {
         refusal = nil
         onFilesChange?(left.map(\.url))
         onFileRemoved?(removed)
+        trackEvent(KozmosAnalyticsEvent(eventName: "file_removed", component: "FileUpload"))
     }
 
     /// The name shown for a file, the app's or its own.
@@ -570,6 +574,7 @@ public struct KozmosFileUpload: View {
             // the web's remove, where a grey filled disc was
             // (decision 253).
             KozmosIconButton(closeMarkSize: 16, action: { remove(file.url) })
+                .kozmosWithoutGenericClick()
                 // The symbol's own name, "Close", was all VoiceOver had.
                 .accessibilityLabel(Text(verbatim: Self.removeName(removeLabel, named: name(of: file))))
         }
@@ -600,6 +605,7 @@ public struct KozmosFileUpload: View {
                     isImporting = true
                 }
                 .leadingMark(Self.uploadGlyph, size: 16)
+                .kozmosWithoutGenericClick()
                 // In a status, the outline is the status's colour, drawn
                 // over the Button's own, as React's `border-destructive`.
                 // Disabled, the Button's own disabled edge, as React's
@@ -716,6 +722,7 @@ public struct KozmosFileUpload: View {
 
     @ViewBuilder private func changeAndRemove(_ file: KozmosFileUploadFile) -> some View {
         KozmosButton(changeLabel, variant: .outline, size: .sm) { isImporting = true }
+            .kozmosWithoutGenericClick()
             .fixedSize()
             .accessibilityLabel(Text(verbatim: Self.removeName(changeLabel, named: name(of: file))))
             .accessibilityHint(Text(verbatim: triggerHint))
@@ -723,6 +730,7 @@ public struct KozmosFileUpload: View {
         // Pointr's x-close at 16 in the ghost icon button, as the web's
         // remove, where a grey filled disc was (decision 253).
         KozmosIconButton(closeMarkSize: 16, action: { remove(file.url) })
+            .kozmosWithoutGenericClick()
             .accessibilityLabel(Text(verbatim: Self.removeName(removeLabel, named: name(of: file))))
     }
 }

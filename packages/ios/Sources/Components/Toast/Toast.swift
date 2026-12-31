@@ -56,8 +56,11 @@ public struct KozmosToast: View {
     let actionAltText: String?
     let actionDisabled: Bool
     let closeDisabled: Bool
+    /// `toast_shown` was sent for the toast that shows.
+    @State private var told = false
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.kozmosAnalytics) private var trackEvent
 
     public init(isPresented: Binding<Bool>, message: String) {
         self.init(isPresented: isPresented, title: message, autoDismissAfter: 3)
@@ -122,6 +125,16 @@ public struct KozmosToast: View {
                 .zIndex(1)
             }
         }
+        .onAppear { tell(isPresented) }
+        .onChange(of: isPresented) { tell($0) }
+    }
+
+    /// React's `toast_shown`, once as each toast appears and with none of its
+    /// words (GAP-648): a page come back to with its toast still on it shows
+    /// no other.
+    private func tell(_ shown: Bool) {
+        if shown, !told { trackEvent(KozmosAnalyticsEvent(eventName: "toast_shown", component: "Toast")) }
+        told = shown
     }
 
     private var toastSurface: some View {

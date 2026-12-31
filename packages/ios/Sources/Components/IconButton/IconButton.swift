@@ -38,6 +38,7 @@ public struct KozmosIconButton: View {
     private var isPlaceButton = false
     /// False under a `.disabled` set round the button: drawn as `isDisabled` is.
     @Environment(\.isEnabled) private var isEnabled
+    @KozmosGenericClick private var tellClick
 
     /// - Parameters:
     ///   - iconName: A Kozmos icon's name, as `KozmosIcon` takes it:
@@ -130,7 +131,11 @@ public struct KozmosIconButton: View {
     }
 
     public var body: some View {
-        Button(action: action) {
+        Button {
+            // A place's button is React's neutral outline.
+            tellClick("\(variant)", isPlaceButton ? .neutral : emotion)
+            action()
+        } label: {
             KozmosButtonInteractionReader { isPressed, isFocused in
                 let foregroundColor = self.foregroundColor(isPressed: isPressed, isFocused: isFocused)
                 Group {

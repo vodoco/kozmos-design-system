@@ -917,7 +917,7 @@
       "platform": "ios",
       "kind": "decided",
       "row": "GAP-417",
-      "why": "GAP-417 leaves it to the web: React's says whether the chosen value goes with the events its Combobox sends, and SwiftUI's Combobox sends none, so there is no value to leave out."
+      "why": "GAP-417 leaves the prop to the web. SwiftUI's sends the chosen value, React's default (GAP-648), and RouteLocationField's leaves it out, as React's does; an app that must not pass one on drops it in its own tracker, which every event goes to and nowhere else."
     },
     {
       "part": "Combobox",

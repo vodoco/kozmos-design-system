@@ -26,6 +26,7 @@ public struct KozmosCodeBlock: View {
     let onCopy: ((String) -> Void)?
     /// The copy's check, while it shows: a count, so a second copy restarts it.
     @State private var copiedCount = 0
+    @KozmosGenericClick private var tellClick
 
     /// Inside the block, layout spacing 150.
     static let padding: CGFloat = KozmosDimensions.primitivesLayoutSpacing150
@@ -134,6 +135,7 @@ public struct KozmosCodeBlock: View {
     }
 
     private func copy() {
+        tellClick("ghost")
         #if canImport(UIKit) && !os(watchOS)
         UIPasteboard.general.string = code
         UIAccessibility.post(notification: .announcement, argument: copiedLabel)

@@ -66,6 +66,7 @@ public struct KozmosButton: View {
     /// False under a `.disabled` set round the button, as SwiftUI disables
     /// any control: drawn as `isDisabled` is.
     @Environment(\.isEnabled) private var isEnabled
+    @KozmosGenericClick private var tellClick
 
     /// A labelled action. `leadingIconName` is a decorative KozmosIcon name. Loading
     /// puts the spinner before it; at the `.icon` size the spinner takes its place.
@@ -100,7 +101,10 @@ public struct KozmosButton: View {
     private var hoverShape: KozmosReachedShape { KozmosReachedShape(reach: reach) }
 
     public var body: some View {
-        Button(action: action) {
+        Button {
+            tellClick("\(variant)", emotion)
+            action()
+        } label: {
             KozmosButtonInteractionReader { isPressed, isFocused in
                 let foregroundColor = self.foregroundColor(isPressed: isPressed, isFocused: isFocused)
                 HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
