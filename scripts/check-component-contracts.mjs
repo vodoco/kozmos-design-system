@@ -936,17 +936,18 @@ const ownedCss = read(ownedCssPath);
 // density's keys, and the touch tokens hold the native platforms' 44 and 48,
 // so a product's touch Button is the SwiftUI and Compose one.
 // A size is the least a Button is tall: a label with no room for one line
-// wraps inside it, as SwiftUI's and Compose's do.
-for (const [size, classes, height] of [
-  ["default", "px-4 py-2", "md"],
-  ["sm", "rounded-control px-3 py-1", "sm"],
-  ["lg", "rounded-control px-8 py-2", "lg"],
+// wraps inside it, as SwiftUI's and Compose's do. An edge stands inside the
+// side padding, so an outline Button is as wide as a filled one (GAP-626).
+for (const [size, classes, side, height] of [
+  ["default", "py-2", "1rem", "md"],
+  ["sm", "rounded-control py-1", "0\\.75rem", "sm"],
+  ["lg", "rounded-control py-2", "2rem", "lg"],
 ]) {
   assertContains(
     ownedCssPath,
     ownedCss,
     new RegExp(
-      `\\.kozmos-button-size-${size}\\s*\\{\\s*@apply ${classes};\\s*height: fit-content;\\s*min-height: var\\(--density-control-height-${height}, 2\\.75rem\\);`,
+      `\\.kozmos-button-size-${size}\\s*\\{\\s*@apply ${classes};\\s*padding-inline: calc\\(${side} - var\\(--kz-button-edge, 0px\\)\\)\\s*calc\\(${side} - var\\(--kz-button-edge-end, var\\(--kz-button-edge, 0px\\)\\)\\);\\s*height: fit-content;\\s*min-height: var\\(--density-control-height-${height}, 2\\.75rem\\);`,
     ),
     `density ${size} Button recipe`,
   );

@@ -654,7 +654,6 @@ test("older history above, an earlier turn growing, and the thread rewrapping br
   await expect(jump).toBeVisible();
 
   await update([...older(2), ...longThread]);
-  expect(await log.evaluate((node) => node.scrollTop)).toBe(0);
   await expect(dot, "older history above a reader at the top").toHaveCount(0);
 
   await log.evaluate((node) => {
@@ -678,6 +677,191 @@ test("older history above, an earlier turn growing, and the thread rewrapping br
   await update([...grown, { ...reply(2), key: "news" }], 240);
   await expect(dot, "a turn added below").toHaveCount(1);
   await expect(jump).toHaveAccessibleDescription("New messages below");
+});
+
+/**
+ * Older turns loaded above, an earlier turn growing or going: whatever changes
+ * above what the reader reads, what they read stays where it is (GAP-393). A
+ * reader of history is at the very top, where no browser keeps their place.
+ */
+test.describe("a reader away from the end reads on as the thread changes above them", () => {
+  const history = (count: number): FollowTurn[] =>
+    Array.from({ length: count }, (_, i) => ({
+      key: `history${count - i}`,
+      who: i % 2 ? "visitor" : "assistant",
+      words: `History ${count - i}: the lifts are past the food court, by the north entrance.`,
+    }));
+  const loading: FollowTurn = {
+    key: "loading",
+    who: "assistant",
+    words: "Loading earlier messages",
+  };
+  /** Where a turn's words are drawn, from the top of the log's window. */
+  const at = (log: import("@playwright/test").Locator, words: string) =>
+    log.evaluate((node, words) => {
+      const turn = [...node.children].find((c) =>
+        c.textContent?.includes(words),
+      )!;
+      return (
+        turn.getBoundingClientRect().top - node.getBoundingClientRect().top
+      );
+    }, words);
+  const settled = (log: import("@playwright/test").Locator) =>
+    log.evaluate(
+      () =>
+        new Promise((done) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => done(null)),
+            ),
+          ),
+        ),
+    );
+  // One that is in the thread once, and in view at the top and mid-thread.
+  const marked = longThread.map((turn, i) =>
+    i === 2 ? { ...turn, words: "The one they read. " + turn.words } : turn,
+  );
+  const read = "The one they read.";
+
+  for (const from of ["the very top", "part way down"] as const)
+    test(`from ${from}`, async ({ mount }) => {
+      const component = await mount(<AIThreadFollowFixture turns={marked} />);
+      const log = component.getByRole("log");
+      const show = async (turns: FollowTurn[], width?: number) => {
+        await component.update(
+          <AIThreadFollowFixture turns={turns} width={width} />,
+        );
+        await settled(log);
+      };
+      await expect.poll(() => distanceToEnd(log)).toBeLessThanOrEqual(1);
+      await log.evaluate(
+        (node, top) => {
+          node.scrollTop = top;
+        },
+        from === "the very top" ? 0 : 40,
+      );
+      await settled(log);
+      const place = await at(log, read);
+      expect(place).toBeGreaterThan(-20);
+      expect(place).toBeLessThan(300);
+
+      // A row that says older turns are on their way, then the turns in its
+      // place: the row itself is what is at the top of the view.
+      await show([loading, ...marked]);
+      expect(await at(log, read)).toBeCloseTo(place, 0);
+      await log.evaluate((node, top) => {
+        node.scrollTop = top;
+      }, 0);
+      await settled(log);
+      const beside = await at(log, read);
+      await show([...history(6), ...marked]);
+      expect(await at(log, read)).toBeCloseTo(beside, 0);
+      await show([...history(12), ...marked]);
+      expect(await at(log, read)).toBeCloseTo(beside, 0);
+
+      // An earlier turn out of view growing by its box alone, and going.
+      await growTurn(log, 0);
+      await settled(log);
+      expect(await at(log, read)).toBeCloseTo(beside, 0);
+      await show([...history(3), ...marked]);
+      expect(await at(log, read)).toBeCloseTo(beside, 0);
+
+      // None of it is news, and the reader is still their own: a reply added
+      // below moves nothing.
+      const jump = component.getByRole("button", { name: "Jump to latest" });
+      await expect(jump).toBeVisible();
+      await expect(jump.locator('span[aria-hidden="true"]')).toHaveCount(0);
+      await show([...history(3), ...marked, { ...reply(2), key: "below" }]);
+      expect(await at(log, read)).toBeCloseTo(beside, 0);
+    });
+
+  test("a reader at the end stays there as older turns come", async ({
+    mount,
+  }) => {
+    const component = await mount(<AIThreadFollowFixture turns={marked} />);
+    const log = component.getByRole("log");
+    await expect.poll(() => distanceToEnd(log)).toBeLessThanOrEqual(1);
+    await component.update(
+      <AIThreadFollowFixture turns={[...history(6), ...marked]} />,
+    );
+    await settled(log);
+    expect(await distanceToEnd(log)).toBeLessThanOrEqual(1);
+    // And follows on.
+    await component.update(
+      <AIThreadFollowFixture
+        turns={[...history(6), ...marked, { ...reply(2), key: "below" }]}
+      />,
+    );
+    await expect.poll(() => distanceToEnd(log)).toBeLessThanOrEqual(1);
+  });
+
+  // The scroll's own event can come before the growth is reported, and the
+  // place it records is the one after both.
+  test("an earlier turn growing in the frame the reader scrolls in", async ({
+    mount,
+  }) => {
+    const component = await mount(<AIThreadFollowFixture turns={marked} />);
+    const log = component.getByRole("log");
+    await expect.poll(() => distanceToEnd(log)).toBeLessThanOrEqual(1);
+    await log.evaluate((node) => {
+      node.scrollTop = 120;
+    });
+    await settled(log);
+    const place = await at(log, read);
+    await log.evaluate((node) => {
+      node.scrollTop -= 10;
+      (node.firstElementChild as HTMLElement).style.paddingTop = "90px";
+      node.dispatchEvent(new Event("scroll"));
+    });
+    await settled(log);
+    expect(await at(log, read)).toBeCloseTo(place + 10, 0);
+  });
+
+  // A visitor's message in history taller than the thread was stands below
+  // where the thread ended, and is not sent for that.
+  test("history taller than the thread is not a message sent", async ({
+    mount,
+  }) => {
+    const short = marked.slice(0, 5);
+    const component = await mount(<AIThreadFollowFixture turns={short} />);
+    const log = component.getByRole("log");
+    await expect.poll(() => distanceToEnd(log)).toBeLessThanOrEqual(1);
+    await log.evaluate((node) => {
+      node.scrollTop = 0;
+    });
+    await settled(log);
+    expect(await distanceToEnd(log)).toBeGreaterThan(16);
+    const [place, tall] = [await at(log, read), await height(log)];
+    await component.update(
+      <AIThreadFollowFixture turns={[...history(30), ...short]} />,
+    );
+    await settled(log);
+    expect(await height(log)).toBeGreaterThan(2 * tall);
+    expect(await at(log, read)).toBeCloseTo(place, 0);
+    // One sent with it is.
+    await component.update(
+      <AIThreadFollowFixture turns={[...history(60), ...short, question]} />,
+    );
+    await expect.poll(() => distanceToEnd(log)).toBeLessThanOrEqual(1);
+  });
+
+  test("followLatest off, the thread moves nothing: the product does", async ({
+    mount,
+  }) => {
+    const component = await mount(
+      <AIThreadFollowFixture turns={marked} followLatest={false} />,
+    );
+    const log = component.getByRole("log");
+    await settled(log);
+    await component.update(
+      <AIThreadFollowFixture
+        turns={[...history(6), ...marked]}
+        followLatest={false}
+      />,
+    );
+    await settled(log);
+    expect(await log.evaluate((node) => node.scrollTop)).toBe(0);
+  });
 });
 
 // Round 3: a turn can grow with nothing the thread's MutationObserver hears:

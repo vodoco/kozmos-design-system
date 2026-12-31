@@ -164,6 +164,52 @@ describe("DynamicIsland", () => {
 });
 
 /**
+ * The island stands away from focus, so a reader who cannot see it is told of
+ * its new state (GAP-333), and of nothing else: a distance that counts down
+ * would talk without end.
+ */
+describe("DynamicIsland says its new state", () => {
+  it("in a polite region that stands before its content comes", () => {
+    const { rerender } = render(
+      <DynamicIsland islandState="compact" {...slots} />,
+    );
+    const region = screen.getByRole("status");
+    expect(region).toBe(island());
+    expect(region).toHaveAttribute("aria-live", "polite");
+    // What is added is said, by itself: not words that change in place.
+    expect(region).toHaveAttribute("aria-relevant", "additions");
+    expect(region).toHaveAttribute("aria-atomic", "false");
+    const added: string[] = [];
+    const watch = new MutationObserver((records) => {
+      for (const record of records)
+        for (const node of record.addedNodes) added.push(node.textContent!);
+    });
+    watch.observe(region, { childList: true, subtree: true });
+    rerender(
+      <DynamicIsland
+        islandState="compact"
+        {...slots}
+        compactTrailing={<span>1.1 km</span>}
+      />,
+    );
+    for (const record of watch.takeRecords())
+      for (const node of record.addedNodes) added.push(node.textContent!);
+    expect(added).toEqual([]);
+    rerender(<DynamicIsland islandState="expanded" {...slots} />);
+    for (const record of watch.takeRecords())
+      for (const node of record.addedNodes) added.push(node.textContent!);
+    expect(added).toEqual(["Turn right"]);
+    expect(screen.getByRole("status")).toBe(region);
+  });
+
+  it("or not, where the app says the turns itself", () => {
+    render(<DynamicIsland aria-live="off" role="group" {...slots} />);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("group")).toHaveAttribute("aria-live", "off");
+  });
+});
+
+/**
  * Decision 240 (GAP-343, GAP-346): the island matches Apple's HIG, Live
  * Activities > Specifications > iOS dimensions.
  */
