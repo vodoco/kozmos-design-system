@@ -621,7 +621,7 @@ struct POIDetailActionButton: View {
                                    upTo: iconOnly ? KozmosPartMark.boxLimit : .infinity)
                 }
                 if !iconOnly {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 0) {
                         Text(label).kozmosFont(primary ? .body : .small, weight: primary ? .semibold : .medium)
                         if let secondLine { Text(secondLine).kozmosFont(.tiny) }
                     }
