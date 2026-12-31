@@ -33,6 +33,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **A tap in the rounded corners of a lit target's hole is the dim's** (GAP-383). `KozmosBackdrop` and `KozmosTourStep`
   let a tap between the hole's rounded corners and its box through to what is under the dim, unreported. It is outside
   now, as on the web: `onTap` or `onInteractOutside` hears it, and what is under the dim does not.
+- **`KozmosCalendar`'s Tab order is the web's** (GAP-386): Previous month, Next month, then the grid, one stop at the
+  keyboard's day; with two months, a month at a time. On a Mac with keyboard navigation the whole calendar came first,
+  its grid did not take its own keys there, and each day was a stop.
 - **`KozmosDynamicIsland` says its new state** (GAP-333). The island stands away from VoiceOver's focus, and a turn that
   grew in it was never heard: a state that comes in has its words said now, politely and once. What it first appears
   with is not said, nor is a distance that counts down in place. If your app says its turns itself, with
