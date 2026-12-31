@@ -252,9 +252,18 @@ under the title. On SwiftUI they are `actions` too, a block after `content`.
 
 <PlatformSnippets
     react={`
+import type { ReactNode } from "react";
 import { AICompanionPanel, IconButton } from "@kozmos-ds/react";
 import { MessagePlusSquare } from "@kozmos-ds/icons";
-export function AssistantWithActions({ onNew, onClose, children }) {
+export function AssistantWithActions({
+  onNew,
+  onClose,
+  children,
+}: {
+  onNew: () => void;
+  onClose: () => void;
+  children: ReactNode;
+}) {
   return (
     <AICompanionPanel
       onClose={onClose}

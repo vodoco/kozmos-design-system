@@ -1003,7 +1003,9 @@ describe("a reply that streams into a Vue slot", () => {
   it("is said once: each word changes the same text, in the one live region, and the list follows it", async () => {
     const { app, words, status } = await stream();
     const bubble = log().lastElementChild!.querySelector(".rounded-container")!;
-    expect(bubble.textContent).toBe("Assistant said Assistant is replying");
+    expect(bubble.textContent).toBe(
+      "Assistant said Assistant is replying Thinking",
+    );
     const changes: { type: string; target: Node; says: string }[] = [];
     const observer = new MutationObserver((records) => {
       for (const { type, target } of records)
@@ -1025,18 +1027,23 @@ describe("a reply that streams into a Vue slot", () => {
       expect(box.top, `followed to ${content}`).toBe(content - 400);
     }
     observer.disconnect();
-    expect(changes.map(({ type, says }) => [type, says])).toEqual([
-      ["characterData", "Yes,"],
-      ["characterData", "Yes, by the"],
-      ["characterData", "Yes, by the north entrance."],
+    // The first word takes the place of what the assistant was doing, and the
+    // words after it grow the one text it is in.
+    const grown = changes.filter(({ type }) => type === "characterData");
+    expect(
+      changes.slice(0, -grown.length).every(({ target }) => target === bubble),
+    ).toBe(true);
+    expect(grown.map(({ says }) => says)).toEqual([
+      "Yes, by the",
+      "Yes, by the north entrance.",
     ]);
-    expect(new Set(changes.map(({ target }) => target)).size).toBe(1);
+    expect(new Set(grown.map(({ target }) => target)).size).toBe(1);
     expect(
       [...document.querySelectorAll("[aria-live], [role=status]")].filter(
         (region) => region.contains(bubble) || bubble.contains(region),
       ),
     ).toEqual([log()]);
-    // Complete, the dots and their words go and nothing else moves.
+    // Complete, the words read for them go and nothing else moves.
     status.value = "complete";
     await wait();
     expect(bubble.isConnected).toBe(true);

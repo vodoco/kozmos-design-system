@@ -293,7 +293,7 @@ const island = (state: string, tokens?: Tokens) => (
 
 const reply = (state: string) =>
   state === "waiting" ? (
-    <AIMessage status="streaming">On it</AIMessage>
+    <AIMessage status="streaming" activity="On it" />
   ) : state === "failed" ? (
     <AIMessage status="timedOut" timedOutLabel="No reply" />
   ) : (

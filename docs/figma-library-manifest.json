@@ -16278,6 +16278,7 @@
         },
         "props": [
           "actionCard",
+          "activity",
           "aria-describedby",
           "aria-invalid",
           "aria-label",

@@ -76,14 +76,19 @@ export function Assistant({
     setTurns((current) => [
       ...current,
       { id: visitor, from: "visitor", text },
-      { id: reply, from: "assistant", text: answer.text, streaming: true },
+      { id: reply, from: "assistant", text: "", streaming: true },
     ]);
     // The answer arrives in a moment, as a model's does, with its places.
     later(STREAMING, () =>
       setTurns((current) =>
         current.map((turn) =>
           turn.id === reply
-            ? { ...turn, streaming: false, places: answer.places }
+            ? {
+                ...turn,
+                text: answer.text,
+                streaming: false,
+                places: answer.places,
+              }
             : turn,
         ),
       ),
@@ -138,6 +143,7 @@ export function Assistant({
             <AIMessage
               key={turn.id}
               status={turn.streaming ? "streaming" : undefined}
+              activity="Looking through this building"
               actionCard={
                 turn.places && turn.places.length > 0 ? (
                   <ActionCard
