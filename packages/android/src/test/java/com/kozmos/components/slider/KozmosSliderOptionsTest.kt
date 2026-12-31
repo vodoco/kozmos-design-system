@@ -209,7 +209,7 @@ class KozmosSliderOptionsTest {
             drag(place(80f), place(60f))
         }
         assertEquals(listOf(listOf(35f, 80f), listOf(35f, 60f)), kept)
-        assertEquals(listOf<String?>("[35.0, 80.0]", "[35.0, 60.0]"), events)
+        assertEquals(listOf<String?>("35.0,80.0", "35.0,60.0"), events)
     }
 
     @Test fun aThumbStopsAtTheNextOrTheStepsShortOfItTheAppAsksFor() {

@@ -305,7 +305,8 @@ private fun SliderField(
                     KozmosAnalyticsEvent(
                         component = "Slider",
                         eventName = "slider_value_changed",
-                        properties = mapOf("value" to if (several) moved.toString() else moved.single().toString())
+                        // Several as one text, "20.0,80.0", as the iPhone's.
+                        properties = mapOf("value" to moved.joinToString(","))
                     )
                 )
                 onValuesCommit(moved)
