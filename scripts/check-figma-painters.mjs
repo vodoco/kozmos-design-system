@@ -27433,6 +27433,11 @@ const aiMessage = await aiBuild(
     const bubble = row && named(row, "Bubble");
     const timedOut = status === "TimedOut";
     const streaming = status === "Streaming";
+    const layer = streaming
+      ? "Activity Text"
+      : timedOut
+        ? "Timed Out Text"
+        : "Message Text";
     ok(
       variant.width === 328 &&
         variant.itemSpacing === 8 &&
@@ -27449,43 +27454,22 @@ const aiMessage = await aiBuild(
         aiBound(bubble, "strokeWeight") === "AIMessage/bubble/stroke/width",
       `AIMessage ${variant.name}: the bubble is the page's ground with a 1 border-border, 16 and 12 inside, radius 20, at most 278 (${aiFill(bubble)}, ${aiStroke(bubble)} ${bubble && bubble.strokeWeight}, ${bubble && bubble.maxWidth})`,
     );
-    const words = aiTextOf(
-      bubble,
-      timedOut ? "Timed Out Text" : "Message Text",
-    );
+    const words = aiTextOf(bubble, layer);
     ok(
       aiWordsAre(
         words,
-        timedOut ? "Colors/foreground/400" : "Colors/foreground/0",
-        // The dots: three 6, 4 apart, and 8 before the words.
-        streaming ? 244 - (3 * 6 + 2 * 4 + 8) : 244,
+        status === "Complete" ? "Colors/foreground/0" : "Colors/foreground/400",
+        244,
       ) &&
-        !(timedOut && aiTextOf(bubble, "Message Text")) &&
         (!timedOut ||
-          words.characters === "The assistant did not reply in time."),
-      `AIMessage ${variant.name}: ${timedOut ? "timedOutLabel in the muted foreground" : "the words in the foreground"}, 14/20 (${words && `${words.name} ${aiFill(words)} ${words.textAutoResize} ${words.maxWidth}`})`,
+          words.characters === "The assistant did not reply in time.") &&
+        (!streaming || words.characters === "Looking through this building"),
+      `AIMessage ${variant.name}: ${status === "Complete" ? "the words in the foreground" : `${layer} in the muted foreground`}, 14/20 (${words && `${words.name} ${aiFill(words)} ${words.textAutoResize} ${words.maxWidth}`})`,
     );
-    const dots = bubble && named(bubble, "Streaming Dots");
+    // Decision 330: no dots. A turn holds one text, the one its status draws.
     ok(
-      streaming
-        ? Boolean(
-            dots &&
-            bubble.children[0] === dots &&
-            bubble.itemSpacing === 8 &&
-            dots.itemSpacing === 4 &&
-            aiBound(dots, "itemSpacing") === "AIMessage/dots/gap" &&
-            dots.children.length === 3 &&
-            dots.children.every(
-              (dot) =>
-                dot.type === "ELLIPSE" &&
-                dot.width === 6 &&
-                dot.height === 6 &&
-                aiBound(dot, "width") === "AIMessage/dot/size" &&
-                aiFill(dot) === "Colors/theme/600",
-            ),
-          )
-        : !dots,
-      `AIMessage ${variant.name}: ${streaming ? "three 6 dots in the theme's 600, 4 apart, 8 before the words" : "no dots"} (${dots ? aiChildNames(dots) : "none"})`,
+      bubble && aiChildNames(bubble) === layer,
+      `AIMessage ${variant.name}: ${layer} alone in the bubble (${bubble && aiChildNames(bubble)})`,
     );
     const card = named(variant, "Action Card");
     const slot = card && named(card, "Action Card Slot");
@@ -27501,6 +27485,7 @@ const aiMessage = await aiBuild(
   if (aiMessage.set) {
     const show = aiProperty(aiMessage.set, "Show Action Card", "BOOLEAN");
     const slot = aiProperty(aiMessage.set, "Action Card Slot", "SLOT");
+    const activity = aiProperty(aiMessage.set, "Activity Text", "TEXT");
     const message = aiProperty(aiMessage.set, "Message Text", "TEXT");
     const timedOut = aiProperty(aiMessage.set, "Timed Out Text", "TEXT");
     ok(
@@ -27510,12 +27495,14 @@ const aiMessage = await aiBuild(
         aiRefs(aiMessage.set, "visible", show).length === 3 &&
         slot &&
         aiRefs(aiMessage.set, "slot", slot).length === 3 &&
+        activity &&
+        aiRefs(aiMessage.set, "characters", activity).length === 1 &&
         message &&
-        aiRefs(aiMessage.set, "characters", message).length === 2 &&
+        aiRefs(aiMessage.set, "characters", message).length === 1 &&
         timedOut &&
         aiRefs(aiMessage.set, "characters", timedOut).length === 1 &&
         propertiesBoundToNoLayer(aiMessage.set).length === 0,
-      `AIMessage: Show Action Card (off) shows the three cards, Action Card Slot binds their slots, Message Text two turns' words and Timed Out Text one; none bound to nothing (${Object.keys(aiMessage.set.componentPropertyDefinitions).join(", ")})`,
+      `AIMessage: Show Action Card (off) shows the three cards, Action Card Slot binds their slots, Activity Text, Message Text and Timed Out Text one turn's words each; none bound to nothing (${Object.keys(aiMessage.set.componentPropertyDefinitions).join(", ")})`,
     );
   } else ok(false, "AIMessage has a painter");
   ok(

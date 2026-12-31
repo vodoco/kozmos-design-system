@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "3bbb23a0e391";
+const PLUGIN_BUILD = "c3a993be26be";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -2760,18 +2760,20 @@ const COMPONENT_DOCS = [
     summary:
       "AIMessage is the assistant's turn: an outlined bubble, and the action card under it.",
     usage: [
-      "Use Streaming while a reply arrives: its acknowledgement is the first visible response (Story 10).",
+      "Use Streaming until a reply's first word is here: say what the assistant is doing, the first visible response (Story 10).",
+      "In the product a light in the assistant's colours passes over Activity Text; here it is drawn between two passes.",
       "Use TimedOut at the ten-second stop.",
       "Show Action Card for an answer that carries results.",
     ],
     api: [
       "Status maps to status.",
-      "Message Text maps to children; Timed Out Text to timedOutLabel.",
+      "Activity Text maps to activity, Message Text to children, Timed Out Text to timedOutLabel.",
       "Show Action Card shows Action Card Slot, actionCard.",
       "trailing is the product's control and is not drawn.",
     ],
     properties: [
       "Status: Complete, Streaming, TimedOut",
+      "Activity Text",
       "Message Text",
       "Timed Out Text",
       "Show Action Card",
@@ -2779,7 +2781,7 @@ const COMPONENT_DOCS = [
     ],
     accessibility: [
       "speakerLabel and streamingLabel are read, never drawn.",
-      "The dots are decoration; the thread's log announces the reply.",
+      "Activity Text is read with the turn; the thread's log announces the reply.",
     ],
   },
   {
@@ -8338,13 +8340,6 @@ const COMPONENT_FLOAT_TOKENS = [
     alias: "Layout/spacing/100",
     scopes: ["GAP"],
   },
-  {
-    name: "AIMessage/dots/gap",
-    value: 4,
-    alias: "Layout/spacing/50",
-    scopes: ["GAP"],
-  },
-  { name: "AIMessage/dot/size", value: 6, scopes: ["WIDTH_HEIGHT"] },
   {
     name: "AIMessageList/padding",
     value: 16,
@@ -57559,10 +57554,6 @@ const AI_BUBBLE_STROKE = 1;
 const AI_BUBBLE_TEXT_WIDTH =
   AI_BUBBLE_MAX_WIDTH - 2 * AI_BUBBLE_PADDING_X - 2 * AI_BUBBLE_STROKE;
 const AI_MESSAGE_GAP = 8;
-const AI_STREAMING_DOT = 6;
-const AI_STREAMING_DOT_GAP = 4;
-/** The dots' me-2. */
-const AI_STREAMING_DOTS_END = 8;
 const AI_INPUT_BAR_PADDING_X = 16;
 const AI_INPUT_BAR_PADDING_Y = 12;
 const AI_INPUT_BAR_GAP = 8;
@@ -57587,7 +57578,7 @@ const AI_WORDS = {
   answer: "The closest accessible restroom is on the second floor.",
   answerFull:
     "The closest accessible restroom is on the second floor, 2 minutes away.",
-  acknowledgement: "Looking through this building…",
+  activity: "Looking through this building",
   timedOut: "The assistant did not reply in time.",
   placeholder: "Ask anything",
   value: "Somewhere quiet to work",
@@ -57682,7 +57673,7 @@ function aiBubble({ name, fill, edge, variableByName, stats }) {
     primarySizing: "AUTO",
     counterSizing: "AUTO",
     counterAlign: "CENTER",
-    spacing: AI_STREAMING_DOTS_END,
+    spacing: 0,
     paddingLeft: AI_BUBBLE_PADDING_X,
     paddingRight: AI_BUBBLE_PADDING_X,
     paddingTop: AI_BUBBLE_PADDING_Y,
@@ -57719,9 +57710,8 @@ function aiBubble({ name, fill, edge, variableByName, stats }) {
 }
 
 /**
- * A turn's words, 14/20, sizing themselves up to the bubble's widest less
- * `reserved` (the streaming dots), and wrapping there. Call once the words
- * are in the bubble: a max width holds only on an auto-layout child.
+ * A turn's words, 14/20, sizing themselves up to the bubble's widest, and
+ * wrapping there (aiHoldTurnText).
  */
 async function aiTurnText({
   name,
@@ -57750,10 +57740,12 @@ async function aiTurnText({
   return text;
 }
 
-/** The words in their bubble, held under its widest less `reserved`. */
-function aiHoldTurnText(text, reserved, owner, stats) {
-  const most = AI_BUBBLE_TEXT_WIDTH - (reserved || 0);
-  if (!setNodePropertyIfSupported(text, "maxWidth", most)) {
+/**
+ * The words in their bubble, held under its widest. Call once the words are
+ * in the bubble: a max width holds only on an auto-layout child.
+ */
+function aiHoldTurnText(text, owner, stats) {
+  if (!setNodePropertyIfSupported(text, "maxWidth", AI_BUBBLE_TEXT_WIDTH)) {
     pushUniqueWarning(
       stats,
       `ai-turn-max-width:${owner}`,
@@ -57809,7 +57801,7 @@ async function updateUserMessageVariant(
     stats,
   });
   bubble.appendChild(text);
-  aiHoldTurnText(text, 0, "UserMessage", stats);
+  aiHoldTurnText(text, "UserMessage", stats);
 }
 
 function configureUserMessageProperties(componentSet, stats) {
@@ -57876,9 +57868,9 @@ async function rebuildUserMessageComponent() {
 // The assistant's turn, as React's AIMessage draws it: a column as wide as the
 // turn, 8 apart, the bubble at its start, outlined (bg-card, border-border)
 // with the words in the foreground, and the action card under it. Streaming
-// puts three 6 dots in the theme's 600, 4 apart, 8 before the words (the
-// acknowledgement arrives with them, Story 10); TimedOut draws
-// timedOutLabel in the muted foreground. The action card is a slot, shown by
+// says what the assistant is doing, in the muted foreground, until the reply's
+// first word is here (decision 330; Story 10's first visible response);
+// TimedOut draws timedOutLabel in the muted foreground. The action card is a slot, shown by
 // Show Action Card, off as React's actionCard is until it is given one.
 
 async function createAIMessageVariant(args) {
@@ -57891,45 +57883,13 @@ function parseAIMessageVariantName(name) {
   return productSdkVariantValues(name, "Status", AI_MESSAGE_STATUSES);
 }
 
-function aiStreamingDots(variableByName, stats) {
-  const dots = productSdkFrame("Streaming Dots", {
-    direction: "horizontal",
-    primarySizing: "AUTO",
-    counterSizing: "AUTO",
-    counterAlign: "CENTER",
-    spacing: AI_STREAMING_DOT_GAP,
-  });
-  bindFloatVariable(
-    dots,
-    "itemSpacing",
-    "AIMessage/dots/gap",
-    variableByName,
-    stats,
-  );
-  for (let index = 1; index <= 3; index += 1) {
-    const dot = figma.createEllipse();
-    dot.name = `Dot ${index}`;
-    dot.resize(AI_STREAMING_DOT, AI_STREAMING_DOT);
-    dot.fills = [aiPaint(AI_PRIMARY, variableByName, stats)];
-    dot.strokes = [];
-    bindSizeVariables(
-      dot,
-      "AIMessage/dot/size",
-      "AIMessage/dot/size",
-      variableByName,
-      stats,
-    );
-    dots.appendChild(dot);
-  }
-  return dots;
-}
-
 async function updateAIMessageVariant(
   component,
   { value, variableByName, fonts, stats },
 ) {
   const status = value;
   const kept = {
+    activity: firstDescendantTextCharactersByName(component, "Activity Text"),
     message: firstDescendantTextCharactersByName(component, "Message Text"),
     timedOut: firstDescendantTextCharactersByName(component, "Timed Out Text"),
   };
@@ -57982,28 +57942,33 @@ async function updateAIMessageVariant(
   });
   appendWithSizing(row, bubble, "HUG", "HUG");
 
-  const streaming = status === "Streaming";
-  if (streaming) bubble.appendChild(aiStreamingDots(variableByName, stats));
-  const timedOut = status === "TimedOut";
+  const words = {
+    Complete: {
+      name: "Message Text",
+      characters: kept.message || AI_WORDS.answer,
+      ink: AI_INK,
+    },
+    Streaming: {
+      name: "Activity Text",
+      characters: kept.activity || AI_WORDS.activity,
+      ink: AI_MUTED_INK,
+    },
+    TimedOut: {
+      name: "Timed Out Text",
+      characters: kept.timedOut || AI_WORDS.timedOut,
+      ink: AI_MUTED_INK,
+    },
+  }[status];
   const text = await aiTurnText({
-    name: timedOut ? "Timed Out Text" : "Message Text",
-    characters: timedOut
-      ? kept.timedOut || AI_WORDS.timedOut
-      : kept.message || AI_WORDS.answer,
-    ink: timedOut ? AI_MUTED_INK : AI_INK,
+    name: words.name,
+    characters: words.characters,
+    ink: words.ink,
     fonts,
     variableByName,
     stats,
   });
   bubble.appendChild(text);
-  aiHoldTurnText(
-    text,
-    streaming
-      ? 3 * AI_STREAMING_DOT + 2 * AI_STREAMING_DOT_GAP + AI_STREAMING_DOTS_END
-      : 0,
-    "AIMessage",
-    stats,
-  );
+  aiHoldTurnText(text, "AIMessage", stats);
 
   // The action card: a frame Show Action Card drives, holding the slot. A
   // property drives no node inside a slot, and the slot is the one node a
@@ -58054,6 +58019,13 @@ async function updateAIMessageVariant(
 function configureAIMessageProperties(componentSet, stats) {
   configureNamedTextProperty(
     componentSet,
+    "Activity Text",
+    "Activity Text",
+    AI_WORDS.activity,
+    stats,
+  );
+  configureNamedTextProperty(
+    componentSet,
     "Message Text",
     "Message Text",
     AI_WORDS.answer,
@@ -58078,8 +58050,8 @@ function configureAIMessageProperties(componentSet, stats) {
 
 const AI_MESSAGE_DESCRIPTION = [
   "Kozmos AIMessage generated from the React AIMessage API (GAP-206): the assistant's turn in the thread.",
-  "Status maps to status: Complete, Streaming (three dots in the theme's 600 before the acknowledgement, Story 10) and TimedOut (timedOutLabel in the muted foreground, the ten-second stop).",
-  "Message Text maps to children; Timed Out Text to timedOutLabel. Show Action Card shows Action Card Slot, actionCard: an ActionCard holding results.",
+  "Status maps to status: Complete, Streaming (what the assistant is doing, in the muted foreground, until the reply's first word is here; decision 330, Story 10) and TimedOut (timedOutLabel in the muted foreground, the ten-second stop).",
+  "Activity Text maps to activity, Message Text to children, Timed Out Text to timedOutLabel. Show Action Card shows Action Card Slot, actionCard: an ActionCard holding results.",
   "The bubble is bg-card with a 1 border-border on the container radius, 16 across and 12 down; its words size themselves up to 85 % of the turn and wrap there.",
   "trailing is the product's control beside the bubble, and is not drawn; speakerLabel, streamingLabel are read, never drawn.",
 ];
@@ -58151,7 +58123,7 @@ const AI_MESSAGE_LIST_TURNS = {
     {
       set: "AIMessage",
       status: "Streaming",
-      words: AI_WORDS.acknowledgement,
+      words: AI_WORDS.activity,
     },
   ],
   TimedOut: [
@@ -58195,7 +58167,7 @@ async function aiThreadTurn(turn, index, owner, stats) {
     setInstanceTextProperty(
       instance,
       created.componentSet,
-      "Message Text",
+      turn.status === "Streaming" ? "Activity Text" : "Message Text",
       turn.words,
       stats,
     );

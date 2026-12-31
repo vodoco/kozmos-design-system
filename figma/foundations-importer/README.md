@@ -139,7 +139,8 @@ convention that avoids variant explosion:
   the theme foreground, 16 across and 12 down on the container radius, its
   words 14/20 sizing themselves up to 85 % of the turn and wrapping there
   (their max width); `Message Text`. **AIMessage** — `Status` of Complete,
-  Streaming (three 6 dots in the theme's 600, 4 apart, before the words) and
+  Streaming (`Activity Text`, what the assistant is doing, in the muted
+  foreground, until the reply's first word is here; decision 330) and
   TimedOut (`Timed Out Text` in the muted foreground): the same bubble in
   `Colors/background/0` with a 1 border-border; `Message Text`, and `Show Action Card` over
   an `Action Card Slot`. **AIMessageList** — `Content` of Conversation,
