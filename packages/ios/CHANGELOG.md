@@ -22,6 +22,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosFileUpload`'s image preview names Change with its file and shows its size** (GAP-400), as the web's: VoiceOver
   says "Change: acme-logo.svg", as it does Remove, and the size stands under the name, 12 and muted. A test of yours that
   finds the button by "Change" finds it by its whole name.
+- **`KozmosDynamicIsland` says its new state** (GAP-333). The island stands away from VoiceOver's focus, and a turn that
+  grew in it was never heard: a state that comes in has its words said now, politely and once. What it first appears
+  with is not said, nor is a distance that counts down in place. If your app says its turns itself, with
+  `KozmosNavigationAnnouncer`, pass `live: false`, new and true by default, or a turn is said twice.
 - **`KozmosSelect` tells a choice only when it is one** (GAP-617). The option already chosen, chosen again, closes the
   menu: your binding is not written and `select_value_changed` is not sent. In a `mixed` Select every option is told, the
   one your binding holds too. An option of yours in a `Menu` of your own follows the first rule.

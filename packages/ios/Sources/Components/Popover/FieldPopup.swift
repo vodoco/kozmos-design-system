@@ -35,6 +35,12 @@ enum KozmosVoiceOver {
     #if canImport(UIKit) && !os(watchOS)
     /// Whether the page is heard and gone through, or stepped through by a switch.
     static var explores: () -> Bool = { UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning }
+    /// Whether it is on, and hears what is said to it.
+    static var speaks: () -> Bool = { UIAccessibility.isVoiceOverRunning }
+    /// The app's windows on screen, for what VoiceOver is given in them.
+    static var windows: () -> [UIWindow] = {
+        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).filter { !$0.isHidden }
+    }
     /// Says words, at once or after what is being said.
     static var say: (_ words: String, _ queued: Bool) -> Void = { words, queued in
         UIAccessibility.post(notification: .announcement,
@@ -42,6 +48,7 @@ enum KozmosVoiceOver {
     }
     #else
     static var explores: () -> Bool = { false }
+    static var speaks: () -> Bool = { false }
     static var say: (_ words: String, _ queued: Bool) -> Void = { _, _ in }
     #endif
 }
