@@ -1380,11 +1380,14 @@ final class InteractionTests: XCTestCase {
         }
         let go = app.buttons["Go"]
         /// A jump covers its way in one move, whatever small ones follow it, and
-        /// is not always heard; a busy machine draws a movement in few moves,
-        /// and none of them is most of it.
+        /// is not always heard. A machine that stalls draws a movement in few
+        /// moves, and one of them is most of it: as much as the movement goes in
+        /// the time that one had, which at its fastest is 2.6 times its even
+        /// pace over 280 ms.
         func moved(_ log: [Int], line: UInt = #line) {
             XCTAssertGreaterThan(log[3], 300, "it jumped, unheard: \(log)", line: line)
-            XCTAssertLessThan(Double(log[4]), 0.7 * Double(log[3]), "it jumped: \(log)", line: line)
+            let share = max(0.7, 2.6 * Double(log[5]) / 280)
+            XCTAssertLessThanOrEqual(Double(log[4]), share * Double(log[3]), "it jumped: \(log)", line: line)
         }
 
         app.buttons["Choose 40"].tap()

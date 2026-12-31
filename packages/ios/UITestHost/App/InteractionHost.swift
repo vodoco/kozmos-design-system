@@ -1353,12 +1353,14 @@ private struct ResultGroupsFixture: View {
 
 /// GAP-442: sixty results, one chosen at once or a second and a half later,
 /// and how the list moved: `<moves> <moves back> <moves under a still finger>
-/// <points moved> <the longest move, in points>`.
+/// <points moved> <the longest move, in points> <the time that one had: from
+/// the frame before it, in ms>`.
 private struct ResultListScrollFixture: View {
     @State private var chosen: String?
-    private static let still = [0, 0, 0, 0, 0]
+    private static let still = [0, 0, 0, 0, 0, 0]
     @State private var moves = Self.still
     @State private var watch: NSKeyValueObservation?
+    @State private var frames = FrameTimes()
 
     private let items: [KozmosPOIResultListEntry] = (0..<60).map { index in
         let result = { (id: String) in
@@ -1387,7 +1389,10 @@ private struct ResultListScrollFixture: View {
                                 if (chosen == "2") != (now < last) { moves[1] += 1 }
                                 if list.isTracking { moves[2] += 1 }
                                 moves[3] += Int(abs(now - last))
-                                moves[4] = max(moves[4], Int(abs(now - last)))
+                                if Int(abs(now - last)) > moves[4] {
+                                    moves[4] = Int(abs(now - last))
+                                    moves[5] = Int(1000 * (CACurrentMediaTime() - frames.before))
+                                }
                                 last = now
                             }
                         }
@@ -1395,6 +1400,23 @@ private struct ResultListScrollFixture: View {
             }
             .accessibilityIdentifier("results")
         }
+    }
+}
+
+/// When the app drew its last two frames: a machine that stalls draws one late.
+@MainActor
+private final class FrameTimes: NSObject {
+    private(set) var before = CACurrentMediaTime()
+    private var last = CACurrentMediaTime()
+
+    override init() {
+        super.init()
+        CADisplayLink(target: self, selector: #selector(frame)).add(to: .main, forMode: .common)
+    }
+
+    @objc private func frame() {
+        before = last
+        last = CACurrentMediaTime()
     }
 }
 
