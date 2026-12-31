@@ -41,7 +41,7 @@ token was declined, so this is not a gap to close.
 | Components with variant gaps — Figma      | 33/78  |
 | Components with variant gaps — Vue        | 0/78   |
 | Components absent entirely — iOS          | 3/135  |
-| Components absent entirely — Android      | 3/135  |
+| Components absent entirely — Android      | 2/135  |
 | Components absent entirely — Figma        | 7/135  |
 | Components absent entirely — Vue          | 0/135  |
 
@@ -218,9 +218,9 @@ The design-system contract here is the **spacing token**, not the container.
 
 Hotspot, ResizeHandle, TreeSelect.
 
-### Android — 3 of 135
+### Android — 2 of 135
 
-Hotspot, ResizeHandle, TreeSelect.
+ResizeHandle, TreeSelect.
 
 ### Figma — 7 of 135
 

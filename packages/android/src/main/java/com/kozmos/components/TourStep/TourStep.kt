@@ -122,6 +122,7 @@ import com.kozmos.components.heading.KozmosHeadingLevel
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.icon.kozmosIconVector
 import com.kozmos.components.iconbutton.KozmosIconButton
+import com.kozmos.components.hotspot.KozmosCoversHotspots
 import com.kozmos.components.motion.LocalKozmosAnimatorScale
 import com.kozmos.components.motion.rememberKozmosAnimatorScale
 import com.kozmos.components.notice.KozmosNotice
@@ -737,6 +738,7 @@ fun KozmosTourStep(
     // Where the card is: a press in it is never outside it, even on a lit
     // target that holds the step.
     val cardAt = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    KozmosCoversHotspots(ownView, KozmosCorner.Radius) { cardAt[0] }
     // A press on the lit target is outside the card, as React's.
     DisposableEffect(target) {
         target?.pressed = { at ->

@@ -20,6 +20,11 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     showed beside an open row. No other tree changes.
   - **`KozmosPasswordInput`'s reveal works in a read-only field** (GAP-639), for every app. It was disabled there, so a
     password that is only to be read could not be. In a disabled field it is disabled, as it was.
+  - **`Modifier.kozmosHotspot(visible)`** (GAP-324), new: a dot on the corner of the control to press, for a tour's step that
+    waits for a press or a hint on a screen without a tour. 8 across in theme 500 on the top corner at the line's end; three
+    ripples as it arrives, then a circle 24 across that stays; one ripple more when the control is hovered or focused. Still with
+    the phone's animations off. It is drawn over the screen: over a `KozmosTourStep`'s dim and under its card. It takes no touch
+    and TalkBack hears nothing of it, so say what to press in words.
 - **The assistant says what it is doing** (GAP-619). `KozmosAIMessage(activity = "Looking through this
 building", status = KozmosAIMessageStatus.Streaming)`, new: until the reply's first word is here the bubble holds those words, with a light in the assistant's
   colours passing over them from the reading side. They are plain and still with the phone's animations off, and from the first word
