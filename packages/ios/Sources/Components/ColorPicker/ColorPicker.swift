@@ -211,7 +211,8 @@ public struct KozmosColorPicker: View {
                 // from the panel's end: their targets reach past them, by 6.
                 .padding(.vertical, (Self.presetSize - Self.presetTarget) / 2)
         }
-        .padding(KozmosDimensions.primitivesLayoutSpacing150)
+        // 12 inside the panel's line, as the web's and Android's.
+        .padding(KozmosDimensions.primitivesLayoutSpacing150 + 1)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(KozmosColors.primitivesColorsBackground0)
         .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl))

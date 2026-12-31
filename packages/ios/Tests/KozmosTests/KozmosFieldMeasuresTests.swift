@@ -145,10 +145,10 @@ final class KozmosFieldMeasuresTests: XCTestCase {
             let found = drawn.shapes(in: CGRect(x: 0, y: 200, width: width + 40, height: 600), where: Self.isRed).filter { $0.width > 20 }
                 .sorted { ($0.minY.rounded(), $0.minX) < ($1.minY.rounded(), $1.minX) }
             guard found.count == presets.count else { XCTFail("\(width): \(found.count) presets drawn"); continue }
-            let content = width - 24, columns = Int((content + 12) / 44), pitch = (content - 32) / CGFloat(columns - 1)
-            print("MEASURE presets at \(width): first \(found[0].minX - 1 - 32) from the content edge, last column's \(width + 20 - 12 - found[columns - 1].maxX - 1) from the other, \(found[0].size) of colour, pitch \(found[1].minX - found[0].minX), rows \(found[columns].minY - found[0].minY)")
+            let content = width - 26, columns = Int((content + 12) / 44), pitch = (content - 32) / CGFloat(columns - 1)
+            print("MEASURE presets at \(width): first \(found[0].minX - 1 - 33) from the content edge, last column's \(width + 20 - 13 - found[columns - 1].maxX - 1) from the other, \(found[0].size) of colour, pitch \(found[1].minX - found[0].minX), rows \(found[columns].minY - found[0].minY)")
             for (i, box) in found.enumerated() {
-                let left = 20 + 12 + CGFloat(i % columns) * pitch
+                let left = 20 + 13 + CGFloat(i % columns) * pitch
                 XCTAssertEqual(box.minX - 1, left, accuracy: 0.5, "\(width): preset \(i + 1)'s start")
                 XCTAssertEqual(box.width, 30, accuracy: 0.5, "\(width): preset \(i + 1)")
                 XCTAssertEqual(box.height, 30, accuracy: 0.5, "\(width): preset \(i + 1)")

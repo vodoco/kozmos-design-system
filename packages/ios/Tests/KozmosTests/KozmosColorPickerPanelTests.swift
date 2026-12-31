@@ -129,9 +129,9 @@ final class KozmosColorPickerPanelTests: XCTestCase {
     }
 
     /// Where the panel's parts stand, from the field's top, 20 down: the
-    /// panel 52 under it, its square 12 in it and 144 tall, and each slider a
+    /// panel 52 under it, its square 12 inside its line and 144 tall, and each slider a
     /// label of 20, 6 and a thumb of 20.
-    private static let square = CGRect(x: 32, y: 20 + 52 + 12, width: 314, height: 144)
+    private static let square = CGRect(x: 33, y: 20 + 52 + 13, width: 312, height: 144)
     private static let hueTrack = square.maxY + 12 + 26 + 10
     private static let opacityTrack = hueTrack + 10 + 12 + 26 + 10
     private static let values = opacityTrack + 10 + 16
@@ -214,7 +214,7 @@ final class KozmosColorPickerPanelTests: XCTestCase {
     /// One row that fills the width: the format 72, the values sharing the
     /// rest, 8 apart, and the palette as tall under them.
     @MainActor func testTheFormatTheValuesAndThePaletteAreBoxesOfThirtySix() async throws {
-        for (format, widths) in [(.hsl, [72, 52.5, 52.5, 52.5, 52.5]), (.rgb, [72, 52.5, 52.5, 52.5, 52.5]), (.hex, [72, 139, 87])] as [(KozmosColorPickerFormat, [CGFloat])] {
+        for (format, widths) in [(.hsl, [72, 52, 52, 52, 52]), (.rgb, [72, 52, 52, 52, 52]), (.hex, [72, 138, 86])] as [(KozmosColorPickerFormat, [CGFloat])] {
             for rtl in [false, true] {
                 let drawn = try await draw("#135BEC", format: format, rtl: rtl)
                 let row = try boxes(drawn, at: Self.values), state = "\(format), right to left \(rtl): \(row)"
@@ -225,11 +225,11 @@ final class KozmosColorPickerPanelTests: XCTestCase {
                 for box in row + [palette] { XCTAssertEqual(box.height, 36, accuracy: 0.34, state) }
                 XCTAssertEqual(row[0].minY, Self.values, accuracy: 0.5, state)
                 XCTAssertEqual(palette.minY, Self.palette, accuracy: 0.5, state)
-                XCTAssertEqual(palette.width, 314, accuracy: 0.5, state)
+                XCTAssertEqual(palette.width, 312, accuracy: 0.5, state)
             }
         }
         let drawn = try await draw("#135BEC")
-        let preset = try XCTUnwrap(drawn.boundingBox(in: CGRect(x: 32, y: Self.palette + 40, width: 32, height: 60)) { Self.near(($0, $1, $2), (1, 2, 3), 4) })
+        let preset = try XCTUnwrap(drawn.boundingBox(in: CGRect(x: 33, y: Self.palette + 40, width: 32, height: 60)) { Self.near(($0, $1, $2), (1, 2, 3), 4) })
         XCTAssertEqual(preset.minY - 1, Self.presets, accuracy: 0.5, "the first preset 12 under the palette")
     }
 

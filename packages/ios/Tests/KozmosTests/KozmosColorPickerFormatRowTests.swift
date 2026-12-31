@@ -177,7 +177,7 @@ final class KozmosColorPickerFormatRowTests: XCTestCase {
         }
     }
 
-    /// Every box is drawn inside the panel's 12pt padding, none over another,
+    /// Every box is drawn 12 inside the panel's line, none over another,
     /// in both reading directions. In RGB, #FF0000's channels are 255, 0 and
     /// 0: two boxes say the same, and both are drawn.
     @MainActor func testEveryBoxIsDrawnInsideThePanel() async throws {
@@ -191,8 +191,8 @@ final class KozmosColorPickerFormatRowTests: XCTestCase {
                     XCTAssertEqual(row.lines.flatMap { $0 }.count, format == .hex ? 3 : 5, state)
                     for line in row.lines {
                         for box in line {
-                            XCTAssertGreaterThanOrEqual(box.minX, row.panelMinX + 12 - 0.5, state)
-                            XCTAssertLessThanOrEqual(box.maxX, row.panelMaxX - 12 + 0.5, state)
+                            XCTAssertGreaterThanOrEqual(box.minX, row.panelMinX + 13 - 0.5, state)
+                            XCTAssertLessThanOrEqual(box.maxX, row.panelMaxX - 13 + 0.5, state)
                         }
                         for (left, right) in zip(line, line.dropFirst()) {
                             XCTAssertGreaterThanOrEqual(right.minX - left.maxX, 8 - 0.5, state)
@@ -208,7 +208,7 @@ final class KozmosColorPickerFormatRowTests: XCTestCase {
     /// than the opacity's.
     @MainActor func testTheRowFillsThePanelOnEveryPhone() async throws {
         for (width, value, hex, opacity): (CGFloat, CGFloat, CGFloat, CGFloat) in [
-            (320, 48, 130, 78), (343, 53.75, 141.5, 89.5), (359, 57.75, 149.5, 97.5), (390, 65.5, 165, 113),
+            (320, 47.5, 129, 77), (343, 53.25, 140.5, 88.5), (359, 57.25, 148.5, 96.5), (390, 65, 164, 112),
         ] {
             for (format, widths) in [(KozmosColorPickerFormat.hsl, [72, value, value, value, value]), (.hex, [72, hex, opacity])] {
                 for rtl in [false, true] {
@@ -222,8 +222,8 @@ final class KozmosColorPickerFormatRowTests: XCTestCase {
                         XCTAssertEqual(box.height, 36, accuracy: 0.5, state)
                     }
                     for (left, right) in zip(boxes, boxes.dropFirst()) { XCTAssertEqual(right.minX - left.maxX, 8, accuracy: 0.5, state) }
-                    XCTAssertEqual(boxes[0].minX, row.panelMinX + 12, accuracy: 0.5, state)
-                    XCTAssertEqual(boxes[boxes.count - 1].maxX, row.panelMaxX - 12, accuracy: 0.5, state)
+                    XCTAssertEqual(boxes[0].minX, row.panelMinX + 13, accuracy: 0.5, state)
+                    XCTAssertEqual(boxes[boxes.count - 1].maxX, row.panelMaxX - 13, accuracy: 0.5, state)
                 }
             }
         }
