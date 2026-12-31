@@ -85,7 +85,9 @@ fun KozmosFieldWrapper(
     resetMixedLabel: String = KozmosMixedValue.RESET_LABEL,
     content: @Composable () -> Unit
 ) {
-    val effectiveStatus = if (error) KozmosInputStatus.Error else status
+    // [errorMessage] alone is an error too, as in every other field: React's
+    // `error` is the words themselves (GAP-581).
+    val effectiveStatus = if (kozmosInError(error, errorMessage)) KozmosInputStatus.Error else status
     val message = kozmosFieldMessageLine(count, errorMessage ?: helperText)
     val statusColor = effectiveStatus.fieldWords
     val metaColor = KozmosThemeTokens.primitivesColorsForeground400

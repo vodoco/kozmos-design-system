@@ -140,10 +140,12 @@ export const SPLIT_BUTTON_MAIN_CLASS =
   "rounded-e-none border-e border-e-[color-mix(in_srgb,currentColor_32%,transparent)] disabled:border-e-[color-mix(in_srgb,currentColor_32%,transparent)] focus:z-10";
 /**
  * The menu half: an icon button's width in the density, 44 on touch, and no
- * edge at its start, where an outline would draw a second line.
+ * edge at its start, where an outline would draw a second line. No padding
+ * either, as an icon button has none: the caret is centred, and in compact 8
+ * on each side of it and the outline's own edge were wider than the 32.
  */
 export const SPLIT_BUTTON_MENU_CLASS =
-  "w-icon-control rounded-s-none border-s-0 px-2 focus:z-10";
+  "w-icon-control rounded-s-none border-s-0 px-0 focus:z-10";
 export const SPLIT_BUTTON_CHEVRON_CLASS = "h-4 w-4";
 export const SPLIT_BUTTON_ITEM_WITH_ICON_CLASS = "gap-2";
 export const SPLIT_BUTTON_ITEM_ICON_CLASS =
