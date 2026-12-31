@@ -8,6 +8,27 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 
 - **TalkBack hears `KozmosFileUpload`'s second line** (GAP-579), "Max 2.0 MB" or your `emptyDescription`, with the drop
   area's name. It was drawn and never read.
+- **The assistant's looks, and lists of words, as React has them.** Every option is new, off until you pass it, and comes last or
+  just before a part's content: a call that compiled before draws and says what it did.
+  - **`KozmosList` with a marker** (GAP-502): `KozmosList(marker = KozmosListMarker.Number)` or `Bullet` is a list of words in place
+    of rows in a frame, for steps in order or things in none, in the colour of the text round it. `start` is the first number.
+    Numbers stand dot under dot to 99, a wrapped line goes on under its words, and all of it grows with the reader's text. A
+    `KozmosListItem` in it is its words, and its new `content` what stands under them, a list of its own. TalkBack hears a list
+    of so many and each item with its number, "1. Open the map".
+  - **`KozmosAIMessage` with a list in it** (GAP-502): a second form takes `content` in place of `text`, its paragraphs each a
+    `KozmosAIMessageText` and its steps a `KozmosList` with a marker. TalkBack stops at each, and the thread says the reply once,
+    numbers too.
+  - **`KozmosAICompanionPanel`** (GAP-501): `actions`, your own buttons in the header before the close, 8 apart, New conversation
+    as a ghost `KozmosIconButton`. TalkBack reaches them before the close. The title gives way to them, cut short, and actions
+    that still do not fit go on under one another at the header's end.
+    At a text size of 1.5 or more they stand under the title instead, which is then whole, on as many lines as it needs.
+    `headerVariant = KozmosAICompanionPanelHeaderVariant.Panel` (GAP-506) heads it as a side panel of your own is headed: no
+    assistant's mark, no line, and the title in a level 5 heading's type. Keep the default over a map.
+  - **`KozmosButtonVariant.Ai`** (GAP-532), and `KozmosIconButtonVariant.Ai`: for what calls the assistant. A ghost in the ordinary
+    ink with the ring of `KozmosAISearchButton` for an edge, 2 wide and still, and your icon in the same six colours, each 3:1 or
+    more on the page. It is a ghost's size, takes no emotion, is the one grey when disabled, and keeps its colours while it loads.
+    `KozmosSplitButton` draws one edge round its halves. It has no fill: over a map use `KozmosAISearchButton`. **A `when` over
+    every `KozmosButtonVariant` or `KozmosIconButtonVariant` in your app needs a branch for it, or an `else`, to compile.**
 - **What product teams asked for, as React has it.** Every option is new, comes after those that were there and before a part's
   content, and is off until you pass it: a call that compiled before draws and says what it did, but for a
   checkable tree's menus and a tree's words below a name.

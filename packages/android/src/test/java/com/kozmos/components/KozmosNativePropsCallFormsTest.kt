@@ -1,5 +1,6 @@
 package com.kozmos.components
 
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Text
@@ -155,6 +156,14 @@ import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.iconbutton.KozmosIconButtonSize
 import com.kozmos.components.iconbutton.KozmosIconButtonVariant
 import com.kozmos.components.link.KozmosLink
+import com.kozmos.components.aicompanionpanel.KozmosAICompanionPanel
+import com.kozmos.components.aicompanionpanel.KozmosAICompanionPanelHeaderVariant
+import com.kozmos.components.aimessage.KozmosAIMessage
+import com.kozmos.components.aimessage.KozmosAIMessageText
+import com.kozmos.components.list.KozmosList
+import com.kozmos.components.list.KozmosListItem
+import com.kozmos.components.list.KozmosListMarker
+import com.kozmos.contracts.KozmosAIMessageStatus
 import com.kozmos.components.link.KozmosLinkVariant
 import com.kozmos.components.metastrip.KozmosMetaStripItem
 import com.kozmos.components.segmentedcontrol.KozmosSegmentedControl
@@ -647,6 +656,46 @@ class KozmosNativePropsCallFormsTest {
         KozmosBottomSheet({}, dismissible = false) { Text("Levels") }
         KozmosBottomSheet({}, title = "Directions", label = "Directions to Gate 4", showCloseButton = true, closeLabel = "Done") { Text("Levels") }
     }
+    /** The calls before a list of words and a reply that holds one (GAP-502), beside them. */
+    @Composable
+    private fun ListForms() {
+        val slot: @Composable () -> Unit = { Text("Icon") }
+        KozmosList { KozmosListItem("Row") }
+        KozmosList(Modifier) { KozmosListItem("Row") }
+        KozmosList(Modifier, slot)
+        KozmosList(content = slot)
+        KozmosList(KozmosListMarker.Number) { KozmosListItem("Step") }
+        KozmosList(marker = KozmosListMarker.Number, start = 9) { KozmosListItem("Step", content = { KozmosList(KozmosListMarker.Bullet, content = slot) }) }
+        KozmosListItem("Row", Modifier, false) { Text("End") }
+        KozmosListItem("Row", Modifier, true, "Under", "2 min", false, slot, slot, slot, { Text("End") })
+        KozmosListItem("Row", Modifier, true, "Under", "2 min", false, { Text("Mark") }, { Text("Tag") }, { Text("Meta") }) { Text("End") }
+        KozmosListItem("Row", Modifier, true, "Under", "2 min", false, null, null, null, null)
+        KozmosListItem("Row", leading = slot, trailing = slot)
+        KozmosAIMessage()
+        KozmosAIMessage { Text("Card") }
+        KozmosAIMessage(null, Modifier, KozmosAIMessageStatus.TimedOut)
+        KozmosAIMessage("Yes.", Modifier, KozmosAIMessageStatus.Complete, "Replying", "Late", "Said", slot, { Text("Card") })
+        KozmosAIMessage("Yes.", Modifier, KozmosAIMessageStatus.Complete, "Replying", "Late", "Said", { Text("Read aloud") }) { Text("Card") }
+        KozmosAIMessage("Yes.", trailing = slot) { Text("Card") }
+        KozmosAIMessage({ KozmosAIMessageText("Yes.") }) { Text("Card") }
+        KozmosAIMessage(content = { KozmosAIMessageText("Yes.", Modifier) }, status = KozmosAIMessageStatus.Streaming, trailing = slot)
+    }
+
+    /** The assistant's panel before its header's options (GAP-501), beside them. */
+    @Composable
+    private fun AssistantForms() {
+        val slot: @Composable () -> Unit = { Text("Slot") }
+        val thread: @Composable ColumnScope.() -> Unit = { Text("Thread") }
+        KozmosAICompanionPanel { Text("Thread") }
+        KozmosAICompanionPanel(content = thread)
+        KozmosAICompanionPanel(Modifier, true, "Assistant", {}, "Close", { false }, { false }, slot, slot) { Text("Thread") }
+        KozmosAICompanionPanel(Modifier, true, "Assistant", {}, "Close", { false }, { false }, slot, slot, thread)
+        KozmosAICompanionPanel(Modifier, true, "Assistant", {}, "Close", null, null, { Text("Notice") }, { Text("Search") }, { Text("Thread") })
+        KozmosAICompanionPanel(Modifier, true, "Assistant", {}, "Close") { Text("Thread") }
+        KozmosAICompanionPanel(onClose = {}, actions = { Text("New") }) { Text("Thread") }
+        KozmosAICompanionPanel(headerVariant = KozmosAICompanionPanelHeaderVariant.Panel) { Text("Thread") }
+    }
+
     @Composable
     private fun PlaceForms() {
         KozmosPOICard("Cafe", Modifier, "Level 1", { Text("Bread") }, { Text("Picture") }, { Text("Go") }, {}, "Fermer")

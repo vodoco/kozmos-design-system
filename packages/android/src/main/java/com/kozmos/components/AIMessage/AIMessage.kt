@@ -11,6 +11,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,17 +24,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.LayoutDirection
@@ -45,6 +51,9 @@ import com.kozmos.components.aimessagelist.KozmosActionCardTitles
 import com.kozmos.components.aimessagelist.KozmosAssistantAnnouncement
 import com.kozmos.components.aimessagelist.KozmosAssistantTurnVoice
 import com.kozmos.components.aimessagelist.LocalKozmosActionCardTitles
+import com.kozmos.components.list.KozmosList
+import com.kozmos.components.list.KozmosListItem
+import com.kozmos.components.list.KozmosListMarker
 import com.kozmos.components.motion.rememberKozmosAnimationsOn
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceStyle
@@ -80,6 +89,8 @@ import com.kozmos.tokens.KozmosThemeTokens
  * spans, and never the dots. An empty label is left out. Inside a
  * KozmosAIMessageList on screen, a reply that arrives says itself once, and
  * again once when its status changes; never for each word it grows by.
+ *
+ * A reply with steps in it takes `content` in place of [text].
  */
 @Composable
 fun KozmosAIMessage(
@@ -93,25 +104,106 @@ fun KozmosAIMessage(
     actionCard: (@Composable () -> Unit)? = null
 ) {
     val spoken = KozmosAssistantAnnouncement.reply(text, status, streamingLabel, timedOutLabel, speakerLabel)
+    KozmosAIMessageTurn(
+        modifier = modifier,
+        status = status,
+        words = { text },
+        streamingLabel = streamingLabel,
+        timedOutLabel = timedOutLabel,
+        speakerLabel = speakerLabel,
+        trailing = trailing,
+        actionCard = actionCard
+    ) {
+        // Before the padding, so TalkBack's frame is the whole bubble.
+        KozmosAIMessageBubble(Modifier.clearAndSetSemantics { contentDescription = spoken }) {
+            val words = KozmosAssistantAnnouncement.words(text, status, timedOutLabel)
+            val streaming = status == KozmosAIMessageStatus.Streaming
+            if (streaming || words != null) {
+                KozmosReplyLine(words, streaming, MaterialTheme.typography.bodyMedium, kozmosReplyInk(status))
+            }
+        }
+    }
+}
+
+/**
+ * A reply that holds more than one text, React's AIMessage with a List among
+ * its words (GAP-502): the steps of an answer, with what comes before them and
+ * after. Give each paragraph as a [KozmosAIMessageText] and the steps as a
+ * KozmosList with a marker, in the order they are read; they stand 8 apart in
+ * the bubble a text has.
+ *
+ * TalkBack stops at each paragraph and each item, and hears an item with its
+ * number. The first is said with [speakerLabel], and [streamingLabel] while the
+ * reply streams. In a KozmosAIMessageList the reply that arrives is said once,
+ * whole, numbers too. Anything else in [content] is drawn and read where it
+ * stands, and is not said by the thread.
+ *
+ * Before the first words arrive there is nothing to hold: use `text`, with none.
+ */
+@Composable
+fun KozmosAIMessage(
+    content: @Composable ColumnScope.() -> Unit,
+    modifier: Modifier = Modifier,
+    status: KozmosAIMessageStatus = KozmosAIMessageStatus.Complete,
+    streamingLabel: String = "Assistant is replying",
+    timedOutLabel: String = "The assistant did not reply in time.",
+    speakerLabel: String = "Assistant said",
+    trailing: (@Composable () -> Unit)? = null,
+    actionCard: (@Composable () -> Unit)? = null
+) {
+    val speaker by rememberUpdatedState(
+        KozmosAssistantAnnouncement.reply("", status, streamingLabel, timedOutLabel, speakerLabel)
+    )
+    val reply = remember { KozmosReplyWords { speaker } }
+    KozmosAIMessageTurn(
+        modifier = modifier,
+        status = status,
+        words = { reply.passage },
+        streamingLabel = streamingLabel,
+        timedOutLabel = timedOutLabel,
+        speakerLabel = speakerLabel,
+        trailing = trailing,
+        actionCard = actionCard
+    ) {
+        // With no words of ours in it, the bubble itself says who said what is.
+        KozmosAIMessageBubble(reply.order.around(Modifier).semantics { if (reply.lead == null) contentDescription = speaker }) {
+            KozmosReplyContent(reply, status, kozmosReplyInk(status), content)
+        }
+    }
+}
+
+/** The turn round a [bubble]: what is beside it and under it, and what the thread says of its [words]. */
+@Composable
+private fun KozmosAIMessageTurn(
+    modifier: Modifier,
+    status: KozmosAIMessageStatus,
+    words: () -> String?,
+    streamingLabel: String,
+    timedOutLabel: String,
+    speakerLabel: String,
+    trailing: (@Composable () -> Unit)?,
+    actionCard: (@Composable () -> Unit)?,
+    bubble: @Composable () -> Unit
+) {
     // The titles of the action cards under the bubble, said with the reply.
     val cards = remember { KozmosActionCardTitles() }
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
     ) {
-        KozmosAIMessageRow(
-            bubble = { KozmosAIMessageBubble(text, status, timedOutLabel, spoken) },
-            trailing = trailing
-        )
+        KozmosAIMessageRow(bubble = bubble, trailing = trailing)
         if (actionCard != null) {
             CompositionLocalProvider(LocalKozmosActionCardTitles provides cards, content = actionCard)
         }
     }
     KozmosAssistantTurnVoice(
         status = status,
-        arrival = { KozmosAssistantAnnouncement.withCards(spoken, cards.titles) },
+        arrival = {
+            val said = KozmosAssistantAnnouncement.reply(words(), status, streamingLabel, timedOutLabel, speakerLabel)
+            KozmosAssistantAnnouncement.withCards(said, cards.titles)
+        },
         change = { from, to ->
-            val said = KozmosAssistantAnnouncement.forStatusChange(from, to, text, streamingLabel, timedOutLabel, speakerLabel)
+            val said = KozmosAssistantAnnouncement.forStatusChange(from, to, words(), streamingLabel, timedOutLabel, speakerLabel)
             if (to == KozmosAIMessageStatus.Streaming) said else KozmosAssistantAnnouncement.withCards(said, cards.titles)
         }
     )
@@ -157,26 +249,12 @@ private const val DOTS = "kozmos-ai-message-dots"
 /** The tailwind `animate-pulse` curve, each half of the beat. */
 private val Pulse = CubicBezierEasing(0.4f, 0f, 0.6f, 1f)
 
+/** The bubble's box, as wide as what it holds, up to the 85 % the row gives it. */
 @Composable
-private fun KozmosAIMessageBubble(
-    text: String?,
-    status: KozmosAIMessageStatus,
-    timedOutLabel: String,
-    spoken: String
-) {
+private fun KozmosAIMessageBubble(modifier: Modifier, content: @Composable () -> Unit) {
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer)
-    val words = KozmosAssistantAnnouncement.words(text, status, timedOutLabel)
-    // On the bubble's own card fill: muted, never the glass panel's foreground.
-    val ink = if (status == KozmosAIMessageStatus.TimedOut) {
-        kozmosMutedForeground(KozmosSurfaceStyle.Solid)
-    } else {
-        KozmosInk.Default
-    }
     Box(
-        // As wide as its words, up to the 85 % the row gives it.
-        Modifier
-            // Before the padding, so TalkBack's frame is the whole bubble.
-            .clearAndSetSemantics { contentDescription = spoken }
+        modifier
             .background(KozmosThemeTokens.primitivesColorsBackground0, shape)
             .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, shape)
             .kozmosInsideEdge()
@@ -184,28 +262,36 @@ private fun KozmosAIMessageBubble(
                 horizontal = KozmosDimensions.primitivesLayoutSpacing200,
                 vertical = KozmosDimensions.primitivesLayoutSpacing150
             )
-    ) {
-        val style = MaterialTheme.typography.bodyMedium
-        if (status == KozmosAIMessageStatus.Streaming) {
-            // In the line, as React's inline dots: the words wrap under them.
-            // Sized in sp, as React's rem, so they grow with the text.
-            val line = buildAnnotatedString {
-                appendInlineContent(DOTS, "…")
-                if (words != null) append(words)
-            }
-            val dots = InlineTextContent(
-                Placeholder(width = 34.sp, height = 6.sp, placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter)
-            ) { KozmosStreamingDots() }
-            Text(line, style = style, color = ink, inlineContent = mapOf(DOTS to dots))
-        } else if (words != null) {
-            Text(words, style = style, color = ink)
-        }
+    ) { content() }
+}
+
+/** A reply's ink, on the bubble's own card fill: timed out it is muted, never the glass panel's foreground. */
+@Composable
+private fun kozmosReplyInk(status: KozmosAIMessageStatus): Color =
+    if (status == KozmosAIMessageStatus.TimedOut) kozmosMutedForeground(KozmosSurfaceStyle.Solid) else KozmosInk.Default
+
+/** A paragraph of a reply, the streaming [dots] before its first word where it has them. */
+@Composable
+internal fun KozmosReplyLine(words: String?, dots: Boolean, style: TextStyle, ink: Color, modifier: Modifier = Modifier) {
+    if (!dots) {
+        Text(words.orEmpty(), modifier, style = style, color = ink)
+        return
     }
+    // In the line, as React's inline dots: the words wrap under them.
+    // Sized in sp, as React's rem, so they grow with the text.
+    val line = buildAnnotatedString {
+        appendInlineContent(DOTS, "…")
+        if (words != null) append(words)
+    }
+    val drawn = InlineTextContent(
+        Placeholder(width = 34.sp, height = 6.sp, placeholderVerticalAlign = PlaceholderVerticalAlign.TextCenter)
+    ) { KozmosStreamingDots() }
+    Text(line, modifier, style = style, color = ink, inlineContent = mapOf(DOTS to drawn))
 }
 
 /** Three 6 dots 4 apart, 8 before the words, pulsing one after another unless animations are off. */
 @Composable
-private fun KozmosStreamingDots() {
+internal fun KozmosStreamingDots() {
     val density = LocalDensity.current
     val dot = with(density) { 6.sp.toDp() }
     val gap = with(density) { 4.sp.toDp() }
@@ -282,6 +368,20 @@ private fun KozmosAIMessageActionCardPreview() = KozmosMaterialTheme {
                 }
             }
         )
+    }
+}
+
+@Preview(name = "Steps")
+@Composable
+private fun KozmosAIMessageStepsPreview() = KozmosMaterialTheme {
+    Box(Modifier.background(KozmosThemeTokens.primitivesColorsBackground0).padding(16.dp)) {
+        KozmosAIMessage(content = {
+            KozmosAIMessageText("To book a desk for tomorrow:")
+            KozmosList(KozmosListMarker.Number) {
+                KozmosListItem("Open the map and choose the second floor.")
+                KozmosListItem("Press a desk that is free.")
+            }
+        })
     }
 }
 

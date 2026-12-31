@@ -5,9 +5,8 @@ import UIKit
 import AppKit
 #endif
 
-/// The assistant's colours, in one place: AISearchButton's ring, the edge and
-/// the icon of an `.ai` button (GAP-532), and the icon and the bar of an `.ai`
-/// navigation item (GAP-529) all draw from it.
+/// The assistant's colours, in one place: AISearchButton's ring, and the edge
+/// and the icon of an `.ai` button (GAP-532), draw from it.
 enum KozmosAIColors {
     /// The six, from the system's own data colours and its success green, each
     /// with how much of it is drawn on a mark. The rest is ink: on white the
@@ -42,9 +41,6 @@ enum KozmosAIColors {
     /// way a sparkle leans, whichever way the language runs: SwiftUI turns no
     /// gradient of these round.
     static let mark = LinearGradient(colors: onMark, startPoint: UnitPoint(x: inset, y: 1 - inset), endPoint: UnitPoint(x: 1 - inset, y: inset))
-
-    /// The colours up a selected rail item's bar.
-    static let bar = LinearGradient(colors: onMark, startPoint: .bottom, endPoint: .top)
 
     /// `share` of a colour and the rest ink, mixed as the web's `color-mix(in
     /// srgb)` mixes them, in the light and in the dark.

@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import com.kozmos.components.KozmosAIColors
+import com.kozmos.components.KozmosAIContent
 import com.kozmos.components.KozmosFillStates
 import com.kozmos.components.KozmosFillButton
 import com.kozmos.components.spinner.KozmosSpinner
@@ -53,7 +55,11 @@ enum class KozmosButtonVariant {
     // A pale fill of its own token tier, theme 0 under the theme's words
     // (GAP-200, decision 135); with KozmosButtonEmotion.Danger, the
     // destructive tone of Pointr Cloud's Delete Feature (decision 139).
-    Subtle
+    Subtle,
+    // The assistant's (GAP-532): the ordinary words on no fill, in an edge of
+    // the six colours of KozmosAISearchButton's ring, 2 wide and still, with
+    // the icon in the same colours. It takes no emotion.
+    Ai
 }
 
 enum class KozmosButtonEmotion {
@@ -245,6 +251,30 @@ internal fun KozmosButton(
                 ButtonContent(isLoading, content)
             }
         }
+        KozmosButtonVariant.Ai -> {
+            // Disabled, it is what every ghost is: the disabled pair, no edge
+            // and none of the colours (GAP-532).
+            TextButton(
+                onClick = onClick,
+                modifier = rootModifier,
+                enabled = enabled && !isLoading,
+                shape = shape,
+                interactionSource = source,
+                contentPadding = contentPadding,
+                // Over the button, so it takes no room and nothing moves.
+                border = if (disabled) null else BorderStroke(KozmosAIColors.EdgeWidth, KozmosAIColors.edge),
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = KozmosInk.Default,
+                    disabledContainerColor = if (disabled) disabledFill else Color.Transparent,
+                    disabledContentColor = if (disabled) disabledInk else KozmosInk.Default
+                )
+            ) {
+                if (disabled) ButtonContent(isLoading, content)
+                else KozmosAIContent(leading = if (isLoading) ({ ButtonSpinner() }) else null) {
+                    ProvideTextStyle(TextStyle(textAlign = TextAlign.Center)) { content() }
+                }
+            }
+        }
         KozmosButtonVariant.Ghost, KozmosButtonVariant.Link -> {
             val textColor = if (emotion != null) emotionSecondaryForeground(emotion)
                 else KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle
@@ -344,21 +374,24 @@ private fun RowScope.ButtonContent(
         horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (isLoading) {
-            // The system's arc at the small size, not material3's indicator:
-            // one drawing on all four platforms (2026-09-22). material3 1.1.2's
-            // indeterminate indicator is also the one Paparazzi cannot render
-            // against animation-core 1.6.0, so no golden has ever shown a
-            // loading button. Cleared from semantics — the button is already
-            // disabled and named. In the content colour: the label's, or the
-            // disabled foreground when it is disabled too (decision 197).
-            KozmosSpinner(
-                modifier = Modifier.clearAndSetSemantics {},
-                size = KozmosSpinnerSize.Sm,
-                color = LocalContentColor.current
-            )
-        }
+        if (isLoading) ButtonSpinner()
         // A label that wraps keeps its lines centred, as the one line is.
         ProvideTextStyle(TextStyle(textAlign = TextAlign.Center)) { this@Row.content() }
     }
 }
+
+/**
+ * The system's arc at the small size, not material3's indicator: one drawing
+ * on all four platforms (2026-09-22). material3 1.1.2's indeterminate
+ * indicator is also the one Paparazzi cannot render against animation-core
+ * 1.6.0, so no golden has ever shown a loading button. Cleared from
+ * semantics — the button is already disabled and named. In the content
+ * colour: the label's, or the disabled foreground when it is disabled too
+ * (decision 197).
+ */
+@Composable
+private fun ButtonSpinner() = KozmosSpinner(
+    modifier = Modifier.clearAndSetSemantics {},
+    size = KozmosSpinnerSize.Sm,
+    color = LocalContentColor.current
+)

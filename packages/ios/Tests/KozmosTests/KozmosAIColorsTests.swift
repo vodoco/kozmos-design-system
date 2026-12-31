@@ -3,7 +3,7 @@ import SwiftUI
 import XCTest
 @testable import Kozmos
 
-/// The assistant's six colours in one place (GAP-532, GAP-529): the ring of
+/// The assistant's six colours in one place (GAP-532): the ring of
 /// its round button, the edge and the icon of an `.ai` button.
 final class KozmosAIColorsTests: XCTestCase {
     typealias Ink = (r: UInt8, g: UInt8, b: UInt8, a: UInt8)

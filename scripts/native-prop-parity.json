@@ -275,27 +275,11 @@
     },
     {
       "part": "AICompanionPanel",
-      "prop": "actions",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-501",
-      "why": "React's `actions` stand in the header before the close (GAP-501). Compose's AICompanionPanel header holds its mark, its title and its close only."
-    },
-    {
-      "part": "AICompanionPanel",
       "prop": "density",
       "platform": ["ios", "android"],
       "kind": "gap",
       "row": "GAP-500",
       "why": "React's `density` lets a desktop product ask the assistant for the page's compact sizes (GAP-500). Each native's AICompanionPanel is touch, as an app's controls are."
-    },
-    {
-      "part": "AICompanionPanel",
-      "prop": "headerVariant",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-506",
-      "why": "React's `headerVariant` heads the panel as a product's own side panel is headed, without the assistant's mark or the line under it (GAP-506). Compose's AICompanionPanel draws both, always."
     },
     {
       "part": "AICompanionPanel",
@@ -2704,22 +2688,6 @@
       "why": "Decision 82: compact density is \"Web only; SwiftUI and Compose stay touch.\" React's compact list rows are that density; native rows keep the touch size."
     },
     {
-      "part": "List",
-      "prop": "marker",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-502",
-      "why": "React's `marker` makes a List of words, numbered or bulleted, in place of a list of rows (GAP-502). Compose's List is rows in a frame only, and its AIMessage takes the reply as one string, so a reply there has no list."
-    },
-    {
-      "part": "List",
-      "prop": "start",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-502",
-      "why": "The number a numbered List starts from. Compose's List is rows in a frame only, with no numbers to start (GAP-502)."
-    },
-    {
       "part": "ListItem",
       "prop": "title",
       "platform": "ios",
@@ -3722,10 +3690,18 @@
     {
       "part": "NavigationItem",
       "prop": "variant",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "decided",
       "row": "GAP-529",
       "why": "The owner's ruling of 31 Dec, which closes GAP-529: a navigation item takes no coloured gradient. Each native's NavigationItem draws its icon and its selected bar in the item's one ink, the assistant's place too."
+    },
+    {
+      "part": "NavigationItem",
+      "prop": "variant",
+      "platform": "android",
+      "kind": "decided",
+      "row": "GAP-529",
+      "why": "The owner's ruling of 31 Dec: a navigation item does not wear the assistant's coloured gradient, so no native's NavigationItem takes React's `variant=\"ai\"`, and each draws its icon in the item's one ink. The entry goes when React's variant does."
     },
     {
       "part": "Notice",
