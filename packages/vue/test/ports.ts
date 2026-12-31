@@ -366,6 +366,8 @@ export const PORTS: Port[] = [
       PlayedAgain: "parity/completion-burst.parity.spec.ts",
     },
     drawnIn: "parity/completion-burst.parity.spec.ts",
+    // It takes no prop it needs.
+    sample: {},
   },
   {
     vue: "KozmosProgress",
@@ -2967,6 +2969,7 @@ export const PORTS: Port[] = [
       ReducedTransparency: "parity/map-header-scrim.parity.spec.ts",
     },
     drawnIn: "parity/map-header-scrim.parity.spec.ts",
+    sample: { height: 120 },
   },
   {
     vue: "KozmosMapOverlay",
