@@ -189,7 +189,9 @@ fun KozmosInput(
      * its `imeAction`.
      */
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    /** What it holds, an e-mail say, for the phone to offer what it has saved (GAP-474). */
+    autoComplete: KozmosAutoComplete? = null
 ) {
     // Mixed (GAP-153), the field shows none of its own text; the visitor's
     // typing still reaches the product, which clears `mixed`.
@@ -243,7 +245,8 @@ fun KozmosInput(
             // field is the same node as it stops being mixed and keeps focus.
             // Read only and in error, said on the field itself (GAP-235,
             // GAP-236), as React's readOnly and aria-invalid.
-            modifier = Modifier.fillMaxWidth().focusRequester(fieldFocus).semantics {
+            modifier = Modifier.fillMaxWidth().focusRequester(fieldFocus)
+                .kozmosAutofill(autoComplete, enabled && !readOnly, held::fill).semantics {
                 kozmosFieldState(
                     readOnly = readOnly,
                     readOnlyLabel = readOnlyLabel,

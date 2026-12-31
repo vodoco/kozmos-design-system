@@ -57,6 +57,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.tooling.preview.Preview
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
+import com.kozmos.components.input.KozmosAutoComplete
+import com.kozmos.components.input.kozmosAutofill
 
 /**
  * A search field. With [clearable], a clear button at its end while it holds
@@ -101,6 +103,8 @@ import com.kozmos.components.themeprovider.KozmosMaterialTheme
  *
  * [readOnly], it says [readOnlyLabel] in its state, as every field does
  * (GAP-490): React's `readOnly` input is said by the browser.
+ * [autoComplete] is what it holds, for the phone to offer what it has saved
+ * (GAP-474).
  */
 @Composable
 fun KozmosSearch(
@@ -121,6 +125,7 @@ fun KozmosSearch(
     keyboardOptions: KeyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL,
+    autoComplete: KozmosAutoComplete? = null,
     // Last, so a trailing lambda is still the clear's.
     onClear: (() -> Unit)? = null
 ) {
@@ -170,6 +175,7 @@ fun KozmosSearch(
         modifier = parts.semantics
             .fillMaxWidth()
             .focusRequester(focus)
+            .kozmosAutofill(autoComplete, enabled && !readOnly, held::fill)
             // Named by its label; required and in error said on the field
             // (GAP-236, GAP-375, GAP-469).
             .semantics {
@@ -241,7 +247,7 @@ fun KozmosSearch(
     }
 }
 
-/** [KozmosSearch] as it was before [readOnlyLabel][KozmosSearch]: a call that passes it all by position is this one. */
+/** [KozmosSearch] as it was before its `readOnlyLabel` and `autoComplete`: a call that passes it all by position is this one. */
 @Composable
 fun KozmosSearch(
     value: String,
@@ -264,7 +270,7 @@ fun KozmosSearch(
 ) = KozmosSearch(
     value, onValueChange, placeholder, modifier, enabled, readOnly, label, error, errorMessage, clearable, clearLabel,
     required, requiredLabel, maxLength, keyboardOptions, keyboardActions,
-    readOnlyLabel = KozmosFieldState.READ_ONLY_LABEL, onClear = onClear
+    readOnlyLabel = KozmosFieldState.READ_ONLY_LABEL, autoComplete = null, onClear = onClear
 )
 
 @Preview(name = "In error, with words", widthDp = 360)

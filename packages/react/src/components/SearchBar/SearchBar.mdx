@@ -31,6 +31,10 @@ deliberately move focus elsewhere. Forwarded refs still expose the input. Host
 `onKeyDown` handlers run first; prevented or IME-composing Enter events do not
 emit `search_initiated`.
 
+For a search by a visitor's own name or address, `autoComplete` has the browser
+offer it, and Compose's `autoComplete`, a `KozmosAutoComplete`, has the phone
+(GAP-474).
+
 <Canvas>
   <Story of={SearchBarStories.Default} />
 </Canvas>

@@ -326,6 +326,15 @@ struct NameAcrossSelection: View {
 }
 ```
 
+## Saved values
+
+`autoComplete` says what the field holds, "email" or "username", and the browser offers what it has saved. On Compose
+it is `autoComplete`, a `KozmosAutoComplete` with an entry for each of the common tokens
+(`KozmosAutoComplete.Email`), on `KozmosInput`, `KozmosPasswordInput`, `KozmosSearch` and `KozmosSearchBar` (GAP-474):
+Android's autofill offers what it has saved as the field is focused, and fills a name and its password together. It does
+not ask to save what was typed: the Compose that Kozmos is built on has no such call. A field that says nothing is
+offered nothing. On SwiftUI it is `.textContentType` round the field.
+
 ## In Safari
 
 `className` lands on the field. A utility class passed there styles it in Chrome, Edge,

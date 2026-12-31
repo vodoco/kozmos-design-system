@@ -12,6 +12,7 @@ import com.kozmos.components.accordion.KozmosAccordionContent
 import com.kozmos.components.accordion.KozmosAccordionTrigger
 import com.kozmos.components.accordion.KozmosAccordionVariant
 import com.kozmos.components.search.KozmosSearch
+import com.kozmos.components.searchbar.KozmosSearchBar
 import com.kozmos.components.select.KozmosSelectItem
 import com.kozmos.components.slider.KozmosSlider
 import com.kozmos.components.themeprovider.KozmosDesignConfig
@@ -478,6 +479,11 @@ class KozmosNativePropsCallFormsTest {
             KeyboardOptions.Default, KeyboardActions.Default, { }
         )
         KozmosSearch("v", {}) { }
+        KozmosSearchBar(
+            "v", {}, {}, "P", Modifier, true, false, "Read only", "Clear", false, "Required", null,
+            KeyboardOptions.Default, KeyboardActions.Default, { }
+        )
+        KozmosSearchBar("v", {}) { }
         KozmosInput("v", {}, "Placeholder", Modifier, true, false, "Label", KozmosInputStatus.Default, false, null, null)
         KozmosInput(value = "v", onValueChange = {})
         // The new ones.

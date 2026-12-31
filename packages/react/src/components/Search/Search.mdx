@@ -96,6 +96,9 @@ behind the product's back. SwiftUI and Compose take the same `clearable`, `clear
 A `readOnly` field takes no typing and a screen reader says so: the browser's own words on the web, and
 on Compose "Read only" in TalkBack's state of the field, or your `readOnlyLabel` (GAP-490).
 
+For a search by a visitor's own name or address, `autoComplete` has the browser offer it, and Compose's `autoComplete`, a
+`KozmosAutoComplete`, has the phone (GAP-474).
+
 <Canvas>
   <Story of={SearchStories.Clearable} />
 </Canvas>

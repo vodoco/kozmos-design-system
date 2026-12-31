@@ -12,6 +12,12 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     `KozmosSlider` or `KozmosFileUpload` that has no label of its own, and is said right before any other control. If you named such a control yourself to make up for it, take one of the two away, or it is
     heard twice.
   - **`KozmosSearch`** (GAP-490) says "Read only" when it is, as every field does; `readOnlyLabel`, new, says it in your words.
+- **The phone offers what it has saved** (GAP-474). `autoComplete`, new, a `KozmosAutoComplete`, on `KozmosInput`,
+  `KozmosPasswordInput`, `KozmosSearch` and `KozmosSearchBar` says what the field holds, as React's does:
+  `autoComplete = KozmosAutoComplete.Email`. A user name and its password on one screen are filled together, `maxLength`
+  limits what is filled as it limits a paste, and a disabled or read-only field is offered nothing, nor is one that says
+  nothing, as before. It does not ask to save what was typed: Compose UI 1.6 cannot. `KozmosSearchBar` keeps the call that
+  passes everything by position, its `trailing` last.
 - **`KozmosPOIDetailPanel`'s gallery can be translated** (GAP-487): `mediaPreviousLabel`, `mediaNextLabel`,
   `mediaControlsLabel` and `mediaUnavailableLabel`, new, and the English words it had until you pass them.
 - **`KozmosFileUpload`'s image preview says which file and how large** (GAP-400). For every app: TalkBack hears "Change:

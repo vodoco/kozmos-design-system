@@ -2577,14 +2577,6 @@
     },
     {
       "part": "Input",
-      "prop": "autoComplete",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-474",
-      "why": "Compose's field takes no autofill hint: Compose UI 1.8's `ContentType` semantics carry one, and Kozmos is on compose-bom 2024.01.00 (UI 1.6), which has no such semantics."
-    },
-    {
-      "part": "Input",
       "prop": "enterKeyHint",
       "platform": "ios",
       "kind": "idiom",
@@ -3931,14 +3923,6 @@
     },
     {
       "part": "PasswordInput",
-      "prop": "autoComplete",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-474",
-      "why": "Compose's field takes no autofill hint: Compose UI 1.8's `ContentType` semantics carry one, and Kozmos is on compose-bom 2024.01.00 (UI 1.6), which has no such semantics."
-    },
-    {
-      "part": "PasswordInput",
       "prop": "enterKeyHint",
       "platform": "ios",
       "kind": "idiom",
@@ -4344,14 +4328,6 @@
     },
     {
       "part": "Search",
-      "prop": "autoComplete",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-474",
-      "why": "Compose's field takes no autofill hint: Compose UI 1.8's `ContentType` semantics carry one, and Kozmos is on compose-bom 2024.01.00 (UI 1.6), which has no such semantics."
-    },
-    {
-      "part": "Search",
       "prop": "enterKeyHint",
       "platform": "ios",
       "kind": "idiom",
@@ -4429,14 +4405,6 @@
       "kind": "idiom",
       "test": "packages/ios/Tests/KozmosTests/KozmosFieldKeyboardTests.swift#testSearchFieldsTakeTheCallersKeyboardAndASearchKey",
       "why": "SwiftUI's idiom: the caller's `.textContentType` round the part, which reaches the text field it draws, so the system offers a saved name, e-mail or password, as the hosted test reads off the field (GAP-474)."
-    },
-    {
-      "part": "SearchBar",
-      "prop": "autoComplete",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-474",
-      "why": "Compose's field takes no autofill hint: Compose UI 1.8's `ContentType` semantics carry one, and Kozmos is on compose-bom 2024.01.00 (UI 1.6), which has no such semantics."
     },
     {
       "part": "SearchBar",

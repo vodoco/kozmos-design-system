@@ -41,8 +41,10 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.input.KozmosAutoComplete
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.input.fieldWords
+import com.kozmos.components.input.kozmosAutofill
 import com.kozmos.components.fieldwrapper.kozmosFieldLook
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
@@ -84,7 +86,9 @@ fun KozmosPasswordInput(
      * password pad, any other the password keyboard.
      */
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    /** Which password it is, the current one or a new one, for the phone to offer what it has saved (GAP-474). */
+    autoComplete: KozmosAutoComplete? = null
 ) {
     var internalVisible by rememberSaveable { mutableStateOf(defaultVisible) }
     val isVisible = visible ?: internalVisible
@@ -149,6 +153,7 @@ fun KozmosPasswordInput(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
+                    .kozmosAutofill(autoComplete, enabled && !readOnly, held::fill)
                     .semantics {
                         kozmosFieldState(
                             readOnly = readOnly,
