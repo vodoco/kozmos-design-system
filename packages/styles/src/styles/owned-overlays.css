@@ -192,13 +192,15 @@
   /* A header or a title right under the grip takes the grip's row back, so
      its first line is level with the close, as in any other panel (decision
      313): the grip is in the sheet's middle, over the words' space, not the
-     words. The sheet's own hidden title may stand between them. */
+     words. The sheet's own hidden title may stand between them. It is named
+     by its attribute: Tailwind copies a rule that names one of its own
+     classes for every class that applies it. */
   .kozmos-bottom-sheet-grip + .kozmos-corner-room,
-  .kozmos-bottom-sheet-grip + .sr-only + .kozmos-corner-room,
-  .kozmos-bottom-sheet-grip + .kozmos-corner-title:not(.sr-only) {
+  .kozmos-bottom-sheet-grip + [class~="sr-only"] + .kozmos-corner-room,
+  .kozmos-bottom-sheet-grip + .kozmos-corner-title:not([class~="sr-only"]) {
     margin-block-start: calc(-1rem - 5px);
   }
-  .kozmos-bottom-sheet-grip + .kozmos-corner-title:not(.sr-only) {
+  .kozmos-bottom-sheet-grip + .kozmos-corner-title:not([class~="sr-only"]) {
     padding-inline-end: var(--kozmos-corner-room);
   }
   .kozmos-bottom-sheet-close {

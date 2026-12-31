@@ -460,6 +460,14 @@ module.exports = () => ({
       rule.walkAtRules("scope", (scope) => {
         throw scope.error("Component-owned CSS must not depend on @scope");
       });
+      // A block inside a block is Tailwind's: it copies an owned rule that
+      // names one of its own classes for every class that applies it, block
+      // and all. No browser reads those copies, and every visitor loads them.
+      rule.walkAtRules("kozmos-owned", (copy) => {
+        throw copy.error(
+          `An owned rule names one of Tailwind's own classes, so Tailwind copied it (${copy.first?.selector ?? "an empty block"}). Name that class by its attribute: [class~="sr-only"], not .sr-only`,
+        );
+      });
       owned.push(...rule.nodes.map((node) => node.clone()));
       rule.remove();
     });
