@@ -43,6 +43,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
@@ -650,6 +651,36 @@ private fun TreeChoiceRow(at: KozmosTreeRow, drawing: TreeDrawing, tree: KozmosT
         )
     }
 }
+
+/**
+ * The press of a checkable parent's chevron (GAP-647), 44 by 44 round a glyph
+ * of 16. The check or the name is 8 from the glyph, and a finger's press is
+ * widened to 48, so it stops 2 short of them and goes the rest of the way
+ * past the row's edge, or over its indent. What it draws under a press keeps
+ * to the row: 8 at each side of the glyph. For a finger and a pointer alone:
+ * Right and Left open and close the row, and TalkBack does on the row.
+ */
+@Composable
+private fun TreeChevronPress(atEnd: Boolean, onClick: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    Box(
+        Modifier
+            .requiredSize(TreeMarkSize + KozmosDimensions.primitivesLayoutSpacing100 * 2, TreeRowMinHeight)
+            .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusMarker))
+            .indication(source, LocalIndication.current)
+    )
+    Box(
+        Modifier
+            .requiredSize(TreeRowMinHeight)
+            .offset(x = if (atEnd) TreeChevronOutward else -TreeChevronOutward)
+            .clearAndSetSemantics { }
+            .focusProperties { canFocus = false }
+            .clickable(source, indication = null, onClick = onClick)
+    )
+}
+
+/** From the glyph's middle to its press's: 22, less the 8 of the glyph, less the 6 kept on the side of what is beside it. */
+private val TreeChevronOutward = 8.dp
 
 /** The check of a field's list, a select's: its place is kept on every row, so no words move as the choice does. */
 @Composable
@@ -1566,16 +1597,11 @@ private fun TreeRow(
         val disclosure = @Composable {
             Box(Modifier.size(TreeMarkSize), contentAlignment = Alignment.Center) {
                 if (hasChildren) {
-                    val opens = checked != null && !node.disabled
                     // A checkable parent's chevron takes its own press, over
-                    // the row's, which checks it (GAP-277): the row's height,
-                    // and to the row's edge and what is beside it each way.
-                    if (opens) Box(
-                        Modifier
-                            .requiredSize(width = TreeMarkSize + KozmosDimensions.primitivesLayoutSpacing100 * 2, height = TreeRowMinHeight)
-                            .clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusMarker))
-                            .clickable { tree?.toggleExpanded(node.id) ?: onToggle() }
-                    )
+                    // the row's, which checks it (GAP-277).
+                    if (checked != null && !node.disabled) TreeChevronPress(atEnd = disclosurePosition == KozmosTreeDisclosurePosition.End) {
+                        tree?.toggleExpanded(node.id) ?: onToggle()
+                    }
                     Icon(
                         imageVector = KozmosPartMarks.ChevronForward,
                         // The row says Expanded or Collapsed: the chevron is drawing.

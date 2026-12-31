@@ -44,6 +44,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   was drawn in the value's ink. The action stands on the middle of a value of any height, as on the web and the iPhone; it
   stood on the last line. Beside one line of text nothing moves. An icon of yours in `value` with no colour of its own takes the
   value's ink.
+- **A checkable `KozmosTree`'s chevron is 44 by 44 to a press, and no stop of its own** (GAP-647). For every app. It took a pointer 32
+  wide, and a finger over 8 of the check beside it. It reaches 14 past the tree's edge now, into the room you give the tree
+  there, and nothing it draws has changed. TalkBack and the Tab key stopped at it, unnamed, after each parent; they stop at the row, which has
+  Expand and Collapse and the arrow keys.
 - **Opened on a choice, a `KozmosCombobox` lists every option** (GAP-588), the chosen one marked and in view, as the web's. For
   every app. It was filtered by the choice's own name, so to change a choice the visitor had to empty the field first. The first
   letter typed starts a search. A choice whose option leaves `options` keeps its name. With
