@@ -36,6 +36,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   `KozmosTree`, `KozmosTreeItem` and `KozmosTreeSelect`, as SwiftUI's. A parent's "Not checked, Collapsed" and "Selected, Expanded" were English in every
   app. Given, every row says your words, and the actions that open and close one have your names. What you leave out is in
   English. Without `stateLabels` a tree says what it did.
+- **`KozmosPageHeader` at large text, and as TalkBack reads it** (GAP-645). For every app. The info button, a tag and the actions stand on
+  the middle of the title's line at every text size; from 1.3 times the text they stood above it. At the ordinary size nothing
+  moves. TalkBack reads the title, the tag, the info button and the description, then the actions, which it read before
+  the description.
 - **Opened on a choice, a `KozmosCombobox` lists every option** (GAP-588), the chosen one marked and in view, as the web's. For
   every app. It was filtered by the choice's own name, so to change a choice the visitor had to empty the field first. The first
   letter typed starts a search. A choice whose option leaves `options` keeps its name. With

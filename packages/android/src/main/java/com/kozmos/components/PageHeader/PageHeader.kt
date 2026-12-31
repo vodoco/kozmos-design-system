@@ -26,7 +26,9 @@ import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.MultiContentMeasurePolicy
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -157,13 +159,10 @@ fun KozmosPageHeader(
         KozmosPageHeaderTone.Subtle -> Modifier.background(KozmosThemeTokens.primitivesColorsTheme0)
         KozmosPageHeaderTone.Default -> Modifier
     }
-    // The title's line, which grows with the reader's font scale: the info
-    // button and the actions are centred on it.
-    // A large text's line is taller than its own size says, by what its words
-    // grew: a header with a mark takes that, one without keeps what it drew.
-    val line: Dp = with(LocalDensity.current) {
-        if (leading == null) size.lineHeight.toDp() else size.fontSize.toDp() * (size.lineHeight.value / size.fontSize.value)
-    }
+    // The title's line, which grows with the reader's font scale: what stands
+    // beside the title is centred on it. It grows by what the words grow, not
+    // by what its own size would, as a large size grows less than a small one.
+    val line: Dp = with(LocalDensity.current) { size.lineHeight.value.dp * (size.fontSize.toDp().value / size.fontSize.value) }
     KozmosContainer(
         inset,
         modifier.fillMaxWidth().then(band),
@@ -178,10 +177,11 @@ fun KozmosPageHeader(
             // don't (PageHeaderRowPolicy).
             val policy = remember(line) { PageHeaderRowPolicy(line) }
             Layout(
-                modifier = Modifier.fillMaxWidth(),
+                // The text is read whole before the actions, which are on its first line.
+                modifier = Modifier.fillMaxWidth().semantics { isTraversalGroup = true },
                 measurePolicy = policy,
                 content = {
-                    Column {
+                    Column(Modifier.semantics { isTraversalGroup = true }) {
                         val titleLine = @Composable {
                             if (titleAddon == null) {
                                 Row(
@@ -251,12 +251,14 @@ fun KozmosPageHeader(
                                 text = description,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = KozmosThemeTokens.primitivesColorsForeground400,
-                                modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing50)
+                                // After an info button taller than the title's line, which reaches beside it.
+                                modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing50).semantics { traversalIndex = 1f }
                             )
                         }
                     }
                     if (actions != null) {
                         Row(
+                            modifier = Modifier.semantics { isTraversalGroup = true; traversalIndex = 1f },
                             horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100),
                             verticalAlignment = Alignment.CenterVertically,
                             content = actions
