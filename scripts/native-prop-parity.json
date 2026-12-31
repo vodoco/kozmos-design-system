@@ -2851,6 +2851,22 @@
       "why": "Compose's `isOpen` is the panel's open state, with onOpenChange."
     },
     {
+      "part": "MapInfo",
+      "prop": "triggerPlacement",
+      "platform": "ios",
+      "kind": "gap",
+      "row": "GAP-557",
+      "why": "SwiftUI's MapInfo draws its button over the map's top end alone: it cannot stand in KozmosAdaptiveMapShell's own corner, under Exit building."
+    },
+    {
+      "part": "MapInfo",
+      "prop": "triggerPlacement",
+      "platform": "android",
+      "kind": "gap",
+      "row": "GAP-557",
+      "why": "Compose's MapInfo draws its button over the map's top end alone: it cannot stand in KozmosAdaptiveMapShell's own corner, under Exit building."
+    },
+    {
       "part": "MapInfoPanel",
       "prop": "onExpandedFAQChange",
       "platform": "ios",

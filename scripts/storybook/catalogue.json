@@ -137,6 +137,7 @@
         "GriplessFittedPanel",
         "SheetWithBrowseCategories",
         "SheetWithRoutePreview",
+        "RoutePreviewOnASmallPhoneOnItsSide",
         "GlassSheetWithBrowseCategories",
         "GlassSheetWithRoutePreview",
         "GlassSheetWithPlaceDetails",
@@ -149,6 +150,14 @@
         "StatusAndTopCorners",
         "StatusAndTopCornersBesidePanel",
         "ExitBuilding",
+        "OnAPhone",
+        "OnAPhoneOnItsSide",
+        "OnASmallPhoneOnItsSide",
+        "OnAFoldingPhoneUpright",
+        "OnATabletUpright",
+        "OnATabletOnItsSide",
+        "InformationUnderExitBuilding",
+        "InformationBesideATabletsMap",
         "RouteNoticeOnAPhone",
         "RouteNoticeTooLong"
       ]
@@ -694,7 +703,9 @@
         "PhoneGerman",
         "PhoneJapanese",
         "PhoneGermanItinerary",
-        "PhoneEnglishNotice"
+        "PhoneEnglishNotice",
+        "OnAPhoneOnItsSide",
+        "OnATabletUpright"
       ]
     },
     {
