@@ -5503,4 +5503,173 @@ final class InteractionTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label == %@", "Send")).element.tap()
         received("\(press)|submit Where is gate 7|\(press)|submit And gate 8")
     }
+
+    // MARK: A toast's time and its swipe (decision 343)
+
+    private var toastWords: XCUIElement { app.staticTexts["Place saved"] }
+
+    private func showToast(_ scenario: String, file: StaticString = #filePath, line: UInt = #line) {
+        launch(scenario)
+        app.buttons["Show"].tap()
+        XCTAssertTrue(toastWords.waitForExistence(timeout: 3), "no toast", file: file, line: line)
+        // It has arrived.
+        var last = toastWords.frame, since = Date()
+        XCTAssertTrue(within(3) {
+            let now = toastWords.frame
+            if now != last { last = now; since = Date() }
+            return Date().timeIntervalSince(since) > 0.3
+        }, "it never came to rest", file: file, line: line)
+    }
+
+    /// How many seconds each toast was there, by the app's clock.
+    private var toastsLasted: [Double] {
+        let label = app.staticTexts["toast-lasted"].label
+        return label == "none" ? [] : label.components(separatedBy: "|").compactMap(Double.init)
+    }
+
+    /// How far the toast has been left and right of its place.
+    private var toastMoved: (left: Int, right: Int) {
+        let ends = app.staticTexts["toast-moved"].label.components(separatedBy: " ").compactMap(Int.init)
+        return ends.count == 2 ? (ends[0], ends[1]) : (0, 0)
+    }
+
+    /// From a place on `part` as far as `by`, held before the finger lifts
+    /// unless flung.
+    private func dragToast(from part: XCUIElement, by: CGVector, flung: Bool = false) {
+        let frame = part.frame
+        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(by), withVelocity: flung ? 2000 : 400, thenHoldForDuration: flung ? 0 : 0.3)
+    }
+
+    /// The width of the screen less 16 on each side.
+    private var toastWidth: CGFloat { app.windows.firstMatch.frame.width - 32 }
+
+    func testAToastStaysWhileItIsHeldAndGoesOnItsTimeLeft() {
+        showToast("toast")
+        toastWords.press(forDuration: 5)
+        XCTAssertTrue(toastWords.exists, "it went from under the finger: \(toastsLasted)")
+        XCTAssertTrue(toastWords.waitForNonExistence(timeout: 5), "let go, it never went")
+        // Its own three seconds, and the five it was held.
+        XCTAssertEqual(toastsLasted.first ?? 0, 8.3, accuracy: 0.6)
+        app.buttons["Show"].tap()
+        XCTAssertTrue(within(8) { self.toastsLasted.count == 2 }, "the next one never went")
+        XCTAssertEqual(toastsLasted.last ?? 0, 3, accuracy: 0.4, "one nobody touches is there for its time")
+        received("shown|gone|shown|gone")
+    }
+
+    /// One toast held stops every toast's time, as the web's and Compose's.
+    func testAToastStaysWhileAnotherIsHeld() {
+        launch("toast")
+        app.buttons["Show older"].tap()
+        let older = app.staticTexts["Older"]
+        XCTAssertTrue(older.waitForExistence(timeout: 3))
+        app.buttons["Show"].tap()
+        XCTAssertTrue(toastWords.waitForExistence(timeout: 3))
+        older.press(forDuration: 5)
+        XCTAssertTrue(toastWords.exists, "it went while the other was held: \(toastsLasted)")
+        XCTAssertTrue(toastWords.waitForNonExistence(timeout: 5), "let go, it never went")
+        XCTAssertTrue(older.exists)
+    }
+
+    func testAToastsTimeStopsWhileTheAppIsAway() {
+        showToast("toast")
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5) || app.state == .runningBackgroundSuspended)
+        Thread.sleep(forTimeInterval: 4)
+        app.activate()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 5))
+        XCTAssertTrue(within(1) { toastWords.exists }, "it went while nobody could see it: \(toastsLasted)")
+        XCTAssertTrue(within(6) { self.toastsLasted.count == 1 }, "back, it never went")
+        XCTAssertGreaterThan(toastsLasted.first ?? 0, 6.5)
+    }
+
+    /// The first one's time was still running, and closed the second.
+    func testAToastShownAgainHasItsWholeTime() {
+        showToast("toast")
+        app.buttons["Dismiss notification"].tap()
+        XCTAssertTrue(within(3) { self.toastsLasted.count == 1 })
+        app.buttons["Show"].tap()
+        XCTAssertTrue(within(8) { self.toastsLasted.count == 2 }, "the second never went")
+        XCTAssertLessThan(toastsLasted.first ?? 9, 2.9, "the first went by itself: this proves nothing")
+        XCTAssertEqual(toastsLasted.last ?? 0, 3, accuracy: 0.4)
+    }
+
+    /// Past half its width, or flung a little way, it leaves the way it is
+    /// swiped: to the inline end.
+    func testASwipeToTheEndSendsAToastAway() {
+        for (scenario, end) in [("toast-stays", 1.0), ("toast-rtl", -1.0)] {
+            for flung in [false, true] {
+                showToast(scenario)
+                dragToast(from: toastWords, by: CGVector(dx: end * (flung ? 90 : toastWidth * 0.6), dy: 6), flung: flung)
+                XCTAssertTrue(toastWords.waitForNonExistence(timeout: 3), "\(scenario), flung \(flung): it is still there")
+                received("shown|gone")
+                app.buttons["Show"].tap()
+                XCTAssertTrue(toastWords.waitForExistence(timeout: 3), "\(scenario): no other")
+                XCTAssertTrue(within(3) { abs(self.toastWords.frame.midX - self.app.windows.firstMatch.frame.midX) < self.toastWidth / 2 },
+                              "\(scenario): the next one is not in its place")
+                app.terminate()
+            }
+        }
+    }
+
+    /// Less than half its width it follows the finger and comes back; the other
+    /// way, up and down it does not move.
+    func testAShortDragOfAToastSpringsBack() {
+        for (scenario, end) in [("toast-stays", 1.0), ("toast-rtl", -1.0)] {
+            showToast(scenario)
+            let rest = toastWords.frame
+            for (name, by) in [("the other way", CGVector(dx: -end * 200, dy: 0)), ("up", CGVector(dx: end * 20, dy: -200)),
+                               ("down", CGVector(dx: end * 5, dy: 60))] {
+                dragToast(from: toastWords, by: by)
+                XCTAssertTrue(toastWords.exists, "\(scenario), \(name): it went")
+                XCTAssertEqual(toastMoved.right - toastMoved.left, 0, accuracy: 1, "\(scenario), \(name)")
+            }
+            dragToast(from: toastWords, by: CGVector(dx: end * 120, dy: 0))
+            XCTAssertTrue(within(3) { self.toastWords.exists && self.toastWords.frame == rest }, "\(scenario): it is at \(toastWords.frame), not \(rest)")
+            let went = end > 0 ? toastMoved.right : -toastMoved.left
+            XCTAssertTrue((100...121).contains(went), "\(scenario): the finger went 120 and the toast \(went)")
+            XCTAssertEqual(end > 0 ? toastMoved.left : toastMoved.right, 0, accuracy: 1, scenario)
+            received("shown")
+            app.terminate()
+        }
+    }
+
+    /// Its buttons take their taps, and a drag that starts on one is the
+    /// toast's, which presses nothing.
+    func testAToastsButtonsTapAndASwipeFromOnePressesNothing() {
+        showToast("toast-stays")
+        let undo = app.buttons["Undo"], close = app.buttons["Dismiss notification"]
+        undo.tap()
+        received("shown|undo")
+        dragToast(from: undo, by: CGVector(dx: 60, dy: 0))
+        // The finger's 60, less what it goes before a drag is one.
+        XCTAssertTrue(within(3) { (40...61).contains(self.toastMoved.right) }, "it went \(toastMoved)")
+        received("shown|undo")
+        dragToast(from: undo, by: CGVector(dx: 90, dy: 0), flung: true)
+        XCTAssertTrue(toastWords.waitForNonExistence(timeout: 3), "flung from its button it is still there")
+        received("shown|undo|gone")
+        app.buttons["Show"].tap()
+        XCTAssertTrue(close.waitForExistence(timeout: 3))
+        close.tap()
+        XCTAssertTrue(toastWords.waitForNonExistence(timeout: 3))
+        received("shown|undo|gone|shown|gone")
+    }
+
+    /// The page under it still scrolls, a swipe on it is not the page's way
+    /// back, and one from the screen's edge is.
+    func testAToastLeavesThePageItsScrollAndItsWayBack() {
+        showToast("toast-stays")
+        let row = app.staticTexts["Row 8"], before = row.frame.minY
+        row.press(forDuration: 0.05, thenDragTo: app.staticTexts["Row 3"], withVelocity: .slow, thenHoldForDuration: 0.2)
+        XCTAssertTrue(within(3) { before - row.frame.minY > 100 }, "the page did not scroll")
+        dragToast(from: toastWords, by: CGVector(dx: toastWidth * 0.6, dy: 0))
+        XCTAssertTrue(toastWords.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["Show"].exists, "the swipe took the page back")
+        app.buttons["Show"].tap()
+        XCTAssertTrue(toastWords.waitForExistence(timeout: 3))
+        let edge = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 1, dy: toastWords.frame.midY))
+        edge.press(forDuration: 0.05, thenDragTo: edge.withOffset(CGVector(dx: 300, dy: 0)), withVelocity: .fast, thenHoldForDuration: 0)
+        XCTAssertTrue(app.staticTexts["The first page"].waitForExistence(timeout: 3), "the edge did not take the page back")
+        received("shown|gone|shown")
+    }
 }
