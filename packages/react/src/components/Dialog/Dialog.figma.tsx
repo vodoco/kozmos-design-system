@@ -17,20 +17,31 @@ const dialogUrl =
 // writes nothing for a prop mapped to false, so each Content has a connect
 // each way: on, DialogContent as it is; off, showClose={false} written out.
 
+// GAP-531: the status a dialog is about, which the set draws on its Basic and
+// Footer dialogs.
+const tone = figma.enum("Tone", {
+  Default: undefined,
+  Warning: "warning",
+  Critical: "critical",
+  Success: "success",
+  Info: "info",
+});
+
 figma.connect(DialogContent, dialogUrl, {
   variant: { Content: "Basic", "Show Close": true },
   props: {
+    tone,
     title: figma.string("Title Text"),
     description: figma.string("Description Text"),
     body: figma.string("Body Text"),
   },
-  example: ({ body, description, title }) => (
+  example: ({ body, description, title, tone }) => (
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="outline">Open dialog</Button>
       </DialogTrigger>
       <DialogContent>
-        <DialogHeader>
+        <DialogHeader tone={tone}>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
@@ -43,17 +54,18 @@ figma.connect(DialogContent, dialogUrl, {
 figma.connect(DialogContent, dialogUrl, {
   variant: { Content: "Basic", "Show Close": false },
   props: {
+    tone,
     title: figma.string("Title Text"),
     description: figma.string("Description Text"),
     body: figma.string("Body Text"),
   },
-  example: ({ body, description, title }) => (
+  example: ({ body, description, title, tone }) => (
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="outline">Open dialog</Button>
       </DialogTrigger>
       <DialogContent showClose={false}>
-        <DialogHeader>
+        <DialogHeader tone={tone}>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
@@ -124,18 +136,19 @@ figma.connect(DialogContent, dialogUrl, {
 figma.connect(DialogContent, dialogUrl, {
   variant: { Content: "Footer", "Show Close": true },
   props: {
+    tone,
     title: figma.string("Title Text"),
     description: figma.string("Description Text"),
     body: figma.string("Body Text"),
     actions: figma.children(["Secondary Action", "Primary Action"]),
   },
-  example: ({ actions, body, description, title }) => (
+  example: ({ actions, body, description, title, tone }) => (
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="outline">Review changes</Button>
       </DialogTrigger>
       <DialogContent>
-        <DialogHeader>
+        <DialogHeader tone={tone}>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
@@ -149,18 +162,19 @@ figma.connect(DialogContent, dialogUrl, {
 figma.connect(DialogContent, dialogUrl, {
   variant: { Content: "Footer", "Show Close": false },
   props: {
+    tone,
     title: figma.string("Title Text"),
     description: figma.string("Description Text"),
     body: figma.string("Body Text"),
     actions: figma.children(["Secondary Action", "Primary Action"]),
   },
-  example: ({ actions, body, description, title }) => (
+  example: ({ actions, body, description, title, tone }) => (
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="outline">Review changes</Button>
       </DialogTrigger>
       <DialogContent showClose={false}>
-        <DialogHeader>
+        <DialogHeader tone={tone}>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>

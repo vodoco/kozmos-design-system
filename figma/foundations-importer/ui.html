@@ -1109,6 +1109,7 @@
                 <option value="descriptionList">DescriptionList</option>
                 <option value="codeBlock">CodeBlock</option>
                 <option value="personaMark">PersonaMark</option>
+                <option value="resizeHandle">ResizeHandle</option>
                 <option value="actionCard">ActionCard</option>
                 <option value="table">Table</option>
                 <option value="timeline">Timeline</option>
@@ -1964,6 +1965,13 @@
           update: "update-persona-mark",
           rebuild: "rebuild-persona-mark",
           hint: "Build creates PersonaMark (GAP-106), a persona's colour as a 12 diamond, with Single and Group Form variants: one mark, or three marks 2 apart. The diamond's fill is the persona's colour, product data: override it. Update preserves its Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
+        },
+        resizeHandle: {
+          label: "ResizeHandle",
+          build: "build-resize-handle",
+          update: "update-resize-handle",
+          rebuild: "rebuild-resize-handle",
+          hint: "Build creates ResizeHandle (GAP-530), a panel's edge 1 wide, with Default, Hover, Focus and Touch State variants and a Panel axis: open, or put away at the row's start or end. Put it between a panel and what is beside it, stretched to the row's height. Update preserves its future Code Connect node ID; Rebuild removes the current set and creates a fresh node ID.",
         },
         kbd: {
           label: "Kbd",

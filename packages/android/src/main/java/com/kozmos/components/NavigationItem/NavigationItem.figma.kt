@@ -6,6 +6,7 @@ import com.figma.code.connect.Figma
 import com.figma.code.connect.FigmaConnect
 import com.figma.code.connect.FigmaProperty
 import com.figma.code.connect.FigmaType
+import com.figma.code.connect.FigmaVariant
 import com.kozmos.components.icon.KozmosIcon
 import com.kozmos.components.icon.KozmosIconSize
 
@@ -83,6 +84,103 @@ class KozmosNavigationItemConnect {
             icon = iconSlot,
             badge = badgeSlot,
             trailing = trailingSlot
+        )
+    }
+}
+
+// GAP-504: on a rail the badge is a count at the icon's end.
+@FigmaConnect("https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=861-7297")
+@FigmaVariant("Rail Count", "true")
+class KozmosNavigationItemRailCountConnect {
+    @FigmaProperty(FigmaType.Text, "Label Text")
+    val label: String = "Overview"
+
+    @FigmaProperty(FigmaType.Enum, "Density")
+    val density: KozmosNavigationItemDensity = Figma.mapping(
+        "Default" to KozmosNavigationItemDensity.Default,
+        "Compact" to KozmosNavigationItemDensity.Compact
+    )
+
+    @FigmaProperty(FigmaType.Enum, "State")
+    val selected: Boolean = Figma.mapping(
+        "Default" to false,
+        "Hover" to false,
+        "Selected" to true,
+        "Focus" to false,
+        "Disabled" to false
+    )
+
+    @FigmaProperty(FigmaType.Enum, "State")
+    val enabled: Boolean = Figma.mapping(
+        "Default" to true,
+        "Hover" to true,
+        "Selected" to true,
+        "Focus" to true,
+        "Disabled" to false
+    )
+
+    @FigmaProperty(FigmaType.Text, "Rail Count Text")
+    val count: String = "3"
+
+    @Composable
+    fun ComponentExample() {
+        KozmosNavigationItem(
+            label = label,
+            placement = KozmosNavigationItemPlacement.Rail,
+            density = density,
+            content = KozmosNavigationItemContent.Badge,
+            selected = selected,
+            enabled = enabled,
+            icon = { KozmosIcon("home-line") },
+            badge = { Text(count) },
+            badgeVariant = KozmosNavigationItemBadgeVariant.Count
+        )
+    }
+}
+
+// Or a dot, which draws no words: the badge in it is what TalkBack reads.
+@FigmaConnect("https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=861-7297")
+@FigmaVariant("Rail Dot", "true")
+class KozmosNavigationItemRailDotConnect {
+    @FigmaProperty(FigmaType.Text, "Label Text")
+    val label: String = "Overview"
+
+    @FigmaProperty(FigmaType.Enum, "Density")
+    val density: KozmosNavigationItemDensity = Figma.mapping(
+        "Default" to KozmosNavigationItemDensity.Default,
+        "Compact" to KozmosNavigationItemDensity.Compact
+    )
+
+    @FigmaProperty(FigmaType.Enum, "State")
+    val selected: Boolean = Figma.mapping(
+        "Default" to false,
+        "Hover" to false,
+        "Selected" to true,
+        "Focus" to false,
+        "Disabled" to false
+    )
+
+    @FigmaProperty(FigmaType.Enum, "State")
+    val enabled: Boolean = Figma.mapping(
+        "Default" to true,
+        "Hover" to true,
+        "Selected" to true,
+        "Focus" to true,
+        "Disabled" to false
+    )
+
+    @Composable
+    fun ComponentExample() {
+        KozmosNavigationItem(
+            label = label,
+            placement = KozmosNavigationItemPlacement.Rail,
+            density = density,
+            content = KozmosNavigationItemContent.Badge,
+            selected = selected,
+            enabled = enabled,
+            icon = { KozmosIcon("home-line") },
+            badge = { Text("3 new") },
+            badgeVariant = KozmosNavigationItemBadgeVariant.Dot
         )
     }
 }

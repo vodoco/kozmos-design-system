@@ -71,6 +71,11 @@ struct KozmosTreeParentItemConnect: FigmaConnect {
     @FigmaBoolean("Checkable")
     var checkable: Bool = false
 
+    // GAP-533: a row that opens and cannot be checked, its box in place of
+    // Checkable's.
+    @FigmaBoolean("Check Disabled")
+    var checkDisabled: Bool = false
+
     @FigmaBoolean("Checked")
     var checked: Bool = false
 
@@ -102,14 +107,15 @@ struct KozmosTreeParentItemConnect: FigmaConnect {
                     id: "row",
                     value: self.name,
                     children: self.mixed ? [KozmosTreeNode(id: "row-1", value: "Places"), KozmosTreeNode(id: "row-2", value: "Amenities")] : [],
-                    meta: self.metaBelow ? self.metaText : nil
+                    meta: self.metaBelow ? self.metaText : nil,
+                    isCheckDisabled: self.checkDisabled
                 )
             ],
             density: self.density,
             divided: self.divided,
             selection: .constant(self.mixed ? ["row-1"] : (self.checked ? ["row"] : [])),
             metaPlacement: self.metaBelow ? .below : .inline,
-            checkable: self.checkable,
+            checkable: self.checkable || self.checkDisabled,
             checkRule: self.mixed ? .independent : .exclusive,
             disclosurePosition: self.disclosureEnd ? .end : .start,
             rowFill: self.rowFill
@@ -149,6 +155,11 @@ struct KozmosTreeChildItemConnect: FigmaConnect {
     @FigmaBoolean("Checkable")
     var checkable: Bool = false
 
+    // GAP-533: a row that opens and cannot be checked, its box in place of
+    // Checkable's.
+    @FigmaBoolean("Check Disabled")
+    var checkDisabled: Bool = false
+
     @FigmaBoolean("Checked")
     var checked: Bool = false
 
@@ -172,12 +183,12 @@ struct KozmosTreeChildItemConnect: FigmaConnect {
 
     var body: some View {
         KozmosTree(
-            nodes: [KozmosTreeNode(id: "row", value: self.name, meta: self.metaBelow ? self.metaText : nil)],
+            nodes: [KozmosTreeNode(id: "row", value: self.name, meta: self.metaBelow ? self.metaText : nil, isCheckDisabled: self.checkDisabled)],
             density: self.density,
             divided: self.divided,
             selection: .constant(self.checked ? ["row"] : []),
             metaPlacement: self.metaBelow ? .below : .inline,
-            checkable: self.checkable,
+            checkable: self.checkable || self.checkDisabled,
             disclosurePosition: self.disclosureEnd ? .end : .start,
             rowFill: self.rowFill
         )
@@ -216,6 +227,11 @@ struct KozmosTreeItemConnect: FigmaConnect {
     @FigmaBoolean("Checkable")
     var checkable: Bool = false
 
+    // GAP-533: a row that opens and cannot be checked, its box in place of
+    // Checkable's.
+    @FigmaBoolean("Check Disabled")
+    var checkDisabled: Bool = false
+
     @FigmaBoolean("Checked")
     var checked: Bool = false
 
@@ -247,14 +263,15 @@ struct KozmosTreeItemConnect: FigmaConnect {
                     id: "row",
                     value: self.name,
                     children: self.mixed ? [KozmosTreeNode(id: "row-1", value: "Places"), KozmosTreeNode(id: "row-2", value: "Amenities")] : nil,
-                    meta: self.metaBelow ? self.metaText : nil
+                    meta: self.metaBelow ? self.metaText : nil,
+                    isCheckDisabled: self.checkDisabled
                 )
             ],
             density: self.density,
             divided: self.divided,
             selection: .constant(self.mixed ? ["row-1"] : (self.checked ? ["row"] : [])),
             metaPlacement: self.metaBelow ? .below : .inline,
-            checkable: self.checkable,
+            checkable: self.checkable || self.checkDisabled,
             checkRule: self.mixed ? .independent : .exclusive,
             disclosurePosition: self.disclosureEnd ? .end : .start,
             rowFill: self.rowFill

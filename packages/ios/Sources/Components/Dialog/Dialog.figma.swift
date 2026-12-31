@@ -19,13 +19,27 @@ struct KozmosDialogBasicConnect: FigmaConnect {
     @FigmaBoolean("Show Close")
     var showsCloseButton: Bool = true
 
+    // GAP-531: the status the dialog is about.
+    @FigmaEnum(
+        "Tone",
+        mapping: [
+            "Default": KozmosDialogTone.default,
+            "Warning": KozmosDialogTone.warning,
+            "Critical": KozmosDialogTone.critical,
+            "Success": KozmosDialogTone.success,
+            "Info": KozmosDialogTone.info
+        ]
+    )
+    var tone: KozmosDialogTone = .default
+
     var body: some View {
         KozmosDialog(
             isPresented: .constant(true),
             title: self.title,
             description: self.description,
             bodyText: self.bodyText,
-            showsCloseButton: self.showsCloseButton
+            showsCloseButton: self.showsCloseButton,
+            tone: self.tone
         )
     }
 }
@@ -79,6 +93,19 @@ struct KozmosDialogFooterConnect: FigmaConnect {
     @FigmaBoolean("Show Close")
     var showsCloseButton: Bool = true
 
+    // GAP-531: the status the dialog is about.
+    @FigmaEnum(
+        "Tone",
+        mapping: [
+            "Default": KozmosDialogTone.default,
+            "Warning": KozmosDialogTone.warning,
+            "Critical": KozmosDialogTone.critical,
+            "Success": KozmosDialogTone.success,
+            "Info": KozmosDialogTone.info
+        ]
+    )
+    var tone: KozmosDialogTone = .default
+
     var body: some View {
         KozmosDialog(
             isPresented: .constant(true),
@@ -89,7 +116,8 @@ struct KozmosDialogFooterConnect: FigmaConnect {
             secondaryActionTitle: "Cancel",
             showsCloseButton: self.showsCloseButton,
             onPrimaryAction: {},
-            onSecondaryAction: {}
+            onSecondaryAction: {},
+            tone: self.tone
         )
     }
 }

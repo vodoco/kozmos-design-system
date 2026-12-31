@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import com.figma.code.connect.Figma
 import com.figma.code.connect.FigmaConnect
 import com.figma.code.connect.FigmaProperty
 import com.figma.code.connect.FigmaType
@@ -29,6 +30,16 @@ class KozmosDialogBasicConnect {
     @FigmaProperty(FigmaType.Boolean, "Show Close")
     val showCloseButton: Boolean = true
 
+    // GAP-531: the status the dialog is about.
+    @FigmaProperty(FigmaType.Enum, "Tone")
+    val tone: KozmosDialogTone = Figma.mapping(
+        "Default" to KozmosDialogTone.Default,
+        "Warning" to KozmosDialogTone.Warning,
+        "Critical" to KozmosDialogTone.Critical,
+        "Success" to KozmosDialogTone.Success,
+        "Info" to KozmosDialogTone.Info
+    )
+
     @Composable
     fun ComponentExample() {
         KozmosDialog(
@@ -36,7 +47,8 @@ class KozmosDialogBasicConnect {
             title = title,
             description = description,
             bodyText = bodyText,
-            showCloseButton = showCloseButton
+            showCloseButton = showCloseButton,
+            tone = tone
         )
     }
 }
@@ -87,6 +99,16 @@ class KozmosDialogFooterConnect {
     @FigmaProperty(FigmaType.Boolean, "Show Close")
     val showCloseButton: Boolean = true
 
+    // GAP-531: the status the dialog is about.
+    @FigmaProperty(FigmaType.Enum, "Tone")
+    val tone: KozmosDialogTone = Figma.mapping(
+        "Default" to KozmosDialogTone.Default,
+        "Warning" to KozmosDialogTone.Warning,
+        "Critical" to KozmosDialogTone.Critical,
+        "Success" to KozmosDialogTone.Success,
+        "Info" to KozmosDialogTone.Info
+    )
+
     @Composable
     fun ComponentExample() {
         KozmosDialog(
@@ -98,7 +120,8 @@ class KozmosDialogFooterConnect {
             primaryActionText = "Save changes",
             secondaryActionText = "Cancel",
             onPrimaryAction = {},
-            onSecondaryAction = {}
+            onSecondaryAction = {},
+            tone = tone
         )
     }
 }

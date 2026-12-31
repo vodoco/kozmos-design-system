@@ -6,7 +6,19 @@ const navigationItemUrl =
 
 figma.connect(NavigationItem, navigationItemUrl, {
   props: {
-    badgeSlot: figma.slot("Badge Slot"),
+    // GAP-504: on a rail the badge is a count or a dot at the icon's end. A
+    // dot draws no words: the count in it is what a screen reader hears.
+    badge: figma.boolean("Rail Count", {
+      true: figma.string("Rail Count Text"),
+      false: figma.boolean("Rail Dot", {
+        true: "3",
+        false: figma.slot("Badge Slot"),
+      }),
+    }),
+    badgeVariant: figma.boolean("Rail Count", {
+      true: "count",
+      false: figma.boolean("Rail Dot", { true: "dot", false: undefined }),
+    }),
     content: figma.enum("Content", {
       Label: "label",
       "Icon Label": "icon-label",
@@ -56,7 +68,8 @@ figma.connect(NavigationItem, navigationItemUrl, {
     trailingSlot: figma.slot("Trailing Slot"),
   },
   example: ({
-    badgeSlot,
+    badge,
+    badgeVariant,
     content,
     density,
     disabled,
@@ -69,7 +82,8 @@ figma.connect(NavigationItem, navigationItemUrl, {
     trailingSlot,
   }) => (
     <NavigationItem
-      badge={badgeSlot}
+      badge={badge}
+      badgeVariant={badgeVariant}
       content={content}
       density={density}
       disabled={disabled}

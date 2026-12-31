@@ -97,7 +97,8 @@ const TABLES = {
 // a regular expression can match several, and every one is held. `skip` gives
 // the keys Figma does not draw with the reason. A string in place of a place
 // says why Figma does not draw the row at all. `on` names a property that is
-// off by default and is read on an instance that has it on.
+// off by default and is read on an instance that has it on; `{ Message: true,
+// "Message Text": "…" }` names several, each with the value it is given.
 
 const PLACEHOLDER =
   "the field draws its placeholder, in a placeholder's own ink, and no value";
@@ -580,7 +581,7 @@ const CONTROLS = {
     },
     "read-only": {
       set: "Rating",
-      v: "Scale=Stars, State=Readonly",
+      v: "Scale=Stars, State=Readonly, Size=Default",
       box: [/^Rating Star \d$/],
       mark: [/^Rating Star \d$/, "Star / filled"],
       some: true,
@@ -657,8 +658,20 @@ const CONTROLS = {
     disabled: "Figma's tree rows have no disabled state",
   },
   "Tree check": {
-    disabled: "Figma's tree rows have no check",
-    "disabled-on": "Figma's tree rows have no check",
+    disabled: {
+      set: TREE,
+      // Its box has no fill, so a row under a pointer shows through it.
+      v: "State=Idle",
+      on: "Check Disabled",
+      box: ["Checkbox Disabled"],
+    },
+    "disabled-on": ["Checked", "Mixed"].map((look) => ({
+      set: TREE,
+      v: "",
+      on: { "Check Disabled": true, [look]: true },
+      box: ["Checkbox Disabled", `Checkbox ${look}`],
+      mark: ["Checkbox Disabled", `Checkbox ${look}`, / Mark$/],
+    })),
   },
   "Calendar day": {
     rest: {
@@ -3943,6 +3956,14 @@ const FOOTERS = ["Dialog", "Drawer", "BottomSheet"];
 const footersBefore = new Map();
 let footerAuditBefore = [];
 
+// A set the file does not have yet: the last plugin has no painter for it, so
+// today's builds it, in its turn, and updates it as it does the others.
+const isNewSet = (name) =>
+  typeof last[
+    SEQUENCE.find((one) => one.name === name).update.replace(/^update/, "build")
+  ] !== "function";
+const NEW_SETS = SEQUENCE.map(({ name }) => name).filter(isNewSet);
+
 const threw = [];
 const before = new Map();
 await withAutoLayout(async () => {
@@ -3972,7 +3993,10 @@ await withAutoLayout(async () => {
       footerAuditBefore = footerAudit();
     }
     for (const { name, update } of SEQUENCE) {
+      const isNew = NEW_SETS.includes(name);
+      if (isNew && plugin === last) continue;
       try {
+        if (isNew) await plugin[update.replace(/^update/, "build")]();
         if (verb === "update") followComponents(name);
         await plugin[update.replace(/^update/, verb)]();
       } catch (error) {
@@ -3999,8 +4023,8 @@ function layerPaths(set) {
   return paths;
 }
 ok(
-  threw.length === 0 && before.size === SEQUENCE.length,
-  `all ${SEQUENCE.length} sets are drawn, updated once and updated by today's plugin (${threw.slice(0, 4).join("; ") || `${before.size} drawn`})`,
+  threw.length === 0 && before.size + NEW_SETS.length === SEQUENCE.length,
+  `all ${SEQUENCE.length} sets are drawn, updated once and updated by today's plugin (${threw.slice(0, 4).join("; ") || `${before.size} drawn, ${NEW_SETS.length} new`})`,
 );
 
 // --- Reading a layer -------------------------------------------------------------
@@ -4445,54 +4469,56 @@ function unlike(variant, row, place) {
 const rowOf = (tableName, row) => (tableName === "text" ? { type: row } : row);
 
 /**
- * An instance of each variant with a property on that is off by default, as a
- * designer turns it on, on a page of its own.
+ * An instance of each variant with properties on that are off by default, as a
+ * designer turns them on, on a page of its own; null where the set has no such
+ * property, or has it on.
  */
 const turnedOn = new Map();
-await withAutoLayout(async () => {
-  const asked = Object.values(PLACES)
-    .flatMap((parts) => Object.values(parts))
-    .flatMap((rows) => Object.values(rows))
-    .flat()
-    .filter((place) => place.on);
-  for (const { set: setName, on } of asked) {
-    const set = setOf(setName);
-    const key = Object.keys(set.componentPropertyDefinitions).find(
-      (name) => name.split("#")[0] === on,
-    );
-    const at = `${setName} ${on}`;
-    if (
-      turnedOn.has(at) ||
-      !key ||
-      set.componentPropertyDefinitions[key].defaultValue !== false
-    )
-      continue;
-    const beside = new MockNode("PAGE", at);
-    turnedOn.set(
-      at,
-      set.children.map((variant) => {
-        const instance = variant.createInstance();
-        instance.name = variant.name;
-        beside.appendChild(instance);
-        instance.setProperties({ [key]: true });
-        return instance;
-      }),
-    );
+const wantedOn = (on) =>
+  Object.entries(typeof on === "string" ? { [on]: true } : on);
+async function instancesWith(setName, on) {
+  const at = `${setName} ${JSON.stringify(wantedOn(on))}`;
+  if (turnedOn.has(at)) return turnedOn.get(at);
+  const set = setOf(setName);
+  const defaults = set ? set.componentPropertyDefinitions : {};
+  const values = {};
+  for (const [name, value] of wantedOn(on)) {
+    const key = Object.keys(defaults).find((one) => one.split("#")[0] === name);
+    if (!key || defaults[key].defaultValue === value) return null;
+    values[key] = value;
   }
-});
+  const beside = new MockNode("PAGE", at);
+  const instances = [];
+  await withAutoLayout(async () => {
+    for (const variant of set.children) {
+      const instance = variant.createInstance();
+      instance.name = variant.name;
+      beside.appendChild(instance);
+      instance.setProperties(values);
+      instances.push(instance);
+    }
+  });
+  turnedOn.set(at, instances);
+  return instances;
+}
 
 /** Holds one row at every place it is drawn; returns how many variants did. */
-function hold(name, row, places) {
+async function hold(name, row, places) {
   const wrong = new Map();
   let read = 0;
   for (const place of [places].flat()) {
     for (const setName of place.set.split("|")) {
       const set = setOf(setName);
       const drawn = place.on
-        ? { children: turnedOn.get(`${setName} ${place.on}`) || [] }
+        ? { children: (await instancesWith(setName, place.on)) || [] }
         : set;
       if (place.on && drawn.children.length === 0) {
-        wrong.set(`no property ${place.on} that is off by default`, [setName]);
+        wrong.set(
+          `no property ${wantedOn(place.on)
+            .map(([key]) => key)
+            .join(", ")} that is off by default`,
+          [setName],
+        );
         continue;
       }
       const variants = drawn ? variantsOf(drawn, place.v) : [];
@@ -4547,7 +4573,7 @@ for (const [tableName, parts] of Object.entries(TABLES)) {
       else if (typeof place === "string") notDrawn.push(`${name}: ${place}`);
       else if (place.held) heldElsewhere.push(`${name}: ${place.held}`);
       else {
-        hold(name, rowOf(tableName, row), place);
+        await hold(name, rowOf(tableName, row), place);
         for (const one of [place].flat())
           for (const [key, why] of Object.entries(one.skip || {}))
             if (rowOf(tableName, row)[key] !== undefined)
@@ -4559,6 +4585,353 @@ for (const [tableName, parts] of Object.entries(TABLES)) {
     `every row of ${tableName}.json is held or listed with a reason (${missing.join("; ") || "all"})`,
   );
 }
+
+// --- What the code had and Figma did not -----------------------------------------
+
+// Each of these is a register row, and is read on what the Update leaves, with
+// its property on where it is one: the plugin before it fails every line.
+section("What the code had and Figma did not");
+const RAIL = "Placement=Rail, Content=Icon Label|Icon Only|Trailing";
+const RAIL_ENABLED = `${RAIL}, State=Default|Hover|Selected|Focus`;
+const BADGE_FILL = "components-primary-buttons-themed-button-background-idle";
+const BADGE_INK =
+  "components-primary-buttons-themed-button-foreground-content-idle";
+for (const [density, row, head] of [
+  ["Default", 52, 48],
+  ["Compact", 36, 36],
+])
+  for (const [what, height, box] of [
+    ["row", row, [/^Table Row \d$/]],
+    ["header", head, ["Table Header"]],
+  ])
+    await hold(
+      `GAP-503: a table's ${what} is ${height} at ${density}`,
+      { height },
+      { set: "Table", v: `Density=${density}`, box },
+    );
+await hold(
+  "GAP-504: a rail item's count is 18 tall and round, in the badge's colours, 16 into the icon's box of 24 and 10 over it",
+  {
+    height: 18,
+    corner: "round",
+    fill: BADGE_FILL,
+    words: BADGE_INK,
+    type: { size: 11, line: 14, weight: 600 },
+    measures: { into: 16, over: 10 },
+  },
+  {
+    set: "NavigationItem",
+    v: RAIL_ENABLED,
+    on: "Rail Count",
+    box: ["Rail Count"],
+    words: ["Rail Count", "Rail Count Text"],
+    measures: ({ box }) => ({
+      into: box(["Rail Count"]).x - box(["Leading Icon"]).x + 2,
+      over: box(["Leading Icon"]).y - box(["Rail Count"]).y - 2,
+    }),
+  },
+);
+await hold(
+  "GAP-504: a rail item's count takes the words it is given, and grows away from the icon",
+  { measures: { into: 16, room: 5 } },
+  {
+    set: "NavigationItem",
+    v: RAIL_ENABLED,
+    on: { "Rail Count": true, "Rail Count Text": "99+" },
+    measures: ({ box }) => ({
+      into: box(["Rail Count"]).x - box(["Leading Icon"]).x + 2,
+      room:
+        (box(["Rail Count"]).width -
+          box(["Rail Count", "Rail Count Text"]).width) /
+        2,
+    }),
+  },
+);
+await hold(
+  "GAP-504: a rail item's dot is 8, in the badge's colour, on the same corner",
+  { width: 8, height: 8, fill: BADGE_FILL, measures: { into: 18, over: 2 } },
+  {
+    set: "NavigationItem",
+    v: RAIL_ENABLED,
+    on: "Rail Dot",
+    box: ["Rail Dot"],
+    measures: ({ box }) => ({
+      into: box(["Rail Dot"]).x - box(["Leading Icon"]).x + 2,
+      over: box(["Leading Icon"]).y - box(["Rail Dot"]).y - 2,
+    }),
+  },
+);
+await hold(
+  "GAP-504: on a rail item that cannot be used the count is in the disabled pair",
+  { fill: "semantics-disabled-fill", words: "semantics-disabled-foreground" },
+  {
+    set: "NavigationItem",
+    v: `${RAIL}, State=Disabled`,
+    on: "Rail Count",
+    box: ["Rail Count"],
+    words: ["Rail Count", "Rail Count Text"],
+  },
+);
+for (const [density, height] of [
+  ["Default", 52],
+  ["Compact", 48],
+])
+  await hold(
+    `GAP-505: the line below a tree row's name is 4 under it, on a row of ${height} at ${density}`,
+    { height, measures: { under: 4 } },
+    {
+      set: TREE,
+      v: `Density=${density}`,
+      on: "Meta Below",
+      box: [],
+      measures: ({ box }) => ({
+        under: box(["Meta"]).y - box(["Label Text"]).y - 20,
+      }),
+    },
+  );
+await hold(
+  "GAP-533: a tree row that cannot be checked keeps its words, and its box stands where the check's does",
+  { words: "primitives-colors-foreground-0", measures: { before: 8 } },
+  {
+    set: TREE,
+    v: "State=Idle",
+    on: "Check Disabled",
+    words: ["Label Text"],
+    measures: ({ box, boxes }) => {
+      const check = box(["Checkbox Disabled"]);
+      const next = boxes([/^Leading Icon/])[0] || box(["Label Text"]);
+      return { before: next.x - check.x - check.width };
+    },
+  },
+);
+await hold(
+  "GAP-329: a divided tree marks its selected band with a bar of 2 down its start",
+  {
+    width: 2,
+    fill: "primitives-colors-theme-600",
+    measures: { start: 0, short: 0 },
+  },
+  {
+    set: TREE,
+    v: "State=Selected, RowFill=Band",
+    on: "Divided",
+    box: ["Selected Mark"],
+    measures: ({ box, variant }) => ({
+      start: box(["Selected Mark"]).x,
+      short: variant.height - box(["Selected Mark"]).height,
+    }),
+  },
+);
+await hold(
+  "GAP-608: Actions Always shows a row's two actions at rest, 16 each",
+  { width: 16, height: 16 },
+  {
+    set: TREE,
+    v: "Content=Actions, State=Idle",
+    on: "Actions Always",
+    box: ["Tree Actions", /^Action \d Icon$/],
+  },
+);
+for (const [state, cell, apart] of [
+  ["Default", 44, 44],
+  ["Readonly", 16, 20],
+])
+  await hold(
+    `GAP-507: a small star is 16, ${state === "Default" ? "in a target of 44" : "4 from the next, read"}`,
+    { height: cell, apart, mark: "semantics-data-yellow", markSize: 16 },
+    {
+      set: "Rating",
+      v: `Scale=Stars, State=${state}, Size=Small`,
+      box: [/^Rating Star \d$/],
+      mark: [/^Rating Star \d$/, "Star / filled"],
+      // The star's points reach its box's edge with half its line outside it.
+      markSizeOf: (star) => Math.round((star.width * 24) / 22),
+      some: true,
+    },
+  );
+for (const [state, cell] of [
+  ["Default", 44],
+  ["Readonly", 28],
+]) {
+  await hold(
+    `GAP-507: a small thumb is 16 on a disc of 28, 4 from the other's ${cell}`,
+    {
+      width: 28,
+      height: 28,
+      corner: "round",
+      markSize: 16,
+      measures: { apart: 4 },
+    },
+    {
+      set: "Rating",
+      v: `Scale=Thumbs, State=${state}, Size=Small`,
+      box: ["Thumb Disc"],
+      mark: ["Thumb Disc", "Icon"],
+      measures: ({ boxes }) => {
+        const [one, two] = boxes([/^Rating Thumb /]);
+        return {
+          apart: one.width === cell ? two.x - one.x - one.width : one.width,
+        };
+      },
+    },
+  );
+}
+await hold(
+  "GAP-507: thumbs up stands first where it is asked to, and second where it is not",
+  { measures: { first: 1 } },
+  ["True", "False"].map((first) => ({
+    set: "Rating",
+    v: `Scale=Thumbs, ThumbsUpFirst=${first}`,
+    measures: ({ box }) => ({
+      first:
+        box(["Rating Thumb Up"]).x < box(["Rating Thumb Down"]).x ===
+        (first === "True")
+          ? 1
+          : 0,
+    }),
+  })),
+);
+for (const [tone, role] of [
+  ["Warning", "alert"],
+  ["Critical", "danger"],
+  ["Success", "success"],
+  ["Info", "informative"],
+]) {
+  await hold(
+    `GAP-531: a dialog's ${tone} mark is 20 in the status's ink, 8 before the title, which keeps its own`,
+    {
+      words: "primitives-colors-foreground-0",
+      mark: `semantics-emotion-${role}-text`,
+      markSize: 20,
+      measures: { before: 8, level: 0, under: 8 },
+    },
+    {
+      set: "Dialog",
+      v: `Content=Basic|Footer, Tone=${tone}`,
+      words: ["Title Text"],
+      mark: ["Dialog Mark", /Icon/],
+      measures: ({ box }) => {
+        const mark = box(["Dialog Mark", /Icon/]);
+        const title = box(["Title Text"]);
+        return {
+          before: title.x - mark.x - mark.width,
+          level: mark.y + 10 - title.y - 12,
+          under: box(["Description Text"]).y - title.y - title.height,
+        };
+      },
+    },
+  );
+  const wrong = [];
+  const variants = variantsOf(setOf("Dialog"), `Tone=${tone}`);
+  for (const variant of variants) {
+    const [tint] = layersAt(variant, ["Dialog Tint"]);
+    const at = tint && boxOf(variant, tint);
+    const title = boxOf(variant, layersAt(variant, ["Title Text"])[0]);
+    const [paint] = tint ? visiblePaints(tint.fills) : [];
+    const stops = ((paint && paint.gradientStops) || []).map(
+      (stop) =>
+        `${stop.position} ${boundVariableName({ boundVariables: stop.boundVariables }) || "none"}`,
+    );
+    const got = tint
+      ? [
+          `${at.x} ${at.y} ${at.width}`,
+          at.y + at.height - title.y - title.height,
+          tint.opacity,
+          paint.type,
+          ...stops,
+          variant.clipsContent,
+        ].join(", ")
+      : "no tint";
+    const surface = figmaNameOf.get(`--semantics-emotion-${role}-surface`);
+    const want = `1 1 ${variant.width - 2}, 8, 0.35, GRADIENT_LINEAR, 0 ${surface}, 1 Surface/0, true`;
+    if (got !== want) wrong.push(`${variant.name}: ${got}, not ${want}`);
+  }
+  ok(
+    variants.length === 2 && wrong.length === 0,
+    `GAP-531: ${tone}'s tint is its surface at 35%, from the dialog's edge to 8 under the title, where the words start and it is gone (${wrong[0] || `on ${variants.length} variant(s)`})`,
+  );
+}
+await hold(
+  "GAP-499: a context menu's header is a Select over the rows, 8 in, in a panel of 256 with a corner of 24",
+  {
+    width: 256,
+    corner: 24,
+    side: 8,
+    measures: { top: 8, end: 8, height: 44, under: 8, row: 12 },
+  },
+  {
+    set: "ContextMenu",
+    v: "Content=Header",
+    box: [],
+    measures: ({ box, variant }) => {
+      const field = box(["Menu Header"]);
+      const row = box(["Menu Item 1"]);
+      return {
+        // From inside the panel's line, as its padding is.
+        top: field.y - 1,
+        end: variant.width - 1 - field.x - field.width,
+        height: field.height,
+        under: row.y - field.y - field.height,
+        row: row.x - 1,
+      };
+    },
+  },
+);
+ok(
+  layersAt(
+    variantsOf(setOf("ContextMenu"), "Content=Header")[0] || new MockNode("X"),
+    ["Menu Header"],
+  )[0]?.mainComponent?.parent?.name === "Select",
+  "GAP-499: and it is an instance of Select, so its words are a designer's",
+);
+const HANDLE = "primitives-colors-theme-600";
+await hold(
+  "GAP-530: a resize handle is a line of 1 at rest, in the pale border's ink",
+  { width: 1, fill: "semantics-border-subtle" },
+  { set: "ResizeHandle", v: "", box: [] },
+);
+await hold(
+  "GAP-530: under a pointer or with focus its line is 2 and its grip 6 by 40, both in the theme",
+  {
+    width: 6,
+    height: 40,
+    corner: "round",
+    fill: HANDLE,
+    measures: { line: 2, middle: 0 },
+  },
+  {
+    set: "ResizeHandle",
+    v: "State=Hover|Focus",
+    box: ["Grip"],
+    measures: ({ box, variant }) => ({
+      line: box(["Line"]).width,
+      middle: box(["Grip"]).y + 20 - variant.height / 2,
+    }),
+  },
+);
+await hold(
+  "GAP-530: the grip shows at rest for a finger, and where the panel is away",
+  { width: 6, height: 40, fill: "primitives-colors-foreground-400" },
+  [
+    { set: "ResizeHandle", v: "State=Touch", box: ["Grip"] },
+    {
+      set: "ResizeHandle",
+      v: "State=Default, Panel=Away At Start|Away At End",
+      box: ["Grip"],
+    },
+  ],
+);
+await hold(
+  "GAP-530: put away, the grip stands inside the page on the side the panel was",
+  { measures: { start: 0 } },
+  ["Start", "End"].map((side) => ({
+    set: "ResizeHandle",
+    v: `Panel=Away At ${side}`,
+    measures: ({ box }) => ({
+      start: box(["Grip"]).x + (side === "End" ? 5 : 0),
+    }),
+  })),
+);
 
 // --- What a decision settles and no table holds ----------------------------------
 
@@ -4603,7 +4976,7 @@ for (const [status, ink, line] of [
       some: set === "FileUpload",
     }))
     .filter(({ set, v }) => variantsOf(setOf(set), v).length > 0);
-  hold(
+  await hold(
     `a disabled or a read-only field${line ? ` in ${status.toLowerCase()} keeps the status's label and edge` : " keeps its label's ink"}, in ${places.length} sets`,
     {
       words: ink,
@@ -4614,7 +4987,7 @@ for (const [status, ink, line] of [
     places,
   );
 }
-hold(
+await hold(
   "a disabled switch that is neither on nor off is filled as one that is on, its dash in the disabled foreground",
   {
     fill: "primitives-colors-background-200",
@@ -4628,13 +5001,13 @@ hold(
     mark: ["Mixed Dash"],
   },
 );
-hold(
+await hold(
   "a disabled chip field keeps its label's ink",
   { words: "primitives-colors-foreground-0" },
   { set: "ChipInput", v: "State=Disabled|Readonly", words: ["Label Text"] },
 );
 // Decision 318, the colour picker.
-hold(
+await hold(
   "a colour picker's square is 24 with a corner of 6",
   {
     width: 24,
@@ -4644,7 +5017,7 @@ hold(
   },
   { set: "ColorPicker", v: "", box: ["Selected Color Swatch"] },
 );
-hold(
+await hold(
   "a preset is 32 with a corner of 8",
   {
     width: 32,
@@ -4654,7 +5027,7 @@ hold(
   },
   { set: "ColorPicker", v: "Content=Open", box: [/^Preset Swatch \d+$/] },
 );
-hold(
+await hold(
   "the ring round the chosen preset is 40 with a corner of 12 and a line of 2",
   {
     width: 40,
@@ -4717,9 +5090,12 @@ for (const name of FOOTERS) {
     // An Update draws the other two's footers anew, and always has.
     if (
       name === "Dialog" &&
-      actions.some((action, at) => action.id !== was[index]?.[at].id)
+      was[index] &&
+      actions.some((action, at) => action.id !== was[index][at].id)
     )
       wrong.push(`${variant.name}: a button is another node than it was`);
+    // A dialog's footer of a status is new, and was no width.
+    if (!was[index]) return;
     const less = was[index][1].width - main.width;
     if (less !== (name === "Dialog" ? 32 : 0))
       wrong.push(`${variant.name}: the main button is ${less} narrower`);
@@ -4735,7 +5111,7 @@ for (const name of FOOTERS) {
     (words) => words === "dialog-footer-action-size Primary Action",
   );
   ok(
-    left.length === 0 && large.length === footerActions("Dialog").length,
+    left.length === 0 && large.length === footersBefore.get("Dialog").length,
     `Dialog's audit names a main button of the large size, and none after the Update (before ${footerAuditBefore.join(", ") || "none"}; after ${left.join(", ") || "none"})`,
   );
 }
@@ -5015,24 +5391,61 @@ section("Smooth corners");
 
 section("What an Update must not move");
 {
+  // Each axis at the value that draws what the set drew without it.
+  const AXES_ADDED = {
+    Dialog: "Tone=Default",
+    Rating: "Size=Default, ThumbsUpFirst=False",
+  };
+  const VARIANTS_ADDED = { ContextMenu: 1, Dialog: 8, Rating: 29 };
+  const SETS_ADDED = ["ResizeHandle"];
+  const TREE_ADDED = ["Check Disabled", "Actions Always"];
+  const PROPERTIES_ADDED = {
+    AIMessage: ["Activity Text"],
+    NavigationItem: ["Rail Count", "Rail Dot", "Rail Count Text"],
+    POIResultCard: ["Category Text"],
+    RouteOptionCard: ["Option Duration Text"],
+    RouteSummary: ["End Route"],
+    TreeChildItem: TREE_ADDED,
+    TreeItem: TREE_ADDED,
+    TreeParentItem: TREE_ADDED,
+    WayfindingCard: ["Input Row"],
+  };
+  const inWords = (added) =>
+    Object.keys(added)
+      .sort()
+      .map((name) => `${name} ${added[name]}`)
+      .join("; ");
   const moved = [];
+  const grown = [];
   const properties = [];
   const gone = [];
   for (const { name } of SEQUENCE) {
     const set = setOf(name);
     const was = before.get(name);
+    if (!was) continue;
+    // A variant keeps its place, its id and its name, which ends in the first
+    // value of an axis the set has gained; what is new comes after them.
+    const kept = set.children.slice(0, was.variants.length);
+    const more = AXES_ADDED[name] ? `, ${AXES_ADDED[name]}` : "";
     if (
       set.id !== was.id ||
-      set.children.map((node) => `${node.id} ${node.name}`).join("|") !==
-        was.variants.join("|")
+      kept.map((node) => `${node.id} ${node.name}`).join("|") !==
+        was.variants.map((variant) => `${variant}${more}`).join("|")
     )
       moved.push(name);
+    if (set.children.length > kept.length)
+      grown.push(`${name} ${set.children.length - kept.length}`);
     const is = Object.keys(set.componentPropertyDefinitions);
     const added = is.filter((key) => !was.properties.includes(key));
     const lost = was.properties.filter((key) => !is.includes(key));
     if (added.length || lost.length)
       properties.push(
-        `${name} +[${added.map((key) => key.split("#")[0]).join(", ")}] -[${lost.map((key) => key.split("#")[0]).join(", ")}]`,
+        `${name} +[${added
+          .map((key) => key.split("#")[0])
+          .sort()
+          .join(
+            ", ",
+          )}]${lost.length ? ` -[${lost.map((key) => key.split("#")[0]).join(", ")}]` : ""}`,
       );
     const now = layerPaths(set);
     for (const layer of was.layers)
@@ -5040,12 +5453,26 @@ section("What an Update must not move");
   }
   ok(
     moved.length === 0,
-    `every set and every variant keeps its node id and its name (${moved.join(", ") || "none moved"})`,
+    `every set and every variant keeps its place, its node id and its name, but for the value of an axis that is new (${inWords(AXES_ADDED)}) (${moved.join(", ") || "none moved"})`,
   );
   ok(
-    properties.sort().join("; ") ===
-      "AIMessage +[Activity Text] -[]; POIResultCard +[Category Text] -[]; RouteOptionCard +[Option Duration Text] -[]; RouteSummary +[End Route] -[]; WayfindingCard +[Input Row] -[]",
-    `five properties are new, AIMessage's Activity Text, a result's Category Text, a route option's Option Duration Text, RouteSummary's End Route and WayfindingCard's Input Row, and none is lost (${properties.join("; ") || "no change"})`,
+    grown.sort().join("; ") === inWords(VARIANTS_ADDED),
+    `the variants that are new are these, after the ones that were there: ${inWords(VARIANTS_ADDED)} (${grown.join("; ") || "none"})`,
+  );
+  ok(
+    NEW_SETS.join(", ") === SETS_ADDED.join(", "),
+    `the sets that are new are ${SETS_ADDED.join(", ")} (${NEW_SETS.join(", ") || "none"})`,
+  );
+  const wanted = Object.keys(PROPERTIES_ADDED)
+    .sort()
+    .map(
+      (name) =>
+        `${name} +[${PROPERTIES_ADDED[name].slice().sort().join(", ")}]`,
+    )
+    .join("; ");
+  ok(
+    properties.sort().join("; ") === wanted,
+    `the properties that are new are these, and none is lost: ${wanted} (${properties.join("; ") || "no change"})`,
   );
   if (SHOW_ROWS) console.log(`  layers gone: ${gone.join("; ") || "none"}`);
 

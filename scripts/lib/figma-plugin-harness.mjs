@@ -1534,6 +1534,14 @@ function layOut(node) {
     child.y = horizontal ? cross : cursor;
     cursor += child[along] + between;
   }
+
+  // A child out of the flow takes no part in it, and lays out what is in it all
+  // the same. Not modelled until GAP-504, the count on a rail item's icon,
+  // which kept the width of "3" round "99+".
+  for (const child of node.children) {
+    if (child.layoutPositioning === "ABSOLUTE" && child.visible !== false)
+      layOut(child);
+  }
 }
 for (const axis of ["layoutSizingHorizontal", "layoutSizingVertical"]) {
   Object.defineProperty(MockNode.prototype, axis, {

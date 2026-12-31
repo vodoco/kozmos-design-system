@@ -19,7 +19,7 @@ const RUN_NAMESPACE = "kozmos_ds_importer";
  * Derived from a hash of this file by `pnpm figma:stamp`, and held current by
  * `pnpm figma:stamp --check`. Never edit it by hand.
  */
-const PLUGIN_BUILD = "c3a993be26be";
+const PLUGIN_BUILD = "15fd5dfe7b3b";
 const EXAMPLE_CHILD_SIZING_DATA_KEY = "exampleChildSizing";
 // Inter, because Figma takes one real family and the System role is a stack.
 // `ui-sans-serif, system-ui, -apple-system, ... Roboto ...` resolves to SF Pro
@@ -284,15 +284,44 @@ const TREE_CHECKBOX_MIXED = {
   kind: "tree-checkbox-mixed",
   markName: "Checkbox Mixed Mark",
 };
+// A row that opens and cannot be checked (GAP-533), as React's item with
+// `checkDisabled`: its box alone is the disabled pair's, and its words and its
+// icon keep their ink. Check Disabled, a boolean off by default, shows that box
+// in the Checkable one's place: a designer turns the first on and the second
+// off, as with the two disclosures. Checked and Mixed fill both.
+const TREE_CHECK_DISABLED = {
+  property: "Check Disabled",
+  name: "Checkbox Disabled",
+  kind: "tree-checkbox-disabled",
+};
+// A divided tree's selected band has a bar of 2 at the row's start (GAP-329),
+// NavigationItem's on a rail. Divided shows it, as it shows the line under the
+// other rows.
+const TREE_BAND_MARK = {
+  name: "Selected Mark",
+  kind: "tree-band-mark",
+  width: 2,
+  token: "Colors/theme/600",
+  fallback: "#1051E8",
+};
+// A row's actions show on the row under the pointer, the selected one and the
+// one in focus. With `actionsVisibility="always"` (GAP-608) they stand on every
+// row: Actions Always, a boolean off by default, shows them on a row at rest.
+const TREE_ACTIONS_ALWAYS = {
+  property: "Actions Always",
+  kind: "tree-actions-always",
+};
 const TREE_DISCLOSURE_END = {
   name: "Disclosure End",
   iconKind: "tree-disclosure-end-icon",
   spacerKind: "tree-disclosure-end-spacer",
 };
-// The column the name and its meta share. Its vertical padding is the row's
-// py-1.5 (py-1 compact), so a row with its meta below is 48 (44 compact), as
-// in code, while a row without it stays at its minimum height.
+// The column the name and its meta share, 4 apart (GAP-505). Its vertical
+// padding is the row's py-1.5 (py-1 compact), so a row with its meta below is
+// 52 (48 compact), as in code, while a row without it stays at its minimum
+// height.
 const TREE_ITEM_TEXT_COLUMN_NAME = "Tree Item Text";
+const TREE_META_GAP = 4;
 // TreeSectionRow (GAP-151, decision 132): a section's heading, its name in
 // 11px medium words in the theme's colour and the rows' count pill after it,
 // no surface and no divider. Depth indents it as a row; Density is its height.
@@ -705,6 +734,34 @@ const RATING_READONLY_STAR_VALUES = [
 function ratingValuesForScale(scale, state) {
   if (scale === "Thumbs") return RATING_THUMB_VALUES;
   return state === "Readonly" ? RATING_READONLY_STAR_VALUES : RATING_VALUES;
+}
+// A rating in a line of small controls (GAP-507): a star of 16, or a thumb's
+// disc of 28 with a 16 mark, each still a press of 44. One to read has no press
+// round it and is as tall as its marks.
+const RATING_SIZES = ["Default", "Small"];
+const RATING_MARKS = {
+  Default: { star: 24, disc: 40, icon: 20 },
+  Small: { star: 16, disc: 28, icon: 16 },
+};
+// Thumbs up before thumbs down (GAP-507); what each means stays. Only a choice
+// has it: a read-only pair keeps its order on every platform, and stars rise.
+const RATING_THUMBS_UP_FIRST = ["False", "True"];
+/** Every variant of the set, in the order a Build draws them. */
+function ratingVariantCombinations() {
+  const combinations = [];
+  for (const size of RATING_SIZES)
+    for (const upFirst of RATING_THUMBS_UP_FIRST)
+      for (const scale of RATING_SCALES)
+        for (const state of RATING_STATES) {
+          if (upFirst === "True" && (scale !== "Thumbs" || state !== "Default"))
+            continue;
+          for (const value of ratingValuesForScale(scale, state))
+            combinations.push({ scale, value, state, size, upFirst });
+        }
+  return combinations;
+}
+function ratingVariantKey({ scale, value, state, size, upFirst }) {
+  return [scale, value, state, size, upFirst].join("/");
 }
 // How the steps are drawn (GAP-191): Numbered, a numbered circle over each
 // label, or Dots, a tour's progress, one dot per step with no label shown.
@@ -1573,6 +1630,40 @@ const PAGINATION_SIZES = ["Small", "Default"];
 const DIALOG_CONTENT = ["Basic", "Form", "Footer", "Media", "Full"];
 // The media's height in the Media variant: an illustration's band.
 const DIALOG_MEDIA_HEIGHT = 160;
+// What a dialog's header says of it (GAP-531), DialogHeader's `tone`: none, or
+// the status it is about. Drawn on a dialog of words and on one with its two
+// actions, which is what a status asks for. A picture's dialog has the mark and
+// no tint in the code.
+const DIALOG_TONES = ["Default", "Warning", "Critical", "Success", "Info"];
+const DIALOG_TONE_CONTENT = ["Basic", "Footer"];
+const DIALOG_TONE_SPECS = {
+  Warning: {
+    tint: { name: "Emotion/alert/surface", fallback: "#FEEED0" },
+    ink: { name: "Emotion/alert/text", fallback: "#744D03" },
+    icon: "alert-triangle",
+  },
+  Critical: {
+    tint: { name: "Emotion/danger/surface", fallback: "#F8C6D0" },
+    ink: { name: "Emotion/danger/text", fallback: "#B01736" },
+    icon: "alert-circle",
+  },
+  Success: {
+    tint: { name: "Emotion/success/surface", fallback: "#CBF5E0" },
+    ink: { name: "Emotion/success/text", fallback: "#14653D" },
+    icon: "check",
+  },
+  Info: {
+    tint: { name: "Emotion/informative/surface", fallback: "#CAE6F3" },
+    ink: { name: "Emotion/informative/text", fallback: "#1C6082" },
+    icon: "info-circle",
+  },
+};
+// The mark, the room between it and the title, the tint's strength (decision
+// 323), and the 8 it reaches under the title, where the title's area ends.
+const DIALOG_TONE_MARK = { size: 20, gap: 8, strength: 0.35, under: 8 };
+function dialogVariantIsGenerated(value, second) {
+  return second === "Default" || DIALOG_TONE_CONTENT.indexOf(value) !== -1;
+}
 const DRAWER_SIDES = ["Right", "Left", "Top", "Bottom"];
 // Where the drawer is drawn, as React's placement (GAP-198). Inline, a left or
 // right drawer floats in its region (decisions 139 and 148): 420 wide, as tall
@@ -1583,6 +1674,17 @@ const DRAWER_SIDES = ["Right", "Left", "Top", "Bottom"];
 const DRAWER_PLACEMENTS = ["Fixed", "Inline"];
 const POPOVER_SIDES = ["Top", "Right", "Bottom", "Left"];
 const MENU_CONTENT = ["Basic", "Checkbox", "Radio", "Submenu"];
+// GAP-499: a context menu alone may have a header over its rows, the picker of
+// what they act on. Menu's own list has none, so this is ContextMenu's value.
+const CONTEXT_MENU_CONTENT = [
+  "Basic",
+  "Checkbox",
+  "Radio",
+  "Submenu",
+  "Header",
+];
+const MENU_HEADER_NAME = "Menu Header";
+const MENU_HEADED = { width: 256, padding: 8, inset: 4 };
 // GAP-156: React's Kbd draws one key, `<Kbd>Esc</Kbd>`, or a combination,
 // `<Kbd keys={["Ctrl", "C"]} />`, its caps joined by a "+". One key comes
 // first, so the set's default is the plain cap.
@@ -1611,6 +1713,21 @@ const CODE_BLOCK_OVERFLOWS = ["Wrap", "Scroll"];
 // PersonaMarkGroup the diamonds of the personas a row is visible to. One
 // mark comes first, so the set's default is the plain diamond.
 const PERSONA_MARK_FORMS = ["Single", "Group"];
+// GAP-530: React's ResizeHandle, a panel's edge. State is what shows on it: the
+// line alone, the line at 2 and the grip under a pointer (and in a drag), the
+// same with the keyboard's focus, or the grip in grey on touch. Panel is the
+// panel beside it: open, or put away, the handle left at the page's edge with
+// its grip inside, at the row's start or its end.
+const RESIZE_HANDLE_STATES = ["Default", "Hover", "Focus", "Touch"];
+const RESIZE_HANDLE_PANELS = ["Open", "Away At Start", "Away At End"];
+const RESIZE_HANDLE_SIZE = {
+  width: 1,
+  height: 240,
+  pressed: 13,
+  line: 2,
+  grip: { width: 6, height: 40 },
+  ring: { offset: 2, weight: 2 },
+};
 // GAP-036 (decision 135): React's PageHeader `tone`, the tinted band or none,
 // and `size`, the title at Heading 3's 24 (md) or Heading 2's 30 (lg). The
 // band comes first, as React's default.
@@ -1771,6 +1888,18 @@ const NAVBAR_SLOT_NAMES = [
 // component's slot and Sidebar's rows depend on that property for their icons.
 /** A rail item is tighter than a side item, on both axes. */
 const NAVIGATION_ITEM_RAIL_PADDING_X = 8;
+
+/**
+ * What a rail item's icon can carry on its corner (GAP-504), each off: a
+ * count, whose left edge stands 16 into the icon's box so that a longer one
+ * grows away from the icon, and a dot of 8 for the words of a badge. The code's
+ * box is 24 with the icon in its middle; Figma's hugs the icon's 20, so each
+ * stands 2 further back in it.
+ */
+const NAVIGATION_ITEM_RAIL_COUNT = "Rail Count";
+const NAVIGATION_ITEM_RAIL_DOT = "Rail Dot";
+const NAVIGATION_ITEM_RAIL_COUNT_AT = { x: 16 - 2, y: -10 - 2 };
+const NAVIGATION_ITEM_RAIL_DOT_AT = { size: 8, x: 18 - 2, y: -2 - 2 };
 
 const NAVIGATION_ITEM_SLOT_NAMES = ["Badge Slot", "Trailing Slot"];
 const NAVBAR_DEFAULT_WIDTH = 880;
@@ -2069,6 +2198,7 @@ const COMPONENT_PAGE_LAYOUT_MIN_HEIGHTS = {
   Separator: 260,
   Kbd: 260,
   PersonaMark: 260,
+  ResizeHandle: 320,
   PageHeader: 560,
   ListItem: 260,
   SettingsRow: 520,
@@ -2216,6 +2346,7 @@ const COMPONENT_PAGE_LAYOUT_SECTIONS = [
       "Container",
       "Grid",
       "PageHeader",
+      "ResizeHandle",
       "ScrollArea",
       "Stack",
       "Surface",
@@ -3947,6 +4078,32 @@ const COMPONENT_DOCS = [
     ],
   },
   {
+    componentName: "ResizeHandle",
+    componentSetName: "ResizeHandle",
+    category: "Layout",
+    summary:
+      "ResizeHandle is the edge of a panel, dragged to resize it: a side panel beside its page (GAP-530). It is the handle alone, a line 1 wide.",
+    usage: [
+      "Put it between the panel and what is beside it, in a row, stretched to the row's height.",
+      "Use Away At Start or Away At End for a panel that is put away: the handle stays at the page's edge with its grip in view.",
+      "Hover is a drag's look too.",
+    ],
+    api: [
+      "State is what a pointer, the keyboard or a touch screen shows; the code takes no prop for it.",
+      "Panel=Away is a value of 0, which a collapsible handle reaches; At End is panelPlacement end.",
+      "min, max, step, value and collapsible are the code's: the panel's width is the row's own in a drawing.",
+    ],
+    properties: [
+      "State: Default, Hover, Focus, Touch",
+      "Panel: Open, Away At Start, Away At End",
+    ],
+    accessibility: [
+      "A separator with a value (the ARIA window splitter): name it for its panel.",
+      "It is pressed 13 wide along its length, and 44 round its grip on touch.",
+      "The arrow keys resize the panel, Home and End are its limits, and Enter puts a collapsible one away.",
+    ],
+  },
+  {
     componentName: "PersonaMark",
     componentSetName: "PersonaMark",
     category: "Data display",
@@ -4204,6 +4361,7 @@ const COMPONENT_DOCS = [
       "Density maps to default and compact row rhythm.",
       "State maps to selected, disabled, focus-visible, and hover preview states.",
       "Label Text maps to NavigationItem children.",
+      'Rail Count maps to badgeVariant="count" on a rail (GAP-504): the badge a small number at the icon\'s top end, in the badge\'s own colours, its words Rail Count Text. Rail Dot maps to badgeVariant="dot": 8, in the badge\'s colour. Turn one of them on. Neither shows on Top or Side, which draw the badge in the row.',
     ],
     properties: [
       "Placement: Top, Side, Rail",
@@ -4214,6 +4372,7 @@ const COMPONENT_DOCS = [
       "Leading Icon",
       "Badge Slot",
       "Trailing Slot",
+      "Rail Count, Rail Count Text, Rail Dot",
       "Focus Visible",
     ],
     accessibility: [
@@ -4920,7 +5079,7 @@ const COMPONENT_DOCS = [
       "Use Compact only for dense operational views where scanning speed matters.",
     ],
     api: [
-      "Density maps to the row spacing example in Code Connect.",
+      "Density maps to Table.density (GAP-503): a row of 52, or of 36 at Compact, under a header of 48 or 36.",
       "Header and cell text properties map to TableHead and TableCell children.",
       "Selection, sorting, pagination, and empty states remain separate Core or product concerns.",
     ],
@@ -4980,7 +5139,10 @@ const COMPONENT_DOCS = [
       "RowFill maps to rowFill on Tree and TreeParentItemRow (GAP-217, decision 196): Inset, the default, draws the hover and selected fill as a pill on the control radius; Band draws it with no corners, as code's band, which Tree's bleed runs to a panel's edges. Band variants exist for Hover and Selected, where a fill shows.",
       "Divided maps to divided on Tree and TreeParentItemRow: a 1px Border/Subtle divider along the bottom of every row but a selected one (decision 207), edge to edge, and on an open row that is neither selected nor hovered a Colors/background/50 surface behind it; both hidden while Divided is off.",
       "With RowFill Inset the hover and selected fills stay rounded, as in code. Code draws the divider under the row, a pixel below its height, and Tree's bleed takes it and the surface to a panel's edges; a boolean cannot, so here both sit within the row.",
-      'Meta Below maps to metaPlacement="below" on Tree and TreeParentItemRow, and Meta Text to the row\'s meta: a Meta line under the label in Text / XS (12/16) and Colors/foreground/400, and the row grows to take it (48, 44 compact). Off, metaPlacement is unset and the row has no meta; the Meta layer is hidden and the row is as it was.',
+      'Meta Below maps to metaPlacement="below" on Tree and TreeParentItemRow, and Meta Text to the row\'s meta: a Meta line under the label in Text / XS (12/16) and Colors/foreground/400, and the row grows to take it (52, 48 compact). Off, metaPlacement is unset and the row has no meta; the Meta layer is hidden and the row is as it was.',
+      "On a selected Band row Divided shows a bar of 2 in Colors/theme/600 down the row's start (GAP-329), as code's divided tree marks its selected band.",
+      "Check Disabled maps to checkDisabled on TreeParentItemRow (GAP-533): a row that opens but cannot be checked, its box in the disabled pair and the rest of the row as it is. Turn Checkable off and Check Disabled on; Checked and Mixed fill either box.",
+      'Actions Always maps to actionsVisibility="always" on Tree and TreeParentItemRow (GAP-608): a row at rest shows its actions too. Content=Actions has them.',
       'Checkable maps to checkable on Tree and checked on TreeParentItemRow (GAP-277): Checkbox\'s 20 box before the leading icon, a 1px Border/Input edge, radius 4; Checked shows its theme fill and check mark. Mixed maps to checked="mixed" (decision 211, GAP-279): a parent some but not all of whose rows are checked under checkRule="independent", the theme fill with Checkbox\'s dash; turn Checked off and Mixed on. Disclosure End maps to disclosurePosition="end": turn Disclosure Start off and Disclosure End on to move the disclosure to the row\'s end, after its actions. At their defaults (off, off, off, on, off) the row is as it was.',
       "Product code owns data, keyboard behavior, selection callbacks, and nested action handlers.",
     ],
@@ -4994,6 +5156,9 @@ const COMPONENT_DOCS = [
       "Label Text, Count Text",
       "Divided",
       "Meta Below, Meta Text",
+      "Checkable, Check Disabled, Checked, Mixed",
+      "Disclosure Start, Disclosure End",
+      "Actions Always",
     ],
     accessibility: [
       "TreeParentItem rows should expose aria-expanded in product code.",
@@ -5019,7 +5184,10 @@ const COMPONENT_DOCS = [
       "RowFill maps to rowFill on Tree and TreeChildItemRow (GAP-217, decision 196): Inset, the default, draws the hover and selected fill as a pill on the control radius; Band draws it with no corners, as code's band, which Tree's bleed runs to a panel's edges. Band variants exist for Hover and Selected, where a fill shows.",
       "Divided maps to divided on Tree and TreeChildItemRow: a 1px Border/Subtle divider along the bottom of every row but a selected one (decision 207), edge to edge, hidden while Divided is off.",
       "With RowFill Inset the hover and selected fills stay rounded, as in code. Code draws the divider under the row, a pixel below its height, and Tree's bleed takes it and the surface to a panel's edges; a boolean cannot, so here both sit within the row.",
-      'Meta Below maps to metaPlacement="below" on Tree and TreeChildItemRow, and Meta Text to the row\'s meta: a Meta line under the label in Text / XS (12/16) and Colors/foreground/400, and the row grows to take it (48, 44 compact). Off, metaPlacement is unset and the row has no meta; the Meta layer is hidden and the row is as it was.',
+      'Meta Below maps to metaPlacement="below" on Tree and TreeChildItemRow, and Meta Text to the row\'s meta: a Meta line under the label in Text / XS (12/16) and Colors/foreground/400, and the row grows to take it (52, 48 compact). Off, metaPlacement is unset and the row has no meta; the Meta layer is hidden and the row is as it was.',
+      "On a selected Band row Divided shows a bar of 2 in Colors/theme/600 down the row's start (GAP-329), as code's divided tree marks its selected band.",
+      "Check Disabled maps to checkDisabled on TreeChildItemRow (GAP-533): a row that opens but cannot be checked, its box in the disabled pair and the rest of the row as it is. Turn Checkable off and Check Disabled on; Checked and Mixed fill either box.",
+      'Actions Always maps to actionsVisibility="always" on Tree and TreeChildItemRow (GAP-608): a row at rest shows its actions too. Content=Actions has them.',
       'Checkable maps to checkable on Tree and checked on TreeChildItemRow (GAP-277): Checkbox\'s 20 box before the leading icon, a 1px Border/Input edge, radius 4; Checked shows its theme fill and check mark. Mixed maps to checked="mixed" (decision 211, GAP-279): a parent some but not all of whose rows are checked under checkRule="independent", the theme fill with Checkbox\'s dash; turn Checked off and Mixed on. Disclosure End maps to disclosurePosition="end": turn Disclosure Start off and Disclosure End on to move the disclosure to the row\'s end, after its actions. At their defaults (off, off, off, on, off) the row is as it was.',
       "Product code owns data, keyboard behavior, selection callbacks, and nested action handlers.",
     ],
@@ -5032,6 +5200,9 @@ const COMPONENT_DOCS = [
       "Label Text, Count Text",
       "Divided",
       "Meta Below, Meta Text",
+      "Checkable, Check Disabled, Checked, Mixed",
+      "Disclosure Start, Disclosure End",
+      "Actions Always",
     ],
     accessibility: [
       "TreeChildItem rows should live inside a semantic Tree or equivalent platform hierarchy.",
@@ -5059,7 +5230,10 @@ const COMPONENT_DOCS = [
       "RowFill maps to rowFill on Tree and TreeItemRow (GAP-217, decision 196): Inset, the default, draws the hover and selected fill as a pill on the control radius; Band draws it with no corners, as code's band, which Tree's bleed runs to a panel's edges. Band variants exist for Hover and Selected, where a fill shows.",
       "Divided maps to divided on Tree and TreeItemRow: a 1px Border/Subtle divider along the bottom of every row but a selected one (decision 207), edge to edge, and on an open Parent row that is neither selected nor hovered a Colors/background/50 surface behind it; both hidden while Divided is off.",
       "With RowFill Inset the hover and selected fills stay rounded, as in code. Code draws the divider under the row, a pixel below its height, and Tree's bleed takes it and the surface to a panel's edges; a boolean cannot, so here both sit within the row.",
-      'Meta Below maps to metaPlacement="below" on Tree and TreeItemRow, and Meta Text to the row\'s meta: a Meta line under the label in Text / XS (12/16) and Colors/foreground/400, and the row grows to take it (48, 44 compact). Off, metaPlacement is unset and the row has no meta; the Meta layer is hidden and the row is as it was.',
+      'Meta Below maps to metaPlacement="below" on Tree and TreeItemRow, and Meta Text to the row\'s meta: a Meta line under the label in Text / XS (12/16) and Colors/foreground/400, and the row grows to take it (52, 48 compact). Off, metaPlacement is unset and the row has no meta; the Meta layer is hidden and the row is as it was.',
+      "On a selected Band row Divided shows a bar of 2 in Colors/theme/600 down the row's start (GAP-329), as code's divided tree marks its selected band.",
+      "Check Disabled maps to checkDisabled on TreeItemRow (GAP-533): a row that opens but cannot be checked, its box in the disabled pair and the rest of the row as it is. Turn Checkable off and Check Disabled on; Checked and Mixed fill either box.",
+      'Actions Always maps to actionsVisibility="always" on Tree and TreeItemRow (GAP-608): a row at rest shows its actions too. Content=Actions has them.',
       'Checkable maps to checkable on Tree and checked on TreeItemRow (GAP-277): Checkbox\'s 20 box before the leading icon, a 1px Border/Input edge, radius 4; Checked shows its theme fill and check mark. Mixed maps to checked="mixed" (decision 211, GAP-279): a parent some but not all of whose rows are checked under checkRule="independent", the theme fill with Checkbox\'s dash; turn Checked off and Mixed on. Disclosure End maps to disclosurePosition="end": turn Disclosure Start off and Disclosure End on to move the disclosure to the row\'s end, after its actions. At their defaults (off, off, off, on, off) the row is as it was.',
       "Tree composes this row anatomy as a generated example; product code owns actual data and keyboard behavior.",
     ],
@@ -5074,6 +5248,9 @@ const COMPONENT_DOCS = [
       "Label Text, Count Text",
       "Divided",
       "Meta Below, Meta Text",
+      "Checkable, Check Disabled, Checked, Mixed",
+      "Disclosure Start, Disclosure End",
+      "Actions Always",
     ],
     accessibility: [
       "TreeItem rows should live inside a semantic Tree or equivalent platform hierarchy.",
@@ -5304,15 +5481,19 @@ const COMPONENT_DOCS = [
     ],
     api: [
       "Content maps to composed DialogContent anatomy in Code Connect.",
+      "Tone maps to DialogHeader.tone (GAP-531): the status the dialog is about, its mark before the title and a tint of its colour that ends 8 under the title. Drawn at Content=Basic and Footer. It never colours a button: choose a destructive one for what cannot be undone.",
       "Title Text maps to DialogTitle children.",
       "Description Text maps to DialogDescription children.",
       "Body Text maps to composed dialog body content.",
+      "Show Close maps to DialogContent.showClose, on by default.",
       "Form content composes live Input instances.",
       "Footer actions compose live Button instances.",
     ],
     properties: [
-      "Content: Basic, Form, Footer",
+      "Content: Basic, Form, Footer, Media, Full",
+      "Tone: Default, Warning, Critical, Success, Info",
       "Title Text, Description Text, Body Text",
+      "Show Close: True, False",
       "Nested Input and Button instances expose their own component properties.",
     ],
     accessibility: [
@@ -5445,18 +5626,19 @@ const COMPONENT_DOCS = [
       "ContextMenu is the menu a right click, a long press or the context-menu key opens at the pointer or at the item (GAP-155). Its panel is Menu's.",
     usage: [
       "Use for the actions on a thing under the pointer: a map feature, a tree row.",
-      "Its panel, items and properties are Menu's, painted by the same code; only the way it opens differs.",
+      "Its panel, items and properties are Menu's, painted by the same code; only the way it opens, and its header, differ.",
+      "Use Header where several things lie under the pointer: a field over the items picks the one they act on.",
       "Use Menu instead when a visible button opens the list.",
     ],
     api: [
-      "Content maps to composed ContextMenuContent examples in Code Connect.",
+      "Content maps to composed ContextMenuContent examples in Code Connect. Header is ContextMenuContent.header (GAP-499), a Select or a Combobox: swap the Menu Header instance for the one you use.",
       "Label Text maps to ContextMenuLabel children.",
       "Item text properties map to ContextMenuItem, ContextMenuCheckboxItem, or ContextMenuRadioItem children.",
       "Shortcut Text maps to ContextMenuShortcut children.",
       "External maps to ContextMenuItem.external: the new-tab icon at the item's end.",
     ],
     properties: [
-      "Content: Basic, Checkbox, Radio, Submenu",
+      "Content: Basic, Checkbox, Radio, Submenu, Header",
       "Label Text, Item 1 Text, Item 2 Text, Item 3 Text, Shortcut Text, External",
     ],
     accessibility: [
@@ -6173,11 +6355,20 @@ const COMPONENT_DOCS = [
       "Use Readonly when showing an existing score rather than asking for input.",
     ],
     api: [
-      "Value maps to Rating.value in Code Connect.",
+      "Scale maps to Rating.variant: Stars is a scale of five, Thumbs a choice of two.",
+      "Value maps to Rating.value in Code Connect. 0 is unanswered; on Thumbs 1 is down and 2 is up. A read-only star rating also takes the halves.",
       "State maps to Rating.readOnly.",
+      'Size maps to Rating.size (GAP-507): Small, "sm", has stars of 16 and thumbs of 28, for a rating in a line of small controls. A press is 44 at either.',
+      "ThumbsUpFirst maps to Rating.thumbsUpFirst (GAP-507): thumbs up before thumbs down. The values keep what they mean.",
       "Max remains five in the Core component; product code can compose a longer scale if needed.",
     ],
-    properties: ["Value: 0, 1, 2, 3, 4, 5", "State: Default, Readonly"],
+    properties: [
+      "Scale: Stars, Thumbs",
+      "Value: 0 to 5, and 0.5 to 4.5 on read-only stars",
+      "State: Default, Readonly",
+      "Size: Default, Small",
+      "ThumbsUpFirst: False, True (Scale=Thumbs, State=Default)",
+    ],
     accessibility: [
       "Product code exposes the control as a radiogroup with one radio per value.",
       "Each star keeps a 44px interaction cell in the Figma component.",
@@ -8586,6 +8777,12 @@ const COMPONENT_FLOAT_TOKENS = [
     scopes: ["FONT_SIZE"],
   },
   {
+    name: "Tree/meta/gap",
+    value: TREE_META_GAP,
+    alias: "Layout/spacing/50",
+    scopes: ["GAP"],
+  },
+  {
     name: "Tree/meta/line-height",
     value: 16,
     alias: "Text/line-height/xs",
@@ -8698,8 +8895,12 @@ const COMPONENT_FLOAT_TOKENS = [
     scopes: ["LINE_HEIGHT"],
   },
   { name: "Table/width/default", value: 720, scopes: ["WIDTH_HEIGHT"] },
-  { name: "Table/row/height/default", value: 48, scopes: ["WIDTH_HEIGHT"] },
-  { name: "Table/row/height/compact", value: 40, scopes: ["WIDTH_HEIGHT"] },
+  // Table's own density (GAP-503): a cell's 20 line in 16 above and below it,
+  // or in 8, and a header of 48 or 36.
+  { name: "Table/row/height/default", value: 52, scopes: ["WIDTH_HEIGHT"] },
+  { name: "Table/row/height/compact", value: 36, scopes: ["WIDTH_HEIGHT"] },
+  { name: "Table/header/height/default", value: 48, scopes: ["WIDTH_HEIGHT"] },
+  { name: "Table/header/height/compact", value: 36, scopes: ["WIDTH_HEIGHT"] },
   {
     name: "Table/cell/padding/x",
     value: 16,
@@ -8708,8 +8909,8 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   {
     name: "Table/cell/padding/y/default",
-    value: 12,
-    alias: "Layout/spacing/150",
+    value: 16,
+    alias: "Layout/spacing/200",
     scopes: ["GAP"],
   },
   {
@@ -9597,6 +9798,11 @@ const COMPONENT_FLOAT_TOKENS = [
     alias: "Button/icon/size",
     scopes: ["WIDTH_HEIGHT"],
   },
+  {
+    name: "Dialog/mark/size",
+    value: DIALOG_TONE_MARK.size,
+    scopes: ["WIDTH_HEIGHT"],
+  },
   { name: "Dialog/title/font-size", value: 18, scopes: ["FONT_SIZE"] },
   { name: "Dialog/title/line-height", value: 24, scopes: ["LINE_HEIGHT"] },
   {
@@ -9855,6 +10061,29 @@ const COMPONENT_FLOAT_TOKENS = [
   },
   { name: "Menu/width/default", value: 192, scopes: ["WIDTH_HEIGHT"] },
   {
+    name: "Menu/width/headed",
+    value: MENU_HEADED.width,
+    scopes: ["WIDTH_HEIGHT"],
+  },
+  {
+    name: "Menu/padding/headed",
+    value: MENU_HEADED.padding,
+    alias: "Layout/spacing/100",
+    scopes: ["GAP"],
+  },
+  {
+    name: "Menu/rows/inset",
+    value: MENU_HEADED.inset,
+    alias: "Layout/spacing/50",
+    scopes: ["GAP"],
+  },
+  {
+    name: "Menu/radius/headed",
+    value: 24,
+    alias: "Radius/Panel",
+    scopes: ["CORNER_RADIUS"],
+  },
+  {
     name: "Menu/padding",
     value: POPOVER_ROW_INSET,
     alias: spacingAliasFor(POPOVER_ROW_INSET),
@@ -9950,6 +10179,22 @@ const COMPONENT_FLOAT_TOKENS = [
   { name: "Kbd/line-height", value: 16, scopes: ["LINE_HEIGHT"] },
   // GAP-106: React's PersonaMark, a 12 diamond, and a group's marks
   // layout spacing 25 (2) apart.
+  {
+    name: "ResizeHandle/line/width",
+    value: RESIZE_HANDLE_SIZE.line,
+    scopes: ["WIDTH_HEIGHT"],
+  },
+  {
+    name: "ResizeHandle/grip/width",
+    value: RESIZE_HANDLE_SIZE.grip.width,
+    scopes: ["WIDTH_HEIGHT"],
+  },
+  {
+    name: "ResizeHandle/grip/height",
+    value: RESIZE_HANDLE_SIZE.grip.height,
+    alias: "Layout/sizing/500",
+    scopes: ["WIDTH_HEIGHT"],
+  },
   { name: "PersonaMark/size", value: 12, scopes: ["WIDTH_HEIGHT"] },
   {
     name: "PersonaMark/gap",
@@ -11563,6 +11808,17 @@ const COMPONENT_FLOAT_TOKENS = [
     name: "Slider/thumb/size",
     value: 20,
     alias: "Radio/control/size",
+    scopes: ["WIDTH_HEIGHT"],
+  },
+  {
+    name: "Rating/thumb/icon/size",
+    value: RATING_MARKS.Default.icon,
+    scopes: ["WIDTH_HEIGHT"],
+  },
+  {
+    name: "Rating/thumb/icon/size/small",
+    value: RATING_MARKS.Small.icon,
+    alias: "Layout/sizing/200",
     scopes: ["WIDTH_HEIGHT"],
   },
   { name: "Slider/gap", value: 6, alias: "Input/gap", scopes: ["GAP"] },
@@ -13931,6 +14187,7 @@ const CORE_UPDATE_SEQUENCE = [
   ["Separator", updateSeparatorComponent],
   ["Kbd", updateKbdComponent],
   ["PersonaMark", updatePersonaMarkComponent],
+  ["ResizeHandle", updateResizeHandleComponent],
   ["MetaStrip", updateMetaStripComponent],
   ["Skeleton", updateSkeletonComponent],
   ["Box", updateBoxComponent],
@@ -13961,7 +14218,6 @@ const CORE_UPDATE_SEQUENCE = [
   ["Drawer", updateDrawerComponent],
   ["Popover", updatePopoverComponent],
   ["Menu", updateMenuComponent],
-  ["ContextMenu", updateContextMenuComponent],
   ["Checkbox", updateCheckboxComponent],
   ["Radio", updateRadioComponent],
   ["Switch", updateSwitchComponent],
@@ -13987,6 +14243,8 @@ const CORE_UPDATE_SEQUENCE = [
   ["Textarea", updateTextareaComponent],
   ["Search", updateSearchComponent],
   ["Select", updateSelectComponent],
+  // Its header holds a Select (GAP-499).
+  ["ContextMenu", updateContextMenuComponent],
   ["Slider", updateSliderComponent],
   ["Rating", updateRatingComponent],
   ["Stepper", updateStepperComponent],
@@ -14275,6 +14533,9 @@ function additionalComponentActionHandlers() {
     "build-persona-mark": buildPersonaMarkComponent,
     "update-persona-mark": updatePersonaMarkComponent,
     "rebuild-persona-mark": rebuildPersonaMarkComponent,
+    "build-resize-handle": buildResizeHandleComponent,
+    "update-resize-handle": updateResizeHandleComponent,
+    "rebuild-resize-handle": rebuildResizeHandleComponent,
     "build-surface": buildSurfaceComponent,
     "update-surface": updateSurfaceComponent,
     "rebuild-surface": rebuildSurfaceComponent,
@@ -20972,6 +21233,7 @@ function shouldAuditLayoutBindings(name) {
       "Separator",
       "Kbd",
       "PersonaMark",
+      "ResizeHandle",
       "Skeleton",
       "Box",
       "Stack",
@@ -21770,6 +22032,7 @@ function expectedVariantAxesForComponentSetName(name) {
   if (canonicalName === "Dialog") {
     return {
       Content: DIALOG_CONTENT,
+      Tone: DIALOG_TONES,
     };
   }
 
@@ -21800,7 +22063,7 @@ function expectedVariantAxesForComponentSetName(name) {
 
   if (canonicalName === "ContextMenu") {
     return {
-      Content: MENU_CONTENT,
+      Content: CONTEXT_MENU_CONTENT,
     };
   }
 
@@ -21834,6 +22097,13 @@ function expectedVariantAxesForComponentSetName(name) {
   if (canonicalName === "PersonaMark") {
     return {
       Form: PERSONA_MARK_FORMS,
+    };
+  }
+
+  if (canonicalName === "ResizeHandle") {
+    return {
+      State: RESIZE_HANDLE_STATES,
+      Panel: RESIZE_HANDLE_PANELS,
     };
   }
 
@@ -22076,6 +22346,8 @@ function expectedVariantAxesForComponentSetName(name) {
       Scale: RATING_SCALES,
       Value: RATING_READONLY_STAR_VALUES,
       State: RATING_STATES,
+      Size: RATING_SIZES,
+      ThumbsUpFirst: RATING_THUMBS_UP_FIRST,
     };
   }
 
@@ -31633,10 +31905,11 @@ function bindTableGeometryVariables(
   );
 
   for (const row of rows) {
+    const part = row.name === "Table Header" ? "header" : "row";
     bindFloatVariable(
       row,
       "height",
-      `Table/row/height/${key}`,
+      `Table/${part}/height/${key}`,
       variableByName,
       stats,
     );
@@ -38425,6 +38698,10 @@ async function buildDialogComponent() {
     x: 80,
     y: 5600,
     xStep: 560,
+    axis2Name: "Tone",
+    axis2Values: DIALOG_TONES,
+    yStep: 460,
+    hasCombination: dialogVariantIsGenerated,
     createVariant: createDialogVariant,
     configureProperties: configureDialogProperties,
     description: [
@@ -38448,6 +38725,10 @@ async function updateDialogComponent() {
     axisName: "Content",
     values: DIALOG_CONTENT,
     xStep: 560,
+    axis2Name: "Tone",
+    axis2Values: DIALOG_TONES,
+    yStep: 460,
+    hasCombination: dialogVariantIsGenerated,
     createVariant: createDialogVariant,
     updateVariant: updateDialogVariant,
     parseVariantName: parseDialogVariantName,
@@ -38632,10 +38913,10 @@ async function buildContextMenuComponent() {
     componentName: "ContextMenu",
     componentSetName: "ContextMenu",
     axisName: "Content",
-    values: MENU_CONTENT,
+    values: CONTEXT_MENU_CONTENT,
     x: 80,
     y: 6680,
-    xStep: 240,
+    xStep: 280,
     createVariant: createContextMenuVariant,
     configureProperties: configureMenuProperties,
     description: CONTEXT_MENU_DESCRIPTION,
@@ -38647,11 +38928,11 @@ async function updateContextMenuComponent() {
     componentName: "ContextMenu",
     componentSetName: "ContextMenu",
     axisName: "Content",
-    values: MENU_CONTENT,
-    xStep: 240,
+    values: CONTEXT_MENU_CONTENT,
+    xStep: 280,
     createVariant: createContextMenuVariant,
     updateVariant: updateContextMenuVariant,
-    parseVariantName: parseMenuVariantName,
+    parseVariantName: parseContextMenuVariantName,
     configureProperties: configureMenuProperties,
     description: CONTEXT_MENU_DESCRIPTION.concat([
       "Updated in place to preserve the Code Connect node ID.",
@@ -38696,6 +38977,45 @@ async function updateKbdComponent() {
       "Key Text maps to the key; Modifier Text to the first of keys.",
       "Updated in place to preserve the Code Connect node ID.",
     ],
+  });
+}
+
+// GAP-530: ResizeHandle, a panel's edge.
+function resizeHandleSetConfig() {
+  return {
+    componentName: "ResizeHandle",
+    componentSetName: "ResizeHandle",
+    axisName: "State",
+    values: RESIZE_HANDLE_STATES,
+    axis2Name: "Panel",
+    axis2Values: RESIZE_HANDLE_PANELS,
+    // On touch the grip is always in view, as it is on one put away.
+    hasCombination: (state, panel) => state !== "Touch" || panel === "Open",
+    x: 80,
+    y: 7360,
+    xStep: 80,
+    yStep: 280,
+    createVariant: createResizeHandleVariant,
+    updateVariant: updateResizeHandleVariant,
+    parseVariantName: parseResizeHandleVariantName,
+    configureProperties: configureResizeHandleProperties,
+    description: ["Kozmos ResizeHandle generated from React ResizeHandle."],
+  };
+}
+
+function buildResizeHandleComponent() {
+  return buildSingleAxisComponent(resizeHandleSetConfig());
+}
+
+function updateResizeHandleComponent() {
+  return updateSingleAxisComponent(resizeHandleSetConfig());
+}
+
+async function rebuildResizeHandleComponent() {
+  return rebuildGeneratedComponentSet({
+    componentName: "ResizeHandle",
+    componentSetName: "ResizeHandle",
+    build: buildResizeHandleComponent,
   });
 }
 
@@ -45183,7 +45503,7 @@ function treeMetrics(props) {
     indent: 20,
     paddingX: 8,
     actionSize: 28,
-    actionIconSize: 14,
+    actionIconSize: 16,
   };
 }
 
@@ -45269,10 +45589,13 @@ async function syncTreeRowNode(
   iconNodes.push(chevron);
 
   // GAP-277: Checkbox's box before the leading icon, hidden until Checkable.
-  const checkbox = await createTreeCheckbox(row, variableByName, stats);
-  rowNode.appendChild(checkbox);
-  setFixedChildSizing(checkbox);
-  checkbox.visible = false;
+  // GAP-533: and the one that cannot be checked, hidden until Check Disabled.
+  for (const cannot of [false, true]) {
+    const checkbox = await createTreeCheckbox(cannot, variableByName, stats);
+    rowNode.appendChild(checkbox);
+    setFixedChildSizing(checkbox);
+    checkbox.visible = false;
+  }
 
   const typeIcon = await createFixedIconInstance(
     row.iconName || (row.expandable ? "map-01" : "marker-pin-01"),
@@ -45339,7 +45662,7 @@ async function syncTreeRowNode(
 
   // The name's line and the meta under it share a column (GAP-107), padded
   // as React's row is, so the row is its minimum height without the meta and
-  // 48 (44 compact) with it.
+  // 52 (48 compact) with it.
   const textColumn = createTreeItemTextColumn(props.density);
   textColumn.appendChild(labelGroup);
   setHugChildSizing(labelGroup);
@@ -45367,7 +45690,7 @@ async function syncTreeRowNode(
   rowNode.appendChild(spacer);
   setHorizontalStackFillHugChildSizing(spacer);
 
-  if (row.actions && row.actions.length > 0 && shouldShowTreeActions(row)) {
+  if (row.actions && row.actions.length > 0) {
     const actions = await createTreeActions({
       actions: row.actions,
       metrics,
@@ -45377,6 +45700,15 @@ async function syncTreeRowNode(
     rowNode.appendChild(actions.node);
     setHugChildSizing(actions.node);
     for (const icon of actions.iconNodes) iconNodes.push(icon);
+    // GAP-608: at rest, hidden until Actions Always.
+    if (!shouldShowTreeActions(row)) {
+      actions.node.setSharedPluginData(
+        RUN_NAMESPACE,
+        "kind",
+        TREE_ACTIONS_ALWAYS.kind,
+      );
+      actions.node.visible = false;
+    }
   }
 
   // GAP-277: the disclosure at the row's end, after its actions, hidden
@@ -45393,7 +45725,13 @@ async function syncTreeRowNode(
   setLayoutSizingVertical(rowNode, "HUG");
 
   if (asComponentVariant) {
-    syncTreeDividedLayers(rowNode, { row, metrics, variableByName, stats });
+    syncTreeDividedLayers(rowNode, {
+      row,
+      band: props.rowFill === "Band",
+      metrics,
+      variableByName,
+      stats,
+    });
   }
 
   syncFocusRing(rowNode, {
@@ -45442,7 +45780,7 @@ function treeRowDrawsDividedSurface(row) {
  */
 function syncTreeDividedLayers(
   rowNode,
-  { row, metrics, variableByName, stats },
+  { row, band, metrics, variableByName, stats },
 ) {
   const absolute = rowNode.layoutMode && rowNode.layoutMode !== "NONE";
 
@@ -45475,8 +45813,32 @@ function syncTreeDividedLayers(
 
   // Decision 207 (GAP-250): no divider under a selected row, inset or band.
   // Its fill is Border/Subtle's own colour in dark, so code skips it; here a
-  // Selected row draws no Divider layer for Divided to show.
-  if (row.selected) return;
+  // Selected row draws no Divider layer for Divided to show. A band has its
+  // bar instead (GAP-329), down the row's start.
+  if (row.selected) {
+    if (!band) return;
+    const mark = figma.createRectangle();
+    mark.name = TREE_BAND_MARK.name;
+    mark.resize(TREE_BAND_MARK.width, metrics.rowHeight);
+    mark.cornerRadius = KOZMOS_RADIUS.none;
+    mark.fills = [
+      paintFromVariable(
+        TREE_BAND_MARK.token,
+        TREE_BAND_MARK.fallback,
+        variableByName,
+        stats,
+      ),
+    ];
+    mark.strokes = [];
+    mark.setSharedPluginData(RUN_NAMESPACE, "kind", TREE_BAND_MARK.kind);
+    rowNode.appendChild(mark);
+    if (absolute) mark.layoutPositioning = "ABSOLUTE";
+    mark.x = 0;
+    mark.y = 0;
+    mark.constraints = { horizontal: "MIN", vertical: "STRETCH" };
+    mark.visible = false;
+    return;
+  }
 
   const divider = figma.createRectangle();
   divider.name = TREE_DIVIDER.name;
@@ -45564,7 +45926,7 @@ function createTreeItemTextColumn(density) {
   column.counterAxisSizingMode = "AUTO";
   column.primaryAxisAlignItems = "MIN";
   column.counterAxisAlignItems = "MIN";
-  column.itemSpacing = 0;
+  column.itemSpacing = TREE_META_GAP;
   column.paddingLeft = 0;
   column.paddingRight = 0;
   column.paddingTop = paddingY;
@@ -45590,6 +45952,13 @@ function bindTreeItemTextColumnPadding(column, density, variableByName, stats) {
       stats,
     );
   }
+  bindFloatVariable(
+    column,
+    "itemSpacing",
+    "Tree/meta/gap",
+    variableByName,
+    stats,
+  );
 }
 
 /**
@@ -45821,124 +46190,77 @@ async function createTreeChevron(row, variableByName, stats) {
  * Checkbox's box (GAP-277), as React's checkable row draws it: 20 square,
  * radius marker, a 1px Border/Input edge; inside it Checkbox Checked, the
  * theme fill with its own edge and the check mark in the theme foreground
- * (decision 59), hidden until Checked shows it.
+ * (decision 59), hidden until Checked shows it, and Checkbox Mixed, the same
+ * with a minus (GAP-279), as Checkbox's Indeterminate draws its dash (decision
+ * 188). A box that cannot be checked (GAP-533) is the same three in the
+ * disabled pair under the pale edge.
  */
-async function createTreeCheckbox(row, variableByName, stats) {
-  const box = figma.createFrame();
-  box.name = TREE_CHECKBOX.name;
-  box.layoutMode = "NONE";
-  box.resizeWithoutConstraints(20, 20);
-  box.cornerRadius = KOZMOS_RADIUS.marker;
-  box.clipsContent = false;
-  box.fills = [];
-  box.strokes = [
-    paintFromVariable(
-      TREE_CHECKBOX.stroke,
-      TREE_CHECKBOX.strokeFallback,
-      variableByName,
-      stats,
-    ),
-  ];
-  box.strokeWeight = 1;
-  box.setSharedPluginData(RUN_NAMESPACE, "kind", TREE_CHECKBOX.kind);
-
-  const checked = figma.createFrame();
-  checked.name = TREE_CHECKBOX_CHECKED.name;
-  checked.layoutMode = "NONE";
-  checked.resizeWithoutConstraints(20, 20);
-  checked.x = 0;
-  checked.y = 0;
-  checked.cornerRadius = KOZMOS_RADIUS.marker;
-  checked.clipsContent = false;
-  checked.fills = [
-    paintFromVariable(
-      THEME_FILL.name,
-      THEME_FILL.fallback,
-      variableByName,
-      stats,
-    ),
-  ];
-  checked.strokes = [
-    paintFromVariable(
-      THEME_FILL.name,
-      THEME_FILL.fallback,
-      variableByName,
-      stats,
-    ),
-  ];
-  checked.strokeWeight = 1;
-  checked.setSharedPluginData(
-    RUN_NAMESPACE,
-    "kind",
-    TREE_CHECKBOX_CHECKED.kind,
-  );
-
-  const mark = await createFixedIconInstance(
-    "check",
-    THEME_FILL_FOREGROUND.name,
-    THEME_FILL_FOREGROUND.fallback,
+async function createTreeCheckbox(cannot, variableByName, stats) {
+  const pale = { name: TREE_DIVIDER.token, fallback: TREE_DIVIDER.fallback };
+  const box = createTreeCheckSquare({
+    name: cannot ? TREE_CHECK_DISABLED.name : TREE_CHECKBOX.name,
+    kind: cannot ? TREE_CHECK_DISABLED.kind : TREE_CHECKBOX.kind,
+    fill: null,
+    edge: cannot
+      ? pale
+      : { name: TREE_CHECKBOX.stroke, fallback: TREE_CHECKBOX.strokeFallback },
     variableByName,
     stats,
-    16,
-    "Tree/icon/size",
-  );
-  mark.name = TREE_CHECKBOX_CHECKED.markName;
-  checked.appendChild(mark);
-  mark.x = 2;
-  mark.y = 2;
-  box.appendChild(checked);
-  checked.visible = false;
-  box.appendChild(await createTreeCheckboxMixed(variableByName, stats));
+  });
+  for (const [look, iconName] of [
+    [TREE_CHECKBOX_CHECKED, "check"],
+    [TREE_CHECKBOX_MIXED, "minus"],
+  ]) {
+    const square = createTreeCheckSquare({
+      name: look.name,
+      kind: look.kind,
+      fill: cannot ? DISABLED_FILL : THEME_FILL,
+      edge: cannot ? pale : THEME_FILL,
+      variableByName,
+      stats,
+    });
+    const ink = cannot ? DISABLED_FOREGROUND : THEME_FILL_FOREGROUND;
+    const mark = await createFixedIconInstance(
+      iconName,
+      ink.name,
+      ink.fallback,
+      variableByName,
+      stats,
+      16,
+      "Tree/icon/size",
+    );
+    mark.name = look.markName;
+    square.appendChild(mark);
+    mark.x = 2;
+    mark.y = 2;
+    box.appendChild(square);
+    square.x = 0;
+    square.y = 0;
+    square.visible = false;
+  }
   return box;
 }
 
-/**
- * GAP-279: the Checkbox's mixed look, hidden until Mixed: the theme fill and
- * edge on the marker radius with a 16 minus at 2,2, as Checkbox's
- * Indeterminate draws its dash (decision 188).
- */
-async function createTreeCheckboxMixed(variableByName, stats) {
-  const mixed = figma.createFrame();
-  mixed.name = TREE_CHECKBOX_MIXED.name;
-  mixed.layoutMode = "NONE";
-  mixed.resizeWithoutConstraints(20, 20);
-  mixed.x = 0;
-  mixed.y = 0;
-  mixed.cornerRadius = KOZMOS_RADIUS.marker;
-  mixed.clipsContent = false;
-  mixed.fills = [
-    paintFromVariable(
-      THEME_FILL.name,
-      THEME_FILL.fallback,
-      variableByName,
-      stats,
-    ),
-  ];
-  mixed.strokes = [
-    paintFromVariable(
-      THEME_FILL.name,
-      THEME_FILL.fallback,
-      variableByName,
-      stats,
-    ),
-  ];
-  mixed.strokeWeight = 1;
-  mixed.setSharedPluginData(RUN_NAMESPACE, "kind", TREE_CHECKBOX_MIXED.kind);
-  const mark = await createFixedIconInstance(
-    "minus",
-    THEME_FILL_FOREGROUND.name,
-    THEME_FILL_FOREGROUND.fallback,
-    variableByName,
-    stats,
-    16,
-    "Tree/icon/size",
-  );
-  mark.name = TREE_CHECKBOX_MIXED.markName;
-  mixed.appendChild(mark);
-  mark.x = 2;
-  mark.y = 2;
-  mixed.visible = false;
-  return mixed;
+/** One 20 square of a row's checkbox: its box, or a fill inside it. */
+function createTreeCheckSquare({
+  name,
+  kind,
+  fill,
+  edge,
+  variableByName,
+  stats,
+}) {
+  const square = figma.createFrame();
+  square.name = name;
+  square.layoutMode = "NONE";
+  square.resizeWithoutConstraints(20, 20);
+  square.cornerRadius = KOZMOS_RADIUS.marker;
+  square.clipsContent = false;
+  square.fills = fill ? [tokenPaint(fill, variableByName, stats)] : [];
+  square.strokes = [tokenPaint(edge, variableByName, stats)];
+  square.strokeWeight = 1;
+  square.setSharedPluginData(RUN_NAMESPACE, "kind", kind);
+  return square;
 }
 
 /**
@@ -46503,6 +46825,7 @@ async function updateNavigationItemVariant(
     const iconSlot = await createNavigationItemLeadingIconFrame({
       props,
       variableByName,
+      fonts,
       stats,
     });
     component.appendChild(iconSlot);
@@ -46742,6 +47065,7 @@ function bindNavigationItemGeometryVariables(
 async function createNavigationItemLeadingIconFrame({
   props,
   variableByName,
+  fonts,
   stats,
 }) {
   const rail = props.placement === "Rail";
@@ -46776,7 +47100,97 @@ async function createNavigationItemLeadingIconFrame({
   // An icon instance is sized, not hugged: HUG takes only an auto-layout frame
   // or text, and Figma refused it 240 times across NavigationItem's rows.
   setFixedChildSizing(icon);
+  // With a badge after its label an item has none on its icon.
+  if (rail && props.content !== "Badge")
+    await appendNavigationItemRailMarks(frame, {
+      props,
+      variableByName,
+      fonts,
+      stats,
+    });
   return frame;
+}
+
+/** The count and the dot a rail item's icon can carry (GAP-504), both off. */
+async function appendNavigationItemRailMarks(
+  frame,
+  { props, variableByName, fonts, stats },
+) {
+  const disabled = props.state === "Disabled";
+  const count = await createSmallCount({
+    name: NAVIGATION_ITEM_RAIL_COUNT,
+    textName: `${NAVIGATION_ITEM_RAIL_COUNT} Text`,
+    background: disabled ? DISABLED_FILL : THEME_FILL,
+    foreground: disabled ? DISABLED_FOREGROUND : THEME_FILL_FOREGROUND,
+    variableByName,
+    fonts,
+    stats,
+  });
+  const dot = figma.createEllipse();
+  dot.name = NAVIGATION_ITEM_RAIL_DOT;
+  dot.resizeWithoutConstraints(
+    NAVIGATION_ITEM_RAIL_DOT_AT.size,
+    NAVIGATION_ITEM_RAIL_DOT_AT.size,
+  );
+  dot.fills = [
+    disabled
+      ? paintFromVariable(
+          navigationItemTextColorToken(props),
+          navigationItemTextColorFallback(props),
+          variableByName,
+          stats,
+        )
+      : tokenPaint(THEME_FILL, variableByName, stats),
+  ];
+  dot.strokes = [];
+  for (const [mark, at] of [
+    [count, NAVIGATION_ITEM_RAIL_COUNT_AT],
+    [dot, NAVIGATION_ITEM_RAIL_DOT_AT],
+  ]) {
+    frame.appendChild(mark);
+    placeAbsolute(mark, at.x, at.y);
+    mark.constraints = { horizontal: "MIN", vertical: "MIN" };
+    mark.visible = false;
+  }
+}
+
+/** Counter's Small pill as a layer of another part's, 18 tall and no less wide. */
+async function createSmallCount({
+  name,
+  textName,
+  background,
+  foreground,
+  variableByName,
+  fonts,
+  stats,
+}) {
+  const metrics = counterMetrics("Small");
+  const pill = productSdkFrame(name, {
+    direction: "horizontal",
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    primaryAlign: "CENTER",
+    counterAlign: "CENTER",
+    paddingLeft: metrics.paddingX,
+    paddingRight: metrics.paddingX,
+    width: metrics.minWidth,
+    height: metrics.height,
+  });
+  // A resize fixes both axes; the width is its words'.
+  pill.primaryAxisSizingMode = "AUTO";
+  setNodePropertyIfSupported(pill, "minWidth", metrics.minWidth);
+  pill.cornerRadius = KOZMOS_RADIUS.pill;
+  pill.fills = [tokenPaint(background, variableByName, stats)];
+  bindCounterGeometryVariables(pill, metrics, variableByName, stats);
+  const text = figma.createText();
+  text.name = textName;
+  pill.appendChild(text);
+  await applyCounterTypography(text, "Small", fonts, variableByName, stats);
+  text.characters = "3";
+  text.fills = [tokenPaint(foreground, variableByName, stats)];
+  text.textAlignVertical = "CENTER";
+  setHugChildSizing(text);
+  return pill;
 }
 
 async function createNavigationItemBadgeSlot({
@@ -48932,6 +49346,15 @@ async function configureNavigationItemProperties(
   );
   configureFocusVisibleProperty(componentSet, stats);
   await configureNavigationItemIconSlots(componentSet, variableByName, stats);
+  for (const mark of [NAVIGATION_ITEM_RAIL_COUNT, NAVIGATION_ITEM_RAIL_DOT])
+    configureNamedBooleanProperty(componentSet, mark, mark, false, stats);
+  configureNamedTextProperty(
+    componentSet,
+    `${NAVIGATION_ITEM_RAIL_COUNT} Text`,
+    `${NAVIGATION_ITEM_RAIL_COUNT} Text`,
+    "3",
+    stats,
+  );
 }
 
 async function configureNavigationItemIconSlots(
@@ -49088,6 +49511,11 @@ function configureTreeCheckableProperties(componentSet, stats) {
       (node) => generatedKind(node) === TREE_CHECKBOX.kind,
     ],
     [
+      TREE_CHECK_DISABLED.property,
+      false,
+      (node) => generatedKind(node) === TREE_CHECK_DISABLED.kind,
+    ],
+    [
       TREE_CHECKED_PROPERTY_NAME,
       false,
       (node) => generatedKind(node) === TREE_CHECKBOX_CHECKED.kind,
@@ -49191,7 +49619,11 @@ function configureTreeDividedProperty(componentSet, stats) {
   let boundCount = 0;
   (function walk(node) {
     const kind = generatedKind(node);
-    if (kind === TREE_DIVIDER.kind || kind === TREE_DIVIDED_SURFACE.kind) {
+    if (
+      kind === TREE_DIVIDER.kind ||
+      kind === TREE_DIVIDED_SURFACE.kind ||
+      kind === TREE_BAND_MARK.kind
+    ) {
       bindVisibilityProperty(node, propertyName, stats);
       boundCount += 1;
     }
@@ -49254,6 +49686,21 @@ function configureTreeActionVisibilityProperties(componentSet, stats) {
   }
 
   stats.treeActionVisibilityBindings = boundCount;
+
+  const always = ensureBooleanProperty(
+    componentSet,
+    TREE_ACTIONS_ALWAYS.property,
+    false,
+    stats,
+  );
+  if (!always) return;
+  (function walk(node) {
+    if (generatedKind(node) === TREE_ACTIONS_ALWAYS.kind)
+      bindVisibilityProperty(node, always, stats);
+    if (node.children) {
+      for (const child of node.children) walk(child);
+    }
+  })(componentSet);
 }
 
 async function configureTreeItemIconSlots(componentSet, variableByName, stats) {
@@ -50773,24 +51220,15 @@ async function buildRatingComponent() {
   const variableByName = await ensureComponentRuntimeVariables(stats);
   const components = [];
 
-  for (const scale of RATING_SCALES) {
-    for (const state of RATING_STATES) {
-      // Thumbs has no third, fourth or fifth value: the set skips them rather
-      // than drawing variants that mean nothing, as Stepper skips a Current
-      // past its Count.
-      for (const value of ratingValuesForScale(scale, state)) {
-        const component = await createRatingVariant({
-          scale,
-          value,
-          state,
-          variableByName,
-          fonts,
-          stats,
-        });
-        page.appendChild(component);
-        components.push(component);
-      }
-    }
+  // Thumbs has no third, fourth or fifth value: the set skips them rather than
+  // drawing variants that mean nothing, as Stepper skips a Current past its
+  // Count.
+  for (const props of ratingVariantCombinations()) {
+    const component = await createRatingVariant(
+      Object.assign({ variableByName, fonts, stats }, props),
+    );
+    page.appendChild(component);
+    components.push(component);
   }
 
   const componentSet = figma.combineAsVariants(components, page);
@@ -50877,38 +51315,24 @@ async function updateRatingComponent() {
     // "Value=3, State=Default" and parses as Stars, so Update RENAMES it
     // rather than replacing it — which is the whole point of Update: the node
     // ids Code Connect pins survive.
-    const key = `${props.scale}/${props.value}/${props.state}`;
-    seenKeys[key] = true;
-    await updateRatingVariant(child, {
-      scale: props.scale,
-      value: props.value,
-      state: props.state,
-      variableByName,
-      fonts,
-      stats,
-    });
+    seenKeys[ratingVariantKey(props)] = true;
+    await updateRatingVariant(
+      child,
+      Object.assign({ variableByName, fonts, stats }, props),
+    );
     stats.variantsUpdated += 1;
   }
 
-  for (const scale of RATING_SCALES) {
-    for (const state of RATING_STATES) {
-      for (const value of ratingValuesForScale(scale, state)) {
-        const key = `${scale}/${value}/${state}`;
-        if (seenKeys[key]) continue;
+  for (const props of ratingVariantCombinations()) {
+    const key = ratingVariantKey(props);
+    if (seenKeys[key]) continue;
 
-        const component = await createRatingVariant({
-          scale,
-          value,
-          state,
-          variableByName,
-          fonts,
-          stats,
-        });
-        existing.appendChild(component);
-        seenKeys[key] = true;
-        stats.variantsCreated += 1;
-      }
-    }
+    const component = await createRatingVariant(
+      Object.assign({ variableByName, fonts, stats }, props),
+    );
+    existing.appendChild(component);
+    seenKeys[key] = true;
+    stats.variantsCreated += 1;
   }
 
   layoutRatingVariants(existing);
@@ -68668,6 +69092,9 @@ function configureKbdProperties(componentSet, stats) {
 // and its colour is the diamond's fill, which a designer overrides.
 function configurePersonaMarkProperties() {}
 
+// ResizeHandle has none either: its name is never drawn.
+function configureResizeHandleProperties() {}
+
 function configureToastProperties(componentSet, stats) {
   configureNamedTextProperty(
     componentSet,
@@ -73848,8 +74275,9 @@ function tableMetrics(density) {
   const compact = density === "Compact";
   return {
     width: 720,
-    rowHeight: compact ? 40 : 48,
-    paddingY: compact ? 8 : 12,
+    rowHeight: compact ? 36 : 52,
+    headerHeight: compact ? 36 : 48,
+    paddingY: compact ? 8 : 16,
     columnCount: 3,
     rowCount: 4,
     textHeight: 20,
@@ -73875,7 +74303,7 @@ async function updateTableVariant(
   component.paddingBottom = 0;
   component.resizeWithoutConstraints(
     metrics.width,
-    metrics.rowHeight * metrics.rowCount,
+    metrics.headerHeight + metrics.rowHeight * (metrics.rowCount - 1),
   );
   component.cornerRadius = KOZMOS_RADIUS.control;
   component.clipsContent = true;
@@ -74108,10 +74536,17 @@ async function updateTooltipVariant(
   });
 }
 
-async function createDialogVariant({ value, variableByName, fonts, stats }) {
+async function createDialogVariant({
+  value,
+  second,
+  variableByName,
+  fonts,
+  stats,
+}) {
   const component = figma.createComponent();
   await updateDialogVariant(component, {
     value,
+    second,
     variableByName,
     fonts,
     stats,
@@ -74131,21 +74566,29 @@ function parseDialogVariantName(name) {
     values[key] = value;
   }
 
-  if (DIALOG_CONTENT.indexOf(values.Content) === -1) {
+  // A variant built before the Tone axis existed parses as Default, so Update
+  // renames it in place and the node ids Code Connect pins survive.
+  const tone = values.Tone || "Default";
+  if (
+    DIALOG_CONTENT.indexOf(values.Content) === -1 ||
+    DIALOG_TONES.indexOf(tone) === -1
+  ) {
     return null;
   }
 
   return {
     value: values.Content,
+    second: tone,
   };
 }
 
 async function updateDialogVariant(
   component,
-  { value, variableByName, fonts, stats },
+  { value, second = "Default", variableByName, fonts, stats },
 ) {
   const full = value === "Full";
-  component.name = `Content=${value}`;
+  const tone = DIALOG_TONE_SPECS[second] || null;
+  component.name = `Content=${value}, Tone=${second}`;
   component.layoutMode = "VERTICAL";
   // Full is the window's height less 32; the rest are their content's.
   component.primaryAxisSizingMode = full ? "FIXED" : "AUTO";
@@ -74164,7 +74607,8 @@ async function updateDialogVariant(
     full ? 768 : value === "Media" ? 240 : 100,
   );
   component.cornerRadius = KOZMOS_RADIUS.panel;
-  component.clipsContent = false;
+  // A tint is cut by the dialog's corners, as the code's scroller cuts it.
+  component.clipsContent = tone !== null;
   component.fills = [
     paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
   ];
@@ -74182,6 +74626,7 @@ async function updateDialogVariant(
   await syncDialogVariantChildren({
     component,
     value,
+    tone,
     variableByName,
     fonts,
     stats,
@@ -75487,7 +75932,11 @@ async function createMenuVariant({ value, variableByName, fonts, stats }) {
   return component;
 }
 
-function parseMenuVariantName(name) {
+function parseContextMenuVariantName(name) {
+  return parseMenuVariantName(name, CONTEXT_MENU_CONTENT);
+}
+
+function parseMenuVariantName(name, contents = MENU_CONTENT) {
   const values = {};
   const parts = name.split(",");
 
@@ -75499,7 +75948,7 @@ function parseMenuVariantName(name) {
     values[key] = value;
   }
 
-  if (MENU_CONTENT.indexOf(values.Content) === -1) {
+  if (contents.indexOf(values.Content) === -1) {
     return null;
   }
 
@@ -75519,12 +75968,14 @@ async function updateMenuVariant(
   component.primaryAxisAlignItems = "MIN";
   component.counterAxisAlignItems = "MIN";
   component.itemSpacing = 0;
-  component.paddingLeft = POPOVER_ROW_INSET;
-  component.paddingRight = POPOVER_ROW_INSET;
-  component.paddingTop = POPOVER_ROW_INSET;
-  component.paddingBottom = POPOVER_ROW_INSET;
-  component.resizeWithoutConstraints(192, 100);
-  component.cornerRadius = KOZMOS_RADIUS.control;
+  const headed = value === "Header";
+  const inset = headed ? MENU_HEADED.padding : POPOVER_ROW_INSET;
+  component.paddingLeft = inset;
+  component.paddingRight = inset;
+  component.paddingTop = inset;
+  component.paddingBottom = inset;
+  component.resizeWithoutConstraints(headed ? MENU_HEADED.width : 192, 100);
+  component.cornerRadius = headed ? KOZMOS_RADIUS.panel : KOZMOS_RADIUS.control;
   component.clipsContent = false;
   component.fills = [
     paintFromVariable("Surface/0", "#FFFFFF", variableByName, stats),
@@ -77808,6 +78259,143 @@ async function updatePersonaMarkVariant(
       stats,
     );
   });
+}
+
+// --- ResizeHandle -------------------------------------------------------------
+
+/** The two axes of a variant's name, or null where either is not the set's. */
+function twoAxisVariantValues(name, first, firstValues, second, secondValues) {
+  const values = {};
+  for (const part of name.split(",")) {
+    const index = part.indexOf("=");
+    if (index === -1) continue;
+    values[part.slice(0, index).trim()] = part.slice(index + 1).trim();
+  }
+  if (
+    firstValues.indexOf(values[first]) === -1 ||
+    secondValues.indexOf(values[second]) === -1
+  )
+    return null;
+  return { value: values[first], second: values[second] };
+}
+
+function parseResizeHandleVariantName(name) {
+  return twoAxisVariantValues(
+    name,
+    "State",
+    RESIZE_HANDLE_STATES,
+    "Panel",
+    RESIZE_HANDLE_PANELS,
+  );
+}
+
+async function createResizeHandleVariant(options) {
+  const component = figma.createComponent();
+  await updateResizeHandleVariant(component, options);
+  return component;
+}
+
+/**
+ * GAP-530: React's `.kozmos-resize-handle`: the border colour 1 wide, which is
+ * all the room it takes in a row; over it the ring's colour 2 wide and a grip 6
+ * by 40 half way down, under a pointer, in a drag and with focus, which has the
+ * focus ring 2 off the grip; the grip alone in the muted grey on touch and on a
+ * panel put away, where it stands inside the page, not across its edge. Every
+ * layer over the line is out of the flow and hangs over the component's edge.
+ */
+async function updateResizeHandleVariant(
+  component,
+  { value, second, variableByName, stats },
+) {
+  const { width, height, line, grip, ring } = RESIZE_HANDLE_SIZE;
+  component.name = `State=${value}, Panel=${second}`;
+  removeDirectChildren(component);
+  component.layoutMode = "NONE";
+  component.resizeWithoutConstraints(width, height);
+  component.cornerRadius = KOZMOS_RADIUS.none;
+  component.clipsContent = false;
+  component.fills = [
+    paintFromVariable("Border/Subtle", "#C7CAD1", variableByName, stats),
+  ];
+  component.strokes = [];
+  component.effects = [];
+  component.setSharedPluginData(RUN_NAMESPACE, "kind", "component-variant");
+  component.setSharedPluginData(RUN_NAMESPACE, "component", "ResizeHandle");
+
+  const active = value === "Hover" || value === "Focus";
+  const away = second !== "Open";
+  const bar = (name, size, radius, token, fallback, constraints) => {
+    const shape = figma.createRectangle();
+    shape.name = name;
+    shape.resizeWithoutConstraints(size.width, size.height);
+    shape.cornerRadius = radius;
+    shape.fills = [paintFromVariable(token, fallback, variableByName, stats)];
+    shape.strokes = [];
+    component.appendChild(shape);
+    shape.constraints = constraints;
+    return shape;
+  };
+
+  if (active) {
+    const drawn = bar(
+      "Line",
+      { width: line, height },
+      KOZMOS_RADIUS.none,
+      "Colors/theme/600",
+      "#1051E8",
+      { horizontal: "CENTER", vertical: "STRETCH" },
+    );
+    drawn.x = (width - line) / 2;
+    drawn.y = 0;
+    bindFloatVariable(
+      drawn,
+      "width",
+      "ResizeHandle/line/width",
+      variableByName,
+      stats,
+    );
+  }
+  if (!active && !away && value !== "Touch") return;
+
+  const held = bar(
+    "Grip",
+    grip,
+    KOZMOS_RADIUS.pill,
+    active ? "Colors/theme/600" : "Colors/foreground/400",
+    active ? "#1051E8" : "#5D626F",
+    { horizontal: "CENTER", vertical: "CENTER" },
+  );
+  held.x = !away
+    ? (width - grip.width) / 2
+    : second === "Away At Start"
+      ? 0
+      : width - grip.width;
+  held.y = (height - grip.height) / 2;
+  for (const field of ["width", "height"])
+    bindFloatVariable(
+      held,
+      field,
+      `ResizeHandle/grip/${field}`,
+      variableByName,
+      stats,
+    );
+  if (value !== "Focus") return;
+
+  const out = ring.offset + ring.weight;
+  const outline = figma.createRectangle();
+  outline.name = "Focus Ring";
+  outline.resizeWithoutConstraints(grip.width + 2 * out, grip.height + 2 * out);
+  outline.cornerRadius = KOZMOS_RADIUS.pill;
+  outline.fills = [];
+  outline.strokes = [
+    paintFromVariable("Colors/theme/600", "#1051E8", variableByName, stats),
+  ];
+  outline.strokeWeight = ring.weight;
+  outline.strokeAlign = "INSIDE";
+  component.appendChild(outline);
+  outline.constraints = { horizontal: "CENTER", vertical: "CENTER" };
+  outline.x = held.x - out;
+  outline.y = held.y - out;
 }
 
 // --- ListItem and SettingsRow -------------------------------------------------
@@ -80878,23 +81466,9 @@ async function updateSliderVariant(
   });
 }
 
-async function createRatingVariant({
-  scale,
-  value,
-  state,
-  variableByName,
-  fonts,
-  stats,
-}) {
+async function createRatingVariant(options) {
   const component = figma.createComponent();
-  await updateRatingVariant(component, {
-    scale,
-    value,
-    state,
-    variableByName,
-    fonts,
-    stats,
-  });
+  await updateRatingVariant(component, options);
   return component;
 }
 
@@ -80916,24 +81490,43 @@ function parseRatingVariantName(name) {
   // held before thumbs existed. Reading them as Stars is what lets Update
   // keep their node ids instead of replacing them.
   const scale = values.Scale || "Stars";
+  // The same of the size and the order (GAP-507): a variant without them is the
+  // default size, its thumbs rising.
+  const size = values.Size || "Default";
+  const upFirst = values.ThumbsUpFirst || "False";
 
   if (
     RATING_SCALES.indexOf(scale) === -1 ||
     ratingValuesForScale(scale, state).indexOf(value) === -1 ||
-    RATING_STATES.indexOf(state) === -1
+    RATING_STATES.indexOf(state) === -1 ||
+    RATING_SIZES.indexOf(size) === -1 ||
+    RATING_THUMBS_UP_FIRST.indexOf(upFirst) === -1
   ) {
     return null;
   }
 
-  return { scale, value, state };
+  return { scale, value, state, size, upFirst };
 }
 
 async function updateRatingVariant(
   component,
-  { scale, value, state, variableByName, fonts, stats },
+  {
+    scale,
+    value,
+    state,
+    size = "Default",
+    upFirst = "False",
+    variableByName,
+    fonts,
+    stats,
+  },
 ) {
   const resolvedScale = RATING_SCALES.indexOf(scale) === -1 ? "Stars" : scale;
-  component.name = `Scale=${resolvedScale}, Value=${value}, State=${state}`;
+  const thumbs = resolvedScale === "Thumbs";
+  const marks = RATING_MARKS[size];
+  // One to read at the small size is its marks and nothing round them.
+  const bare = size === "Small" && state === "Readonly";
+  component.name = `Scale=${resolvedScale}, Value=${value}, State=${state}, Size=${size}, ThumbsUpFirst=${upFirst}`;
   component.layoutMode = "HORIZONTAL";
   component.primaryAxisSizingMode = "FIXED";
   component.counterAxisSizingMode = "FIXED";
@@ -80944,10 +81537,15 @@ async function updateRatingVariant(
   component.paddingRight = 0;
   component.paddingTop = 0;
   component.paddingBottom = 0;
-  // Two 44 cells for thumbs, five for stars, plus the 8 between the thumbs.
-  // 8 between the two thumbs; the stars space themselves inside their cells.
-  component.itemSpacing = resolvedScale === "Thumbs" ? 8 : 0;
-  component.resizeWithoutConstraints(resolvedScale === "Thumbs" ? 96 : 220, 44);
+  // Two cells of 44 for thumbs, 4 apart (the code's gap), or five for stars,
+  // which space themselves inside their cells.
+  component.itemSpacing = thumbs || bare ? RATING_GAP : 0;
+  const count = thumbs ? 2 : 5;
+  const cell = bare ? (thumbs ? marks.disc : marks.star) : 44;
+  component.resizeWithoutConstraints(
+    count * cell + (count - 1) * component.itemSpacing,
+    cell,
+  );
   component.cornerRadius = KOZMOS_RADIUS.none;
   component.clipsContent = false;
   component.fills = [];
@@ -80960,11 +81558,17 @@ async function updateRatingVariant(
     scale: resolvedScale,
     value,
     state,
+    marks,
+    bare,
+    upFirst: upFirst === "True",
     variableByName,
     fonts,
     stats,
   });
 }
+
+/** Between two marks that are not each in a cell of their own. */
+const RATING_GAP = 4;
 
 function layoutRatingVariants(componentSet) {
   if (!componentSet || !componentSet.children) return;
@@ -80979,8 +81583,15 @@ function layoutRatingVariants(componentSet) {
     const stateIndex = RATING_STATES.indexOf(props.state);
     const scaleIndex = RATING_SCALES.indexOf(props.scale);
     child.x = valueIndex * 260;
-    // Each scale takes its own band of rows, so the two never overlap.
-    child.y = (scaleIndex * RATING_STATES.length + stateIndex) * 80;
+    // Each scale takes its own band of rows, so the two never overlap, and
+    // under a size's four rows stands the one with thumbs up first.
+    child.y =
+      (RATING_SIZES.indexOf(props.size) *
+        (RATING_SCALES.length * RATING_STATES.length + 1) +
+        (props.upFirst === "True"
+          ? RATING_SCALES.length * RATING_STATES.length
+          : scaleIndex * RATING_STATES.length + stateIndex)) *
+      80;
   }
 
   resizeComponentSetToContainChildren(componentSet);
@@ -81200,6 +81811,9 @@ async function syncRatingVariantChildren({
   scale,
   value,
   state,
+  marks,
+  bare,
+  upFirst,
   variableByName,
   fonts,
   stats,
@@ -81215,10 +81829,12 @@ async function syncRatingVariantChildren({
     // A choice between two, so exactly the one chosen fills. Down is 1 and up
     // is 2, the same "1 is the lowest" rule the stars follow, so a product
     // stores one shape whichever scale it asks on.
-    for (let index = 1; index <= 2; index += 1) {
+    for (const index of upFirst ? [2, 1] : [1, 2]) {
       const thumb = await createRatingThumb({
         index,
         chosen: index === valueNumber,
+        marks,
+        cellSize: bare ? marks.disc : 44,
         variableByName,
         stats,
       });
@@ -81233,7 +81849,11 @@ async function syncRatingVariantChildren({
       filled: index <= valueNumber,
       // Only a read-only score's halves reach here (decision 181).
       half: index - 0.5 === valueNumber,
-      readonly,
+      // A press each when a star is a control (decision 311); a score to read
+      // keeps its stars 28 apart, React's 24 star and the 4 between two.
+      cellWidth: bare ? marks.star : readonly ? 28 : 44,
+      cellHeight: bare ? marks.star : 44,
+      starSize: marks.star,
       variableByName,
       fonts,
       stats,
@@ -81243,11 +81863,19 @@ async function syncRatingVariantChildren({
 }
 
 /**
- * One thumb: a 40 disc in a 44 target, as every other control's hit area is.
+ * One thumb: a 40 disc, or 28, in a 44 target, as every other control's hit
+ * area is.
  * Chosen is the theme's colour on its own wash with a 2 ring; unchosen is the
  * muted background with the foreground's quiet grey and no ring.
  */
-async function createRatingThumb({ index, chosen, variableByName, stats }) {
+async function createRatingThumb({
+  index,
+  chosen,
+  marks,
+  cellSize,
+  variableByName,
+  stats,
+}) {
   const cell = figma.createFrame();
   cell.name = index === 1 ? "Rating Thumb Down" : "Rating Thumb Up";
   cell.layoutMode = "HORIZONTAL";
@@ -81255,7 +81883,7 @@ async function createRatingThumb({ index, chosen, variableByName, stats }) {
   cell.counterAxisSizingMode = "FIXED";
   cell.primaryAxisAlignItems = "CENTER";
   cell.counterAxisAlignItems = "CENTER";
-  cell.resizeWithoutConstraints(44, 44);
+  cell.resizeWithoutConstraints(cellSize, cellSize);
   cell.cornerRadius = KOZMOS_RADIUS.pill;
   cell.clipsContent = false;
   cell.fills = [];
@@ -81271,7 +81899,7 @@ async function createRatingThumb({ index, chosen, variableByName, stats }) {
   disc.counterAxisSizingMode = "FIXED";
   disc.primaryAxisAlignItems = "CENTER";
   disc.counterAxisAlignItems = "CENTER";
-  disc.resizeWithoutConstraints(40, 40);
+  disc.resizeWithoutConstraints(marks.disc, marks.disc);
   disc.cornerRadius = KOZMOS_RADIUS.pill;
   disc.clipsContent = false;
   disc.fills = [
@@ -81297,8 +81925,10 @@ async function createRatingThumb({ index, chosen, variableByName, stats }) {
     chosen ? "#1051E8" : "#5D626F",
     variableByName,
     stats,
-    20,
-    "Rating/thumb/icon/size",
+    marks.icon,
+    marks.icon === 20
+      ? "Rating/thumb/icon/size"
+      : "Rating/thumb/icon/size/small",
   );
   disc.appendChild(icon);
   setHugChildSizing(icon);
@@ -81309,14 +81939,15 @@ async function createRatingThumb({ index, chosen, variableByName, stats }) {
 
 /**
  * One five-point star glyph: filled in Data/Yellow and outlined in it, or
- * empty and outlined in foreground/500.
+ * empty and outlined in foreground/500. Its points reach 22 of the mark's 24.
  */
-function createRatingStarGlyph(filled, variableByName, stats) {
+function createRatingStarGlyph(filled, starSize, variableByName, stats) {
+  const scale = starSize / 24;
   const glyph = figma.createStar();
   glyph.name = filled ? "Star / filled" : "Star / empty";
   glyph.pointCount = 5;
   glyph.innerRadius = 0.45;
-  glyph.resizeWithoutConstraints(22, 22);
+  glyph.resizeWithoutConstraints(22 * scale, 22 * scale);
   glyph.fills = filled
     ? [paintFromVariable("Data/Yellow", "#A66A00", variableByName, stats)]
     : [];
@@ -81328,7 +81959,7 @@ function createRatingStarGlyph(filled, variableByName, stats) {
       stats,
     ),
   ];
-  glyph.strokeWeight = 1.5;
+  glyph.strokeWeight = 1.5 * scale;
   glyph.setSharedPluginData(RUN_NAMESPACE, "kind", "rating-star-glyph");
   return glyph;
 }
@@ -81337,11 +81968,14 @@ async function createRatingStar({
   index,
   filled,
   half = false,
-  readonly,
+  cellWidth,
+  cellHeight,
+  starSize,
   variableByName,
   fonts,
   stats,
 }) {
+  const glyphSize = (22 * starSize) / 24;
   const cell = figma.createFrame();
   cell.name = `Rating Star ${index}`;
   cell.layoutMode = "HORIZONTAL";
@@ -81349,10 +81983,9 @@ async function createRatingStar({
   cell.counterAxisSizingMode = "FIXED";
   cell.primaryAxisAlignItems = "CENTER";
   cell.counterAxisAlignItems = "CENTER";
-  // A press each when a star is a control (decision 311); a score to read keeps
-  // its stars 28 apart, React's 24 star and the 4 between two.
-  cell.resizeWithoutConstraints(readonly ? 28 : 44, 44);
-  cell.cornerRadius = KOZMOS_RADIUS.control;
+  cell.resizeWithoutConstraints(cellWidth, cellHeight);
+  cell.cornerRadius =
+    cellHeight === 44 ? KOZMOS_RADIUS.control : KOZMOS_RADIUS.none;
   cell.clipsContent = false;
   cell.fills = [];
   cell.strokes = [];
@@ -81367,25 +82000,25 @@ async function createRatingStar({
     // Same glyphs, size and colours as a full and an empty star.
     const star = figma.createFrame();
     star.name = "Star / half";
-    star.resizeWithoutConstraints(22, 22);
+    star.resizeWithoutConstraints(glyphSize, glyphSize);
     star.clipsContent = false;
     star.fills = [];
     star.strokes = [];
     star.setSharedPluginData(RUN_NAMESPACE, "kind", "rating-star-half");
-    const empty = createRatingStarGlyph(false, variableByName, stats);
+    const empty = createRatingStarGlyph(false, starSize, variableByName, stats);
     star.appendChild(empty);
     empty.x = 0;
     empty.y = 0;
     const clip = figma.createFrame();
     clip.name = "Half Clip";
-    clip.resizeWithoutConstraints(11, 22);
+    clip.resizeWithoutConstraints(glyphSize / 2, glyphSize);
     clip.clipsContent = true;
     clip.fills = [];
     clip.strokes = [];
     star.appendChild(clip);
     clip.x = 0;
     clip.y = 0;
-    const full = createRatingStarGlyph(true, variableByName, stats);
+    const full = createRatingStarGlyph(true, starSize, variableByName, stats);
     clip.appendChild(full);
     full.x = 0;
     full.y = 0;
@@ -81395,7 +82028,9 @@ async function createRatingStar({
   }
 
   if (typeof figma.createStar === "function") {
-    cell.appendChild(createRatingStarGlyph(filled, variableByName, stats));
+    cell.appendChild(
+      createRatingStarGlyph(filled, starSize, variableByName, stats),
+    );
     return cell;
   }
 
@@ -85919,6 +86554,7 @@ async function syncTableRow({
   fonts,
   stats,
 }) {
+  const height = header ? metrics.headerHeight : metrics.rowHeight;
   const row = figma.createFrame();
   row.name = name;
   row.layoutMode = "HORIZONTAL";
@@ -85931,7 +86567,7 @@ async function syncTableRow({
   row.paddingRight = 0;
   row.paddingTop = 0;
   row.paddingBottom = 0;
-  row.resizeWithoutConstraints(metrics.width, metrics.rowHeight);
+  row.resizeWithoutConstraints(metrics.width, height);
   row.fills = header
     ? [paintFromVariable("Surface/100", "#F7F7F8", variableByName, stats)]
     : [];
@@ -85958,7 +86594,7 @@ async function syncTableRow({
   if (!header && lastRow) {
     const fill = figma.createRectangle();
     fill.name = TABLE_SELECTED_FILL;
-    fill.resizeWithoutConstraints(metrics.width, metrics.rowHeight);
+    fill.resizeWithoutConstraints(metrics.width, height);
     fill.fills = [
       paintFromVariable(
         "Colors/background/100",
@@ -85992,7 +86628,7 @@ async function syncTableRow({
   selectCell.paddingRight = 0;
   selectCell.paddingTop = 0;
   selectCell.paddingBottom = 0;
-  selectCell.resizeWithoutConstraints(36, metrics.rowHeight);
+  selectCell.resizeWithoutConstraints(36, height);
   selectCell.fills = [];
   selectCell.strokes = [];
   selectCell.clipsContent = false;
@@ -86028,10 +86664,7 @@ async function syncTableRow({
     cell.paddingRight = 16;
     cell.paddingTop = metrics.paddingY;
     cell.paddingBottom = metrics.paddingY;
-    cell.resizeWithoutConstraints(
-      metrics.width / metrics.columnCount,
-      metrics.rowHeight,
-    );
+    cell.resizeWithoutConstraints(metrics.width / metrics.columnCount, height);
     cell.fills = [];
     cell.strokes = [];
     cell.clipsContent = false;
@@ -86114,7 +86747,7 @@ async function syncTableRow({
   numericCell.paddingBottom = metrics.paddingY;
   numericCell.resizeWithoutConstraints(
     metrics.width / metrics.columnCount,
-    metrics.rowHeight,
+    height,
   );
   numericCell.fills = [];
   numericCell.strokes = [];
@@ -86665,6 +87298,7 @@ function tooltipContentText(side) {
 async function syncDialogVariantChildren({
   component,
   value,
+  tone,
   variableByName,
   fonts,
   stats,
@@ -86730,7 +87364,9 @@ async function syncDialogVariantChildren({
     // layoutGrow is unavailable on older plugin runtimes.
   }
 
-  let title = migratedLayerNamed(headerContent, header, "Title Text");
+  // A status's title stands in a row after its mark, and keeps its node there.
+  const toned = directChildNamed(headerContent, DIALOG_TITLE_ROW);
+  let title = migratedLayerNamed(headerContent, toned || header, "Title Text");
   if (title && title.type !== "TEXT") {
     title.remove();
     title = null;
@@ -86778,7 +87414,15 @@ async function syncDialogVariantChildren({
   description.resizeWithoutConstraints(432, 40);
   setTextAutoResize(description, "HEIGHT");
 
-  headerContent.appendChild(title);
+  let titleRow = null;
+  if (tone) {
+    titleRow = await createDialogTitleRow(tone, variableByName, stats);
+    headerContent.appendChild(titleRow);
+    setLayoutSizingHorizontal(titleRow, "FILL");
+    setLayoutSizingVertical(titleRow, "HUG");
+  }
+  (titleRow || headerContent).appendChild(title);
+  if (toned) toned.remove();
   setLayoutSizingHorizontal(title, "FILL");
   setLayoutSizingHorizontal(title, "FILL");
   setLayoutSizingVertical(title, "HUG");
@@ -87007,6 +87651,97 @@ async function syncDialogVariantChildren({
     );
   }
   if (withMedia) placeDialogMediaClose(component, close, variableByName, stats);
+  if (titleRow) placeDialogTint(component, titleRow);
+}
+
+const DIALOG_TITLE_ROW = "Dialog Title Row";
+const DIALOG_TINT = "Dialog Tint";
+
+/**
+ * A status's title (GAP-531, decision 323): its mark, 20, in the status's ink,
+ * centred on the title's first line and 8 before it, and under both the
+ * status's surface, fading out where the title's area ends. The fade ends in
+ * the dialog's own surface, not in nothing: over that surface the two are one
+ * picture, and both ends follow the theme.
+ */
+async function createDialogTitleRow(tone, variableByName, stats) {
+  const row = productSdkFrame(DIALOG_TITLE_ROW, {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "AUTO",
+    primaryAlign: "MIN",
+    counterAlign: "MIN",
+    spacing: DIALOG_TONE_MARK.gap,
+    width: 432,
+    height: MODAL_TITLE_LINE,
+  });
+  row.clipsContent = false;
+
+  const tint = figma.createRectangle();
+  tint.name = DIALOG_TINT;
+  tint.fills = [
+    Object.assign(
+      routeRailGradient(
+        tone.tint,
+        { name: "Surface/0", fallback: "#FFFFFF" },
+        variableByName,
+        stats,
+      ),
+      {
+        gradientTransform: [
+          [0, 1, 0],
+          [-1, 0, 1],
+        ],
+      },
+    ),
+  ];
+  tint.strokes = [];
+  tint.opacity = DIALOG_TONE_MARK.strength;
+  tint.setSharedPluginData(RUN_NAMESPACE, "kind", "dialog-tint");
+  // Out of the flow before the row has its words, which are its height.
+  row.appendChild(tint);
+  placeAbsolute(tint, 0, 0);
+
+  const line = productSdkFrame("Dialog Mark", {
+    direction: "horizontal",
+    primarySizing: "FIXED",
+    counterSizing: "FIXED",
+    primaryAlign: "CENTER",
+    counterAlign: "CENTER",
+    width: DIALOG_TONE_MARK.size,
+    height: MODAL_TITLE_LINE,
+  });
+  const mark = await createFixedIconInstance(
+    tone.icon,
+    tone.ink.name,
+    tone.ink.fallback,
+    variableByName,
+    stats,
+    DIALOG_TONE_MARK.size,
+    "Dialog/mark/size",
+  );
+  line.appendChild(mark);
+  row.appendChild(line);
+  setFixedChildSizing(line);
+  return row;
+}
+
+/**
+ * The tint's place: from the dialog's top edge and sides, inside its edge, to
+ * 8 under the title. It stretches with the title's row, so a title of two
+ * lines has a taller one. With Show Close off the row is wider, and the
+ * dialog's own corner cuts what reaches past its side.
+ */
+function placeDialogTint(component, row) {
+  const tint = directChildNamed(row, DIALOG_TINT);
+  const inside = CARD_CORNER.padding - 1;
+  const over = inside + cardCornerLead(MODAL_TITLE_LINE);
+  tint.resizeWithoutConstraints(
+    component.width - 2,
+    over + row.height + DIALOG_TONE_MARK.under,
+  );
+  placeAbsolute(tint, -inside, -over);
+  tint.constraints = { horizontal: "STRETCH", vertical: "STRETCH" };
 }
 
 // The title's line in a dialog, a drawer and a bottom sheet: 18 on 24.
@@ -89072,20 +89807,26 @@ async function syncMenuVariantChildren({
 }) {
   removeDirectChildren(component);
   const rows = [];
+  const headed = value === "Header";
+  // Under a header the rows stand in a list of their own.
+  const list = headed ? await syncMenuHeader({ component, stats }) : component;
 
-  rows.push(
-    await syncMenuItemRow({
-      component,
-      name: "Menu Label",
-      textName: "Label Text",
-      text: menuLabelText(value),
-      strong: true,
-      variableByName,
-      fonts,
-      stats,
-    }),
-  );
-  rows.push(syncMenuSeparator({ component, variableByName, stats }));
+  // A header says what the rows act on, so no label does.
+  if (!headed) {
+    rows.push(
+      await syncMenuItemRow({
+        component,
+        name: "Menu Label",
+        textName: "Label Text",
+        text: menuLabelText(value),
+        strong: true,
+        variableByName,
+        fonts,
+        stats,
+      }),
+    );
+    rows.push(syncMenuSeparator({ component, variableByName, stats }));
+  }
 
   if (value === "Checkbox") {
     rows.push(
@@ -89197,7 +89938,7 @@ async function syncMenuVariantChildren({
   } else {
     rows.push(
       await syncMenuItemRow({
-        component,
+        component: list,
         name: "Menu Item 1",
         textName: "Item 1 Text",
         text: "Profile",
@@ -89209,7 +89950,7 @@ async function syncMenuVariantChildren({
     );
     rows.push(
       await syncMenuItemRow({
-        component,
+        component: list,
         name: "Menu Item 2",
         textName: "Item 2 Text",
         text: "Billing",
@@ -89221,7 +89962,7 @@ async function syncMenuVariantChildren({
     );
     rows.push(
       await syncMenuItemRow({
-        component,
+        component: list,
         name: "Menu Item 3",
         textName: "Item 3 Text",
         text: "Team",
@@ -89238,6 +89979,67 @@ async function syncMenuVariantChildren({
     variableByName,
     stats,
   );
+  if (headed) bindHeadedMenuGeometry(component, list, variableByName, stats);
+}
+
+/**
+ * A context menu's header (GAP-499): the picker of what the menu acts on, a
+ * live Select a designer can swap for a Combobox, over the rows, which start 8
+ * under it and stand 12 in from the panel's edge as in a menu with none. The
+ * panel is wide enough for a field and has a panel's corner, 24, whose field is
+ * 8 in at 16 (decision 313).
+ */
+async function syncMenuHeader({ component, stats }) {
+  const created = await createNestedComponentInstance({
+    componentSetName: "Select",
+    variantProperties: {
+      State: "Default",
+      Status: "Default",
+      Content: "Closed",
+      Variant: "Default",
+    },
+    name: MENU_HEADER_NAME,
+    stats,
+  });
+  const field = created
+    ? created.instance
+    : createMissingNestedComponentNode(
+        MENU_HEADER_NAME,
+        "Build Select before updating ContextMenu.",
+        stats,
+      );
+  component.appendChild(field);
+  setLayoutSizingHorizontal(field, "FILL");
+
+  const list = productSdkFrame("Menu Rows", {
+    direction: "vertical",
+    primarySizing: "AUTO",
+    counterSizing: "FIXED",
+    primaryAlign: "MIN",
+    counterAlign: "MIN",
+    paddingLeft: MENU_HEADED.inset,
+    paddingRight: MENU_HEADED.inset,
+    paddingTop: MENU_HEADED.padding,
+    paddingBottom: MENU_HEADED.inset,
+    width: MENU_HEADED.width - 2 * MENU_HEADED.padding,
+    height: 100,
+  });
+  component.appendChild(list);
+  setLayoutSizingHorizontal(list, "FILL");
+  return list;
+}
+
+/** A headed panel's own width, padding and corner, over a menu's. */
+function bindHeadedMenuGeometry(component, list, variableByName, stats) {
+  const bind = (node, field, token) =>
+    bindFloatVariable(node, field, token, variableByName, stats);
+  bind(component, "width", "Menu/width/headed");
+  bind(component, "cornerRadius", "Menu/radius/headed");
+  for (const side of ["Left", "Right", "Top", "Bottom"])
+    bind(component, `padding${side}`, "Menu/padding/headed");
+  bind(list, "paddingTop", "Menu/padding/headed");
+  for (const side of ["Left", "Right", "Bottom"])
+    bind(list, `padding${side}`, "Menu/rows/inset");
 }
 
 async function syncMenuItemRow({

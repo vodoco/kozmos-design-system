@@ -16287,7 +16287,7 @@
           "status": "linked",
           "issues": [],
           "connectedComponents": ["AIMessage"],
-          "mappedProps": ["actionCard", "status", "timedOutLabel"],
+          "mappedProps": ["actionCard", "activity", "status", "timedOutLabel"],
           "unmappedProps": []
         },
         "props": [
@@ -17321,7 +17321,7 @@
           "status": "linked",
           "issues": [],
           "connectedComponents": ["ContextMenu", "ContextMenuContent"],
-          "mappedProps": [],
+          "mappedProps": ["aria-label", "header"],
           "unmappedProps": []
         },
         "props": [
@@ -19088,6 +19088,7 @@
           "connectedComponents": ["NavigationItem"],
           "mappedProps": [
             "badge",
+            "badgeVariant",
             "content",
             "density",
             "disabled",
@@ -19871,7 +19872,14 @@
           "status": "linked",
           "issues": [],
           "connectedComponents": ["Rating"],
-          "mappedProps": ["max", "readOnly", "value"],
+          "mappedProps": [
+            "max",
+            "readOnly",
+            "size",
+            "thumbsUpFirst",
+            "value",
+            "variant"
+          ],
           "unmappedProps": []
         },
         "props": [
@@ -20970,7 +20978,12 @@
           "status": "linked",
           "issues": [],
           "connectedComponents": ["Table"],
-          "mappedProps": ["defaultSelectedIds", "framed", "selectable"],
+          "mappedProps": [
+            "defaultSelectedIds",
+            "density",
+            "framed",
+            "selectable"
+          ],
           "unmappedProps": []
         },
         "props": [
@@ -21451,6 +21464,7 @@
           ],
           "mappedProps": [
             "ariaLabel",
+            "checkDisabled",
             "checked",
             "count",
             "density",

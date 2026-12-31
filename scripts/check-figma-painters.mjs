@@ -11421,13 +11421,14 @@ section("Rating");
   // its hex and the binding assertions below would be measuring the harness.
   const ratingTokens = payloadVariables([...variableByName.keys()]);
 
-  async function paint(scale, value, state = "Default") {
+  async function paint(scale, value, state = "Default", more = {}) {
     const component = figma.createComponent();
     const stats = freshStats();
     await plugin.updateRatingVariant(component, {
       scale,
       value,
       state,
+      ...more,
       variableByName: ratingTokens.variableByName,
       fonts: FONTS,
       stats,
@@ -11438,14 +11439,16 @@ section("Rating");
   if (typeof plugin.updateRatingVariant === "function") {
     const stars = (await paint("Stars", "3")).component;
     ok(
-      stars.name === "Scale=Stars, Value=3, State=Default",
-      `a star variant carries all three axes (got "${stars.name}")`,
+      stars.name ===
+        "Scale=Stars, Value=3, State=Default, Size=Default, ThumbsUpFirst=False",
+      `a star variant carries all five axes (got "${stars.name}")`,
     );
     ok(stars.children.length === 5, "the stars scale draws five cells");
 
     const thumbs = (await paint("Thumbs", "2")).component;
     ok(
-      thumbs.name === "Scale=Thumbs, Value=2, State=Default",
+      thumbs.name ===
+        "Scale=Thumbs, Value=2, State=Default, Size=Default, ThumbsUpFirst=False",
       `a thumbs variant is named for its scale (got "${thumbs.name}")`,
     );
     ok(thumbs.children.length === 2, "the thumbs scale draws two cells");
@@ -11500,14 +11503,21 @@ section("Rating");
     );
   }
 
-  // The name a variant built before the Scale axis carries. Update has to read
-  // it as Stars and RENAME it, because replacing it would change the node id
+  // The name a variant built before an axis carries. Update has to read it as
+  // the axis's first value (Stars, and GAP-507's Default and False) and RENAME it, because replacing it would change the node id
   // Code Connect pins.
   ok(
     typeof plugin.parseRatingVariantName === "function" &&
       JSON.stringify(
         plugin.parseRatingVariantName("Value=3, State=Default"),
-      ) === JSON.stringify({ scale: "Stars", value: "3", state: "Default" }),
+      ) ===
+        JSON.stringify({
+          scale: "Stars",
+          value: "3",
+          state: "Default",
+          size: "Default",
+          upFirst: "False",
+        }),
     "a variant with no Scale reads as Stars, so Update renames rather than replaces",
   );
   ok(
@@ -11518,7 +11528,14 @@ section("Rating");
   ok(
     JSON.stringify(
       plugin.parseRatingVariantName("Scale=Thumbs, Value=2, State=Readonly"),
-    ) === JSON.stringify({ scale: "Thumbs", value: "2", state: "Readonly" }),
+    ) ===
+      JSON.stringify({
+        scale: "Thumbs",
+        value: "2",
+        state: "Readonly",
+        size: "Default",
+        upFirst: "False",
+      }),
     "and accepts the three values it does have",
   );
 
@@ -11535,7 +11552,14 @@ section("Rating");
   ok(
     JSON.stringify(
       plugin.parseRatingVariantName("Scale=Stars, Value=4.5, State=Readonly"),
-    ) === JSON.stringify({ scale: "Stars", value: "4.5", state: "Readonly" }),
+    ) ===
+      JSON.stringify({
+        scale: "Stars",
+        value: "4.5",
+        state: "Readonly",
+        size: "Default",
+        upFirst: "False",
+      }),
     "a read-only star rating draws a half",
   );
   ok(
@@ -11549,7 +11573,8 @@ section("Rating");
   if (typeof plugin.updateRatingVariant === "function") {
     const halves = (await paint("Stars", "4.5", "Readonly")).component;
     ok(
-      halves.name === "Scale=Stars, Value=4.5, State=Readonly",
+      halves.name ===
+        "Scale=Stars, Value=4.5, State=Readonly, Size=Default, ThumbsUpFirst=False",
       `a half variant is named for its value (got "${halves.name}")`,
     );
     const glyphOf = (cell) => cell.children[0];
@@ -18486,8 +18511,9 @@ section("GAP-156: Kbd draws a key cap, one key or a combination");
     );
   }
   ok(
-    core.indexOf("ContextMenu") === core.indexOf("Menu") + 1,
-    "ContextMenu updates right after Menu, whose painter it shares",
+    core.indexOf("ContextMenu") > core.indexOf("Menu") &&
+      core.indexOf("ContextMenu") === core.indexOf("Select") + 1,
+    "ContextMenu updates after Menu, whose painter it shares, and right after Select, which its header holds (GAP-499)",
   );
 }
 
@@ -19258,8 +19284,8 @@ section("Decision 152: Menu's and ContextMenu's items take External");
   ok(
     JSON.stringify(
       plugin.expectedVariantAxesForComponentSetName("ContextMenu"),
-    ) === JSON.stringify({ Content: plugin.MENU_CONTENT }),
-    "ContextMenu's axis is Menu's Content",
+    ) === JSON.stringify({ Content: plugin.MENU_CONTENT.concat(["Header"]) }),
+    "ContextMenu's axis is Menu's Content, and Header (GAP-499)",
   );
 
   // The set's External boolean, off by default, shows the icon in Basic and
@@ -20151,7 +20177,8 @@ section("GAP-107: the tree rows' Meta Below");
       for (const depth of ["0", "2"]) {
         const at = `${fn} ${density} Depth=${depth}`;
         const floor = density === "Compact" ? 32 : 40;
-        const grown = density === "Compact" ? 44 : 48;
+        // GAP-505: 4 above the line below the name.
+        const grown = density === "Compact" ? 48 : 52;
         const pad = density === "Compact" ? 4 : 6;
         const row = await draw(fn, Object.assign({ density, depth }, base));
         const column = row.children.find(
@@ -20218,10 +20245,11 @@ section("GAP-107: the tree rows' Meta Below");
         ok(
           meta &&
             row.height === grown &&
-            meta.y === pad + 20 &&
+            meta.y === pad + 20 + 4 &&
+            menusBound(column, "itemSpacing") === "Tree/meta/gap" &&
             divider &&
             divider.y === grown - 1,
-          `${at}: Meta shown, the row grows to ${grown}, Meta under the label and the divider still on the row's bottom edge (${row.height}, Meta at ${meta && meta.y}, divider at ${divider && divider.y})`,
+          `${at}: Meta shown, the row grows to ${grown}, Meta 4 under the label and the divider still on the row's bottom edge (${row.height}, Meta at ${meta && meta.y}, divider at ${divider && divider.y})`,
         );
       }
     }
@@ -20882,7 +20910,8 @@ section("GAP-277: the tree rows' Checkable, Checked and Disclosure End");
       ok(
         key &&
           definitions[key].defaultValue === defaultValue &&
-          shown.length === 2 &&
+          // Checked fills the box that cannot be checked too (GAP-533).
+          shown.length === (name === "Checked" ? 4 : 2) &&
           shown.every(layer),
         `${setName}: ${name}, ${defaultValue ? "on" : "off"} by default, shows each row's ${name === "Disclosure Start" ? "start disclosure" : name === "Checkable" ? "Checkbox" : name === "Checked" ? "Checkbox Checked" : "Disclosure End"} and nothing else (${key}, ${shown.map((node) => node.name).join(", ")})`,
       );
@@ -21101,9 +21130,9 @@ section("GAP-279: the tree rows' Mixed check");
     ok(
       key &&
         definitions[key].defaultValue === false &&
-        shown.length === 2 &&
+        shown.length === 4 &&
         shown.every((node) => node.name === "Checkbox Mixed"),
-      `${setName}: Mixed, off by default, shows each row's Checkbox Mixed and nothing else (${key}, ${shown.map((node) => node.name).join(", ")})`,
+      `${setName}: Mixed, off by default, shows Checkbox Mixed in each row's box and in its disabled one, and nothing else (${key}, ${shown.map((node) => node.name).join(", ")})`,
     );
     set.remove();
   }
@@ -21155,13 +21184,13 @@ section("GAP-279: the tree rows' Mixed check");
             variant && variant.name === `${oldNames[i]}, RowFill=Inset`,
         ) &&
         key &&
-        mixed.length === 108 &&
+        mixed.length === 216 &&
         mixed.every(
           (n) =>
             n.visible === false &&
             n.componentPropertyReferences.visible === key,
         ),
-      `TreeChildItem: Update keeps all 72 variants and their ids, and gives each of the 108 a hidden Checkbox Mixed under Mixed (${replay.result.variantsUpdated} updated, ${replay.result.variantsCreated} created, ${mixed.length} mixed)`,
+      `TreeChildItem: Update keeps all 72 variants and their ids, and gives each of the 108 a hidden Checkbox Mixed under Mixed, in its box and in its disabled one (${replay.result.variantsUpdated} updated, ${replay.result.variantsCreated} created, ${mixed.length} mixed)`,
     );
   }
 }
@@ -24394,8 +24423,9 @@ section(
     JSON.stringify(plugin.expectedVariantAxesForComponentSetName("Dialog")) ===
       JSON.stringify({
         Content: ["Basic", "Form", "Footer", "Media", "Full"],
+        Tone: ["Default", "Warning", "Critical", "Success", "Info"],
       }),
-    `Dialog's Content axis keeps Basic, Form and Footer and adds Media and Full (${JSON.stringify(plugin.expectedVariantAxesForComponentSetName("Dialog"))})`,
+    `Dialog's Content axis keeps Basic, Form and Footer and adds Media and Full, beside a Tone (GAP-531) (${JSON.stringify(plugin.expectedVariantAxesForComponentSetName("Dialog"))})`,
   );
 
   // Decision 195: the media bled to the edges and top corners inside the 1
@@ -24407,7 +24437,7 @@ section(
   ok(
     Boolean(
       media &&
-      media.name === "Content=Media" &&
+      media.name === "Content=Media, Tone=Default" &&
       band &&
       media.children[0] === band &&
       band.layoutPositioning === "ABSOLUTE" &&
@@ -24519,7 +24549,7 @@ section(
     );
     ok(
       rooms.every((room, index) =>
-        variants[index].name === "Content=Media"
+        variants[index].name === "Content=Media, Tone=Default"
           ? !room
           : room &&
             room.width === 36 &&
@@ -24538,7 +24568,7 @@ section(
   ok(
     Boolean(
       full &&
-      full.name === "Content=Full" &&
+      full.name === "Content=Full, Tone=Default" &&
       full.width === 1248 &&
       full.height === 768 &&
       full.primaryAxisSizingMode === "FIXED" &&
@@ -26169,7 +26199,8 @@ section(
       }),
     );
     const rows = table.children;
-    const height = density === "Compact" ? 40 : 48;
+    // GAP-503: a row of 52, or 36, under a header of 48, or 36.
+    const height = (index) => (density === "Compact" ? 36 : index ? 52 : 48);
     const issues = [];
     rows.forEach((row, index) => {
       const flow = row.children.filter(
@@ -26227,8 +26258,8 @@ section(
         issues.push(
           `${row.name}: no hidden Numeric Cell last, to the end (${numeric && numeric.name})`,
         );
-      if (row.height !== height)
-        issues.push(`${row.name}: ${row.height} high, not ${height}`);
+      if (row.height !== height(index))
+        issues.push(`${row.name}: ${row.height} high, not ${height(index)}`);
       const fill = row.children.find((child) => child.name === "Selected Fill");
       if (index === 3) {
         if (
@@ -26238,7 +26269,7 @@ section(
           row.children.indexOf(fill) !== 0 ||
           boundVariableName(fill.fills[0]) !== "Colors/background/100" ||
           fill.width !== row.width ||
-          fill.height !== height ||
+          fill.height !== height(index) ||
           row.strokeBottomWeight !== 0
         )
           issues.push(
@@ -28629,16 +28660,20 @@ section("The settled looks, over the file the last plugin drew");
   const moved = SETS.filter((name) => {
     const set = setOf(name);
     const was = before.get(name);
+    // Dialog's first value of its Tone ends each name it had (GAP-531), and
+    // its statuses come after them.
+    const more = name === "Dialog" ? ", Tone=Default" : "";
     return (
       set.id !== was.id ||
       set.children
+        .slice(0, more ? was.ids.length : undefined)
         .map((variant) => `${variant.id} ${variant.name}`)
-        .join("|") !== was.ids.join("|")
+        .join("|") !== was.ids.map((variant) => `${variant}${more}`).join("|")
     );
   });
   ok(
     moved.length === 0,
-    `every set and every variant keeps its node id and its name (${moved.join(", ") || "none moved"})`,
+    `every set and every variant keeps its node id and its name, Dialog's with Tone=Default after it (${moved.join(", ") || "none moved"})`,
   );
   const properties = SETS.map((name) => {
     const was = before.get(name).properties;
@@ -28681,7 +28716,9 @@ section("The settled looks, over the file the last plugin drew");
       "Dialog",
       v.name,
       "Dialog Close",
-      v.name === "Content=Media" ? null : "Title Text",
+      v.name === "Content=Media, Tone=Default" ? null : "Title Text",
+      // A status's mark, 24 and 4, before the words (GAP-531).
+      v.name.endsWith("Tone=Default") ? 16 : 44,
     ]),
     ...setOf("Drawer").children.map((v) => [
       "Drawer",
@@ -28759,7 +28796,7 @@ section("The settled looks, over the file the last plugin drew");
   }
   // The contents under them: 16 from each side, and from the foot.
   for (const [set, variant, layer, foot] of [
-    ["Dialog", "Content=Footer", "Dialog Body", 16],
+    ["Dialog", "Content=Footer, Tone=Default", "Dialog Body", 16],
     ["Drawer", "Side=Right, Placement=Fixed", "Drawer Body", 16],
     ["BottomSheet", "Content=Footer", "BottomSheet Body", 24],
     ["SaveLocationCard", "State=Saved", "Card Actions", 16],
