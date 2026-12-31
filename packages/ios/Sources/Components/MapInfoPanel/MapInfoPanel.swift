@@ -139,6 +139,7 @@ public struct KozmosMapInfoPanel: View {
                 Text(verbatim: entry.label).underline().foregroundColor(KozmosColors.primitivesColorsTheme600)
                     .kozmosFont(.small, weight: .medium)
             }
+                .modifier(KozmosToldLink())
                 .accessibilityAddTraits(.isLink).accessibilityRemoveTraits(.isButton)
         } else { Text(verbatim: entry.label).kozmosFont(.small) }
     }

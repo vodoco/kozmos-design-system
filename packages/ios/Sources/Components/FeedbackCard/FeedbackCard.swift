@@ -113,6 +113,7 @@ public struct KozmosFeedbackCard: View {
                     onSubmitFeedback?(rating, comment)
                     submitted = true
                 }
+                .kozmosWithoutGenericClick()
             }
         }
         // 24 inside the card's line, which is drawn inside its frame.

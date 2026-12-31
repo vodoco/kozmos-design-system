@@ -59,6 +59,20 @@ building")`, new: until the reply's first word is here the bubble holds those wo
     too long. Its list, over the page, is a `KozmosTree`, at the choice, whose row ends in a check. Every row can be
     chosen and a parent opens by its arrow; with `leavesOnly` only a row with nothing under it can be. Give each
     `KozmosTreeNode` an `id` of its own: it is the `value`.
+- **More parts send React's analytics events** (GAP-648), to the tracker you give `\.kozmosAnalytics` or `.kozmosAnalytics(onDispatch:)`: each
+  once for what the visitor does, never for a change your app makes, with React's names and properties. An app that counts events
+  will see new ones.
+  - Every Kozmos button sends `button_clicked` as the component `Button`, with its `variant`, its `emotion`, null where it has none, and
+    `disabled`, always `false`: `KozmosButton`, `KozmosIconButton`, `KozmosFloatingActionButton`, `KozmosMapControlButton`, and the
+    buttons Kozmos's own parts draw, such as a panel's close or `KozmosAIInputBar`'s Send, by the keyboard too. It comes before your
+    `action` runs. A button that is off or loading sends nothing. The menu half of a `KozmosSplitButton` sends none: iOS does not say
+    that a menu was opened.
+  - A press its part has an event for is sent as that event alone, as on the web: `KozmosSaveLocationCard`'s Save and Guide Me,
+    `KozmosPOIResultCard`'s actions, `KozmosFeedbackCard`'s Submit, `KozmosFileUpload`'s buttons, and `KozmosWayfindingCard`'s close, which
+    sends `wayfinding_card_closed`. `KozmosMapControlsGroup`'s controls and a collapsible `KozmosFloorSelector`'s tile send both, as the
+    web's do: count by the component.
+  - `KozmosLink` sends `link_clicked` with its `href`, and so do `KozmosMapAttribution`'s credits and `KozmosMapInfoPanel`'s links. It opens
+    as it did, by your own `openURL` where you set one.
 - **`KozmosPasswordInput`'s reveal works in a read-only field** (GAP-639), for every app. It was disabled there, so a
   password that is only to be read could not be. In a disabled field it is disabled, as it was.
 - **A tap on a checkable `KozmosTree`'s check is the check's, all of it.** On a row that opens, a finger on the half beside

@@ -223,12 +223,19 @@ private struct KozmosPOICardPressName: ViewModifier {
 private struct KozmosPOICardCloseName: ViewModifier {
     let label: String?
     let action: () -> Void
+    @KozmosGenericClick private var tellClick
 
     func body(content: Content) -> some View {
         if let label {
             content.accessibilityLabel(Text(verbatim: label))
         } else {
-            content.accessibilityRepresentation { Button(action: action) { Image(systemName: "xmark.circle.fill") } }
+            content.accessibilityRepresentation {
+                Button {
+                    // VoiceOver presses this one, in place of the icon button.
+                    tellClick("ghost")
+                    action()
+                } label: { Image(systemName: "xmark.circle.fill") }
+            }
         }
     }
 }

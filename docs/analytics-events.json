@@ -16,7 +16,7 @@
     "button_clicked": {
       "components": ["Button"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's Button sends no button_clicked; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     },
     "category_selected": {
@@ -40,7 +40,7 @@
     "compass_reset": {
       "components": ["MapControls", "MapControlsGroup"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's MapControls and MapControlsGroup send no compass_reset; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     },
     "date_range_changed": {
@@ -100,7 +100,7 @@
     "link_clicked": {
       "components": ["Link"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's Link sends no link_clicked; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     },
     "location_pin_clicked": {
@@ -316,7 +316,7 @@
     "wayfinding_card_closed": {
       "components": ["WayfindingCard"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's WayfindingCard sends no wayfinding_card_closed; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     },
     "wayfinding_route_swapped": {
@@ -328,13 +328,13 @@
     "zoom_in": {
       "components": ["MapControls", "MapControlsGroup"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's MapControls and MapControlsGroup send no zoom_in; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     },
     "zoom_out": {
       "components": ["MapControls", "MapControlsGroup"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's MapControls and MapControlsGroup send no zoom_out; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     }
   }
