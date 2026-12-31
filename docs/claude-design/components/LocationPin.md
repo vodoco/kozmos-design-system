@@ -32,11 +32,17 @@ export function LocationPinExample() {
 
 ## LocationPin
 
-It forwards its ref to `HTMLDivElement`. Its props are `LocationPinProps`, which extends `React.HTMLAttributes<HTMLDivElement>`.
+It forwards its ref to `HTMLDivElement`. Its props are `(LocationPinProps | LocationPinStatusProps)`.
 
 - `label`: `string`, optional, default `"Location"`.
 
-  The marker's accessible name.
+  **Required** in `LocationPinStatusProps`; optional in `LocationPinProps`.
+
+  In `LocationPinProps`: The marker's accessible name.
+
+  In `LocationPinStatusProps`: The marker's accessible name, which must say its state in words
+  ("Beacon 12, installed"): a colour and a glyph say it to nobody who
+  can't see them. Required with `status`.
 
 - `number`: `number`, optional.
 
@@ -85,6 +91,113 @@ It forwards its ref to `HTMLDivElement`. Its props are `LocationPinProps`, which
   Read after the label while Enter opens the pin, so a screen-reader user
   knows. Default "Press Enter to open details"; pass it translated.
 
+- `status`: `LocationPinStatus`, optional.
+
+  Only in `LocationPinStatusProps`, where it is **required**.
+
+  The state's tone, drawn as a disc of 28 with a glyph, its centre on the
+  point: `success` a check, `alert` a cloud struck through, `danger` a
+  struck circle, `neutral` a skip. When `selected` it is the numbered pin,
+  with its `number` where it has one. It wins over `featured`.
+
+- `icon`: `React.ReactNode`, optional.
+
+  Only in `LocationPinStatusProps`.
+
+  Drawn in place of the tone's glyph, at 16, for a state the four don't
+  tell apart.
+
 - `children`: `ReactNode`, optional.
 
 It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).
+
+## Types these props take
+
+### LocationPinStatus
+
+From `@kozmos-ds/react`.
+
+```ts
+/**
+ * What a marker that isn't a search result says of its place (GAP-240): done
+ * (`success`), done but not kept (`alert`), wrong (`danger`), or passed over
+ * (`neutral`). Its label says it in words.
+ */
+type LocationPinStatus = "neutral" | "success" | "alert" | "danger";
+```
+
+## Also exported
+
+- `LocationPinProps` (interface). The SDK's map result markers (decision 71, GAP-120).
+
+  ```ts
+  /**
+   * The SDK's map result markers (decision 71, GAP-120). In a product these
+   * come from the map style's sprite sheet, and a featured place's tile from the
+   * featured sprite Pointr's back end makes with its logo; LocationPin draws the
+   * same markers for prototypes and boards (decision 81).
+   */
+  interface LocationPinProps extends React.HTMLAttributes<HTMLDivElement> {
+    /** The marker's accessible name. */
+    label?: string;
+    /** The result's number, as its card's number tab shows it, in the pill.
+     *  Without one the pill shows a dot. */
+    number?: number;
+    /** A featured place's logo, normally an image: it fits inside the tile's
+     *  rim, never cropped. Only the featured tile shows it. */
+    markerContent?: React.ReactNode;
+    /** Fills a result's pill, and grows a featured tile from 44 to 52. */
+    selected?: boolean;
+    /** A featured place: its logo in a rounded tile with a dark rim, no number
+     *  and no accent colour (decision 81: a static sprite with the logo). */
+    featured?: boolean;
+    /** Added to `label` for a featured place, so assistive technology hears
+     *  what the tile shows. Default "Featured"; pass it translated. */
+    featuredLabel?: string;
+    /** A place on its own, its details open: the green pin, the only marker
+     *  shown. It wins over `featured` and `number`. */
+    place?: boolean;
+    disabled?: boolean;
+    externalLabel?: string;
+    labelPlacement?: "top" | "right" | "bottom" | "left";
+    resultId?: string;
+    /** A double tap on the marker opens the place's details (decision 71),
+     *  rather than zooming the map: the first tap is the ordinary press, the
+     *  second calls this once and is not passed on as another. By keyboard,
+     *  Enter opens a pin that is already the current one (selected, or a place
+     *  on its own) or that has `onOpen` alone; otherwise Enter, and Space
+     *  always, is the ordinary press (Olcay, 16 Oct). */
+    onOpen?: () => void;
+    /** Read after the label while Enter opens the pin, so a screen-reader user
+     *  knows. Default "Press Enter to open details"; pass it translated. */
+    openHint?: string;
+    status?: undefined;
+    icon?: undefined;
+  }
+  ```
+
+- `LocationPinStatusProps` (interface). A pin that isn't a search result but a thing with a state, such as a beacon that is installed or not heard: a disc in the state's tone with a glyph.
+
+  ```ts
+  /**
+   * A pin that isn't a search result but a thing with a state, such as a beacon
+   * that is installed or not heard: a disc in the state's tone with a glyph.
+   */
+  interface LocationPinStatusProps extends Omit<
+    LocationPinProps,
+    "label" | "status" | "icon"
+  > {
+    /** The state's tone, drawn as a disc of 28 with a glyph, its centre on the
+     *  point: `success` a check, `alert` a cloud struck through, `danger` a
+     *  struck circle, `neutral` a skip. When `selected` it is the numbered pin,
+     *  with its `number` where it has one. It wins over `featured`. */
+    status: LocationPinStatus;
+    /** The marker's accessible name, which must say its state in words
+     *  ("Beacon 12, installed"): a colour and a glyph say it to nobody who
+     *  can't see them. Required with `status`. */
+    label: string;
+    /** Drawn in place of the tone's glyph, at 16, for a state the four don't
+     *  tell apart. */
+    icon?: React.ReactNode;
+  }
+  ```

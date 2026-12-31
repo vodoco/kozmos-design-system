@@ -10,3 +10,10 @@ export type KozmosLocationPinLabelPlacement =
   | "right"
   | "bottom"
   | "left";
+
+/** The state of a marker that isn't a search result: its tone and its glyph. */
+export type KozmosLocationPinStatus =
+  | "neutral"
+  | "success"
+  | "alert"
+  | "danger";

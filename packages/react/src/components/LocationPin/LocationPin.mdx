@@ -175,6 +175,36 @@ is the point. It wins over `featured` and `number`.
   <Story of={LocationPinStories.Place} />
 </Canvas>
 
+## A thing with a state
+
+`status` is for a marker that isn't a search result: a beacon that is installed, skipped or not heard. It is
+a disc of 28 in the state's tone with a ring of 2 round it, and its centre is the point. Each tone has a
+glyph of its own, drawn at 16:
+
+- **`success`**, a check: it is done, and good.
+- **`alert`**, a cloud struck through: it is done and not kept yet, such as installed but not saved.
+- **`danger`**, a struck circle: something is wrong with it.
+- **`neutral`**, a skip: it was passed over.
+
+<Canvas>
+  <Story of={LocationPinStories.Status} />
+</Canvas>
+
+- **Say the state in `label`** ("Beacon 12, installed"). A tone and a glyph say it to nobody who can't see
+  them, so `label` is required with `status`: React's types refuse a pin without one, and Vue's part warns
+  while you develop.
+- **`icon`** is drawn in place of the tone's glyph, at 16 whatever its own size, where one tone has two
+  states: a flag for one left to someone else, beside a skip.
+- **Chosen,** with `selected`, it is the numbered pin, with its `number` where it has one and a dot where it
+  has none. At rest the disc shows no number.
+- **It presses and opens as every pin does,** with a target of 44, and draws no different when it can be
+  pressed. Disabled, it is in the greys and keeps its glyph.
+- **It wins over `featured`,** and `place` wins over it.
+
+<Canvas>
+  <Story of={LocationPinStories.StatusSelected} />
+</Canvas>
+
 ## Its name
 
 With `externalLabel` the marker's name is drawn beside it, under it unless `labelPlacement` says

@@ -1,4 +1,5 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/vue3";
+import { Flag01 } from "@kozmos-ds/icons/vue";
 import { h, type VNode } from "vue";
 import { KozmosLocationPin, KozmosThemeProvider } from "../../index";
 
@@ -12,7 +13,7 @@ import { KozmosLocationPin, KozmosThemeProvider } from "../../index";
  * by hand as React's.
  */
 type Args = Record<string, unknown>;
-const SLOTS = ["markerContent", "children"];
+const SLOTS = ["markerContent", "icon", "children"];
 
 /** A pin's props and slots from its args, as the meta's render splits them. */
 function pin(args: Args, key?: number) {
@@ -189,6 +190,71 @@ export const Place: Story = {
     place: true,
   },
   decorators: [onTheMapDecorator],
+};
+
+/**
+ * Things with a state, not search results: beacons in a building. Each is a
+ * disc in its `status`'s tone, its centre on the point, and its `label` says
+ * the state in words.
+ */
+export const Status: Story = {
+  render: (args) => ({
+    setup: () => () =>
+      onTheMap([
+        { ...args, label: "Beacon 11, skipped", number: 11, status: "neutral" },
+        {
+          ...args,
+          label: "Beacon 12, installed",
+          number: 12,
+          status: "success",
+        },
+        {
+          ...args,
+          label: "Beacon 13, installed but not saved",
+          number: 13,
+          status: "alert",
+        },
+        {
+          ...args,
+          label: "Beacon 14, not heard",
+          number: 14,
+          status: "danger",
+        },
+      ]),
+  }),
+};
+
+/**
+ * Chosen, a thing with a state is the numbered pin, with its number where it
+ * has one, and a dot where it has none. The `icon` slot stands in for the
+ * tone's glyph where one tone has two states.
+ */
+export const StatusSelected: Story = {
+  render: (args) => ({
+    setup: () => () =>
+      onTheMap([
+        {
+          ...args,
+          label: "Beacon 12, installed, selected",
+          number: 12,
+          selected: true,
+          status: "success",
+        },
+        {
+          ...args,
+          label: "Beacon 14, not heard, selected",
+          selected: true,
+          status: "danger",
+        },
+        {
+          ...args,
+          icon: () => h(Flag01),
+          label: "Beacon 15, left for the site team",
+          status: "neutral",
+        },
+        { ...args, label: "Beacon 16, skipped", status: "neutral" },
+      ]),
+  }),
 };
 
 /** A search's results on the map, a featured place among them. */

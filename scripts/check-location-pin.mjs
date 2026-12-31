@@ -14,6 +14,10 @@
  * - A place on its own: a 40 teardrop in emotional success 800 round a 20
  *   disc in background/0, on a 6 dot whose top is 6 below the circle; the
  *   dot's centre is the anchor.
+ * - A thing with a state (GAP-240): a disc of 28 in its emotion's surface with
+ *   a 2 ring of surface/0, a glyph of 16 in the emotion's text or on-surface
+ *   colour, 3:1 at least on its disc, no shadow; the disc's centre is the
+ *   anchor. Disabled it is in the greys; selected it is the numbered pill.
  * - The md shadow on the body, a 44 target round a pressable marker.
  *
  *   pnpm --filter "@kozmos-ds/react..." build
@@ -52,7 +56,7 @@ try {
     ["without-scope", unscoped.toString()],
   ]) {
     const page = await browser.newPage({
-      viewport: { width: 1000, height: 700 },
+      viewport: { width: 1000, height: 1000 },
     });
     await page.setContent('<!doctype html><div id="fixture"></div>');
     await page.addStyleTag({ content: stylesheet });
@@ -89,6 +93,24 @@ try {
             success800: token(
               board,
               "--primitives-colors-emotional-success-800",
+            ),
+            surface0: token(board, "--semantics-surface-0"),
+            subtle: token(board, "--semantics-border-subtle"),
+            disabledInk: token(board, "--semantics-disabled-foreground"),
+            ...Object.fromEntries(
+              ["neutral", "success", "alert", "danger"].flatMap((status) => [
+                [
+                  `${status}Surface`,
+                  token(board, `--semantics-emotion-${status}-surface`),
+                ],
+                [
+                  `${status}Ink`,
+                  token(
+                    board,
+                    `--semantics-emotion-${status}-${status === "success" || status === "danger" ? "text" : "on-surface"}`,
+                  ),
+                ],
+              ]),
             ),
           },
           pins: {},
@@ -166,6 +188,7 @@ try {
             body: box(".kozmos-location-pin-body"),
             tile: box(".kozmos-location-pin-tile"),
             logo: box(".kozmos-location-pin-logo img"),
+            glyph: box(".kozmos-location-pin-pill svg"),
             dot: box(".kozmos-location-pin-dot"),
             teardrop: box(".kozmos-location-pin-teardrop"),
             teardropPath: box(".kozmos-location-pin-teardrop > path"),
@@ -419,6 +442,120 @@ try {
             failures.push(at("place", "no md shadow on the teardrop"));
         }
       }
+      // A thing with a state: its disc on its point, in its tone, its glyph.
+      const luminance = (rgb) => {
+        const [r, g, b] = rgb.split(",").map((channel) => {
+          const value = Number(channel) / 255;
+          return value <= 0.04045
+            ? value / 12.92
+            : ((value + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const contrast = (a, b) => {
+        const [light, dark] = [luminance(a), luminance(b)].sort(
+          (x, y) => y - x,
+        );
+        return (light + 0.05) / (dark + 0.05);
+      };
+      for (const [id, status] of [
+        ["status-neutral", "neutral"],
+        ["status-success", "success"],
+        ["status-alert", "alert"],
+        ["status-danger", "danger"],
+        ["status-icon", "neutral"],
+        ["status-disabled", "disabled"],
+      ]) {
+        const m = pins[id];
+        same(m.kind, "status", at(id, "kind"));
+        if (!m.pill || !m.glyph) {
+          reads += 1;
+          failures.push(at(id, `no disc or glyph (kind ${m.kind})`));
+          continue;
+        }
+        const disabled = status === "disabled";
+        // 28 and a 2 ring each side.
+        near(m.pill.width, 32, at(id, "disc and ring, width"), 0.05);
+        near(m.pill.height, 32, at(id, "disc and ring, height"), 0.05);
+        same(m.pill.border, 2, at(id, "ring"));
+        reads += 1;
+        if (!(m.pill.radius >= 16))
+          failures.push(at(id, "the disc is not round"));
+        same(
+          m.pill.borderColor,
+          disabled ? tokens.subtle : tokens.surface0,
+          at(id, `ring colour (${disabled ? "border/subtle" : "surface/0"})`),
+        );
+        same(
+          m.pill.background,
+          disabled ? tokens.background0 : tokens[`${status}Surface`],
+          at(id, "disc fill"),
+        );
+        same(
+          m.pill.color,
+          disabled ? tokens.disabledInk : tokens[`${status}Ink`],
+          at(id, "glyph colour"),
+        );
+        reads += 1;
+        if (!disabled && contrast(m.pill.color, m.pill.background) < 3)
+          failures.push(
+            at(
+              id,
+              `the glyph reads ${contrast(m.pill.color, m.pill.background).toFixed(2)}:1 on its disc, under 3`,
+            ),
+          );
+        near(m.glyph.width, 16, at(id, "glyph width"), 0.05);
+        near(m.glyph.height, 16, at(id, "glyph height"), 0.05);
+        for (const [axis, start, size] of [
+          ["x", "left", "width"],
+          ["y", "top", "height"],
+        ]) {
+          near(
+            m.pill[start] + m.pill[size] / 2,
+            m.point[axis],
+            at(id, `anchor: the disc's centre on the point (${axis})`),
+            0.1,
+          );
+          near(
+            m.glyph[start] + m.glyph[size] / 2,
+            m.point[axis],
+            at(id, `the glyph's centre on the disc's (${axis})`),
+            0.1,
+          );
+        }
+        reads += 1;
+        if (!noShadow(m.body) || !noShadow(m.pill))
+          failures.push(at(id, "a state's disc has a shadow"));
+        same(m.number, "", at(id, "a state's disc shows no number"));
+      }
+      same(
+        pins["status-selected"].kind,
+        "result",
+        at("status-selected", "kind"),
+      );
+      same(
+        pins["status-selected"].number,
+        "17",
+        at("status-selected", "number"),
+      );
+      same(
+        pins["status-selected"].pill.background,
+        tokens.theme600,
+        at("status-selected", "pill fill (theme 600)"),
+      );
+      {
+        const m = pins["status-success"];
+        near(
+          m.label.top + m.label.height / 2,
+          m.pill.top + m.pill.height / 2,
+          at("status-success", "a label at the side is centred on the disc"),
+        );
+        near(
+          m.label.left - m.pin.right,
+          4,
+          at("status-success", "a label at the side is 4 from the marker"),
+        );
+      }
       // The dots a tile and a place stand on carry no shadow.
       for (const id of ["featured", "featured-selected", "place"]) {
         reads += 1;
@@ -432,7 +569,13 @@ try {
       }
       // A marker nothing presses lets a press through to the map, and so
       // does a disabled one with an action (review, 16 Oct).
-      for (const id of ["dot", "featured-selected", "result-disabled"]) {
+      for (const id of [
+        "dot",
+        "featured-selected",
+        "result-disabled",
+        "status-neutral",
+        "status-disabled",
+      ]) {
         reads += 1;
         if (pins[id].passes !== true)
           failures.push(
@@ -484,7 +627,7 @@ try {
       // A 44 target round a pressable marker: the pill on its pointer is 38
       // tall and the teardrop 40 wide, so a press 21 off their centre lands
       // outside the body and must still reach the marker.
-      for (const id of ["result-1", "place"]) {
+      for (const id of ["result-1", "place", "status-success"]) {
         reads += 1;
         if (pins[id].target !== true)
           failures.push(at(id, "a press 21 off the marker's centre misses it"));
@@ -636,6 +779,43 @@ try {
         failures.push(
           `${mode} light-ltr: in forced colours a selected pill's fill is a pill's at rest (${fills[1]})`,
         );
+      // A state's ring and glyph are the system's ink on the system's ground,
+      // in a light root and a dark one: its tone is gone, and its shape stays.
+      for (const theme of ["light", "dark"]) {
+        const disc = await contrast.evaluate((board) => {
+          const probe = document.createElement("span");
+          probe.style.cssText = "color: CanvasText; background-color: Canvas";
+          document.body.append(probe);
+          const read = (node) => getComputedStyle(node);
+          const pill = document.querySelector(
+            `[data-pin="${board}-status-danger"] .kozmos-location-pin-pill`,
+          );
+          const out = {
+            ink: read(probe).color,
+            ground: read(probe).backgroundColor,
+            ring: read(pill).borderTopColor,
+            fill: read(pill).backgroundColor,
+            glyph: read(pill.querySelector("svg")).stroke,
+          };
+          probe.remove();
+          return out;
+        }, `${theme}-ltr`);
+        same(
+          disc.ring,
+          disc.ink,
+          `${mode} ${theme}: a state's ring, forced colours`,
+        );
+        same(
+          disc.glyph,
+          disc.ink,
+          `${mode} ${theme}: a state's glyph, forced colours`,
+        );
+        same(
+          disc.fill,
+          disc.ground,
+          `${mode} ${theme}: a state's disc, forced colours`,
+        );
+      }
       await contrast.close();
     }
   }
@@ -650,5 +830,5 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(
-  `PASS LocationPin markers (decision 71): ${reads} reads — the result pill (32 tall, at least 32 wide and growing with its number, a 2 border in theme 600, filled when selected), its pointer's tip 6 below and on the point, the dot without a number; the featured tile (44, 52 selected, a 3 rim in foreground/0, corners of 16, the logo inside) on a dot 4 below whose centre is the point; the place's green teardrop of 40 round a disc of 20 on a dot 6 below; the md shadow on each body (inside a design configuration too), a Medium label 4 from the marker and centred on it at the side, and a 44 target, in light and dark, left to right and right to left, with and without @scope; a double click and a touch double tap open the pin without zooming a map, and a slow second tap neither opens it nor zooms; a wrapped logo fits the tile; a selected pill stays distinct in forced colours`,
+  `PASS LocationPin markers (decision 71): ${reads} reads — the result pill (32 tall, at least 32 wide and growing with its number, a 2 border in theme 600, filled when selected), its pointer's tip 6 below and on the point, the dot without a number; the featured tile (44, 52 selected, a 3 rim in foreground/0, corners of 16, the logo inside) on a dot 4 below whose centre is the point; the place's green teardrop of 40 round a disc of 20 on a dot 6 below; the md shadow on each body (inside a design configuration too), a Medium label 4 from the marker and centred on it at the side, and a 44 target, in light and dark, left to right and right to left, with and without @scope; a double click and a touch double tap open the pin without zooming a map, and a slow second tap neither opens it nor zooms; a wrapped logo fits the tile; a state's disc (28 in its tone, a 2 ring of surface/0, a glyph of 16 at 3:1 at least, centred on the point, the greys disabled, the numbered pill selected); a selected pill stays distinct, and a state's disc keeps its ring and glyph, in forced colours`,
 );

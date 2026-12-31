@@ -1,17 +1,24 @@
 import React from "react";
+import { Check, CloudOff, SkipForward, SlashCircle01 } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import { useKozmosAnalytics } from "../../utils/analytics";
 import { DensityScope } from "../../theme/DensityScope";
 import { useDoubleTapGate } from "../../utils/double-tap";
 import {
   LOCATION_PIN_CLASS,
+  LOCATION_PIN_GLYPH_BOX,
   LOCATION_PIN_LABEL_CLASS,
   LOCATION_PIN_POINTER,
   LOCATION_PIN_TEARDROP,
   keepSecondTap,
   locationPinDescribedBy,
+  locationPinKind,
   locationPinState,
+  locationPinStatusColors,
+  type LocationPinStatus,
 } from "../../recipes/location-pin";
+
+export type { LocationPinStatus };
 
 /**
  * The SDK's map result markers (decision 71, GAP-120). In a product these
@@ -53,11 +60,43 @@ export interface LocationPinProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Read after the label while Enter opens the pin, so a screen-reader user
    *  knows. Default "Press Enter to open details"; pass it translated. */
   openHint?: string;
+  status?: undefined;
+  icon?: undefined;
 }
 
-type Kind = "result" | "featured" | "place";
+/**
+ * A pin that isn't a search result but a thing with a state, such as a beacon
+ * that is installed or not heard: a disc in the state's tone with a glyph.
+ */
+export interface LocationPinStatusProps extends Omit<
+  LocationPinProps,
+  "label" | "status" | "icon"
+> {
+  /** The state's tone, drawn as a disc of 28 with a glyph, its centre on the
+   *  point: `success` a check, `alert` a cloud struck through, `danger` a
+   *  struck circle, `neutral` a skip. When `selected` it is the numbered pin,
+   *  with its `number` where it has one. It wins over `featured`. */
+  status: LocationPinStatus;
+  /** The marker's accessible name, which must say its state in words
+   *  ("Beacon 12, installed"): a colour and a glyph say it to nobody who
+   *  can't see them. Required with `status`. */
+  label: string;
+  /** Drawn in place of the tone's glyph, at 16, for a state the four don't
+   *  tell apart. */
+  icon?: React.ReactNode;
+}
 
-const LocationPin = React.forwardRef<HTMLDivElement, LocationPinProps>(
+const STATUS_GLYPHS = {
+  neutral: SkipForward,
+  success: Check,
+  alert: CloudOff,
+  danger: SlashCircle01,
+};
+
+const LocationPin = React.forwardRef<
+  HTMLDivElement,
+  LocationPinProps | LocationPinStatusProps
+>(
   (
     {
       className,
@@ -68,6 +107,8 @@ const LocationPin = React.forwardRef<HTMLDivElement, LocationPinProps>(
       featured = false,
       featuredLabel = "Featured",
       place = false,
+      status,
+      icon,
       disabled = false,
       externalLabel,
       labelPlacement = "bottom",
@@ -97,7 +138,8 @@ const LocationPin = React.forwardRef<HTMLDivElement, LocationPinProps>(
       },
       [ref],
     );
-    const kind: Kind = place ? "place" : featured ? "featured" : "result";
+    const kind = locationPinKind({ place, featured, status, selected });
+    const StatusGlyph = status && STATUS_GLYPHS[status];
     // What it is and does (recipes/location-pin.ts): a button with an
     // action, Enter opening the current pin, pointers taken only while
     // enabled, and a second tap kept from the map while it opens.
@@ -216,6 +258,21 @@ const LocationPin = React.forwardRef<HTMLDivElement, LocationPinProps>(
               >
                 <path d={LOCATION_PIN_POINTER} />
               </svg>
+            </span>
+          )}
+          {status && StatusGlyph && kind === "status" && (
+            <span aria-hidden="true" className="kozmos-location-pin-body">
+              <span
+                className="kozmos-location-pin-pill"
+                style={locationPinStatusColors(status, disabled)}
+              >
+                <span
+                  className="kozmos-location-pin-logo"
+                  style={LOCATION_PIN_GLYPH_BOX}
+                >
+                  {icon ?? <StatusGlyph />}
+                </span>
+              </span>
             </span>
           )}
           {kind === "featured" && (

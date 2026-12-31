@@ -34,6 +34,72 @@ export const LOCATION_PIN_TEARDROP =
 /** The result's pointer, under its pill: its tip is the anchor. */
 export const LOCATION_PIN_POINTER = "M0 0H12L6 7Z";
 
+/**
+ * What a marker that isn't a search result says of its place (GAP-240): done
+ * (`success`), done but not kept (`alert`), wrong (`danger`), or passed over
+ * (`neutral`). Its label says it in words.
+ */
+export type LocationPinStatus = "neutral" | "success" | "alert" | "danger";
+
+/** Which marker is drawn: owned CSS shapes and anchors it by `data-kind`. */
+export type LocationPinKind = "result" | "featured" | "place" | "status";
+
+/**
+ * One marker from all a pin is given: a place on its own wins over its state,
+ * and its state over `featured`. A state's pin, chosen, is the numbered one.
+ */
+export const locationPinKind = ({
+  place,
+  featured,
+  status,
+  selected,
+}: {
+  place: boolean;
+  featured: boolean;
+  status: LocationPinStatus | undefined;
+  selected: boolean;
+}): LocationPinKind =>
+  place
+    ? "place"
+    : status
+      ? selected
+        ? "result"
+        : "status"
+      : featured
+        ? "featured"
+        : "result";
+
+/**
+ * A state's colours on the result's own pill, whose 2 border becomes the ring
+ * of surface 0 round a disc of 28: the emotion's surface, and its glyph in
+ * the emotion's text, or in the surface's ink where the text is too pale on
+ * it. A disabled one takes none: it is in the greys, as every pin is.
+ */
+export const locationPinStatusColors = (
+  status: LocationPinStatus,
+  disabled: boolean,
+) =>
+  disabled
+    ? undefined
+    : {
+        borderColor: "var(--semantics-surface-0)",
+        backgroundColor: `var(--semantics-emotion-${status}-surface)`,
+        color: `var(--semantics-emotion-${status}-${
+          status === "success" || status === "danger" ? "text" : "on-surface"
+        })`,
+      };
+
+/** Vue's types can't refuse a state with no label, as React's do. */
+export const LOCATION_PIN_UNNAMED_STATUS_WARNING =
+  'LocationPin: a pin with a status has no label, so a screen reader hears no state. Pass a label that says it, such as "Beacon 12, installed".';
+
+/** A state's glyph is 16, whatever size the icon it is given has. */
+export const LOCATION_PIN_GLYPH_BOX = {
+  flex: "none",
+  width: "16px",
+  height: "16px",
+} as const;
+
 /** What a pin is and does, from what it is given. */
 export interface LocationPinState {
   /** Interactive: a button, a Tab stop, pressed by Enter and Space. */

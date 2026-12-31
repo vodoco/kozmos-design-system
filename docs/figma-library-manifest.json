@@ -18551,6 +18551,7 @@
           "externalLabel",
           "featured",
           "featuredLabel",
+          "icon",
           "id",
           "label",
           "labelPlacement",
@@ -18561,6 +18562,7 @@
           "resultId",
           "role",
           "selected",
+          "status",
           "tabIndex",
           "title"
         ],

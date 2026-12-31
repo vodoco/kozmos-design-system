@@ -595,7 +595,10 @@ export type {
 } from "./components/ImageCropper/types";
 export type { KozmosDynamicIslandState } from "./components/DynamicIsland/types";
 export type { KozmosMapViewVariant } from "./components/MapView/types";
-export type { KozmosLocationPinLabelPlacement } from "./components/LocationPin/types";
+export type {
+  KozmosLocationPinLabelPlacement,
+  KozmosLocationPinStatus,
+} from "./components/LocationPin/types";
 export type {
   KozmosMapAttributionAppearance,
   KozmosMapAttributionCredit,

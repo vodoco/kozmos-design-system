@@ -4018,6 +4018,11 @@
   .kozmos-location-pin[data-kind="place"] {
     transform: translate(-50%, calc(-100% + 3px));
   }
+  /* A state's disc (GAP-240) is the result's pill with no pointer, in its
+     state's colours (recipes/location-pin.ts), its centre on its point. */
+  .kozmos-location-pin[data-kind="status"] {
+    transform: translate(-50%, -50%);
+  }
   .kozmos-location-pin[data-interactive] {
     cursor: pointer;
   }

@@ -678,6 +678,8 @@
         "Default",
         "Results",
         "Selected",
+        "Status",
+        "StatusSelected",
         "Featured",
         "Place",
         "OnAMap",
