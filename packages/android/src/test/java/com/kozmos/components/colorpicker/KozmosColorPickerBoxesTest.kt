@@ -27,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.LiveSemantics
 import com.kozmos.components.bottomsheet.KozmosBottomSheet
 import com.kozmos.components.live
-import com.kozmos.components.readSemanticsOf
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import org.junit.Assert.assertEquals
@@ -402,14 +401,13 @@ class KozmosColorPickerBoxesTest {
     )
 
     /** Types in the last box, which a keyboard of 400 would cover, and brings one: the box is over it. */
-    private suspend fun LiveSemantics.staysInSight(on: View, then: suspend () -> Unit = {}) = with(bench) {
+    private suspend fun LiveSemantics.staysInSight(on: View) = with(bench) {
         val foot = view.rootView.height / density - 400
         focus("Opacity value")
         val before = named("Opacity value").frame.let { it.top / density to it.bottom / density }
         assertTrue("it would be covered, or this proves nothing: $before over $foot", before.second > foot)
         keyboard(on, 400f)
         frames(30)
-        then()
         val now = named("Opacity value").frame.let { it.top / density to it.bottom / density }
         assertTrue("$now is not over $foot", now.first >= 0 && now.second <= foot + .5f)
         assertEquals(true, named("Opacity value").focused)
@@ -425,8 +423,8 @@ class KozmosColorPickerBoxesTest {
         }) { staysInSight(on = view) }
     }
 
-    /** Material 3 1.1.2's sheet, where it is taller than half the room, goes to half open as a keyboard comes, whatever field is in it. */
-    @Test fun aBoxIsOverTheKeyboardInASheetPulledOpen() {
+    /** A sheet that is half open goes whole with the keyboard (GAP-621). */
+    @Test fun aBoxIsOverTheKeyboardInASheet() {
         bench.start("#135BEC")
         paparazzi.live(durationMillis = 4000, content = {
             KozmosMaterialTheme {
@@ -436,10 +434,7 @@ class KozmosColorPickerBoxesTest {
             frames(30)
             val sheet = with(bench) { sheet() }
             bench.window = sheet
-            staysInSight(on = sheet) {
-                readSemanticsOf(sheet).merged.first { it.expand != null }.expand!!()
-                frames(30)
-            }
+            staysInSight(on = sheet)
         }
     }
 

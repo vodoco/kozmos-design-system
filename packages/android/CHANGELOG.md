@@ -281,6 +281,12 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   On its way out it is closed already: the page has its touches, its keys and back, TalkBack does not find it, and
   `onDismissRequest` is not called again.
 
+- **For every app: a `KozmosBottomSheet` is fully open while a keyboard is up (GAP-621).** One taller than half the room went to half
+  open as the keyboard came, even from fully open, and left the field typed in under it. Now one that is fully open does not move,
+  and one that is half open rises with the keyboard. It stays fully open once the keyboard has gone, until it is moved. While the
+  keyboard is up a drag, back or TalkBack's Collapse does not take it to half open; a long drag, the scrim and its close still
+  close it. No call changes.
+
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under

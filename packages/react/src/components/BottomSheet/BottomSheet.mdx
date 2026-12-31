@@ -29,6 +29,9 @@ sheet whose own words show it. `showCloseButton` draws the same close in the sam
 it; `closeLabel` names it. It also closes a sheet that is not `dismissible`. A sheet that stays in place, or comes from another
 side, is `KozmosDrawer`.
 
+While a keyboard is up the sheet is fully open and stands on it, so a field at its foot is in sight (GAP-621). It stays open once
+the keyboard has gone, until it is moved. Contents taller than what the keyboard leaves need a scroll of their own, as anywhere.
+
 ## On SwiftUI
 
 `KozmosBottomSheet` and `.kozmosBottomSheet` are the system's sheet on Kozmos's surface. `title` is drawn at its top,
