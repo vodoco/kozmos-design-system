@@ -20,6 +20,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosDynamicIsland` says a new state to TalkBack** (GAP-333), politely and once: the words that come in as it grows or
   shrinks, and never words that change in place, a distance counting down. For every app. **If yours says its turns itself,**
   with `KozmosNavigationAnnouncer`, pass `live = false`, new, or a turn is heard twice.
+- **`KozmosBackdrop`'s and `KozmosTourStep`'s cut-out is round to a finger too** (GAP-383). For every app: a tap between a
+  corner's curve and the cut-out's box is the dim's, which calls `onTap` or `onInteractOutside`. It went through to what is
+  under the dim.
 - **TalkBack hears `KozmosFileUpload`'s second line** (GAP-579), "Max 2.0 MB" or your `emptyDescription`, with the drop
   area's name. It was drawn and never read.
 - **What product teams asked for, as React has it.** Every option is new, comes after those that were there and before a part's
@@ -912,8 +915,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosBackdrop`'s cut-out (GAP-189).** `target` (a rect in the backdrop's pixels), `targets` (a list, lit as one
   box round them all and `target`), `targetPadding` (8dp) and `targetRadius` (16dp), as React's: the dim covers
   everything but the target grown by the padding, ringed 2dp in theme/600, and a tap inside it reaches what it shows.
-  Null and none, the one scrim it always was. A tap in the slivers between its rounded corners and their box passes
-  through, unreported, where React's scrim reports it (GAP-383).
+  Null and none, the one scrim it always was.
 - **`KozmosCalendar`, new (decisions 70 and 258).** React's `Calendar` on Compose, Kozmos's own month grid drawn and
   behaving as React's (decision 258, 15 Dec: "our own calendar everywhere that looks the same"), in place of
   Material's date pickers: React's sizes with its touch spacing (GAP-313), the chosen day and a range's ends theme/500
