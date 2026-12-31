@@ -6,6 +6,22 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **Charts** (GAP-038), as `@kozmos-ds/charts` draws them for the web: `KozmosBarChart`, `KozmosLineChart` and
+  `KozmosDonutChart`, in the same colours, sizes and words.
+  - A chart takes its `data` as `KozmosChartPoint`s, one a step, and its `series` as `KozmosChartSeries`; a donut takes
+    `KozmosDonutPart`s, six at most (`KozmosDonutPart.foldSmall` folds the rest). Bars stand or lie (`direction`), as the
+    parts of one bar or beside one another (`layout`); a line breaks where nothing was measured, and `area` fills under it.
+  - A series keeps its colour by its place in the list. One with a `tone` takes that state's colour, and always its sign and
+    its name, so no state is told by colour alone.
+  - A finger, a pointer, or from iOS 17 the arrows, read one step at a time; Escape ends it. A drag that goes up or down
+    scrolls the page. VoiceOver has the chart as one value it moves through, its summary, and an audio graph; `view: .table`
+    shows the numbers to everyone.
+  - Numbers are written in the environment's language, or in `locale`, or by `formatValue`.
+- **Charts on a map** (GAP-038): `KozmosMapChart.spacesByValue`, `.heatmap`, `.placesByValue` and `.flows` reckon the
+  sources (GeoJSON) and layers of a MapLibre style, and `KozmosMapChartLegend` says what the colours and sizes mean, or shows
+  the numbers as a table. Kozmos loads no map: your app adds the layers to the one it has. A map's layer cannot follow the
+  colour scheme, so its colours are given for one, `KozmosMapChartColours(in: colorScheme)`: reckon the chart again when it
+  changes.
 - **`KozmosSelect` tells a choice only when it is one** (GAP-617). The option already chosen, chosen again, closes the
   menu: your binding is not written and `select_value_changed` is not sent. In a `mixed` Select every option is told, the
   one your binding holds too. An option of yours in a `Menu` of your own follows the first rule.

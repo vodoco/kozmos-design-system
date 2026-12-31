@@ -50,6 +50,11 @@ final class KozmosSliderTouch: UIGestureRecognizer {
     var onDown: (() -> Void)?
     /// Told once it is over, however it ended.
     var onOver: (() -> Void)?
+    /// Told as it goes to the page's scroll, or is taken away.
+    var onGivenUp: (() -> Void)?
+    /// Whether a finger that goes sideways is its own. One that takes no drags
+    /// reads presses.
+    var takesDrags = true
 
     private var finger: UITouch?
     private var start: CGPoint = .zero
@@ -72,7 +77,8 @@ final class KozmosSliderTouch: UIGestureRecognizer {
         let now = finger.location(in: nil)
         let sideways = abs(now.x - start.x), along = abs(now.y - start.y)
         guard max(sideways, along) >= Self.slack else { return }
-        state = sideways > along ? .began : .failed
+        state = takesDrags && sideways > along ? .began : .failed
+        if state == .failed { onGivenUp?() }
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
@@ -80,7 +86,9 @@ final class KozmosSliderTouch: UIGestureRecognizer {
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
-        if let finger, touches.contains(finger) { state = state == .possible ? .failed : .cancelled }
+        guard let finger, touches.contains(finger) else { return }
+        if state == .possible { onGivenUp?() }
+        state = state == .possible ? .failed : .cancelled
     }
 
     override func reset() {
