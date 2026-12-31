@@ -213,12 +213,14 @@ public struct KozmosDialog<Content: View>: View {
         ZStack {
             if isPresented {
                 KozmosColors.semanticsOverlayScrim
+                    .kozmosCoversHotspots()
                     .edgesIgnoringSafeArea(.all)
                     .onTapGesture {
                         if dismissible { isPresented = false }
                     }
 
                 dialogSurface
+                    .kozmosOverHotspotCover()
                     // A modal: VoiceOver stays in the dialog, and its escape
                     // gesture (a two-finger Z) closes it, as Drawer's panel
                     // takes it, so a dialog drawn with no close

@@ -93,7 +93,8 @@
       "TreeChildItemRow": ["KozmosTree", "KozmosTreeNode"],
       "TreeItemRow": ["KozmosTree", "KozmosTreeNode"],
       "TreeParentItemRow": ["KozmosTree", "KozmosTreeNode"],
-      "TreeSectionRow": ["KozmosTree", "KozmosTreeNode"]
+      "TreeSectionRow": ["KozmosTree", "KozmosTreeNode"],
+      "Hotspot": "kozmosHotspot"
     },
     "android": {
       "AvatarFallback": "KozmosAvatar",
@@ -195,7 +196,6 @@
       "DrawerPortal": "Radix's portal, which renders its content into another DOM node (`container`); a native presents its own window or overlay",
       "DrawerTrigger": "React's opener, Radix's wrapper round the caller's own control: KozmosDrawer opens from `isPresented`, which the caller's own control sets, and that control takes its own `.disabled()`",
       "DropZone": "React's second name for FileUpload (`const DropZone = FileUpload`), which is compared under that name",
-      "Hotspot": "a dot drawn over the page on the control to press: React and Vue build it first, Compose too (`Modifier.kozmosHotspot`), and an iPhone's is GAP-324's to say",
       "ImageField": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "KeyValueList": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "KozmosTheme": "React's compatibility name for DesignConfigProvider (`KozmosTheme(props)` renders `<DesignConfigProvider {...props} />`), which is compared under that name",
@@ -219,8 +219,7 @@
         "why": "SwiftUI has no toaster: KozmosToast is one toast the caller presents (`isPresented`), with no queue a product adds toasts to, no region and no limit, so nothing compares React's Toaster (GAP-167 says SwiftUI still has no `toast()`)",
         "row": "GAP-464"
       },
-      "TooltipTrigger": "React's anchor, Radix's wrapper round the caller's own control: on SwiftUI the view `.kozmosTooltip` modifies is the anchor itself, the caller's own, with its own `.disabled()`",
-      "TreeSelect": "a field whose list is a tree: React and Vue build it first, Compose too (`KozmosTreeSelect`), and an iPhone's is GAP-322's to say"
+      "TooltipTrigger": "React's anchor, Radix's wrapper round the caller's own control: on SwiftUI the view `.kozmosTooltip` modifies is the anchor itself, the caller's own, with its own `.disabled()`"
     },
     "android": {
       "BottomSheetClose": "React's closer, Radix's wrapper round the caller's own control: KozmosBottomSheet closes when the caller stops composing it, from its own control or `onDismissRequest`",
@@ -1826,30 +1825,6 @@
       "why": "Compose's takes both ends as `value: KozmosDateRangeValue`, each a LocalDate? that may be empty."
     },
     {
-      "part": "DescriptionListItem",
-      "prop": "maxLines",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-331",
-      "why": "React's `maxLines` holds a long value to its first lines, with a link under it that shows the rest (GAP-331). SwiftUI's DescriptionListItem shows its value whole."
-    },
-    {
-      "part": "DescriptionListItem",
-      "prop": "readLessLabel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-331",
-      "why": "The words of the link that folds a long value again, which React's DescriptionListItem draws with `maxLines` (GAP-331). SwiftUI's DescriptionListItem has no such link."
-    },
-    {
-      "part": "DescriptionListItem",
-      "prop": "readMoreLabel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-331",
-      "why": "The words of the link that shows the rest of a long value, which React's DescriptionListItem draws with `maxLines` (GAP-331). SwiftUI's DescriptionListItem has no such link."
-    },
-    {
       "part": "DesignConfigProvider",
       "prop": "density",
       "platform": ["ios", "android"],
@@ -2146,14 +2121,6 @@
       "kind": "idiom",
       "alias": "state",
       "why": "Compose's names it `state`."
-    },
-    {
-      "part": "EmptyState",
-      "prop": "titleLevel",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-326",
-      "why": "React's `titleLevel` makes the title a heading, for an empty state that is a page's main message (GAP-326). SwiftUI's EmptyState draws its title as text."
     },
     {
       "part": "FeedbackCard",
@@ -3873,14 +3840,6 @@
       "decision": 264,
       "row": "GAP-443",
       "why": "Decision 264, the owner's ruling of 19 Dec: layout and type on the natives are the platform's primitives, and placement and sizing are the parent's job. Neither native centres the header's content at a widest width: it fills the width inside its `inset`."
-    },
-    {
-      "part": "PageHeader",
-      "prop": "leading",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-327",
-      "why": "React's `leading` puts a client's logo or an Avatar before the page's title, outside its heading (GAP-327). SwiftUI's PageHeader has no place there."
     },
     {
       "part": "Pagination",
@@ -6528,6 +6487,46 @@
       "kind": "idiom",
       "binding": "originValue",
       "why": "SwiftUI's KozmosWayfindingInputRow writes the origin's words to its `originValue: Binding<String>`."
+    },
+    {
+      "part": "Hotspot",
+      "prop": "target",
+      "platform": "ios",
+      "kind": "idiom",
+      "test": "packages/ios/Tests/KozmosTests/KozmosHotspotTests.swift#testItFollowsAControlThatScrollsAndLeavesWithIt",
+      "why": "SwiftUI's idiom: a modifier on the control itself, `.kozmosHotspot(visible:)`, so the control it is put on is React's `target`. The dot reads where that is as each frame is laid out, as the test shows."
+    },
+    {
+      "part": "TreeSelect",
+      "prop": "data",
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "nodes",
+      "why": "SwiftUI's KozmosTreeSelect takes its items as `nodes: [KozmosTreeNode]`, as its KozmosTree does."
+    },
+    {
+      "part": "TreeSelect",
+      "prop": "onOpenChange",
+      "platform": "ios",
+      "kind": "idiom",
+      "binding": "expanded",
+      "why": "`expanded` is a Binding: the field writes it as it opens and closes, which the caller hears."
+    },
+    {
+      "part": "TreeSelect",
+      "prop": "onValueChange",
+      "platform": "ios",
+      "kind": "idiom",
+      "binding": "value",
+      "why": "SwiftUI's takes the choice as `value: Binding<String>`, which the caller both sets and hears; the item is the one in `nodes` with that `id`."
+    },
+    {
+      "part": "TreeSelect",
+      "prop": "open",
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "expanded",
+      "why": "`expanded: Binding<Bool>` holds the list open or closed, as SwiftUI's KozmosCombobox takes it."
     }
   ]
 }

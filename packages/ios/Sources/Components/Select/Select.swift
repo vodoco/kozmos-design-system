@@ -205,6 +205,17 @@ public struct KozmosSelectField: View {
         var readOnly = false
     }
     var inPanel: InPanel?
+    /// KozmosTreeSelect's (GAP-322): the names down to the choice, with a mark
+    /// between them; and its name, as the part draws the label over its
+    /// description. Read only, it has a read-only field's grey.
+    struct InTree {
+        let names: [String]
+        let name: String?
+        let readOnly: Bool
+    }
+    var inTree: InTree?
+
+    private var isReadOnly: Bool { inPanel?.readOnly ?? inTree?.readOnly ?? false }
 
     public init(
         value: String?,
@@ -240,7 +251,7 @@ public struct KozmosSelectField: View {
     public var body: some View {
         // Named only when given a label: an empty name hides nothing VoiceOver
         // would say, but it is no name either.
-        if let label = label ?? inPanel?.name ?? hiddenLabel {
+        if let label = label ?? inPanel?.name ?? inTree?.name ?? hiddenLabel {
             column.accessibilityLabel(label)
         } else {
             column
@@ -262,7 +273,7 @@ public struct KozmosSelectField: View {
     /// disabled.
     var fillColor: Color {
         if variant == .ghost { return .clear }
-        return KozmosFieldLook.fill(disabled: disabled, readOnly: inPanel?.readOnly ?? false)
+        return KozmosFieldLook.fill(disabled: disabled, readOnly: isReadOnly)
     }
 
     /// The field's edge: danger/600 in error, whatever the form; none on a
@@ -274,7 +285,7 @@ public struct KozmosSelectField: View {
 
     private var field: some View {
         HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-            Text(shownText)
+            words
                 .kozmosFont(.small)
                 .foregroundColor(textColor)
                 .kozmosLines()
@@ -296,8 +307,16 @@ public struct KozmosSelectField: View {
         .fixedSize(horizontal: variant == .ghost, vertical: false)
     }
 
+    @ViewBuilder private var words: some View {
+        if let inTree, !inTree.names.isEmpty {
+            KozmosTreePath(names: inTree.names)
+        } else {
+            Text(shownText)
+        }
+    }
+
     private var placeholderColor: Color {
-        KozmosFieldLook.muted(disabled: disabled || inPanel?.readOnly ?? false)
+        KozmosFieldLook.muted(disabled: disabled || isReadOnly)
     }
 
     /// The label: the danger text role in error, as every field's label in a

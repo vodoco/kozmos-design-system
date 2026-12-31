@@ -101,6 +101,14 @@ public enum KozmosTreeRowFill: Hashable, Sendable {
         if self == .band, selected { return .hoverFill }
         return divided && open ? .openSurface : .none
     }
+
+    /// The mark at the start of a divided tree's selected band (GAP-329), a
+    /// rail item's bar: 2 wide in theme 600, the row's height without its
+    /// stroke, at the bleed's edge. Beside an open row's surface the band's
+    /// fill alone hardly shows.
+    static let markWidth: CGFloat = 2
+
+    func isMarked(selected: Bool, divided: Bool) -> Bool { self == .band && selected && divided }
 }
 
 /// Where a row's disclosure is drawn (GAP-277).
@@ -297,6 +305,8 @@ public struct KozmosTree: View {
     let renderActions: ((KozmosTreeNode) -> AnyView?)?
     let actionsVisibility: KozmosTreeActionsVisibility
     let stateLabels: KozmosTreeStateLabels
+    /// Set by `choosing(_:)`: the tree is the list a field picks from.
+    private var choice: KozmosTreeChoice?
 
     /// The open parents of a tree that holds them itself, by their place in the tree: a node's id is new each
     /// time a product builds its nodes without ids, its place is not.
@@ -312,6 +322,10 @@ public struct KozmosTree: View {
     /// The tree's height, for a page of rows.
     @State private var viewHeight: CGFloat = 0
     @FocusState private var treeFocused: Bool
+    /// A key has moved the row: a list a finger opened has the keyboard, and
+    /// draws no ring until then.
+    @State private var isKeyed = false
+    @AccessibilityFocusState private var spokenID: String?
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.kozmosTreeRowRealised) private var rowRealised
 
@@ -435,6 +449,14 @@ public struct KozmosTree: View {
         self._expanded = State(initialValue: expanded)
     }
 
+    /// The tree as the list a field picks one row from (GAP-322). It opens at
+    /// the choice, which its `selection` holds, and has the keyboard.
+    func choosing(_ choice: KozmosTreeChoice) -> Self {
+        var tree = self
+        tree.choice = choice
+        return tree
+    }
+
     public var body: some View {
         let rows = Self.visibleRows(nodes, isOpen: isOpen)
         ScrollViewReader { proxy in
@@ -444,6 +466,12 @@ public struct KozmosTree: View {
                     ForEach(rows) { row in
                         rowView(row, rows: rows)
                             .id(row.path)
+                    }
+                }
+                .padding(.horizontal, choice == nil ? 0 : KozmosOptionPanel.inset)
+                .background {
+                    if choice != nil {
+                        GeometryReader { Color.clear.preference(key: KozmosTreeContentHeight.self, value: $0.size.height) }
                     }
                 }
             }
@@ -457,6 +485,20 @@ public struct KozmosTree: View {
             } onType: { text in
                 typeAhead(text, rows: rows, proxy: proxy)
             })
+            .onAppear {
+                guard choice != nil else { return }
+                treeFocused = true
+                guard let start = rows.first(where: { currentSelection.contains($0.node.id) }) else {
+                    focusedID = rows.first(where: \.isSelectable)?.node.id
+                    return
+                }
+                focusedID = start.node.id
+                // Once its rows are there to go to.
+                DispatchQueue.main.async {
+                    proxy.scrollTo(start.path)
+                    spokenID = start.node.id
+                }
+            }
         }
         // The app closed a parent: its rows leave a multiple tree's selection
         // now, and not as the press asked for it.
@@ -575,7 +617,7 @@ public struct KozmosTree: View {
             KozmosTreeDividedRow(
                 node: row.node, depth: row.depth, isParent: row.isParent, open: open, density: density, bleed: bleed,
                 divided: divided, selected: selectionShown && currentSelection.contains(row.node.id),
-                focused: treeFocused && focusedID == row.node.id, metaPlacement: metaPlacement,
+                focused: treeFocused && focusedID == row.node.id && (choice == nil || isKeyed), metaPlacement: metaPlacement,
                 checked: checkable
                     ? KozmosTreeChecks.state(of: row.node.id, in: nodes, checked: currentSelection, rule: checkRule)
                     : nil,
@@ -586,12 +628,15 @@ public struct KozmosTree: View {
                 actions: renderActions?(row.node),
                 actionsVisibility: actionsVisibility,
                 stateLabels: stateLabels,
+                picks: choice != nil,
                 // A checkable row's tap checks it: its chevron opens it. One
                 // whose check is off opens at a tap anywhere (GAP-533).
-                onDisclosure: checkable && row.isParent && !row.node.isDisabled && !row.node.isCheckDisabled ? { toggleOpen(row) } : nil
+                onDisclosure: (checkable && !row.node.isCheckDisabled || choice?.leavesOnly == false) && row.isParent && !row.node.isDisabled
+                    ? { toggleOpen(row) } : nil
             ) {
                 activate(row, rows: rows, modifiers: KozmosTreeHeldKeys.current())
             }
+            .modifier(KozmosTreeRowSpoken(spoken: $spokenID, id: choice == nil ? nil : row.node.id))
             .modifier(KozmosTreeRowMenu(menu: contextMenu?(row.node)) { item in
                 onContextMenuSelect(row.node, item)
             })
@@ -637,6 +682,10 @@ public struct KozmosTree: View {
         // A checkable row's tap checks or clears it; the arrows open it.
         if checkable { return toggleCheck(row) }
         focusedID = row.node.id
+        if let choice {
+            if choice.leavesOnly, row.isParent { toggleOpen(row) } else { choice.onChoose(row.node) }
+            return
+        }
         var next = currentSelection
         if row.isParent, modifiers.isDisjoint(with: [.shift, .command]) { next = toggle(row, selection: next) }
         if selectionShown {
@@ -688,6 +737,7 @@ public struct KozmosTree: View {
         let focused = focusedID.flatMap { id in rows.first { $0.node.id == id } }
             ?? rows.first { $0.isSelectable }
         guard let focused else { return false }
+        isKeyed = true
         // A Space in the middle of a word is typed, not a selection.
         if key == .space, KozmosTreeSelection.spaceTypes(typed: typed, since: Date().timeIntervalSince(typedAt)) {
             _ = typeAhead(" ", rows: rows, proxy: proxy)
@@ -721,6 +771,9 @@ public struct KozmosTree: View {
         case .activate:
             activate(focused, rows: rows, modifiers: [])
             return true
+        case .space where choice != nil:
+            activate(focused, rows: rows, modifiers: [])
+            return true
         default:
             guard selectionShown || KozmosTreeKey.moves.contains(key) else { return false }
             let result = KozmosTreeSelection.key(key, rows: rows, mode: selectionMode, modifiers: modifiers,
@@ -736,6 +789,7 @@ public struct KozmosTree: View {
     /// Printable keys move to the next row whose name starts with what was
     /// typed, as React's tree does.
     private func typeAhead(_ text: String, rows: [Row], proxy: ScrollViewProxy) -> Bool {
+        isKeyed = true
         let now = Date()
         typed = now.timeIntervalSince(typedAt) > 0.5 ? text : typed + text
         typedAt = now
@@ -748,6 +802,29 @@ public struct KozmosTree: View {
     private func move(to id: String, proxy: ScrollViewProxy, rows: [Row]) {
         focusedID = id
         if let row = rows.first(where: { $0.node.id == id }) { proxy.scrollTo(row.path) }
+    }
+}
+
+/// How a field picks one row of a tree (GAP-322).
+struct KozmosTreeChoice {
+    /// Only a row with none under it: a press on a parent opens or closes it.
+    let leavesOnly: Bool
+    let onChoose: (KozmosTreeNode) -> Void
+}
+
+/// How tall a tree's rows are, all of them, in the list of a field.
+struct KozmosTreeContentHeight: PreferenceKey {
+    static var defaultValue: CGFloat { 0 }
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+/// Where VoiceOver goes as a field's list opens.
+private struct KozmosTreeRowSpoken: ViewModifier {
+    let spoken: AccessibilityFocusState<String?>.Binding
+    let id: String?
+
+    func body(content: Content) -> some View {
+        if let id { content.accessibilityFocused(spoken, equals: id) } else { content }
     }
 }
 
@@ -1039,8 +1116,13 @@ struct KozmosTreeDividedRow: View {
     let actions: AnyView?
     let actionsVisibility: KozmosTreeActionsVisibility
     let stateLabels: KozmosTreeStateLabels
-    /// Opens or closes a checkable parent from its chevron, and from
-    /// VoiceOver's Expand or Collapse action; nil where the row's tap does.
+    /// In the list a field picks from (GAP-322): the row's corner fits the
+    /// panel's, as an option's does, and its end holds the choice's check, or
+    /// its place, so no words move as the choice does.
+    let picks: Bool
+    /// Opens or closes a checkable parent, or one to choose, from its chevron,
+    /// and from VoiceOver's Expand or Collapse action; nil where the row's tap
+    /// does.
     let onDisclosure: (() -> Void)?
     let action: () -> Void
     @State private var hovered = false
@@ -1065,7 +1147,7 @@ struct KozmosTreeDividedRow: View {
          disclosurePosition: KozmosTreeDisclosurePosition = .start, rowFill: KozmosTreeRowFill = .inset,
          indent: CGFloat = 20, metaView: AnyView? = nil, actions: AnyView? = nil,
          actionsVisibility: KozmosTreeActionsVisibility = .always,
-         stateLabels: KozmosTreeStateLabels = KozmosTreeStateLabels(),
+         stateLabels: KozmosTreeStateLabels = KozmosTreeStateLabels(), picks: Bool = false,
          onDisclosure: (() -> Void)? = nil, action: @escaping () -> Void) {
         self.node = node
         self.depth = depth
@@ -1085,6 +1167,7 @@ struct KozmosTreeDividedRow: View {
         self.actions = actions
         self.actionsVisibility = actionsVisibility
         self.stateLabels = stateLabels
+        self.picks = picks
         self.onDisclosure = onDisclosure
         self.action = action
     }
@@ -1153,6 +1236,12 @@ struct KozmosTreeDividedRow: View {
             // room, and it stopped half way across.
             if !hasMeta || metaPlacement != .inline { Spacer(minLength: 0) }
             if disclosurePosition == .end, !before { disclosure }
+            if picks {
+                KozmosPartMark("check", size: 16, growsWith: .body)
+                    .foregroundColor(drawsDisabled ? KozmosDisabledLook.ink : KozmosColors.primitivesColorsTheme600)
+                    .opacity(selected ? 1 : 0)
+                    .accessibilityHidden(true)
+            }
         }
         .padding(.leading, CGFloat(depth) * indent)
         .padding(.vertical, density.verticalPadding)
@@ -1161,15 +1250,17 @@ struct KozmosTreeDividedRow: View {
         .frame(minHeight: density.rowHeight)
     }
 
-    private var hoverShape: RoundedRectangle { RoundedRectangle(cornerRadius: rowFill.focusRingRadius, style: .continuous) }
+    private var hoverShape: RoundedRectangle {
+        picks ? KozmosOptionPanel.row : RoundedRectangle(cornerRadius: rowFill.focusRingRadius, style: .continuous)
+    }
 
     private var pill: some View {
-        RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous)
+        (picks ? KozmosOptionPanel.row : RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl, style: .continuous))
             .fill(selected && rowFill == .inset ? KozmosColors.semanticsHoverFill : Color.clear)
     }
 
     private var ring: some View {
-        RoundedRectangle(cornerRadius: rowFill.focusRingRadius, style: .continuous)
+        hoverShape
             .strokeBorder(focused ? KozmosColors.primitivesColorsTheme600 : Color.clear, lineWidth: 2)
     }
 
@@ -1180,7 +1271,12 @@ struct KozmosTreeDividedRow: View {
             // The open row's surface, and the stroke under the row, outside its
             // height: the row and its stroke, as a row and a separator.
             // A band's selected fill is here too, over the surface, across the
-            // bleed with no corners (GAP-217).
+            // bleed with no corners (GAP-217), and over that its mark.
+            .background(alignment: .leading) {
+                if rowFill.isMarked(selected: selected, divided: divided) {
+                    KozmosColors.primitivesColorsTheme600.frame(width: KozmosTreeRowFill.markWidth)
+                }
+            }
             .background(outerFill)
             .padding(.bottom, divided ? 1 : 0)
             // No stroke under a selected row (decision 207, GAP-250): its fill is
@@ -1245,9 +1341,10 @@ struct KozmosTreeDividedRow: View {
                 Color.clear.frame(height: 1)
             }
         }
-        .frame(width: 16)
-        .modifier(KozmosTreeDisclosureTap(action: onDisclosure))
+        .frame(width: Self.disclosureWidth)
+        .modifier(KozmosTreeDisclosureTap(action: onDisclosure, atEnd: disclosurePosition == .end, row: action))
     }
+    static let disclosureWidth: CGFloat = 16
 
     @ViewBuilder
     private var icon: some View {
@@ -1495,16 +1592,32 @@ enum KozmosTreeChecks {
     }
 }
 
-/// A checkable parent's chevron takes its own tap, over the row's.
+/// A checkable parent's chevron, or a parent's to choose, takes its own tap,
+/// over the row's: 44 by 44, from the check or the name 8 beside a glyph 16
+/// wide to 20 past its other side, over the row's indent or its bleed. SwiftUI
+/// gives a finger about 19 round what is drawn, half the check too, so a tap
+/// outside the 44 is given back to the row.
 private struct KozmosTreeDisclosureTap: ViewModifier {
+    /// What is its own of the 20: with less, a finger misses the corners.
+    private static let outward: CGFloat = 12
     let action: (() -> Void)?
+    let atEnd: Bool
+    let row: () -> Void
+    @Environment(\.layoutDirection) private var direction
 
     func body(content: Content) -> some View {
         if let action {
+            let outer: Edge.Set = atEnd ? .trailing : .leading
             content
                 .frame(minHeight: 24)
+                .padding(outer, Self.outward)
                 .contentShape(Rectangle())
-                .highPriorityGesture(TapGesture().onEnded { action() })
+                .highPriorityGesture(SpatialTapGesture().onEnded { tap in
+                    let wide = Self.outward + KozmosTreeDividedRow.disclosureWidth
+                    let across = atEnd == (direction == .leftToRight) ? wide - tap.location.x : tap.location.x
+                    if (-8...36).contains(across) { action() } else { row() }
+                })
+                .padding(outer, -Self.outward)
         } else {
             content
         }

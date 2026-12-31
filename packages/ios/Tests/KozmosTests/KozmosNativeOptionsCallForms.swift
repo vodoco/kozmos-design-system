@@ -277,4 +277,20 @@ final class KozmosNativeOptionsCallFormsTests: XCTestCase {
         KozmosAIMessage(words, status: .streaming, activity: "Looking", speakerLabel: "Assistant") { Text("Copy") } actionCard: { Text("2 results") }
         KozmosAIMessage(status: .streaming, activity: "Looking", content: { "Yes." }, trailing: { Text("Copy") })
     }
+
+    @ViewBuilder static func pages(press: @escaping () -> Void) -> some View {
+        KozmosEmptyState(title: "No results", description: "Try another word", size: .compact, progress: .init(value: 0.5, label: "Reading"), list: ["A"], listLabel: "Missing", tone: .alert) { KozmosIcon("clock") } action: { KozmosButton("Clear", action: press) }
+        KozmosEmptyState(title: "No results", icon: { KozmosIcon("clock") }, action: { KozmosButton("Clear", action: press) })
+        let _: KozmosEmptyState<EmptyView, EmptyView> = KozmosEmptyState(title: "No results", description: "Try another word", size: .default, progress: nil, list: [], listLabel: nil, tone: nil)
+        let _: KozmosEmptyState<EmptyView, EmptyView> = KozmosEmptyState(title: "No results")
+        let _: KozmosPageHeader<Text, EmptyView, EmptyView> = KozmosPageHeader("Settings") { Text("Home") }
+        let _: KozmosPageHeader<Text, EmptyView, KozmosButton> = KozmosPageHeader("Settings") { Text("Home") } actions: { KozmosButton("Save", action: press) }
+        let _: KozmosPageHeader<Text, Text, Text> = KozmosPageHeader("Settings", description: "The site", tone: .default, size: .lg, inset: .panel, breadcrumb: { Text("Home") }, info: { Text("?") }, actions: { Text("Save") }).titleAddon { Text("Draft") }
+        let _: KozmosPageHeader<EmptyView, EmptyView, EmptyView> = KozmosPageHeader("Settings")
+        let _: KozmosDescriptionListItem<Text, EmptyView> = KozmosDescriptionListItem(label: "Name", value: "Gate A12")
+        let _: KozmosDescriptionListItem<Text, KozmosButton> = KozmosDescriptionListItem(label: "Name", value: "Gate A12") { KozmosButton("Copy", action: press) }
+        let _: KozmosDescriptionListItem<Text, EmptyView> = KozmosDescriptionListItem(label: "Open", isOn: true, yesLabel: "Oui", noLabel: "Non")
+        let _: KozmosDescriptionListItem<KozmosTag, EmptyView> = KozmosDescriptionListItem(label: "Tags") { KozmosTag("Food") }
+        let _: KozmosDescriptionListItem<KozmosTag, Text> = KozmosDescriptionListItem(label: "Tags") { KozmosTag("Food") } action: { Text("Copy") }
+    }
 }

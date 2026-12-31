@@ -405,6 +405,12 @@ private struct InteractionFixture: View {
             }
             .frame(width: 320, height: 320)
             .environment(\.layoutDirection, scenario == "backdrop-corners-rtl" ? .rightToLeft : .leftToRight)
+        case "hotspot", "hotspot-rtl", "hotspot-list":
+            HotspotFixture(inList: scenario == "hotspot-list") { events.append($0) }
+                .environment(\.layoutDirection, scenario == "hotspot-rtl" ? .rightToLeft : .leftToRight)
+        case "tree-select", "tree-select-leaves", "tree-select-rtl":
+            TreeSelectFixture(leavesOnly: scenario == "tree-select-leaves") { events.append($0) }
+                .environment(\.layoutDirection, scenario == "tree-select-rtl" ? .rightToLeft : .leftToRight)
         case "tour-step", "tour-step-plain", "tour-step-rtl":
             // A step lighting one control in a region, as a product's tour
             // does: a Kozmos button, or a plain SwiftUI one; the dim covers
@@ -746,6 +752,10 @@ private struct InteractionFixture: View {
                 Button("Host clears") { otpCode = "" }
                 Button("Host sets 6 cells") { otpLength = 6 }
             }
+        case "password-read-only", "password-disabled":
+            // GAP-639: a password that is only to be read, and one disabled.
+            KozmosPasswordInput(text: .constant("hunter2"), label: "Password", disabled: scenario == "password-disabled",
+                                readOnly: scenario == "password-read-only")
         case "otp-read-only", "otp-disabled":
             KozmosOTPInput(value: $otpCode, label: "Verification code", disabled: scenario == "otp-disabled",
                            readOnly: scenario == "otp-read-only")
@@ -1237,6 +1247,14 @@ private struct InteractionFixture: View {
         case "rating-small-thumbs":
             KozmosRating(value: Binding(get: { thumbs }, set: { thumbs = $0; events.append("rating \($0)") }), variant: .thumbs,
                          size: .sm, thumbsUpFirst: true)
+        case "tree-chevron", "tree-chevron-end", "tree-chevron-rtl":
+            // A checkable tree in a list that bleeds: a parent's chevron opens
+            // it, and the rest of its row checks it.
+            KozmosTree(nodes: [KozmosTreeNode(id: "west", value: "West Wing", children: [KozmosTreeNode(id: "cafe", value: "Cafe")])], bleed: 16,
+                       selection: Binding(get: { treeChecked }, set: { _ in events.append("checked") }), checkable: true,
+                       disclosurePosition: scenario == "tree-chevron-end" ? .end : .start)
+                .frame(height: 200)
+                .environment(\.layoutDirection, scenario == "tree-chevron-rtl" ? .rightToLeft : .leftToRight)
         case "tree-check-off", "tree-state-words":
             // Acme and Initech already have a role: their checks are off, and
             // Acme still opens (GAP-533).
@@ -1929,6 +1947,31 @@ private struct SearchEscapeFixture: View {
 /// with a button of the page's where the list goes. "-sheet", the page is in a
 /// sheet; "-low", the field is near the foot of the screen; "-keys", a
 /// hardware keyboard's keys are heard and the on-screen one kept down.
+/// A field that picks one of a tree, a control under it that its list covers,
+/// and what it tells analytics.
+private struct TreeSelectFixture: View {
+    let leavesOnly: Bool
+    let event: (String) -> Void
+    @State private var value = "clinic"
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            KozmosTreeSelect(nodes: [
+                KozmosTreeNode(id: "aviation", value: "Aviation"),
+                KozmosTreeNode(id: "healthcare", value: "Healthcare", children: [
+                    KozmosTreeNode(id: "clinic", value: "Clinic"), KozmosTreeNode(id: "hospital", value: "Hospital", isDisabled: true),
+                ]),
+                KozmosTreeNode(id: "retail", value: "Retail", children: [KozmosTreeNode(id: "mall", value: "Mall")]),
+            ], value: Binding(get: { value }, set: { value = $0; event("value \($0)") }), leavesOnly: leavesOnly, label: "Client type")
+                .environment(\.kozmosAnalytics) { if $0.component == "TreeSelect" { event($0.eventName) } }
+            Button("Under") { event("under") }.frame(width: 320, height: 44)
+            Spacer()
+        }
+        .padding(16)
+        .onAppear { KeyEventLog.shared.install() }
+    }
+}
+
 private struct OverlaidCombobox: View {
     let mode: String
     let event: (String) -> Void
@@ -2435,6 +2478,51 @@ private struct TreeActionsFixture: View {
             },
             actionsVisibility: auto ? .auto : .always)
             .frame(height: 200)
+    }
+}
+
+/// GAP-324: a hotspot on the control a tour's step waits for, which the press
+/// takes away; and one on a control in a list, with a sheet to open over it.
+private struct HotspotFixture: View {
+    let inList: Bool
+    let note: (String) -> Void
+    @State private var open = true
+    @State private var presented = false
+
+    var body: some View {
+        if inList {
+            VStack(spacing: 0) {
+                Button("Sheet") { presented = true }.frame(height: 44)
+                ScrollView {
+                    VStack(spacing: 0) {
+                        Color.clear.frame(height: 160)
+                        room
+                        ForEach(0..<30, id: \.self) { Text("Room \($0)").frame(maxWidth: .infinity).frame(height: 44) }
+                    }
+                }
+                .frame(height: 400)
+            }
+            .sheet(isPresented: $presented) { Button("Close") { presented = false } }
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                room.kozmosTourTarget("room")
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(24)
+            .frame(height: 520)
+            .kozmosTourStep(open: open, target: "room", side: .bottom, align: .start) {
+                KozmosTourStep(title: "Draw a room", body: "Press each corner of the room.", onNext: { open = false })
+            }
+        }
+    }
+
+    private var room: some View {
+        KozmosButton("Draw a room", variant: .outline) {
+            note("room")
+            if !inList { open = false }
+        }
+        .kozmosHotspot(visible: open)
     }
 }
 

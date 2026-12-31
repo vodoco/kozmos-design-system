@@ -31,6 +31,7 @@ final class KozmosFieldEndHoverTests: XCTestCase {
             ("Input, edit", Field(KozmosInput(text: .constant("gate-1"), action: .edit {})), 1),
             ("Input, toggle", Field(KozmosInput(text: .constant("gate-1"), action: toggle)), 1),
             ("PasswordInput", Field(KozmosPasswordInput(text: .constant("secret"))), 1),
+            ("PasswordInput, read only", Field(KozmosPasswordInput(text: .constant("secret"), readOnly: true)), 1),
             ("Search", Field(KozmosSearch(text: .constant("gate"), clearable: true)), 1),
         ]
     }

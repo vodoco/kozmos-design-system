@@ -40,7 +40,32 @@ building")`, new: until the reply's first word is here the bubble holds those wo
     icon Kozmos's or an SF Symbol, and `KozmosSplitButton(variant: .ai)` has one edge round its two halves and its arrow
     in the icon's colours. **A `switch` of yours over every case of `KozmosButtonVariant` or of `KozmosIconButtonVariant`
     stops compiling until it has one for `.ai`;** one with a `default` still compiles, and `.ai` takes that branch.
-
+  - **`KozmosEmptyState(titleLevel:)`** (GAP-326), a `KozmosHeadingLevel`, makes the title a heading VoiceOver's rotor finds,
+    for an empty state that is a page's main message, "No client access". Unset it is text, and it looks the same.
+  - **`KozmosPageHeader(leading:)`** (GAP-327) puts a client's logo or a `KozmosAvatar` 12 before the title, its middle on
+    the middle of the title's first line, which grows to hold it; the actions stay on that middle. It is at most half the
+    text's width. VoiceOver reads it before the title and outside its heading: hide one that only shows the title's words.
+  - **`KozmosDescriptionListItem(maxLines:)`** (GAP-331) holds a long value in words, a record's notes, to its first lines.
+    Where they are cut, and only there, a link under them shows the rest, "Read more", and folds it again, "Read less":
+    `readMoreLabel` and `readLessLabel` are yours to give. VoiceOver hears the whole value either way, and from iOS 18
+    whether it is open.
+  - **`.kozmosHotspot(visible:)`** (GAP-324), new, puts a dot on the corner of the control to press: a tour's step that
+    waits for a press, or a hint on a screen without a tour. It ripples three times as it arrives and then keeps a still
+    circle; hovered or focused, the control ripples it once more. It is over a `KozmosTourStep`'s dim and under its card,
+    and a card or a bar does not cut it. It takes no touch and VoiceOver hears nothing of it, so say what to press in words
+    beside it. Under Reduce Motion it is still.
+  - **`KozmosTreeSelect`** (GAP-322), new, is a field that picks one item of a tree: a client's type under its sector. It is
+    `KozmosSelect`'s field, showing the names down to the choice, "Healthcare › Clinic", cut at their start where they are
+    too long. Its list, over the page, is a `KozmosTree`, at the choice, whose row ends in a check. Every row can be
+    chosen and a parent opens by its arrow; with `leavesOnly` only a row with nothing under it can be. Give each
+    `KozmosTreeNode` an `id` of its own: it is the `value`.
+- **`KozmosPasswordInput`'s reveal works in a read-only field** (GAP-639), for every app. It was disabled there, so a
+  password that is only to be read could not be. In a disabled field it is disabled, as it was.
+- **A tap on a checkable `KozmosTree`'s check is the check's, all of it.** On a row that opens, a finger on the half beside
+  the chevron opened or closed the row and did not check it.
+- **Changed look: `KozmosTree`'s selected band has a mark at its start** (GAP-329), for every app with `divided: true` and
+  `rowFill: .band`: 2 wide, the row's height, in the theme's colour, at the bleed's edge. The fill alone hardly showed
+  beside an open row. No other tree changes.
 - **A drawer, a dialog and a tooltip are still under Reduce Motion** (GAP-637), the phone's or `KozmosDesignConfig`'s: they
   come and go at once, where they slid and grew. For every app.
   - **Changed motion:** a drawer slides in in 0.3 s and out in 0.2, a dialog grows from 95 % in 0.3 s, a tooltip in 0.15,

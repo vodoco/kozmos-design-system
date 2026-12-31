@@ -2726,6 +2726,34 @@ final class InteractionTests: XCTestCase {
         received("rating 2|rating 1")
     }
 
+    /// A checkable parent's chevron opens it anywhere in 44 by 44, past the
+    /// row's edge into the bleed, and the check beside it is the check's: half
+    /// of it opened the row.
+    func testACheckableTreesChevronEndsAtItsCheck() {
+        for (scenario, atRight) in [("tree-chevron", false), ("tree-chevron-rtl", true), ("tree-chevron-end", true)] {
+            launch(scenario)
+            let west = app.switches["West Wing"], cafe = app.switches["Cafe"]
+            XCTAssertTrue(west.waitForExistence(timeout: 3))
+            let height = west.frame.height
+            XCTAssertGreaterThanOrEqual(height, 44)
+            func tap(_ across: CGFloat, _ down: CGFloat) {
+                west.coordinate(withNormalizedOffset: CGVector(dx: atRight ? 1 : 0, dy: 0)).withOffset(CGVector(dx: atRight ? -across : across, dy: down)).tap()
+            }
+            // The glyph is from 8 to 24 in the row.
+            for (across, down) in [(-11, 1), (31, height - 1), (-11, height - 1), (31, 1)] as [(CGFloat, CGFloat)] {
+                let was = cafe.exists
+                tap(across, down)
+                XCTAssertTrue(within(3) { cafe.exists != was }, "\(scenario): \(across), \(down) of the chevron is not its own")
+            }
+            received("none")
+            // Over the check, which a finger at the chevron reaches.
+            tap(34, height / 2)
+            tap(42, height / 2)
+            received("checked|checked")
+            app.terminate()
+        }
+    }
+
     /// A tree's row whose check is off opens and closes at a tap, and is never
     /// checked; one with nothing under it does nothing; the rows under it are
     /// checked as ever (GAP-533).
@@ -3675,6 +3703,147 @@ final class InteractionTests: XCTestCase {
         return drawn ? String(format: "#%02X%02X%02X", pixel[0], pixel[1], pixel[2]) : "none"
     }
 
+    // MARK: GAP-324: a dot on the control to press
+
+    /// Whether the dot is on the corner of the control, by its middle: theme
+    /// 500 there, and not beside it, where a filled control would have it too.
+    private func hotspot(on control: XCUIElement, atLeft: Bool = false) -> Bool {
+        let frame = control.frame, x = atLeft ? frame.minX : frame.maxX
+        let image = XCUIScreen.main.screenshot().image, wide = app.windows.firstMatch.frame.width
+        let marks = [(x, frame.minY), (x + 2.5, frame.minY - 1), (x - 2.5, frame.minY + 1)].map {
+            Self.colour(image, at: CGPoint(x: $0.0, y: $0.1), pointsWide: wide)
+        }
+        return marks.allSatisfy { $0 == "#135BEC" } && Self.colour(image, at: CGPoint(x: frame.midX, y: frame.minY + 4), pointsWide: wide) != "#135BEC"
+    }
+
+    /// The list is over the page: a press outside it only closes it. A parent
+    /// is chosen by its row, and opened by its arrow anywhere in 44 by 44.
+    func testATreeSelectsRowIsChosenAndItsArrowOpensIt() {
+        for (scenario, rightToLeft) in [("tree-select", false), ("tree-select-rtl", true)] {
+            launch(scenario)
+            let field = app.buttons["Client type"], retail = app.buttons["Retail"], mall = app.buttons["Mall"]
+            XCTAssertTrue(field.waitForExistence(timeout: 3))
+            XCTAssertEqual(field.value as? String, "Healthcare, Clinic")
+            assertTouchTarget(field)
+            field.tap()
+            XCTAssertTrue(retail.waitForExistence(timeout: 3), "\(scenario): no list")
+            XCTAssertTrue(app.buttons["Clinic"].isSelected, "\(scenario): the choice's branch is open")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+            XCTAssertTrue(gone(retail), "\(scenario): a press outside closes it")
+            received("none")
+
+            field.tap()
+            XCTAssertTrue(retail.waitForExistence(timeout: 3))
+            // Its row starts 12 in from the panel, and the arrow's 44 at the panel's edge.
+            let height = retail.frame.height
+            for (across, down) in [(-11, 1), (31, height - 1), (-11, height - 1), (31, 1)] as [(CGFloat, CGFloat)] {
+                let was = mall.exists
+                retail.coordinate(withNormalizedOffset: CGVector(dx: rightToLeft ? 1 : 0, dy: 0))
+                    .withOffset(CGVector(dx: rightToLeft ? -across : across, dy: down)).tap()
+                XCTAssertTrue(within(3) { mall.exists != was }, "\(scenario): \(across), \(down) of the arrow is not its own")
+            }
+            received("none")
+            // Its name starts at 32.
+            retail.coordinate(withNormalizedOffset: CGVector(dx: rightToLeft ? 1 : 0, dy: 0.5)).withOffset(CGVector(dx: rightToLeft ? -34 : 34, dy: 0)).tap()
+            XCTAssertTrue(gone(retail), "\(scenario): a choice closes it")
+            received("option_selected|value retail")
+            XCTAssertEqual(field.value as? String, "Retail")
+            app.terminate()
+        }
+    }
+
+    /// With `leavesOnly` a press anywhere on a parent opens it, and the choice
+    /// it has already closes the list and is no change.
+    func testATreeSelectOfLeavesOpensAParentByItsRow() {
+        launch("tree-select-leaves")
+        let field = app.buttons["Client type"], retail = app.buttons["Retail"], mall = app.buttons["Mall"]
+        field.tap()
+        XCTAssertTrue(retail.waitForExistence(timeout: 3))
+        retail.tap()
+        XCTAssertTrue(mall.waitForExistence(timeout: 3))
+        app.buttons["Hospital"].tap()
+        XCTAssertTrue(mall.exists, "a disabled row closed it")
+        app.buttons["Clinic"].tap()
+        XCTAssertTrue(gone(mall))
+        received("none")
+        field.tap()
+        XCTAssertTrue(retail.waitForExistence(timeout: 3))
+        XCTAssertFalse(mall.exists, "it opens at the choice, with no other branch open")
+        retail.tap()
+        XCTAssertTrue(mall.waitForExistence(timeout: 3))
+        mall.tap()
+        received("option_selected|value mall")
+        XCTAssertEqual(field.value as? String, "Retail, Mall")
+    }
+
+    /// A hardware keyboard goes through the rows from the choice and chooses
+    /// none until Space. XCUITest's Return never reaches the app.
+    func testAKeyboardGoesThroughATreeSelectsList() {
+        launch("tree-select")
+        let field = app.buttons["Client type"], retail = app.buttons["Retail"], mall = app.buttons["Mall"]
+        field.tap()
+        XCTAssertTrue(retail.waitForExistence(timeout: 3))
+        // From Clinic, past Hospital, which is disabled.
+        app.typeKey(.downArrow, modifierFlags: [])
+        app.typeKey(.rightArrow, modifierFlags: [])
+        XCTAssertTrue(mall.waitForExistence(timeout: 3), "Right opens the branch the arrow went to")
+        received("none")
+        escape()
+        XCTAssertTrue(gone(retail), "Escape closes it")
+        received("none")
+        field.tap()
+        XCTAssertTrue(retail.waitForExistence(timeout: 3))
+        app.typeKey(.downArrow, modifierFlags: [])
+        app.typeKey(" ", modifierFlags: [])
+        XCTAssertTrue(gone(retail), "Space chooses")
+        received("option_selected|value retail")
+    }
+
+    /// It is over the tour's dim, takes no press of the control's, and goes
+    /// with the step.
+    func testAHotspotIsOnTheControlATourWaitsFor() {
+        for (scenario, atLeft) in [("hotspot", false), ("hotspot-rtl", true)] {
+            launch(scenario)
+            let room = app.buttons["Draw a room"].firstMatch
+            XCTAssertTrue(room.waitForExistence(timeout: 3))
+            Thread.sleep(forTimeInterval: 0.6)
+            XCTAssertTrue(hotspot(on: room, atLeft: atLeft), "\(scenario): no dot on the control's corner")
+            XCTAssertFalse(hotspot(on: room, atLeft: !atLeft), "\(scenario): the dot is at the wrong end")
+            room.coordinate(withNormalizedOffset: CGVector(dx: atLeft ? 0 : 1, dy: 0)).withOffset(CGVector(dx: atLeft ? 3 : -3, dy: 3)).tap()
+            received("room")
+            Thread.sleep(forTimeInterval: 0.6)
+            XCTAssertFalse(hotspot(on: room, atLeft: atLeft), "\(scenario): the dot stayed after the step")
+            app.terminate()
+        }
+    }
+
+    /// It goes with its control, is not drawn once that has scrolled out of
+    /// its list, and a sheet covers it.
+    func testAHotspotScrollsWithItsListAndIsUnderASheet() {
+        launch("hotspot-list")
+        let room = app.buttons["Draw a room"].firstMatch
+        XCTAssertTrue(room.waitForExistence(timeout: 3))
+        XCTAssertTrue(hotspot(on: room))
+        let list = app.scrollViews.firstMatch, start = room.frame.minY
+        list.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.7)).press(forDuration: 0.05, thenDragTo:
+            list.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)), withVelocity: .slow, thenHoldForDuration: 0.4)
+        XCTAssertLessThan(room.frame.minY, start - 30, "the list has not moved")
+        XCTAssertTrue(hotspot(on: room), "the dot was left behind")
+        app.buttons["Sheet"].tap()
+        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 0.6)
+        XCTAssertFalse(hotspot(on: room), "the dot is over the sheet")
+        app.buttons["Close"].tap()
+        XCTAssertTrue(gone(app.buttons["Close"]))
+        XCTAssertTrue(hotspot(on: room), "the dot did not come back")
+        list.swipeUp()
+        Thread.sleep(forTimeInterval: 1)
+        let image = XCUIScreen.main.screenshot().image, wide = app.windows.firstMatch.frame.width
+        for y in stride(from: 60, to: list.frame.maxY, by: 2) {
+            XCTAssertNotEqual(Self.colour(image, at: CGPoint(x: room.frame.maxX, y: y), pointsWide: wide), "#135BEC", "a dot at \(y), its control scrolled out")
+        }
+    }
+
     // MARK: GAP-384: Popover opens on React's side
 
     /// GAP-384: Kozmos's Popover opens on React's side of its anchor: `top`
@@ -4405,6 +4574,30 @@ final class InteractionTests: XCTestCase {
     /// a digit typed is refused and Paste is not offered. XCUITest's `isEnabled`
     /// is the element's not-enabled trait, what VoiceOver reads as dimmed: a
     /// disabled field has it.
+    /// GAP-639: the eye of a read-only password shows it and hides it again; a
+    /// disabled one's takes no press.
+    func testAReadOnlyPasswordIsRevealedByATap() {
+        launch("password-read-only")
+        let field = app.staticTexts["Password"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        func said() -> Bool { app.descendants(matching: .any).matching(NSPredicate(format: "value == 'hunter2'")).firstMatch.exists }
+        XCTAssertFalse(said(), "a hidden password is said")
+        let show = app.buttons["Show password"]
+        XCTAssertTrue(show.isEnabled, "the eye is dimmed")
+        assertTouchTarget(show)
+        show.tap()
+        let hide = app.buttons["Hide password"]
+        XCTAssertTrue(hide.waitForExistence(timeout: 3), "the tap did nothing")
+        XCTAssertTrue(said(), "the password is not shown")
+        hide.tap()
+        XCTAssertTrue(show.waitForExistence(timeout: 3))
+        XCTAssertFalse(said())
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "a read-only field took an edit")
+        app.terminate()
+        launch("password-disabled")
+        XCTAssertFalse(app.buttons["Show password"].isEnabled, "a disabled field's eye works")
+    }
+
     func testAReadOnlyOTPFieldIsReadNotDimmedAndTakesNoEdit() {
         launch("otp-disabled")
         XCTAssertFalse(app.textFields["Verification code"].isEnabled, "a disabled field is not dimmed")
