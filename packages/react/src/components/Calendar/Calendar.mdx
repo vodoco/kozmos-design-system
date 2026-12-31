@@ -56,14 +56,40 @@ that they are unavailable. A range may cross a closed day; only its ends must be
 The grid is one tab stop, after the previous- and next-month buttons, on the chosen day, else today,
 else the month's first. It follows the WAI-ARIA date picker dialog's grid:
 
-| Key                      | Moves to                                               |
-| ------------------------ | ------------------------------------------------------ |
-| Left and Right arrows    | the day before and after, as the page reads            |
-| Up and Down arrows       | the same day a week before and after                   |
-| Home and End             | the week's first and last day, from the locale's start |
-| Page Up and Page Down    | the same date a month before and after                 |
-| Shift+Page Up, Page Down | the same date a year before and after                  |
-| Enter and Space          | chooses the day                                        |
+<table>
+  <thead>
+    <tr>
+      <th>Key</th>
+      <th>Moves to</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Left and Right arrows</td>
+      <td>the day before and after, as the page reads</td>
+    </tr>
+    <tr>
+      <td>Up and Down arrows</td>
+      <td>the same day a week before and after</td>
+    </tr>
+    <tr>
+      <td>Home and End</td>
+      <td>the week's first and last day, from the locale's start</td>
+    </tr>
+    <tr>
+      <td>Page Up and Page Down</td>
+      <td>the same date a month before and after</td>
+    </tr>
+    <tr>
+      <td>Shift+Page Up, Page Down</td>
+      <td>the same date a year before and after</td>
+    </tr>
+    <tr>
+      <td>Enter and Space</td>
+      <td>chooses the day</td>
+    </tr>
+  </tbody>
+</table>
 
 Where a month is shorter, the date is its last day. Leaving the months shown shows the next.
 

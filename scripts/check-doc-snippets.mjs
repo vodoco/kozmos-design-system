@@ -114,6 +114,25 @@ const mdxFiles = [
   // The Dashboard modules' pages (decision 183).
   ...walk(path.join(ROOT, "packages/react/src/dashboard"), [".mdx"]),
 ];
+
+// Storybook reads a page's Markdown without tables: `| --- |` reached readers
+// as raw text on eight pages until 31 December 2026. A table is a <table>.
+for (const file of [
+  ...mdxFiles,
+  ...walk(path.join(ROOT, "apps/docs/src"), [".mdx"]),
+]) {
+  let fenced = false;
+  fs.readFileSync(file, "utf8")
+    .split("\n")
+    .forEach((line, index) => {
+      if (line.startsWith("```")) fenced = !fenced;
+      if (!fenced && /^\s*\|\s*:?-{3}/.test(line))
+        problems.push(
+          `${path.relative(ROOT, file)}:${index + 1}: a Markdown table, which Storybook shows as raw text; write a <table>, as Button.mdx does`,
+        );
+    });
+}
+
 let snippetCount = 0;
 let identifierCount = 0;
 let unknownIdentifiers = 0;
