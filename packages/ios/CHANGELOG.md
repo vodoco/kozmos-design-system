@@ -35,6 +35,22 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     name, "Hue value".
   - `color_changed` tells the colour that was chosen. A hue or a preset could tell the one before it.
 
+- **`KozmosColorPicker`'s square and its value boxes work** (GAP-615). They showed the colour and took nothing. It looks as
+  it did until it is touched. **What an app sees without changing anything:**
+  - A finger on the square chooses the saturation and the lightness, from where it comes down to where it lifts. What
+    scrolls round it stays, and so does a sheet. `value` is set as it moves and `color_changed` is sent once, as it lifts.
+    A hardware keyboard's arrows move it by 1, and by 10 with Shift. It is not turned round right to left.
+  - VoiceOver has it as one adjustable element, "Choose saturation and lightness", where it was "Saturation and lightness"
+    and only read. A swipe up or down moves the saturation by ten, and its actions are Lighter, Darker, More saturated and
+    Less saturated.
+  - Each value is a text field: a number brings the number pad, with Done over it, and a hex the letters in capitals. What
+    is typed counts with each key, held to the value's ends. It stays as it was typed until the field is left, or your
+    app sets another colour. An app's own UI tests find them in `app.textFields`, where they were static texts.
+  - In a scroll view the field that is typed in is brought over the keyboard. Without one there is nothing to bring it by:
+    give a picker that opens low on a screen a `ScrollView`.
+
+  New, for an app in another language: `labels`, a `KozmosColorPickerLabels` with the square's words and Done.
+
 - **`KozmosThemeProvider` takes the theme and the design settings from your app** (GAP-462). Given its content alone it
   is as it was: the phone's theme, until something inside sets another, which is remembered under `"selectedTheme"`. New:
   - `theme: Binding<KozmosThemeMode>`, `.light`, `.dark` or `.system`, held by your app and then not remembered; or

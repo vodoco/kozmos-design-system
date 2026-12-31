@@ -256,14 +256,15 @@ final class KozmosColorPickerPanelTests: XCTestCase {
     }
 
     /// VoiceOver hears what each value is, in the web's words: "220" alone said
-    /// nothing.
+    /// nothing. Read only, where they are words; the fields' are read in the
+    /// interaction host.
     @MainActor func testEachValueHasItsName() async throws {
         for (format, values) in [
             (.hsl, ["Hue value": "220", "Saturation value": "85", "Lightness value": "50", "Opacity value": "100"]),
             (.rgb, ["Red value": "19", "Green value": "91", "Blue value": "236", "Opacity value": "100"]),
             (.hex, ["Hex value": "#135BEC", "Opacity value": "100"]),
         ] as [(KozmosColorPickerFormat, [String: String])] {
-            let picker = KozmosColorPicker(value: .constant("#135BEC"), presets: [], format: format, defaultOpen: true)
+            let picker = KozmosColorPicker(value: .constant("#135BEC"), presets: [], format: format, defaultOpen: true, readOnly: true)
                 .frame(maxHeight: .infinity, alignment: .top)
             try await inspectAccessibility(picker, size: CGSize(width: 390, height: 700)) { window in
                 for (name, value) in values {

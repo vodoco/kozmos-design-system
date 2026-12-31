@@ -104,7 +104,8 @@ final class KozmosFieldHintColourTests: XCTestCase {
 
     /// A field added to the package is added here too, so none is left with
     /// the system's hint: each source file that makes a text field is one the
-    /// tests above draw. OTPInput's cells have no hint.
+    /// tests above draw. OTPInput's cells have no hint, nor have the colour
+    /// picker's values: an empty one is 0.
     func testEveryTextFieldInThePackageIsReadHere() async throws {
         let components = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .appendingPathComponent("../../Sources/Components").standardizedFileURL
@@ -118,7 +119,7 @@ final class KozmosFieldHintColourTests: XCTestCase {
             }
         }
         let read = await Set(Self.fields.map(\.file))
-        XCTAssertEqual(files.subtracting(read).sorted(), ["OTPInput/OTPInput.swift"], "text fields whose hint no test reads")
+        XCTAssertEqual(files.subtracting(read).sorted(), ["ColorPicker/ColorPickerValueField.swift", "OTPInput/OTPInput.swift"], "text fields whose hint no test reads")
         XCTAssertEqual(read.subtracting(files).sorted(), [], "files that make no text field")
     }
 

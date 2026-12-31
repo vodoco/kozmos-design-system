@@ -1164,6 +1164,8 @@ private struct InteractionFixture: View {
             // The painted hue, and a grey for it to be held on (GAP-604).
             KozmosColorPicker(value: Binding(get: { colour }, set: { colour = $0; events.append($0) }), presets: ["#808080"], defaultOpen: true)
                 .frame(width: 338)
+        case "color-square", "color-square-rtl", "color-square-sheet", "color-square-sheet-last":
+            ColourSquareFixture(inSheet: scenario.hasPrefix("color-square-sheet"), isLast: scenario == "color-square-sheet-last", rightToLeft: scenario == "color-square-rtl")
         case "color-typed":
             // A hex typed in the field, with no panel (GAP-416).
             KozmosColorPicker(value: $colour, label: "Brand colour", format: .hex, required: true, placeholder: "#2563EB",
@@ -1260,6 +1262,64 @@ private struct InteractionFixture: View {
                 }
         default:
             Text("Unknown fixture: \(scenario)")
+        }
+    }
+}
+
+/// GAP-615: the open colour picker in a page that scrolls, as an app has it in
+/// its settings, or in a sheet. What the app has is written over it: the
+/// colour and the opacity, how often the colour changed, how often the event
+/// told of it, and for how long before the last of those a finger had it.
+private struct ColourSquareFixture: View {
+    let inSheet: Bool
+    /// Nothing under it, and no presets in it.
+    let isLast: Bool
+    let rightToLeft: Bool
+    @State private var colour = "#135BEC"
+    @State private var alpha = 100.0
+    @State private var changes = 0
+    @State private var told = 0
+    @State private var first: Date?
+    @State private var held = 0.0
+    @State private var shown = false
+    @FocusState private var keyboard: Bool
+
+    var body: some View {
+        if inSheet {
+            Button("Open sheet") { shown = true }
+                .kozmosBottomSheet(isPresented: $shown, title: "Colour", showsCloseButton: true) { page }
+        } else {
+            page
+        }
+    }
+
+    private var page: some View {
+        VStack {
+            HStack {
+                Text("\(colour) \(Int(alpha)) changes \(changes) told \(told) held \(Int(held * 10))").accessibilityIdentifier("colour-state")
+                Button("Keyboard") { keyboard = true }
+            }
+            .font(.caption)
+            ScrollView {
+                VStack {
+                    ForEach(1..<4) { Text("Over \($0)") }
+                    KozmosColorPicker(value: Binding(get: { colour }, set: { next in
+                        if first == nil { first = Date() }
+                        changes += 1
+                        colour = next
+                    }), alpha: $alpha, label: "Brand colour", presets: isLast ? [] : ["#808080"], defaultOpen: true)
+                    .focused($keyboard)
+                    .environment(\.kozmosAnalytics) { event in
+                        guard event.eventName == "color_changed" else { return }
+                        told += 1
+                        held = first.map { Date().timeIntervalSince($0) } ?? 0
+                        first = nil
+                    }
+                    .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
+                    if !isLast { ForEach(1..<40) { Text("Under \($0)") } }
+                }
+                .padding(.horizontal, inSheet ? 16 : 0)
+            }
         }
     }
 }

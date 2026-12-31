@@ -2648,6 +2648,210 @@ final class InteractionTests: XCTestCase {
         XCTAssertEqual(callbacks { _ in false }.last, "#808080")
     }
 
+    // MARK: The colour picker's square and value boxes (GAP-615)
+
+    private var colourSquare: XCUIElement { app.descendants(matching: .any)["Choose saturation and lightness"].firstMatch }
+
+    private func onSquare(_ saturation: CGFloat, _ lightness: CGFloat) -> XCUICoordinate {
+        colourSquare.coordinate(withNormalizedOffset: CGVector(dx: saturation / 100, dy: 1 - lightness / 100))
+    }
+
+    /// The saturation and the lightness it says it is at, once they are near these.
+    private func squareIs(_ saturation: Int, _ lightness: Int, _ what: String = "", within most: Int = 1, file: StaticString = #filePath, line: UInt = #line) {
+        func read() -> [Int] { (colourSquare.value as? String ?? "").split { !$0.isNumber }.compactMap { Int($0) } }
+        func near() -> Bool { let now = read(); return now.count == 2 && abs(now[0] - saturation) <= most && abs(now[1] - lightness) <= most }
+        XCTAssertTrue(within(3, near), "\(what): \(colourSquare.value ?? "no value"), not \(saturation) and \(lightness)", file: file, line: line)
+    }
+
+    /// What the app has: "changes", "told", "held", in tenths of a second.
+    private func colourState(_ name: String) -> Int {
+        let words = app.staticTexts["colour-state"].label.components(separatedBy: " ")
+        return words.firstIndex(of: name).flatMap { Int(words[$0 + 1]) } ?? -1
+    }
+
+    private func openColourSquare(_ scenario: String) {
+        launch(scenario)
+        if scenario.hasPrefix("color-square-sheet") { app.buttons["Open sheet"].tap() }
+        XCTAssertTrue(colourSquare.waitForExistence(timeout: 3), app.debugDescription)
+        // The sheet has stopped.
+        var top = CGFloat.nan
+        XCTAssertTrue(within(3) { defer { top = colourSquare.frame.minY }; return colourSquare.frame.minY == top })
+    }
+
+    /// The ring comes as the finger comes down, and not as it lifts, and goes
+    /// where it goes: the app has each colour, and is told once.
+    func testTheColourSquareHasAFingerAtOnceAndTellsOnce() {
+        openColourSquare("color-square")
+        squareIs(85, 50)
+        onSquare(25, 75).press(forDuration: 1.5)
+        squareIs(25, 75, "pressed")
+        XCTAssertTrue(within(3) { colourState("told") == 1 })
+        XCTAssertEqual(colourState("changes"), 1)
+        XCTAssertGreaterThanOrEqual(colourState("held"), 12, "tenths of a second it had the colour before the finger lifted")
+        onSquare(25, 75).press(forDuration: 0.05, thenDragTo: onSquare(60, 30), withVelocity: .slow, thenHoldForDuration: 0.1)
+        squareIs(60, 30, "dragged")
+        XCTAssertTrue(within(3) { colourState("told") == 2 })
+        XCTAssertGreaterThan(colourState("changes"), 5, "the app has the colours between")
+        // Where it is already, nothing changes and nobody is told.
+        let changes = colourState("changes")
+        onSquare(60, 30).tap()
+        squareIs(60, 30)
+        XCTAssertLessThanOrEqual(colourState("changes"), changes + 1)
+    }
+
+    /// Off the square the finger still has the ring, at its edge.
+    func testADragThatLeavesTheColourSquareStaysAtItsEdges() {
+        openColourSquare("color-square")
+        let middle = onSquare(50, 50), size = colourSquare.frame.size
+        middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: size.width / 2 + 15, dy: -size.height / 2 - 60)), withVelocity: .slow, thenHoldForDuration: 0.1)
+        squareIs(100, 100, "past the top at the right", within: 0)
+        middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: -size.width / 2 - 15, dy: size.height / 2 + 200)), withVelocity: .slow, thenHoldForDuration: 0.1)
+        squareIs(0, 0, "past the foot at the left", within: 0)
+        XCTAssertEqual(colourState("told"), 2)
+    }
+
+    /// A drag that begins on it, straight up or down, chooses a colour: the
+    /// page does not scroll, and the sheet it stands in does not go down.
+    func testADragOnTheColourSquareMovesNoPageAndNoSheet() {
+        for scenario in ["color-square", "color-square-sheet"] {
+            openColourSquare(scenario)
+            let frame = colourSquare.frame
+            for (from, to) in [(90, 10), (10, 90)] as [(CGFloat, CGFloat)] {
+                onSquare(40, from).press(forDuration: 0.05, thenDragTo: onSquare(40, to), withVelocity: .fast, thenHoldForDuration: 0)
+                squareIs(40, Int(to), scenario)
+                XCTAssertEqual(colourSquare.frame, frame, "\(scenario): what is round it moved")
+            }
+            onSquare(40, 90).press(forDuration: 0.05, thenDragTo: onSquare(40, 90).withOffset(CGVector(dx: 0, dy: 400)), withVelocity: .fast, thenHoldForDuration: 0)
+            squareIs(40, 0, scenario)
+            XCTAssertEqual(colourSquare.frame, frame, "\(scenario): what is round it moved")
+            app.terminate()
+        }
+    }
+
+    /// Right to left the square is as it was, as the web's: white at the left.
+    func testTheColourSquareIsNotTurnedRoundRightToLeft() {
+        openColourSquare("color-square-rtl")
+        onSquare(10, 80).tap()
+        squareIs(10, 80)
+        onSquare(10, 80).press(forDuration: 0.05, thenDragTo: onSquare(90, 40), withVelocity: .slow, thenHoldForDuration: 0.1)
+        squareIs(90, 40)
+    }
+
+    /// A hardware keyboard's arrows, by 1 and with Shift by 10, each told.
+    func testAKeyboardMovesTheColourSquare() {
+        openColourSquare("color-square")
+        app.buttons["Keyboard"].tap()
+        for (key, shift, saturation, lightness) in [(XCUIKeyboardKey.rightArrow, false, 86, 50), (.upArrow, false, 86, 51), (.leftArrow, true, 76, 51), (.downArrow, true, 76, 41),
+                                                    (.rightArrow, true, 86, 41), (.leftArrow, false, 85, 41), (.downArrow, false, 85, 40), (.upArrow, true, 85, 50)] {
+            app.typeKey(key, modifierFlags: shift ? [.shift] : [])
+            squareIs(saturation, lightness, "\(key) \(shift)", within: 0)
+        }
+        XCTAssertEqual(colourState("told"), 8)
+    }
+
+    /// A finger anywhere in a box's 44 puts the caret in it, with the number
+    /// pad. What is typed counts at once, and Done leaves it.
+    func testANumberIsTypedInAColoursBox() {
+        openColourSquare("color-square")
+        let hue = app.textFields["Hue value"], keyboard = app.keyboards.firstMatch, done = app.buttons["Done"]
+        XCTAssertTrue(hue.exists, "no field of the hue's")
+        XCTAssertEqual(hue.value as? String, "220")
+        XCTAssertFalse(done.exists)
+        tap(hue, dx: 20, dy: -17)
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 3), "no keyboard")
+        XCTAssertTrue(app.keys["1"].exists && !app.keys["a"].exists && !app.keys["A"].exists, "not the number pad")
+        XCTAssertTrue(done.waitForExistence(timeout: 3), "no way to leave the box")
+        hue.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3))
+        XCTAssertTrue(within(3) { app.staticTexts["colour-state"].label.hasPrefix("#EC1313") }, "an empty hue is 0: \(app.staticTexts["colour-state"].label)")
+        hue.typeText("400")
+        XCTAssertTrue(within(3) { hue.value as? String == "400" }, "\(hue.value ?? "")")
+        XCTAssertEqual(app.sliders["Hue"].value as? String, "360")
+        done.tap()
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 3), "Done left the keyboard")
+        XCTAssertTrue(within(3) { hue.value as? String == "360" }, "\(hue.value ?? "")")
+        XCTAssertFalse(done.exists)
+    }
+
+    /// The keyboard and its Done are under all of the box that is typed in: in
+    /// a page, in a sheet, where SwiftUI leaves it behind them, and where the
+    /// picker is the last thing in the sheet. What is typed there stays.
+    func testAColoursBoxIsOverItsKeyboard() {
+        for scenario in ["color-square", "color-square-sheet", "color-square-sheet-last"] {
+            openColourSquare(scenario)
+            let opacity = app.textFields["Opacity value"], keyboard = app.keyboards.firstMatch, done = app.buttons["Done"]
+            let over = app.staticTexts["Over 2"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            // In a sheet the box is under the fold: it is drawn up, the sheet first.
+            for _ in 0..<2 where !opacity.isHittable {
+                over.press(forDuration: 0.05, thenDragTo: over.withOffset(CGVector(dx: 0, dy: -250)), withVelocity: .slow, thenHoldForDuration: 0.1)
+            }
+            XCTAssertTrue(within(3) { opacity.isHittable }, "\(scenario): the box is not in view")
+            // Past its number, where the caret goes to the end.
+            tap(opacity, dx: 22, dy: 0)
+            XCTAssertTrue(keyboard.waitForExistence(timeout: 3) && done.waitForExistence(timeout: 3), "\(scenario): no keyboard, or no Done")
+            func foot() -> CGFloat { min(done.frame.minY, keyboard.frame.minY, app.scrollViews.firstMatch.frame.maxY) }
+            // Its frame is a finger's 44, 4 past the box.
+            XCTAssertTrue(within(3) { opacity.frame.maxY - 4 <= foot() }, "\(scenario): \(opacity.frame) goes under \(foot())")
+            opacity.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3) + "140")
+            XCTAssertTrue(within(3) { opacity.value as? String == "140" }, "\(scenario): \(opacity.value ?? "")")
+            XCTAssertLessThanOrEqual(opacity.frame.maxY - 4, foot(), "\(scenario), typed in")
+            done.tap()
+            XCTAssertTrue(within(3) { opacity.value as? String == "100" }, "\(scenario): \(opacity.value ?? "")")
+            app.terminate()
+        }
+    }
+
+    /// The square, pressed, takes the reader out of a box.
+    func testAPressOnTheColourSquareLeavesTheBox() {
+        openColourSquare("color-square")
+        app.textFields["Lightness value"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
+        onSquare(30, 60).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3))
+        squareIs(30, 60)
+    }
+
+    /// A hex is pasted over the one there, and Return leaves its box.
+    func testAHexIsPastedInAColoursBox() {
+        launch("color-format")
+        let hex = app.textFields["Hex value"]
+        XCTAssertTrue(hex.waitForExistence(timeout: 3), "no field of the hex")
+        XCTAssertEqual(hex.value as? String, "#135BEC")
+        UIPasteboard.general.string = "ff8800"
+        hasPasted = true
+        hex.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
+        hex.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 7))
+        hex.press(forDuration: 1.2)
+        let paste = app.descendants(matching: .any).matching(identifier: "Paste").firstMatch
+        XCTAssertTrue(paste.waitForExistence(timeout: 3), "no Paste in the box's edit menu")
+        paste.tap()
+        XCTAssertTrue(within(3) { hex.value as? String == "FF8800" }, "\(hex.value ?? "")")
+        XCTAssertEqual(app.buttons["Color"].value as? String, "#FF8800", "the field over it")
+        hex.typeText("\n")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3), "Return left the keyboard")
+        XCTAssertTrue(within(3) { hex.value as? String == "#FF8800" }, "\(hex.value ?? "")")
+    }
+
+    /// Each box is named as the web's is, its number its value.
+    func testEachOfAColoursBoxesHasItsName() {
+        launch("color-format")
+        for (format, values) in [("HEX", [("Hex value", "#135BEC")]), ("RGB", [("Red value", "19"), ("Green value", "91"), ("Blue value", "236")]),
+                                 ("HSL", [("Hue value", "220"), ("Saturation value", "85"), ("Lightness value", "50")])] {
+            let list = app.buttons["Color format"]
+            if list.value as? String != format {
+                list.tap()
+                XCTAssertTrue(app.buttons[format].waitForExistence(timeout: 3))
+                app.buttons[format].tap()
+            }
+            for (name, value) in values + [("Opacity value", "100")] {
+                let box = app.textFields[name]
+                XCTAssertTrue(box.waitForExistence(timeout: 3), "\(format): no field named \(name)")
+                XCTAssertEqual(box.value as? String, value, name)
+            }
+            XCTAssertEqual(app.textFields.count, values.count + 1)
+        }
+    }
+
     /// A disabled or read-only picker opened by default shows its panel, but
     /// its format box is disabled and opens no menu, as React's select is
     /// disabled with the picker.
