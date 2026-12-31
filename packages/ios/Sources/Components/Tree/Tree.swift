@@ -1044,6 +1044,7 @@ struct KozmosTreeDividedRow: View {
     let onDisclosure: (() -> Void)?
     let action: () -> Void
     @State private var hovered = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.isEnabled) private var isEnabled
     @KozmosReduceMotion private var reduceMotion
 
@@ -1264,33 +1265,51 @@ struct KozmosTreeDividedRow: View {
 
     private var hasMeta: Bool { node.meta != nil || metaView != nil }
 
-    @ViewBuilder
-    private var text: some View {
-        let name = HStack(spacing: KozmosDimensions.primitivesLayoutSpacing75) {
+    /// The name with its count, on one line where a note stands after it.
+    private func name(onOneLine: Bool) -> some View {
+        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             Text(node.value)
                 .kozmosFont(.small)
                 .foregroundColor(KozmosFieldLook.words(disabled: drawsDisabled))
-                .lineLimit(hasMeta && metaPlacement == .inline ? 1 : nil)
+                .lineLimit(onOneLine ? 1 : nil)
             if node.count != nil { KozmosTreeCount(node: node) }
         }
+    }
+
+    @ViewBuilder
+    private var text: some View {
+        let name = name(onOneLine: hasMeta && metaPlacement == .inline)
         if let meta = node.meta {
             let words = Text(meta)
                 .kozmosFont(.caption)
                 .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled))
+            // A second line, so the name is never cut short for it
+            // (GAP-107), 4 under it at either density (GAP-505).
+            let below = VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
+                self.name(onOneLine: false)
+                words.fixedSize(horizontal: false, vertical: true)
+            }
+            let space = Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing100)
             switch metaPlacement {
+            case .inline where dynamicTypeSize.isAccessibilitySize:
+                // After the name while both are whole there; at these sizes a
+                // long one leaves the name no room, and goes under it (GAP-627).
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                        name.fixedSize()
+                        space
+                        words.lineLimit(1).fixedSize()
+                    }
+                    below.frame(maxWidth: .infinity, alignment: .leading)
+                }
             case .inline:
                 name
-                Spacer(minLength: KozmosDimensions.primitivesLayoutSpacing100)
+                space
                 // Whole while the row has room for it, before the name, as the
                 // web's; longer than the row, it is cut short in it (GAP-627).
                 words.lineLimit(1).fixedSize(horizontal: false, vertical: true).layoutPriority(1)
             case .below:
-                // A second line, so the name is never cut short for it
-                // (GAP-107), 4 under it at either density (GAP-505).
-                VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
-                    name
-                    words.fixedSize(horizontal: false, vertical: true)
-                }
+                below
             }
         } else if let metaView {
             // Text the app gives no look takes the note's own.

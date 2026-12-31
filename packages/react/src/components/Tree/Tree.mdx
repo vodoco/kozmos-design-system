@@ -173,7 +173,8 @@ Pointr Cloud's Map Content tree holds thousands of items under a level, in secti
 - **Meta below the name:** `metaPlacement="below"` (on Tree, or a row of its own) draws a row's `meta` on a line under
   its name, so the name keeps the row's width: 'Bean & Leaf Café' whole, with 'Changes awaiting publish' under it
   (GAP-107). `"inline"`, the default, keeps the meta after the name. The line stands 4 under the name at every density,
-  so a Tag there does not touch it. Compose's stand so too.
+  so a Tag there does not touch it. Compose's stand so too. In SwiftUI, at the accessibility text sizes, a `meta` with
+  no room beside its name goes under it on its own.
 
 <Canvas>
   <Story of={TreeStories.SectionsAndRanges} />

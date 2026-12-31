@@ -94,5 +94,37 @@ final class KozmosSmallFaultsTests: XCTestCase {
             XCTAssertLessThanOrEqual(ink.maxX, 360, "\(direction): off the row's right, \(ink)")
         }
     }
+
+    /// Nor does the note take the name's room at the largest text, where it
+    /// left the name a sliver of its first letter: it goes under the name. A
+    /// note with room for both stays beside it.
+    @MainActor func testALongNoteLeavesATreeRowsNameWhole() async throws {
+        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+            func drawn(_ value: String, _ note: String?) async throws -> (name: CGRect, note: CGRect?) {
+                let row = KozmosTreeDividedRow(node: KozmosTreeNode(value: value, meta: note), depth: 0, isParent: false,
+                                               open: false, density: .default, bleed: 0, divided: false) {}
+                    .frame(width: 300)
+                    .frame(width: 420, height: 420, alignment: .top)
+                    .environment(\.layoutDirection, direction)
+                    .environment(\.dynamicTypeSize, .accessibility5)
+                    .background(Color.white).environment(\.colorScheme, .light)
+                let picture = try await RenderedPixels.render(row, size: CGSize(width: 420, height: 420))
+                let pixels = try DrawnPixels(XCTUnwrap(picture.image.cgImage), scale: picture.scale)
+                // The name is black; the row's mark and its note are the muted grey.
+                let name = try XCTUnwrap(pixels.boundingBox { r, g, b, _ in r < 20 && g < 20 && b < 20 }, "no name")
+                let muted: (UInt8, UInt8, UInt8, UInt8) -> Bool = { r, g, b, _ in r > 60 && r < 110 && b > 90 && b < 130 }
+                let after = direction == .leftToRight ? CGRect(x: name.maxX + 8, y: 0, width: 360 - name.maxX - 8, height: 420)
+                    : CGRect(x: 60, y: 0, width: name.minX - 8 - 60, height: 420)
+                return (name, note == nil ? nil : pixels.boundingBox(in: after, where: muted))
+            }
+            let alone = try await drawn("Main building", nil).name
+            let long = try await drawn("Main building", "Changes awaiting publish")
+            XCTAssertEqual(long.name.width, alone.width, accuracy: 0.7, "\(direction): the name is cut short for its note")
+            XCTAssertEqual(long.name.height, alone.height, accuracy: 0.7, "\(direction): the name is cut short for its note")
+            let short = try await drawn("Hall", "9")
+            let beside = try XCTUnwrap(short.note, "\(direction): a short note left the name's side")
+            XCTAssertLessThan(beside.midY, short.name.maxY, "\(direction): a short note is not beside the name")
+        }
+    }
 }
 #endif
