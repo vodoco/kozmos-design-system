@@ -276,7 +276,11 @@ themes. On paper and in forced colours the edge and the icon are the words' colo
 
 IconButton draws it as Button does, and SplitButton draws one edge round its two halves. It has no
 fill, so over a map use AISearchButton. `buttonVariants` on an anchor draws the edge and leaves the
-icon in the ink. It is React's and Vue's alone so far.
+icon in the ink.
+
+On Compose it is `KozmosButtonVariant.Ai`, and IconButton's and SplitButton's of the same name. An icon
+takes the colours where it stands on its own in the button's content, beside the words: in a row of
+your own that holds words too, it is in the ink with them. SwiftUI has none yet.
 
 <PlatformSnippets
     react={`
@@ -304,6 +308,21 @@ const emit = defineEmits<{ summarise: [] }>();
     Summarise
   </KozmosButton>
 </template>
+    `}
+    kotlin={`
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import com.kozmos.components.button.KozmosButton
+import com.kozmos.components.button.KozmosButtonVariant
+import com.kozmos.components.icon.KozmosIcon
+
+@Composable
+fun SummariseButton(onSummarise: () -> Unit) {
+    KozmosButton(onClick = onSummarise, variant = KozmosButtonVariant.Ai) {
+        KozmosIcon(name = "stars-01")
+        Text("Summarise")
+    }
+}
     `}
 />
 
