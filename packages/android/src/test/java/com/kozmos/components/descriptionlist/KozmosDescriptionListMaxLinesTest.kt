@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -20,10 +21,13 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.LiveSemantics
 import com.kozmos.components.ReadNode
+import com.kozmos.components.button.KozmosButton
+import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.live
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.components.traversalOrder
+import com.kozmos.tokens.LocalKozmosUseDarkTokens
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -77,6 +81,24 @@ class KozmosDescriptionListMaxLinesTest {
         frames(4)
         assertEquals("cut again", 2, words().textLayout!!.lineCount)
         assertNotNull(link("Read more"))
+    }
+
+    /** An item gives its value's text the ink, and its link took that too. */
+    @Test fun theLinkIsInALinksColour() {
+        for (dark in listOf(false, true)) run(item = {
+            CompositionLocalProvider(LocalKozmosUseDarkTokens provides dark) {
+                KozmosMaterialTheme {
+                    Column {
+                        KozmosDescriptionListItem("Notes", notes, maxLines = 2)
+                        KozmosButton(onClick = {}, variant = KozmosButtonVariant.Link) { Text("A link") }
+                    }
+                }
+            }
+        }) {
+            fun style(words: String) = read().unmerged.single { it.texts == listOf(words) && it.textLayout != null }.textLayout!!.layoutInput.style
+            assertEquals("dark $dark", style("A link").color, style("Read more").color)
+            assertTrue("dark $dark: not the value's", style("Read more").color != style(notes).color)
+        }
     }
 
     @Test fun aValueThatFitsHasNoLink() = run(item = {
