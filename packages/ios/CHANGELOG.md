@@ -50,6 +50,8 @@ building")`, new: until the reply's first word is here the bubble holds those wo
     `readMoreLabel` and `readLessLabel` are yours to give. VoiceOver hears the whole value either way, and from iOS 18
     whether it is open.
 
+- **`KozmosPasswordInput`'s reveal works in a read-only field** (GAP-639), for every app. It was disabled there, so a
+  password that is only to be read could not be. In a disabled field it is disabled, as it was.
 - **A drawer, a dialog and a tooltip are still under Reduce Motion** (GAP-637), the phone's or `KozmosDesignConfig`'s: they
   come and go at once, where they slid and grew. For every app.
   - **Changed motion:** a drawer slides in in 0.3 s and out in 0.2, a dialog grows from 95 % in 0.3 s, a tooltip in 0.15,

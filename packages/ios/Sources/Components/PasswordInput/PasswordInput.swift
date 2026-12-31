@@ -140,7 +140,8 @@ public struct KozmosPasswordInput: View {
                     }
                     .kozmosBorderlessButtonStyle(hoverShape: KozmosFieldEndShape())
                     .kozmosPointerHover(KozmosFieldEndShape())
-                    .disabled(drawsDisabled || readOnly)
+                    // Not by read only: the value is there to be read (GAP-639).
+                    .disabled(drawsDisabled)
                     .foregroundColor(toggleColor)
                     .accessibilityLabel(isVisible ? hidePasswordLabel : showPasswordLabel)
                     .accessibilityAddTraits(isVisible ? .isSelected : [])
@@ -248,6 +249,6 @@ public struct KozmosPasswordInput: View {
     /// The show and hide toggle: foreground 400 in every status, an action
     /// icon, as React's is (decision 255).
     private var toggleColor: Color {
-        KozmosFieldLook.muted(disabled: drawsDisabled || readOnly)
+        KozmosFieldLook.muted(disabled: drawsDisabled)
     }
 }

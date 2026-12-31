@@ -746,6 +746,10 @@ private struct InteractionFixture: View {
                 Button("Host clears") { otpCode = "" }
                 Button("Host sets 6 cells") { otpLength = 6 }
             }
+        case "password-read-only", "password-disabled":
+            // GAP-639: a password that is only to be read, and one disabled.
+            KozmosPasswordInput(text: .constant("hunter2"), label: "Password", disabled: scenario == "password-disabled",
+                                readOnly: scenario == "password-read-only")
         case "otp-read-only", "otp-disabled":
             KozmosOTPInput(value: $otpCode, label: "Verification code", disabled: scenario == "otp-disabled",
                            readOnly: scenario == "otp-read-only")

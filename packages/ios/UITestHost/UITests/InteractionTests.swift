@@ -4405,6 +4405,30 @@ final class InteractionTests: XCTestCase {
     /// a digit typed is refused and Paste is not offered. XCUITest's `isEnabled`
     /// is the element's not-enabled trait, what VoiceOver reads as dimmed: a
     /// disabled field has it.
+    /// GAP-639: the eye of a read-only password shows it and hides it again; a
+    /// disabled one's takes no press.
+    func testAReadOnlyPasswordIsRevealedByATap() {
+        launch("password-read-only")
+        let field = app.staticTexts["Password"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        func said() -> Bool { app.descendants(matching: .any).matching(NSPredicate(format: "value == 'hunter2'")).firstMatch.exists }
+        XCTAssertFalse(said(), "a hidden password is said")
+        let show = app.buttons["Show password"]
+        XCTAssertTrue(show.isEnabled, "the eye is dimmed")
+        assertTouchTarget(show)
+        show.tap()
+        let hide = app.buttons["Hide password"]
+        XCTAssertTrue(hide.waitForExistence(timeout: 3), "the tap did nothing")
+        XCTAssertTrue(said(), "the password is not shown")
+        hide.tap()
+        XCTAssertTrue(show.waitForExistence(timeout: 3))
+        XCTAssertFalse(said())
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "a read-only field took an edit")
+        app.terminate()
+        launch("password-disabled")
+        XCTAssertFalse(app.buttons["Show password"].isEnabled, "a disabled field's eye works")
+    }
+
     func testAReadOnlyOTPFieldIsReadNotDimmedAndTakesNoEdit() {
         launch("otp-disabled")
         XCTAssertFalse(app.textFields["Verification code"].isEnabled, "a disabled field is not dimmed")
