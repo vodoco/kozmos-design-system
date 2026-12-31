@@ -4999,10 +4999,10 @@
     {
       "part": "Slider",
       "prop": "inverted",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-454",
-      "why": "Neither native fills or runs the track from its end: the minimum is always at the start."
+      "why": "Compose neither fills nor runs the track from its end: the minimum is always at the start."
     },
     {
       "part": "Slider",
@@ -5039,10 +5039,10 @@
     {
       "part": "Slider",
       "prop": "minStepsBetweenThumbs",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-454",
-      "why": "There is no range to keep apart: both natives have one thumb."
+      "why": "There is no range to keep apart: Compose's has one thumb."
     },
     {
       "part": "Slider",
@@ -5050,56 +5050,72 @@
       "platform": "ios",
       "kind": "idiom",
       "binding": "value",
-      "why": "SwiftUI's KozmosSlider writes each move to its `value: Binding<Double>`."
+      "why": "SwiftUI's KozmosSlider writes each move to its `value: Binding<Double>`, or to `values`."
     },
     {
       "part": "Slider",
       "prop": "onValueCommit",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-454",
-      "why": "Both natives know when a drag ends (SwiftUI's `onEditingChanged`, Material's `onValueChangeFinished`) but use it only for the analytics event: a caller is not told."
+      "why": "Compose knows when a drag ends (Material's `onValueChangeFinished`) but uses it only for the analytics event: a caller is not told."
     },
     {
       "part": "Slider",
       "prop": "orientation",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "decided",
+      "row": "GAP-454",
+      "why": "A vertical slider is not built. React passes Radix's `orientation` on, but its own classes draw a horizontal track alone (`SLIDER_TRACK_CLASS` is `h-2 w-full`), so there is no look to follow."
+    },
+    {
+      "part": "Slider",
+      "prop": "orientation",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-454",
-      "why": "Both natives draw a horizontal slider only.",
+      "why": "Compose draws a horizontal slider only.",
       "uncertain": "Both natives are horizontal only. React passes Radix's orientation, but its own classes draw only a horizontal track (`SLIDER_TRACK_CLASS` is `h-2 w-full`), so a vertical React Slider is not drawn as one either: this may be web plumbing or a React defect rather than a native gap."
     },
     {
       "part": "Slider",
       "prop": "showValueTooltip",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-454",
-      "why": "Both natives can draw the value beside the track (`showValue`), but not in a bubble that rides on the thumb."
+      "why": "Compose can draw the value beside the track (`showValue`), but not in a bubble that rides on the thumb."
     },
     {
       "part": "Slider",
       "prop": "step",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-454",
-      "why": "Neither native Slider takes a step: both move continuously, though SwiftUI's Slider has `step:` and Material's `steps` for it."
+      "why": "Compose's Slider takes no step: it moves continuously, though Material's has `steps` for it."
     },
     {
       "part": "Slider",
       "prop": "thumbCount",
-      "platform": ["ios", "android"],
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "values",
+      "why": "SwiftUI's KozmosSlider draws a thumb for each of `values: Binding<[Double]>`, or two for a `ClosedRange`: how many there are is how many values it is given."
+    },
+    {
+      "part": "Slider",
+      "prop": "thumbCount",
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-454",
-      "why": "Both natives draw one thumb on a single value: neither draws a range of two or more thumbs."
+      "why": "Compose draws one thumb on a single value, and no range of two or more thumbs."
     },
     {
       "part": "Slider",
       "prop": "thumbLabels",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-454",
-      "why": "With one thumb, the natives name it by `label`; there are no thumbs to name one by one."
+      "why": "With one thumb, Compose names it by `label`; there are no thumbs to name one by one."
     },
     {
       "part": "SplitButton",

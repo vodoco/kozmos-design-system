@@ -6,6 +6,21 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **`KozmosSlider` is Kozmos's own** (GAP-454, GAP-397, GAP-568), drawn as the web's where it was the system's: a track 8
+  tall in its line, filled in the theme, and a white thumb of 20 in a ring. A call that compiled before still does, and
+  VoiceOver, a hardware keyboard and right to left work as they did. **What an app sees without changing anything:**
+  - It is 20 tall in a layout, where on iOS 26 it was 24: what stands under it is that much nearer.
+  - A press beside the thumb, anywhere in 44, brings it, where only a drag moved it. A drag that goes up or down scrolls
+    the page.
+  - In error the track is outlined and the thumb ringed in the danger red, and no ring is drawn round the slider.
+  - `slider_value_changed` is sent when a drag, a press, a key or VoiceOver's adjust has changed the value, and no longer
+    for a touch that changed nothing.
+  - There is no `UISlider` in it for an app to find. In an app's own UI tests it is still in `app.sliders`.
+
+  New, and off until you pass it: `step`; `values`, a thumb for each, or a `ClosedRange` for two, with `thumbLabels` and
+  `minStepsBetweenThumbs`; `showValueTooltip`, the value in a bubble over the thumb while it is held, under a pointer or
+  has the keyboard; `inverted`; and `onValueCommit`, told once as the reader is done.
+
 - **Fields take more of what React's do.** Every option is new and is off until you pass it: a call that compiled before
   draws and says what it did.
   - **`KozmosFieldWrapper` and `KozmosFormField`** (GAP-424): `.labelAction { }`, a link or a button at the end of the

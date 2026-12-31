@@ -88,64 +88,50 @@ final class KozmosFieldMeasuresTests: XCTestCase {
 
     // MARK: A slider's label
 
-    /// The system's sliders in `view`, each with its frame and its thumb's in
-    /// the window. Asked of the slider: a hosted picture leaves the thumb out.
-    /// On the simulator's screen the thumb is drawn in just this box.
-    @MainActor private func sliders<V: View>(_ view: V, height: CGFloat = 700) async throws -> [(window: UIWindow, slider: UISlider, frame: CGRect, thumb: CGRect)] {
-        func found(_ view: UIView) -> [UISlider] { (view as? UISlider).map { [$0] } ?? view.subviews.flatMap(found) }
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 360, height: height))
-        window.rootViewController = UIHostingController(
-            rootView: view.frame(width: 320).fixedSize(horizontal: false, vertical: true).padding(20)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).ignoresSafeArea())
-        window.isHidden = false
-        window.layoutIfNeeded()
-        try await Task.sleep(nanoseconds: 300_000_000)
-        addTeardownBlock { @MainActor in window.isHidden = true }
-        return found(window).map { slider in
-            let thumb = slider.thumbRect(forBounds: slider.bounds, trackRect: slider.trackRect(forBounds: slider.bounds), value: slider.value)
-            return (window, slider, slider.convert(slider.bounds, to: window), slider.convert(thumb, to: window))
-        }.sorted { $0.frame.minY < $1.frame.minY }
+    /// The thumb of a slider drawn in `ink`: the box of its ring, looked for
+    /// round where it stands, `middle` along the page.
+    private func thumb(at middle: CGFloat, in drawn: RenderedPixels, rows: ClosedRange<CGFloat>, _ ink: Ink) -> CGRect? {
+        drawn.boundingBox(in: CGRect(x: middle - 11, y: rows.lowerBound, width: 22, height: rows.upperBound - rows.lowerBound)) { Self.near(($0, $1, $2), ink, 40) }
     }
 
     /// A slider's label stands 6 over the thumb, as a field's stands 6 over
-    /// the field, its message 6 under it, and the slider still takes a touch
-    /// in the whole of its own frame.
+    /// the field, and its message 6 under it: the slider is as tall as its
+    /// thumb, whatever it takes a finger in.
     @MainActor func testASlidersLabelStandsSixOverItsThumb() async throws {
         let line = UIHostingController(rootView: KozmosFieldLabel(text: "Hue", required: false, color: .black)).sizeThatFits(in: CGSize(width: 300, height: 100)).height
         for error in [nil, "Too low"] as [String?] {
             let view = KozmosSlider(value: .constant(0.6), label: "Hue", errorMessage: error)
             let whole = UIHostingController(rootView: view.frame(width: 320)).sizeThatFits(in: CGSize(width: 320, height: 300)).height
-            let found = try await sliders(view)
-            let one = try XCTUnwrap(found.first, "no slider")
-            print("MEASURE slider, message \(error ?? "none"): label's line \(line), frame \(one.frame), thumb \(one.thumb), label to thumb \(one.thumb.minY - 20 - line), thumb to the end \(20 + whole - one.thumb.maxY)")
-            XCTAssertEqual(one.thumb.minY - 20 - line, 6, accuracy: 0.34, "the label over the thumb")
-            XCTAssertEqual(20 + whole - one.thumb.maxY, error == nil ? 0 : 6 + line, accuracy: 0.34, "the thumb to the message's end")
-            XCTAssertGreaterThanOrEqual(one.frame.height, 31, "the slider's own frame is cut")
-            for y in stride(from: one.frame.minY + 0.5, to: one.frame.maxY, by: 1) {
-                let hit = one.window.hitTest(CGPoint(x: one.thumb.midX, y: y), with: nil)
-                XCTAssertTrue(hit?.isDescendant(of: one.slider) ?? false, "no touch \(y - one.frame.minY) down the slider")
-            }
+            let drawn = try await draw(view, width: 320, height: 140, page: .white)
+            let ink = try DrawnPixels.resolved(error == nil ? KozmosColors.primitivesColorsTheme600 : KozmosColors.primitivesColorsEmotionalDanger600, in: .light)
+            let one = try XCTUnwrap(thumb(at: 20 + 10 + 0.6 * 300, in: drawn, rows: (20 + line)...(20 + line + 32), (ink.r, ink.g, ink.b)), "no thumb")
+            print("MEASURE slider, message \(error ?? "none"): label's line \(line), thumb \(one), label to thumb \(one.minY - 20 - line), thumb to the end \(20 + whole - one.maxY)")
+            XCTAssertEqual(one.height, 20, accuracy: 0.34, "the thumb")
+            XCTAssertEqual(one.minY - 20 - line, 6, accuracy: 0.34, "the label over the thumb")
+            XCTAssertEqual(20 + whole - one.maxY, error == nil ? 0 : 6 + line, accuracy: 0.34, "the thumb to the message's end")
         }
     }
 
     /// Hue's and Opacity's labels stand 6 over their thumbs in the picker too.
+    /// Red, with nothing of it, both thumbs are at their tracks' starts.
     @MainActor func testThePickersSliderLabelsStandSixOverTheirThumbs() async throws {
-        let picker = KozmosColorPicker(value: .constant("#1051E8"), alpha: .constant(60), presets: [], defaultOpen: true)
-        let found = try await sliders(picker)
-        XCTAssertEqual(found.count, 2)
+        let picker = KozmosColorPicker(value: .constant("#FF0000"), alpha: .constant(0), presets: [], defaultOpen: true)
         let drawn = try await draw(picker, width: 320, height: 700, page: .white)
-        for (one, name) in zip(found, ["Hue", "Opacity"]) {
+        let ink = try DrawnPixels.resolved(KozmosColors.primitivesColorsTheme600, in: .light)
+        let thumbs = drawn.shapes(in: CGRect(x: 0, y: 200, width: 360, height: 500)) { Self.near(($0, $1, $2), (ink.r, ink.g, ink.b), 40) }
+            .filter { abs($0.width - 20) < 1 && abs($0.height - 20) < 1 }.sorted { $0.minY < $1.minY }
+        XCTAssertEqual(thumbs.count, 2, "\(thumbs)")
+        for (one, name) in zip(thumbs, ["Hue", "Opacity"]) {
             // The word in its line of 20, against the same word drawn alone.
             let isInk = { (r: UInt8, _: UInt8, _: UInt8) in r < 120 }
             let alone = try await draw(KozmosFieldLabel(text: name, required: false, color: KozmosInk.default), width: 100, height: 60, page: .white)
             let word = try XCTUnwrap(alone.boundingBox(in: CGRect(x: 0, y: 0, width: 140, height: 60), where: isInk))
-            let ink = try XCTUnwrap(drawn.boundingBox(in: CGRect(x: 30, y: one.thumb.minY - 30, width: 70, height: 29), where: isInk), name)
-            let gap = one.thumb.minY - (ink.minY + 40 - word.minY)
+            let ink = try XCTUnwrap(drawn.boundingBox(in: CGRect(x: 30, y: one.minY - 30, width: 70, height: 29), where: isInk), name)
+            let gap = one.minY - (ink.minY + 40 - word.minY)
             print("MEASURE picker \(name): label to thumb \(gap)")
             XCTAssertEqual(gap, 6, accuracy: 0.5, name)
         }
     }
-
     // MARK: The picker's presets
 
     /// A preset is a rounded square of 32 with corners of 8. The first of a

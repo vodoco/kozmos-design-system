@@ -46,17 +46,19 @@ final class KozmosFieldStateTests: XCTestCase {
     }
 
     /// GAP-375: in error, each part is edged in danger 600 and its range, its
-    /// ring and its chosen option's words take the error, as React's do.
+    /// lines and its chosen option's words take the error, as React's do.
     @MainActor func testTheFourPartsInErrorTakeTheDangerEdge() throws {
         let danger = KozmosColors.primitivesColorsEmotionalDanger600
         try assertSameColour(KozmosTextarea(text: .constant(""), error: true).edgeColor, danger, "Textarea's edge in error")
         try assertSameColour(KozmosTextarea(text: .constant("")).edgeColor, KozmosColors.semanticsBorderInput, "Textarea's edge at rest")
         try assertSameColour(KozmosSearch(text: .constant(""), errorMessage: "No match.").edgeColor, danger, "Search's edge in error")
         try assertSameColour(KozmosSearch(text: .constant("")).edgeColor, KozmosColors.semanticsBorderInput, "Search's edge at rest")
-        try assertSameColour(KozmosSlider(value: .constant(0.5), error: true).rangeColor, danger, "Slider's range in error")
-        try assertSameColour(KozmosSlider(value: .constant(0.5), error: true).ringColor, danger, "Slider's ring in error")
-        try assertSameColour(KozmosSlider(value: .constant(0.5)).rangeColor, KozmosColors.primitivesColorsTheme600, "Slider's range at rest")
-        try assertSameColour(KozmosSlider(value: .constant(0.5)).ringColor, .clear, "Slider's ring at rest")
+        let wrong = KozmosSliderLook(disabled: false, inError: true), rest = KozmosSliderLook(disabled: false, inError: false)
+        try assertSameColour(wrong.range, danger, "Slider's range in error")
+        try assertSameColour(wrong.trackLine, danger, "Slider's track's line in error")
+        try assertSameColour(wrong.thumbLine, danger, "Slider's thumb's ring in error")
+        try assertSameColour(rest.range, KozmosColors.primitivesColorsTheme600, "Slider's range at rest")
+        try assertSameColour(rest.trackLine, KozmosColors.semanticsBorderInput, "Slider's track's line at rest")
         let segmented = KozmosSegmentedControl(selection: .constant(0), items: ["Walk", "Lift"], error: true)
         try assertSameColour(segmented.edgeColor, danger, "SegmentedControl's edge in error")
         XCTAssertEqual(segmented.edgeWidth, 2)

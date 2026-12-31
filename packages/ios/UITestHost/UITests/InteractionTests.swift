@@ -3360,6 +3360,141 @@ final class InteractionTests: XCTestCase {
         XCTAssertEqual(said.filter { $0 == "Floor-plan opacity" }.count, 1, "the slider's name is heard \(said)")
     }
 
+    // MARK: Sliders (GAP-454, GAP-568)
+
+    /// Where a slider's thumb is, by its value: its middle goes from 10 in to
+    /// 10 short of the far end.
+    private func thumb(_ slider: XCUIElement, _ value: CGFloat, beside: CGVector = .zero) -> XCUICoordinate {
+        let from = 10 + (slider.frame.width - 20) * value / 100
+        return slider.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: from + beside.dx, dy: beside.dy))
+    }
+
+    private func number(_ slider: XCUIElement) -> Int {
+        Int((slider.value as? String ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "%"))) ?? -1
+    }
+
+    /// Whether a bubble stands over a slider's thumb: its line, half a point
+    /// up its foot, is not the page. XCUI has no element for it, as VoiceOver
+    /// has none.
+    private func hasBubble(_ slider: XCUIElement, over value: CGFloat) -> Bool {
+        let screen = app.screenshot().image, frame = slider.frame
+        func colour(_ value: CGFloat) -> String {
+            Self.colour(screen, at: CGPoint(x: frame.minX + 10 + (frame.width - 20) * value / 100, y: frame.midY - 18.5), pointsWide: app.frame.width)
+        }
+        return colour(value) != colour(value > 50 ? 20 : 80)
+    }
+
+    /// A drag moves it, wherever in its 44 the finger came down, keeping its
+    /// distance, and tells the app once.
+    func testASliderIsDraggedAndTellsItsAppOnce() {
+        launch("sliders")
+        let volume = app.sliders["Volume"]
+        XCTAssertEqual(volume.frame.height, 44, accuracy: 0.5)
+        thumb(volume, 50, beside: CGVector(dx: 15, dy: 18))
+            .press(forDuration: 0.05, thenDragTo: thumb(volume, 80, beside: CGVector(dx: 15, dy: 60)), withVelocity: .slow, thenHoldForDuration: 0.1)
+        afterTouch { number(volume) != 50 }
+        XCTAssertEqual(number(volume), 80, accuracy: 1, "a drag of 30 hundredths")
+        received("volume \(number(volume))")
+        // Past the end it is at the end.
+        thumb(volume, CGFloat(number(volume))).press(forDuration: 0.05, thenDragTo: thumb(volume, 130))
+        received("volume 80|volume 100")
+        // By tens, read from the right: to the left is more.
+        let depth = app.sliders["Depth"]
+        thumb(depth, 50).press(forDuration: 0.05, thenDragTo: thumb(depth, 28), withVelocity: .slow, thenHoldForDuration: 0.1)
+        received("volume 80|volume 100|depth 70")
+    }
+
+    /// GAP-568: a press 21 from the thumb's middle brings it, and one 21 over
+    /// the track does; one on the thumb moves and tells nothing.
+    func testAPressBesideASlidersThumbBringsIt() {
+        launch("sliders")
+        let volume = app.sliders["Volume"], width = volume.frame.width - 20
+        thumb(volume, 50, beside: CGVector(dx: 8, dy: 0)).tap()
+        thumb(volume, 50, beside: CGVector(dx: 21, dy: 0)).tap()
+        afterTouch { number(volume) != 50 }
+        XCTAssertEqual(CGFloat(number(volume)), 50 + 2100 / width, accuracy: 1)
+        let once = "volume \(number(volume))"
+        received(once)
+        for over in [-21, 21] as [CGFloat] {
+            thumb(volume, over < 0 ? 20 : 90, beside: CGVector(dx: 0, dy: over)).tap()
+            afterTouch { number(volume) == (over < 0 ? 20 : 90) }
+        }
+        received("\(once)|volume 20|volume 90")
+    }
+
+    /// A finger that comes down on a slider and goes up or down scrolls the
+    /// page, and the slider stays as it was.
+    func testAScrollThatBeginsOnASliderScrollsThePage() {
+        launch("sliders")
+        let volume = app.sliders["Volume"], price = app.sliders["Least"], top = price.frame.minY
+        for (slider, value) in [(price, nil), (volume, 50)] as [(XCUIElement, CGFloat?)] {
+            let start = value.map { thumb(slider, $0) } ?? slider.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let by: CGFloat = slider == price ? -60 : 60
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 3, dy: by)), withVelocity: .slow, thenHoldForDuration: 0.2)
+            if slider == price {
+                afterTouch { price.frame.minY < top - 20 }
+                XCTAssertLessThan(price.frame.minY, top - 20, "the page did not scroll")
+            } else {
+                afterTouch { price.frame.minY > top - 20 }
+                XCTAssertGreaterThan(price.frame.minY, top - 20, "the page did not scroll back")
+            }
+        }
+        XCTAssertEqual(number(volume), 50)
+        XCTAssertEqual(number(price), 30)
+        received("none")
+        // It is a slider still.
+        thumb(volume, 50).press(forDuration: 0.05, thenDragTo: thumb(volume, 70), withVelocity: .slow, thenHoldForDuration: 0.1)
+        received("volume \(number(volume))")
+    }
+
+    /// A thumb dragged at its neighbour stops there and stays the one it is;
+    /// two on one point come apart whichever way the finger goes.
+    func testTwoThumbsThatMeet() {
+        launch("sliders")
+        let least = app.sliders["Least"], most = app.sliders["Most"], volume = app.sliders["Volume"]
+        /// A place on the price's track: its thumbs are 44 wide each, and it is as wide as the volume's.
+        func at(_ value: CGFloat, on slider: XCUIElement) -> XCUICoordinate {
+            volume.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: 10 + (volume.frame.width - 20) * value / 100, dy: slider.frame.midY - volume.frame.minY))
+        }
+        at(30, on: least).press(forDuration: 0.05, thenDragTo: at(90, on: least), withVelocity: .slow, thenHoldForDuration: 0.1)
+        received("price 70 70")
+        XCTAssertEqual([number(least), number(most)], [70, 70])
+        at(70, on: least).press(forDuration: 0.05, thenDragTo: at(40, on: least), withVelocity: .slow, thenHoldForDuration: 0.1)
+        afterTouch { number(least) < 70 }
+        XCTAssertEqual(number(least), 40, accuracy: 1)
+        XCTAssertEqual(number(most), 70)
+        let first = app.sliders["First"], second = app.sliders["Second"]
+        at(50, on: first).press(forDuration: 0.05, thenDragTo: at(80, on: first), withVelocity: .slow, thenHoldForDuration: 0.1)
+        afterTouch { number(second) > 50 }
+        XCTAssertEqual(number(second), 80, accuracy: 1)
+        XCTAssertEqual(number(first), 50)
+        received("price 70 70|price \(number(least)) 70|meet 50 \(number(second))")
+    }
+
+    /// A hardware keyboard's arrows: each key moves it by a step, or by a
+    /// hundredth, and is told; right is less where it is read from the right.
+    /// The one that has the keyboard shows its value in its bubble.
+    func testAKeyboardMovesASlider() {
+        launch("sliders")
+        let volume = app.sliders["Volume"], depth = app.sliders["Depth"]
+        XCTAssertFalse(hasBubble(volume, over: 50), "a bubble with nothing on the thumb")
+        app.buttons["Keyboard to volume"].tap()
+        XCTAssertTrue(within(3) { hasBubble(volume, over: 50) }, "no bubble on the thumb that has the keyboard")
+        app.typeKey(XCUIKeyboardKey.rightArrow, modifierFlags: [])
+        app.typeKey(XCUIKeyboardKey.upArrow, modifierFlags: [.shift])
+        app.typeKey(XCUIKeyboardKey.leftArrow, modifierFlags: [])
+        received("volume 51|volume 61|volume 60")
+        XCTAssertEqual(number(volume), 60)
+        app.buttons["Keyboard to depth"].tap()
+        XCTAssertTrue(within(3) { !hasBubble(volume, over: 60) }, "the bubble stayed on the thumb the keyboard left")
+        app.typeKey(XCUIKeyboardKey.rightArrow, modifierFlags: [])
+        app.typeKey(XCUIKeyboardKey.upArrow, modifierFlags: [])
+        app.typeKey(XCUIKeyboardKey.upArrow, modifierFlags: [])
+        received("volume 51|volume 61|volume 60|depth 40|depth 50|depth 60")
+        XCTAssertEqual(number(depth), 60)
+    }
+
     /// GAP-375: a labelled Textarea and Search are named by their label, as
     /// React's `<label htmlFor>` names the field, with words typed in them.
     /// The text area had no name at all, and the search was named by its

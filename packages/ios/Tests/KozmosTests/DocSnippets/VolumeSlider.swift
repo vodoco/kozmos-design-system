@@ -5,9 +5,9 @@ import SwiftUI
 import Kozmos
 
 // The label is drawn over the slider and is its name, as React's label.
-// Given words, as React's error="...", it is in error: the range and a ring
-// round the track are danger 600, the label and the words under it are the
-// danger text role, and VoiceOver says the words after the value.
+// Given words, as React's error="...", it is in error: the track's line, its
+// range and the thumb's ring are danger 600, the label and the words under it
+// are the danger text role, and VoiceOver says the words after the value.
 struct VolumeSlider: View {
     @Binding var volume: Double
     let problem: String?

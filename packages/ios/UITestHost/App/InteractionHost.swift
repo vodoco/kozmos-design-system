@@ -1153,6 +1153,8 @@ private struct InteractionFixture: View {
             ], selection: Binding(get: { treeChecked }, set: { treeChecked = $0; events.append("checked \($0.sorted().joined(separator: ","))") }),
                 checkable: true)
                 .frame(height: 180)
+        case "sliders":
+            SlidersFixture { events.append($0) }
         case "color-format", "color-format-disabled", "color-format-readonly":
             KozmosColorPicker(value: $colour, format: .hex, defaultOpen: true,
                 disabled: scenario == "color-format-disabled", readOnly: scenario == "color-format-readonly")
@@ -1253,6 +1255,48 @@ private struct InteractionFixture: View {
                 }
         default:
             Text("Unknown fixture: \(scenario)")
+        }
+    }
+}
+
+/// GAP-454, GAP-568: sliders at the top of a page that scrolls, as an app has
+/// them in its settings. One of one value with its bubble, one of two, two
+/// that stand on one point, and one by tens in a language read from the right.
+/// Each is reported once it is told, in whole numbers.
+private struct SlidersFixture: View {
+    let event: (String) -> Void
+    @State private var volume = 50.0
+    @State private var price = 30.0...70.0
+    @State private var meet = [50.0, 50.0]
+    @State private var depth = 50.0
+    /// Which of them has the keyboard, the app's to give.
+    @FocusState private var keyboard: String?
+
+    private static func whole(_ value: Double) -> String { "\(Int(value.rounded()))" }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 40) {
+                KozmosSlider(value: $volume, range: 0...100, label: "Volume", formatValue: { Self.whole($0) + "%" }, showValueTooltip: true) {
+                    event("volume " + Self.whole($0))
+                }
+                .focused($keyboard, equals: "volume")
+                KozmosSlider(value: $price, range: 0...100, label: "Price", formatValue: Self.whole, thumbLabels: ["Least", "Most"]) {
+                    event("price \(Self.whole($0.lowerBound)) \(Self.whole($0.upperBound))")
+                }
+                KozmosSlider(values: $meet, range: 0...100, label: "Meet", formatValue: Self.whole, thumbLabels: ["First", "Second"]) {
+                    event("meet " + $0.map(Self.whole).joined(separator: " "))
+                }
+                KozmosSlider(value: $depth, range: 0...100, label: "Depth", formatValue: Self.whole, step: 10) { event("depth " + Self.whole($0)) }
+                    .focused($keyboard, equals: "depth")
+                    .environment(\.layoutDirection, .rightToLeft)
+                ForEach(1..<40) { Text("Row \($0)") }
+            }
+            .padding(.top, 40)
+        }
+        HStack {
+            Button("Keyboard to volume") { keyboard = "volume" }
+            Button("Keyboard to depth") { keyboard = "depth" }
         }
     }
 }

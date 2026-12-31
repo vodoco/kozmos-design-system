@@ -12,6 +12,13 @@ Adjusts a numeric value or range. In React, provide `label`, `aria-label` or
 `thumbLabels` (for example, minimum and maximum price). Helper/error descriptions
 are associated with the interactive thumbs.
 
+In SwiftUI the slider is Kozmos's own, drawn as the web's, and takes `step`, `inverted`,
+`showValueTooltip` and `onValueCommit` under React's names. For a thumb each, give it `values`, or a
+`ClosedRange` for two, with `thumbLabels` and `minStepsBetweenThumbs`; a thumb stops at its
+neighbour, where the web's goes on past it. With no `step` it moves freely: an arrow by a hundredth
+of its range and VoiceOver by a tenth, where React steps by 1. A finger that goes up or down on it
+scrolls the page. There is no vertical slider.
+
 <Canvas>
   <Story of={SliderStories.Default} />
 </Canvas>
@@ -47,9 +54,9 @@ import SwiftUI
 import Kozmos
 
 // The label is drawn over the slider and is its name, as React's label.
-// Given words, as React's error="...", it is in error: the range and a ring
-// round the track are danger 600, the label and the words under it are the
-// danger text role, and VoiceOver says the words after the value.
+// Given words, as React's error="...", it is in error: the track's line, its
+// range and the thumb's ring are danger 600, the label and the words under it
+// are the danger text role, and VoiceOver says the words after the value.
 struct VolumeSlider: View {
     @Binding var volume: Double
     let problem: String?
@@ -142,7 +149,8 @@ struct FloorPlanOpacity: View {
                 value: $opacity,
                 range: 0...1,
                 showValue: true,
-                formatValue: { "\\(Int(($0 * 100).rounded()))%" }
+                formatValue: { "\\(Int(($0 * 100).rounded()))%" },
+                step: 0.05
             )
             .accessibilityLabel("Floor-plan opacity")
         }
