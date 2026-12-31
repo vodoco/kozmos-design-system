@@ -26,6 +26,10 @@ public enum KozmosIconColor {
     case muted
     case primary
     case destructive
+    /// What may be lost or needs care (GAP-531), in the ink Alert's and
+    /// Dialog's warnings are in. A colour says nothing to VoiceOver: name the
+    /// icon, or say the warning in the words beside it.
+    case warning
 
     var swiftUIColor: Color {
         switch self {
@@ -36,6 +40,8 @@ public enum KozmosIconColor {
         // The danger role, React's `text-destructive-text` (decision 256):
         // a glyph on a surface, where danger 600 is the fill.
         case .destructive: return KozmosColors.semanticsEmotionDangerText
+        // React's `text-warning-text`.
+        case .warning: return KozmosColors.semanticsEmotionAlertText
         }
     }
 }

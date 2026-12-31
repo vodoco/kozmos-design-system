@@ -79,6 +79,27 @@ final class KozmosFieldWrapperOptionsTests: XCTestCase {
         }
     }
 
+    /// The words are React's `error` as a string, which is an error by itself
+    /// (GAP-581): the label and the words are red, as with `error` set.
+    @MainActor func testAnErrorsWordsAloneAreAnError() async throws {
+        func reds(_ field: some View) async throws -> [Int] {
+            let red = try rgb(KozmosColors.semanticsEmotionDangerText, .light)
+            let drawn = try await RenderedPixels.render(
+                page(field).background(KozmosColors.primitivesColorsBackground0).environment(\.colorScheme, .light),
+                size: CGSize(width: 328, height: 120))
+            return [CGRect(x: 0, y: 0, width: 328, height: 20), CGRect(x: 0, y: 76, width: 328, height: 24)]
+                .map { drawn.count(in: $0) { near($0, $1, $2, red, 6) } }
+        }
+        let asked = try await reds(KozmosFieldWrapper(label: "Email", error: true, errorMessage: "Not an address") { control })
+        XCTAssertGreaterThan(try XCTUnwrap(asked.min()), 10, "the label and the words, \(asked)")
+        let words = try await reds(KozmosFieldWrapper(label: "Email", errorMessage: "Not an address") { control })
+        XCTAssertEqual(words, asked)
+        for none in [nil, ""] {
+            let rest = try await reds(KozmosFieldWrapper(label: "Email", helperText: "For the receipt", errorMessage: none) { control })
+            XCTAssertEqual(rest, [0, 0], "no words, no error")
+        }
+    }
+
     /// React's `gap-3`: it kept 36 from words at its line's end.
     @MainActor func testALongLabelKeeps12FromWhatIsAtItsLinesEnd() async throws {
         // Broken at any letter, so its lines are as long as they may be but for one.

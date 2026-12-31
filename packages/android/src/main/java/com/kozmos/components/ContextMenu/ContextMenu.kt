@@ -3,6 +3,7 @@ package com.kozmos.components.contextmenu
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -44,7 +45,8 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.menu.KozmosMenuContent
 import com.kozmos.components.menu.KozmosMenuItem
 import com.kozmos.components.menu.KozmosMenuItems
-import com.kozmos.components.menu.KozmosMenuPopup
+import com.kozmos.components.menu.KozmosMenuPanel
+import com.kozmos.components.menu.KozmosPanelPopup
 
 /**
  * A context menu on [content] (GAP-155): the same items `KozmosMenu` draws,
@@ -69,6 +71,14 @@ import com.kozmos.components.menu.KozmosMenuPopup
  * @param label The area's name when no element in it is marked: "More
  *   options" by default, the words SplitButton's menu half and React's
  *   `aria-label` for an overflow menu use. Pass the product's own words.
+ * @param header What the menu acts on, over its rows (GAP-499): a Combobox or
+ *   a Select of the things under the finger, where a press can mean one of
+ *   several. Choosing in it leaves the menu open, and the rows act on the one
+ *   chosen. The panel is then 256 wide at least, on a panel's corner. Opened
+ *   from a keyboard, the menu gives it the focus; Down goes on to the rows.
+ * @param menuLabel The menu's own name, which TalkBack says as it opens, and
+ *   again when it changes: with a [header], name it for the one chosen,
+ *   "Actions for Gate A12".
  *
  * It closes when dismissed and after an item is picked, which calls
  * [onItemClick].
@@ -80,11 +90,24 @@ fun KozmosContextMenuArea(
     modifier: Modifier = Modifier,
     showMenuLabel: String = "Show menu",
     label: String = "More options",
+    header: (@Composable () -> Unit)? = null,
+    menuLabel: String? = null,
     content: @Composable () -> Unit
 ) {
     val state = remember { KozmosContextMenuState() }
-    KozmosContextMenuArea(menu, onItemClick, modifier, showMenuLabel, state, label, content)
+    KozmosContextMenuArea(menu, onItemClick, modifier, showMenuLabel, state, label, header, menuLabel, content)
 }
+
+/** The signature before `header` and `menuLabel` (GAP-499), kept for a call that passes everything by position. */
+@Composable
+fun KozmosContextMenuArea(
+    menu: KozmosMenuContent,
+    onItemClick: (KozmosMenuItem) -> Unit,
+    modifier: Modifier,
+    showMenuLabel: String,
+    label: String,
+    content: @Composable () -> Unit
+) = KozmosContextMenuArea(menu, onItemClick, modifier, showMenuLabel, label, header = null, menuLabel = null, content = content)
 
 /** Where the menu is open, in the area's pixels from its top left; null while closed. */
 internal class KozmosContextMenuState {
@@ -99,6 +122,8 @@ internal fun KozmosContextMenuArea(
     showMenuLabel: String,
     state: KozmosContextMenuState,
     label: String = "More options",
+    header: (@Composable () -> Unit)? = null,
+    menuLabel: String? = null,
     content: @Composable () -> Unit
 ) {
     var size by remember { mutableStateOf(IntSize.Zero) }
@@ -176,20 +201,31 @@ internal fun KozmosContextMenuArea(
         // The menu's anchor: an empty box where it was asked for, which is
         // counted from the area's left in both directions.
         Box(Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset { state.openAt ?: IntOffset.Zero }.size(0.dp)) {
-            KozmosMenuPopup(
+            KozmosPanelPopup(
                 expanded = state.openAt != null,
                 onDismissRequest = { state.openAt = null },
                 // At the press, not under it.
                 gap = 0.dp
-            ) {
-                KozmosMenuItems(
-                    content = menu,
-                    onItemClick = onItemClick,
-                    onDismissRequest = { state.openAt = null }
-                )
+            ) { surface ->
+                KozmosContextMenuPanel(menu, onItemClick, { state.openAt = null }, header, menuLabel, surface)
             }
         }
     }
+}
+
+/** What a context menu's window holds: Menu's panel, or the one with a [header]. */
+@Composable
+internal fun KozmosContextMenuPanel(
+    menu: KozmosMenuContent,
+    onItemClick: (KozmosMenuItem) -> Unit,
+    onDismissRequest: () -> Unit,
+    header: (@Composable () -> Unit)? = null,
+    menuLabel: String? = null,
+    surface: Modifier = Modifier
+) {
+    val rows: @Composable ColumnScope.() -> Unit = { KozmosMenuItems(menu, onItemClick, onDismissRequest) }
+    if (header == null) KozmosMenuPanel(surface = surface.kozmosMenuNamed(menuLabel), content = rows)
+    else KozmosHeadedMenuPanel(header, menuLabel, surface, rows)
 }
 
 /**

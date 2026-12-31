@@ -173,7 +173,7 @@ Pointr Cloud's Map Content tree holds thousands of items under a level, in secti
 - **Meta below the name:** `metaPlacement="below"` (on Tree, or a row of its own) draws a row's `meta` on a line under
   its name, so the name keeps the row's width: 'Bean & Leaf Café' whole, with 'Changes awaiting publish' under it
   (GAP-107). `"inline"`, the default, keeps the meta after the name. The line stands 4 under the name at every density,
-  so a Tag there does not touch it.
+  so a Tag there does not touch it. Compose's stand so too.
 
 <Canvas>
   <Story of={TreeStories.SectionsAndRanges} />
@@ -445,7 +445,10 @@ check alone.
   `"independent"` a parent's mixed state does not count it, nor does checking that parent check it.
 - **Composing:** `TreeItemRow`, `TreeParentItemRow` and `TreeChildItemRow` take `checkDisabled` beside `checked`.
 
-SwiftUI's and Compose's trees have no such row yet: `disabled` closes the row there.
+SwiftUI's `KozmosTreeNode` takes `isCheckDisabled` and Compose's `checkDisabled`, and the row is the same, in a tree and
+as an item of its own: a tap, Space and Return open and close it. VoiceOver hears "Unchecked, Cannot be changed,
+Collapsed" after its name and TalkBack "Not checked, Disabled, Collapsed", and both can still open it. VoiceOver does not
+say it is dimmed, as the web's is: on iOS a dimmed row takes no double tap, and this one opens at it.
 
 <Canvas>
   <Story of={TreeStories.CheckDisabled} />
@@ -511,6 +514,69 @@ const checked = ref([])
     v-model:selected-ids="checked"
   />
 </template>
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+struct AccessScope: View {
+    @State private var checked: Set<String> = []
+
+    private let clients = [
+        KozmosTreeNode(
+            id: "acme",
+            value: "Acme Airports",
+            children: [
+                KozmosTreeNode(id: "acme-ist", value: "Istanbul Terminal 1"),
+                KozmosTreeNode(id: "acme-saw", value: "Sabiha Gökçen"),
+            ],
+            meta: "Has a role",
+            isCheckDisabled: true // it opens, and cannot be checked
+        ),
+        KozmosTreeNode(id: "contoso", value: "Contoso Retail"),
+    ]
+
+    var body: some View {
+        KozmosTree(nodes: clients, selection: $checked, checkable: true, label: "Access scope")
+    }
+}
+    `}
+    kotlin={`
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.kozmos.components.tree.KozmosTree
+import com.kozmos.components.tree.KozmosTreeNode
+import com.kozmos.components.tree.KozmosTreeSelectionMode
+
+private val clients = listOf(
+    KozmosTreeNode(
+        id = "acme",
+        name = "Acme Airports",
+        children = listOf(
+            KozmosTreeNode("acme-ist", "Istanbul Terminal 1"),
+            KozmosTreeNode("acme-saw", "Sabiha Gökçen")
+        ),
+        meta = "Has a role",
+        checkDisabled = true // it opens, and cannot be checked
+    ),
+    KozmosTreeNode("contoso", "Contoso Retail")
+)
+
+@Composable
+fun AccessScope() {
+    var checked by remember { mutableStateOf(emptySet<String>()) }
+    KozmosTree(
+        data = clients,
+        selectionMode = KozmosTreeSelectionMode.Multiple,
+        selectedIds = checked,
+        onSelectedIdsChange = { checked = it },
+        checkable = true,
+        label = "Access scope"
+    )
+}
     `}
 />
 
