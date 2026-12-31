@@ -268,6 +268,19 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - The panel is 8 under the field (6) and its contents 13 in (12), and TalkBack hears a preset as "Use #135BEC", and which is
     chosen; it heard a button without a name.
 
+- **For every app: `KozmosDrawer` slides in and out (GAP-620).** As `open` turns true it comes from its edge in 300 ms, and as it
+  turns false it goes in 200, its scrim fading, as the web's; it was there, and gone, at once. An inline one slides too. With
+  the phone's animations off it does not move, and one that is open from the start is there. No call changes. **Three things to
+  look at:**
+  - **`drawerContent` stays composed for the 200 ms it takes to go.** Contents that read what you clear as you close it,
+    `selected!!.name`, can now fail, or show empty as they leave: keep the last one, or clear it later. The overload that
+    takes a `KozmosDrawerContent` keeps its own words.
+  - `if (open) KozmosDrawer(open = true, …)` takes the drawer away with its movement: pass `open` instead.
+  - A UI test that looks for the drawer to be gone right after it closes must wait for it.
+
+  On its way out it is closed already: the page has its touches, its keys and back, TalkBack does not find it, and
+  `onDismissRequest` is not called again.
+
 - **Routes and the assistant look as React's do.** Sizes are at the default font size; what was is in brackets.
   - **`KozmosRouteLocationField`'s buttons are drawn on the label's line, over the field, which does not move when they
     appear (decision 321).** Clear, once something is typed, was a button as wide as the field under it, and Cancel was under
