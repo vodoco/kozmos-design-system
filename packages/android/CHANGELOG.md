@@ -6,6 +6,10 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **More of what product teams asked for, as React has it.** Every option is new and off until you pass it: a call that
+  compiled before draws and says what it did, unless the line says "for every app".
+  - **`KozmosEmptyState`** (GAP-326): `titleLevel`, a `KozmosHeadingLevel`, makes the title a heading, for a page's main
+    message such as "Page not found". TalkBack says so and its headings navigation stops there. It looks the same.
 - **The assistant says what it is doing** (GAP-619). `KozmosAIMessage(activity = "Looking through this
 building", status = KozmosAIMessageStatus.Streaming)`, new: until the reply's first word is here the bubble holds those words, with a light in the assistant's
   colours passing over them from the reading side. They are plain and still with the phone's animations off, and from the first word

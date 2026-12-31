@@ -180,6 +180,9 @@ import com.kozmos.components.splitbutton.KozmosSplitButton
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.stepper.KozmosStepper
 import com.kozmos.components.stepper.KozmosStepperVariant
+import com.kozmos.components.emptystate.KozmosEmptyState
+import com.kozmos.components.emptystate.KozmosEmptyStateSize
+import com.kozmos.components.heading.KozmosHeadingLevel
 import org.junit.Test
 import kotlin.time.Duration
 
@@ -758,5 +761,13 @@ class KozmosNativePropsCallFormsTest {
         KozmosPOIResultList(results, "None", {}, presentationStyle = KozmosPOIResultPresentationStyle.Sdk, onOpen = {}, onHostAction = { _, _ -> })
         KozmosPOIResultList(results, "None", {}, header = { Text("Notice") }, scrollSelectedIntoView = true) { _, _ -> }
         KozmosPOIResultList(listOf(KozmosPOIResultListGroup("a", results)), "None", {}, showMoreLabel = { "$it" }, hideLabel = "Less", onGroupExpandedChange = { _, _ -> })
+    }
+
+    /** The parts before what product teams asked for next (GAP-326, 327, 331), by position and with a trailing lambda, and with it. */
+    @Composable
+    private fun ProductRequestForms() {
+        val slot: @Composable () -> Unit = { Text("Slot") }
+        KozmosEmptyState("None", "Try again", slot, slot, KozmosEmptyStateSize.Compact, Modifier, null, emptyList(), null, KozmosEmotion.Alert)
+        KozmosEmptyState("None", titleLevel = KozmosHeadingLevel.H2)
     }
 }
