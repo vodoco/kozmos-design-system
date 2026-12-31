@@ -52,6 +52,8 @@ import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.input.fieldEdge
 import com.kozmos.components.input.fieldWords
 import com.kozmos.components.fieldwrapper.kozmosFieldLook
+import com.kozmos.components.input.KozmosAutoComplete
+import com.kozmos.components.input.kozmosAutofill
 import com.kozmos.providers.KozmosAnalyticsEvent
 import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
@@ -219,6 +221,16 @@ fun KozmosOTPInput(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier
                     .fillMaxWidth()
+                    // The code of a message, offered as the web's
+                    // `one-time-code` is (GAP-632): in place of what the
+                    // field held, and no digit in it changes nothing.
+                    .kozmosAutofill(KozmosAutoComplete.OneTimeCode, enabled && !readOnly) { filled ->
+                        val code = kozmosOtpCode(filled, cellCount)
+                        if (code.isNotEmpty()) {
+                            edits = generation + 1
+                            enter(code)
+                        }
+                    }
                     .onFocusChanged { focused = it.isFocused }
                     .semantics {
                         contentDescription = named ?: fieldLabel

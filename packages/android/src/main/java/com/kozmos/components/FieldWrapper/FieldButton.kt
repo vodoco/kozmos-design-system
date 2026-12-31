@@ -55,7 +55,7 @@ internal fun Modifier.kozmosFieldButton(): Modifier = size(FieldHeight).wrapCont
  * fills nothing of its own and draws under a pointer, or pressed, inside
  * itself ([KozmosFieldButtonFill]); hovered, its icon is in the ink of the
  * field's words. [modifier] sizes it: the field's height, or
- * [kozmosFieldButton]'s.
+ * [kozmosFieldButton]'s. [onGrey] is a read-only field's ([kozmosFieldButtonHover]).
  */
 @Composable
 internal fun KozmosFieldButton(
@@ -64,7 +64,8 @@ internal fun KozmosFieldButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier.size(FieldHeight),
     enabled: Boolean = true,
-    turned: Float = 0f
+    turned: Float = 0f,
+    onGrey: Boolean = false
 ) {
     val source = remember { MutableInteractionSource() }
     val hovered = source.collectIsHoveredAsState().value && enabled
@@ -74,10 +75,19 @@ internal fun KozmosFieldButton(
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center
     ) {
-        KozmosFieldButtonFill(source, if (hovered) KozmosThemeTokens.semanticsHoverFill else Color.Transparent)
+        KozmosFieldButtonFill(source, if (hovered) kozmosFieldButtonHover(onGrey) else Color.Transparent)
         KozmosFieldButtonIcon(icon, enabled, hovered, Modifier.rotate(turned))
     }
 }
+
+/**
+ * What a field-end button fills under a pointer. In light that grey is the one
+ * a read-only field is filled with, so there ([onGrey]) it is the next, which
+ * dark's already is (GAP-635).
+ */
+@Composable
+internal fun kozmosFieldButtonHover(onGrey: Boolean): Color =
+    if (onGrey) KozmosThemeTokens.primitivesColorsBackground200 else KozmosThemeTokens.semanticsHoverFill
 
 /** A field-end button's icon: 16, foreground/400, the words' ink under a pointer, the one disabled grey. */
 @Composable

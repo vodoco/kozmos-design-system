@@ -64,7 +64,7 @@ class KozmosFieldButtonHoverTest {
 
     @get:Rule val paparazzi = pixelsPaparazzi(frames)
 
-    private class Button(val name: String, val label: String, val on: Boolean = false, val field: @Composable () -> Unit)
+    private class Button(val name: String, val label: String, val on: Boolean = false, val onGrey: Boolean = false, val field: @Composable () -> Unit)
 
     private val gates = listOf(KozmosListboxOption("a", "Gate A"), KozmosListboxOption("b", "Gate B"))
     private val bookmark = KozmosPointrIcons.Eye
@@ -74,6 +74,12 @@ class KozmosFieldButtonHoverTest {
         Button("Input's edit", "Edit") { KozmosInput("A12", {}, action = KozmosInputAction.Edit {}) },
         Button("Input's toggle", "Featured") { KozmosInput("A12", {}, action = KozmosInputAction.Toggle("Featured", bookmark, false) {}) },
         Button("Input's toggle, on", "Featured", on = true) { KozmosInput("A12", {}, action = KozmosInputAction.Toggle("Featured", bookmark, true) {}) },
+        // GAP-635: a read-only field is filled with the hover's own grey in light.
+        Button("a read-only Input's copy", "Copy", onGrey = true) { KozmosInput("A12", {}, readOnly = true, action = KozmosInputAction.Copy()) },
+        Button("a read-only Input's edit", "Edit", onGrey = true) { KozmosInput("A12", {}, readOnly = true, action = KozmosInputAction.Edit {}) },
+        Button("a read-only Input's toggle", "Featured", onGrey = true) {
+            KozmosInput("A12", {}, readOnly = true, action = KozmosInputAction.Toggle("Featured", bookmark, false) {})
+        },
         Button("PasswordInput's reveal", "Show password") { KozmosPasswordInput("A12", {}) },
         Button("Search's clear", "Clear search") { KozmosSearch("A12", {}, clearable = true) },
         Button("Combobox's clear", "Clear selection") { KozmosCombobox("a", { _, _ -> }, "Gate A", {}, gates) },
@@ -100,7 +106,7 @@ class KozmosFieldButtonHoverTest {
         }
     }
 
-    private class Look(val drawn: DrawnPixels, val scale: Float, val button: Rect, val hover: Color, val themed: Color, val ink: Color) {
+    private class Look(val drawn: DrawnPixels, val scale: Float, val button: Rect, val hover: Color, val onGrey: Color, val themed: Color, val ink: Color) {
         /** The colour [at] dp from the middle of the button. */
         fun at(x: Float, y: Float, dp: Float): Int =
             drawn.argb(((button.center.x + x * dp) * scale).roundToInt(), ((button.center.y + y * dp) * scale).roundToInt())
@@ -122,14 +128,15 @@ class KozmosFieldButtonHoverTest {
     private fun drawn(button: Button, dark: Boolean, vararg actions: Int): Look {
         var canvas = IntSize(1, 1)
         var place = Rect.Zero
-        var colours = Triple(Color.Unspecified, Color.Unspecified, Color.Unspecified)
+        var colours = emptyList<Color>()
         frames.last = null
         paparazzi.live(durationMillis = 1500, content = {
             CompositionLocalProvider(LocalKozmosUseDarkTokens provides dark) {
                 KozmosMaterialTheme {
                     CompositionLocalProvider(LocalIndication provides Painted) {
-                        colours = Triple(
-                            KozmosThemeTokens.semanticsHoverFill, KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundHover, KozmosInk.Default
+                        colours = listOf(
+                            KozmosThemeTokens.semanticsHoverFill, KozmosThemeTokens.primitivesColorsBackground200,
+                            KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundHover, KozmosInk.Default
                         )
                         Box(Modifier.fillMaxSize().onSizeChanged { canvas = it }.background(KozmosThemeTokens.primitivesColorsBackground0).padding(24.dp)) {
                             Box(Modifier.width(240.dp)) { button.field() }
@@ -145,7 +152,7 @@ class KozmosFieldButtonHoverTest {
             for (action in actions) mouse(place.center, action)
         }
         val pixels = DrawnPixels(checkNotNull(frames.last) { "nothing was drawn" })
-        return Look(pixels, pixels.width.toFloat() / canvas.width, place, colours.first, colours.second, colours.third)
+        return Look(pixels, pixels.width.toFloat() / canvas.width, place, colours[0], colours[1], colours[2], colours[3])
     }
 
     @Test fun aPointerOverOneFillsASquareInsideTheFieldsEdge() {
@@ -155,7 +162,7 @@ class KozmosFieldButtonHoverTest {
             val rest = drawn(button, dark)
             val hovered = drawn(button, dark, MotionEvent.ACTION_HOVER_ENTER, MotionEvent.ACTION_HOVER_MOVE)
             val radius = KozmosDimensions.semanticsRadiusControl.value - 4f
-            val fill = (if (button.on) hovered.themed else hovered.hover).toArgb()
+            val fill = (if (button.on) hovered.themed else if (button.onGrey) hovered.onGrey else hovered.hover).toArgb()
             var outside = 0
             for (x in -22..22) for (y in -23..23) {
                 val at = "$name: $x, $y"
@@ -173,6 +180,7 @@ class KozmosFieldButtonHoverTest {
                 }
             }
             assertTrue(outside > 300)
+            assertTrue("$name: a pointer over it shows", !DrawnPixels.matches(hovered.at(14f, 0f, density), rest.at(14f, 0f, density), 3))
             if (!button.on) {
                 val inked = (-8..8).any { x -> (-8..8).any { y -> DrawnPixels.matches(hovered.at(x.toFloat(), y.toFloat(), density), hovered.ink.toArgb(), 24) } }
                 assertTrue("$name: its icon is in the words' ink", inked)

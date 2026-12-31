@@ -23,6 +23,10 @@ building", status = KozmosAIMessageStatus.Streaming)`, new: until the reply's fi
     `KozmosSlider` or `KozmosFileUpload` that has no label of its own, and is said right before any other control. If you named such a control yourself to make up for it, take one of the two away, or it is
     heard twice.
   - **`KozmosSearch`** (GAP-490) says "Read only" when it is, as every field does; `readOnlyLabel`, new, says it in your words.
+- **`KozmosOTPInput` is offered the code of a message** (GAP-632), as the web's and the iPhone's are: it fills every box, in
+  place of what they held. For every app, with no change of yours.
+- **A pointer over the button of a read-only field shows** (GAP-635). In light its grey was the field's own; it is the next
+  grey there now.
 - **The phone offers what it has saved** (GAP-474). `autoComplete`, new, a `KozmosAutoComplete`, on `KozmosInput`,
   `KozmosPasswordInput`, `KozmosSearch` and `KozmosSearchBar` says what the field holds, as React's does:
   `autoComplete = KozmosAutoComplete.Email`. A user name and its password on one screen are filled together, `maxLength`

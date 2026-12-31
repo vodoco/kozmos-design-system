@@ -20,6 +20,7 @@ import com.kozmos.components.input.KozmosAutoComplete
 import com.kozmos.components.input.KozmosInput
 import com.kozmos.components.input.type
 import com.kozmos.components.live
+import com.kozmos.components.otpinput.KozmosOTPInput
 import com.kozmos.components.passwordinput.KozmosPasswordInput
 import com.kozmos.components.search.KozmosSearch
 import com.kozmos.components.searchbar.KozmosSearchBar
@@ -152,6 +153,31 @@ class KozmosAutoCompleteTest {
                 frames(2)
                 assertEquals("$name, left", node to false, asked.last())
             }
+        }
+    }
+
+    /** GAP-632: a code sent to the phone is offered, as on the web and the iPhone, and fills every box. */
+    @Test fun aCodesFieldIsOfferedTheCodeOfAMessage() {
+        val held = Fields()
+        paparazzi.live(content = { KozmosMaterialTheme { KozmosOTPInput(held.words, { held.words = it }, enabled = held.takes, readOnly = held.readOnly) } }) {
+            frames(2)
+            val (id, hints) = offered(view).single()
+            assertEquals(listOf("smsOTPCode"), hints)
+            held.words = "12"
+            frames(2)
+            view.fill(id to "Kozmos: 483-920")
+            frames(2)
+            assertEquals("in place of what it held, its digits", "483920", held.words)
+            view.fill(id to "none")
+            frames(2)
+            assertEquals("no digit in it changes nothing", "483920", held.words)
+            held.readOnly = true
+            frames(2)
+            assertEquals("read only", emptyList<Any>(), offered(view))
+            held.readOnly = false
+            held.takes = false
+            frames(2)
+            assertEquals("disabled", emptyList<Any>(), offered(view))
         }
     }
 

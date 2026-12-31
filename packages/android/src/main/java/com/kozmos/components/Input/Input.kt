@@ -61,6 +61,7 @@ import com.kozmos.components.fieldwrapper.kozmosUnsaidWhen
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.fieldwrapper.kozmosFieldLook
+import com.kozmos.components.fieldwrapper.kozmosFieldButtonHover
 import kotlinx.coroutines.delay
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
@@ -295,7 +296,8 @@ fun KozmosInput(
                         KozmosInputActionButton(
                             action,
                             shownValue,
-                            enabled && !(mixed && action is KozmosInputAction.Copy)
+                            enabled && !(mixed && action is KozmosInputAction.Copy),
+                            readOnly
                         )
                     }
                 }
@@ -326,7 +328,7 @@ fun KozmosInput(
  * what it draws is inside it, 4 in from its edges (decision 164).
  */
 @Composable
-private fun KozmosInputActionButton(action: KozmosInputAction, value: String, enabled: Boolean) {
+private fun KozmosInputActionButton(action: KozmosInputAction, value: String, enabled: Boolean, readOnly: Boolean) {
     when (action) {
         is KozmosInputAction.Copy -> {
             val clipboard = LocalClipboardManager.current
@@ -343,6 +345,7 @@ private fun KozmosInputActionButton(action: KozmosInputAction, value: String, en
                     icon = if (copies > 0) KozmosPointrIcons.Check else KozmosPointrIcons.Copy01,
                     label = action.label,
                     enabled = enabled,
+                    onGrey = readOnly,
                     onClick = {
                         clipboard.setText(AnnotatedString(value))
                         // The same words twice are not read twice: a second
@@ -364,7 +367,7 @@ private fun KozmosInputActionButton(action: KozmosInputAction, value: String, en
 
         is KozmosInputAction.Edit -> {
             // Drawn as the copy is: the field's muted icon in its 44 end.
-            KozmosFieldButton(KozmosPointrIcons.Pencil01, action.label, action.onEdit, enabled = enabled)
+            KozmosFieldButton(KozmosPointrIcons.Pencil01, action.label, action.onEdit, enabled = enabled, onGrey = readOnly)
         }
 
         is KozmosInputAction.Toggle -> {
@@ -393,7 +396,7 @@ private fun KozmosInputActionButton(action: KozmosInputAction, value: String, en
                         pressed && !enabled -> KozmosDisabled.FillOnFill
                         pressed && hovered -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundHover
                         pressed -> KozmosThemeTokens.componentsPrimaryButtonsThemedButtonBackgroundIdle
-                        hovered -> KozmosThemeTokens.semanticsHoverFill
+                        hovered -> kozmosFieldButtonHover(readOnly)
                         else -> Color.Transparent
                     }
                 )
