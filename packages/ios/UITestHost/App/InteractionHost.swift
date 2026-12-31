@@ -1191,6 +1191,14 @@ private struct InteractionFixture: View {
                 KozmosSelectItem(value: "cafes", label: "Cafes", count: 12, selection: choice, disabled: true)
                 KozmosSelectItem(value: "toilets", label: "Toilets", selection: choice)
             }
+        case "select-again", "select-again-mixed":
+            // Gates is what the binding holds: chosen, or one of several (GAP-617).
+            let choice = Binding(get: { selectCategory }, set: { selectCategory = $0; events.append($0) })
+            KozmosSelect(value: "Gates", placeholder: "Choose", label: "Category", mixed: scenario == "select-again-mixed") {
+                KozmosSelectItem(value: "gates", label: "Gates", selection: choice)
+                KozmosSelectItem(value: "toilets", label: "Toilets", selection: choice)
+            }
+            .environment(\.kozmosAnalytics) { events.append($0.eventName) }
         case "menu-external", "context-menu-external":
             // An item that leaves the app beside one that stays, in the
             // system's menu: SwiftUI's Menu, or a long press's context menu.
