@@ -92,6 +92,7 @@ struct KozmosDrawerShape: InsettableShape {
 public struct KozmosDrawer<Content: View>: View {
     @Binding private var isPresented: Bool
     @Environment(\.layoutDirection) private var layoutDirection
+    @KozmosReduceMotion private var reduceMotion
     private let side: KozmosDrawerSide
     private let placement: KozmosDrawerPlacement
     private let label: String?
@@ -206,7 +207,7 @@ public struct KozmosDrawer<Content: View>: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: side.alignment)
-        .animation(.easeInOut(duration: 0.22), value: isPresented)
+        .animation(KozmosPartMotion.drawer(opening: isPresented, reduceMotion: reduceMotion), value: isPresented)
     }
 
     /// The floating panel's width in a region this wide: 420, or the region
@@ -312,7 +313,7 @@ public struct KozmosDrawer<Content: View>: View {
                     .transition(.move(edge: side.transitionEdge))
             }
         }
-        .animation(.easeInOut(duration: 0.22), value: isPresented)
+        .animation(KozmosPartMotion.drawer(opening: isPresented, reduceMotion: reduceMotion), value: isPresented)
     }
 
     private var drawerSurface: some View {

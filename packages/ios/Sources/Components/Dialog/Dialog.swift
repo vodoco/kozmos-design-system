@@ -72,6 +72,7 @@ public enum KozmosDialogFooterLayout: String, CaseIterable, Sendable {
 
 public struct KozmosDialog<Content: View>: View {
     @Binding var isPresented: Bool
+    @KozmosReduceMotion private var reduceMotion
     let title: String?
     let description: String?
     let bodyText: String?
@@ -230,9 +231,11 @@ public struct KozmosDialog<Content: View>: View {
                     // The window less 16 each side, as the web's; full is
                     // all of that (decision 202).
                     .padding(KozmosDimensions.primitivesLayoutSpacing200)
+                    // It grows from 95 % as it comes in, as the web's.
+                    .transition(.opacity.combined(with: .scale(scale: 0.95)))
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: isPresented)
+        .animation(KozmosPartMotion.dialog(reduceMotion: reduceMotion), value: isPresented)
     }
 
     private var dialogSurface: some View {

@@ -362,7 +362,7 @@ public struct KozmosMapControlButton<Icon: View>: View {
         // draw the pair at half.
         // Reduce Motion stops the control growing, not the reveal: the new
         // state is still said, and still said for as long.
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: shown == .labelled)
+        .animation(KozmosPartMotion.name(reduceMotion: reduceMotion), value: shown == .labelled)
         .accessibilityLabel(accessibleLabel)
         .accessibilityAddTraits(pressed == true ? [.isButton, .isSelected] : .isButton)
         // The first value only sets the baseline; see `KozmosRevealOnChange`.

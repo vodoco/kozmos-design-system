@@ -41,6 +41,10 @@ building")`, new: until the reply's first word is here the bubble holds those wo
     in the icon's colours. **A `switch` of yours over every case of `KozmosButtonVariant` or of `KozmosIconButtonVariant`
     stops compiling until it has one for `.ai`;** one with a `default` still compiles, and `.ai` takes that branch.
 
+- **A drawer, a dialog and a tooltip are still under Reduce Motion** (GAP-637), the phone's or `KozmosDesignConfig`'s: they
+  come and go at once, where they slid and grew. For every app.
+  - **Changed motion:** a drawer slides in in 0.3 s and out in 0.2, a dialog grows from 95 % in 0.3 s, a tooltip in 0.15,
+    and these, a `KozmosPOICard`'s picture and a map button's widening are on the web's curves.
 - **Changed look: a loading `KozmosButton` keeps its icon.** `isLoading` drew the spinner in the icon's place; it draws the
   spinner and then the icon, 8 apart and in its variant's colour, as the web and Android do. A loading button with a
   `leadingIconName` is 28 wider for it. One without an icon is as it was, and so is one of size `.icon`, where the spinner

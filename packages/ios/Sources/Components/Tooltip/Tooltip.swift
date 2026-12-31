@@ -98,6 +98,7 @@ public struct KozmosTooltip: ViewModifier {
 
     @State private var ownPresented: Bool
     @Environment(\.layoutDirection) private var layoutDirection
+    @KozmosReduceMotion private var reduceMotion
 
     /// - Parameters:
     ///   - isPresented: React's `open` (GAP-466): the app shows the bubble,
@@ -132,7 +133,7 @@ public struct KozmosTooltip: ViewModifier {
     }
 
     private func show(_ next: Bool) {
-        withAnimation(.easeOut(duration: 0.12)) { shown.wrappedValue = next }
+        withAnimation(KozmosPartMotion.tooltip(reduceMotion: reduceMotion)) { shown.wrappedValue = next }
     }
 
     /// Where the bubble goes in the layout: the side as drawn, which is the
@@ -157,7 +158,7 @@ public struct KozmosTooltip: ViewModifier {
                     if shown.wrappedValue {
                         KozmosTooltipBubble(text: text, side: side, tone: tone)
                             .fixedSize()
-                            .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                            .transition(.opacity.combined(with: .scale(scale: 0.95)))
                     }
                 }
                 .modifier(KozmosTooltipPosition(placement: placement))

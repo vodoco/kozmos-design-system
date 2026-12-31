@@ -131,7 +131,7 @@ public struct KozmosPOICard<ImageContent: View, DescriptionContent: View, Action
             imageContent
                 .frame(height: 140)
                 .scaleEffect(isHovered && !reduceMotion ? 1.05 : 1)
-                .animation(.easeInOut(duration: 0.5), value: isHovered)
+                .animation(KozmosPartMotion.picture(reduceMotion: reduceMotion), value: isHovered)
                 .clipped()
                 // Inside the card's line.
                 .padding([.horizontal, .top], 1)
