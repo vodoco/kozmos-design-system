@@ -2528,11 +2528,8 @@
   }
   /* An edge stands inside the padding, as SwiftUI's, Compose's and Figma's
      do: the button is as wide as a filled one (GAP-626). */
-  .kozmos-button-outline,
-  .kozmos-button-glass {
-    --kz-button-edge: 1px;
-  }
   .kozmos-button-outline {
+    --kz-button-edge: 1px;
     @apply border border-[var(--components-secondary-buttons-themed-button-foreground-content-idle)] bg-background text-[var(--components-secondary-buttons-themed-button-foreground-content-idle)] hover:border-[var(--components-secondary-buttons-themed-button-foreground-content-hover)] hover:text-[var(--components-secondary-buttons-themed-button-foreground-content-hover)];
   }
   /* The secondary variant is the neutral fill: the neutral emotion's Primary
@@ -2554,6 +2551,7 @@
      owned class; tokens:glass:check holds the two together — with the
      spotlight the design config drives; hovered, a tenth more of the tint. */
   .kozmos-button-glass {
+    --kz-button-edge: 1px;
     @apply glass-spotlight text-foreground active:scale-[0.98];
     background-color: rgba(
       var(--kozmos-glass-rgb),
