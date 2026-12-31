@@ -6,9 +6,9 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
-- **The assistant says what it is doing** (GAP-619). `KozmosAIMessage(activity = "Looking through this
-building", status = KozmosAIMessageStatus.Streaming)`, new: until the reply's first word is here the bubble holds those words, with a light in the assistant's
-  colours passing over them from the reading side. They are plain and still with the phone's animations off, and from the first word
+- **The assistant says what it is doing** (GAP-619). `KozmosAIMessage(activity = "Looking through this building", status = KozmosAIMessageStatus.Streaming)`,
+  new: until the reply's first word is here the bubble holds those words, with a light in the assistant's colours passing over them
+  from the reading side. They are plain and still with the phone's animations off, and from the first word
   the reply stands alone.
   - **Changed look, for every app:** the three pulsing dots are gone, before the first word and beside the words. A
     streaming turn with no `activity` and no words says "Thinking".
@@ -25,6 +25,9 @@ building", status = KozmosAIMessageStatus.Streaming)`, new: until the reply's fi
   - **`KozmosSearch`** (GAP-490) says "Read only" when it is, as every field does; `readOnlyLabel`, new, says it in your words.
 - **`KozmosOTPInput` is offered the code of a message** (GAP-632), as the web's and the iPhone's are: it fills every box, in
   place of what they held. For every app, with no change of yours.
+- **FileUpload's image preview is drawn as the web's** (GAP-631), for every app: a row of its own file list, 62 tall across the
+  whole part, with a container's corners. It was 88 with the space round it, and Change and Remove touched. From 1.5 times the text
+  the two buttons go under the file's name.
 - **A pointer over the button of a read-only field shows** (GAP-635). In light its grey was the field's own; it is the next
   grey there now.
 - **The phone offers what it has saved** (GAP-474). `autoComplete`, new, a `KozmosAutoComplete`, on `KozmosInput`,

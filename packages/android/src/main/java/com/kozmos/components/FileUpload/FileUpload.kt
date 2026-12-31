@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,6 +53,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.kozmos.components.kozmosNamedRegion
+import com.kozmos.components.daterangepicker.STACKED_FROM
 import com.kozmos.components.fieldwrapper.KozmosFieldFrame
 import com.kozmos.components.fieldwrapper.kozmosFieldLook
 import com.kozmos.components.fieldwrapper.kozmosFieldModifier
@@ -85,6 +86,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.iconbutton.KozmosIconButton
+import com.kozmos.components.surface.kozmosDrawnHeight
 import androidx.compose.ui.tooling.preview.Preview
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 
@@ -617,7 +619,6 @@ private fun FileUploadBody(
     enabled: Boolean
 ) {
     val first = held.firstOrNull()
-    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
     // Named by its label; the image preview, which is several things, is not.
     val named = if (preview == KozmosFileUploadPreview.Image && first != null) null else kozmosFieldName(label)
     val statusEdge = status.fieldEdge
@@ -649,23 +650,14 @@ private fun FileUploadBody(
         val shown = first.uri
         val fileName = first.name
         val remove = { removeFile(shown) }
-        Row(
-            modifier = callerSemantics
-                .fillMaxWidth()
-                .padding(KozmosDimensions.primitivesLayoutSpacing100)
-                // In a status, edged in the status's colour, as React's
-                // preview row.
-                .border(1.dp, statusEdge ?: KozmosThemeTokens.primitivesColorsBackground300, shape)
-                .padding(KozmosDimensions.primitivesLayoutSpacing150),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        val image: @Composable () -> Unit = {
             // Avatar-sized and round, as KozmosAvatar: the muted fill shows
             // until the image has drawn over it.
             Box(
                 modifier = Modifier
                     .size(KozmosDimensions.primitivesLayoutSizing500)
                     .clip(CircleShape)
-                    .background(KozmosThemeTokens.primitivesColorsBackground300)
+                    .background(KozmosThemeTokens.primitivesColorsBackground100)
             ) {
                 AsyncImage(
                     model = shown,
@@ -674,12 +666,13 @@ private fun FileUploadBody(
                     modifier = Modifier.matchParentSize()
                 )
             }
-            Spacer(modifier = Modifier.width(KozmosDimensions.primitivesLayoutSpacing150))
-            FileUploadFileText(first, Modifier.weight(1f))
-            Spacer(modifier = Modifier.width(KozmosDimensions.primitivesLayoutSpacing100))
+        }
+        val changeAndRemove: @Composable () -> Unit = {
             KozmosButton(
                 onClick = openPicker,
-                modifier = said,
+                // Its 48 target reaches into the row's padding, so the row is
+                // as tall as the remove button makes it.
+                modifier = said.kozmosDrawnHeight(),
                 variant = KozmosButtonVariant.Outline,
                 size = KozmosButtonSize.Sm,
                 enabled = enabled
@@ -692,6 +685,26 @@ private fun FileUploadBody(
             // Pointr's x-close at 16 in the ghost icon button, as the web's
             // remove (decision 253).
             KozmosIconButton(KozmosPointrIcons.XClose, onClick = remove, enabled = enabled, contentDescription = fileUploadFileActionName(removeLabel, fileName))
+        }
+        // The list's row with the image where a file's mark is; in a status,
+        // edged in the status's colour, as React's preview row.
+        val row = callerSemantics.fileUploadRowSurface(statusEdge ?: KozmosThemeTokens.semanticsBorderSubtle)
+        val apart = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)
+        if (LocalDensity.current.fontScale >= STACKED_FROM) {
+            // The two buttons would leave the name nothing: they go under it.
+            Column(row, verticalArrangement = apart) {
+                Row(horizontalArrangement = apart, verticalAlignment = Alignment.CenterVertically) {
+                    image()
+                    FileUploadFileText(first, Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = apart, verticalAlignment = Alignment.CenterVertically) { changeAndRemove() }
+            }
+        } else {
+            Row(row, horizontalArrangement = apart, verticalAlignment = Alignment.CenterVertically) {
+                image()
+                FileUploadFileText(first, Modifier.weight(1f))
+                changeAndRemove()
+            }
         }
     } else if (variant == KozmosFileUploadVariant.Button) {
         // In place of the drop area: the outline Button, opening the same
@@ -793,24 +806,31 @@ private fun Modifier.dashedEdge(color: Color, radius: Dp): Modifier = drawBehind
 }
 
 /**
- * One file held, as React's row (`FILE_UPLOAD_ITEM_CLASS`): at least 44
- * tall, edged 1 in the container border on the card, at the container
- * radius, 12 in from its sides and 8 from its top and bottom inside the
- * edge, its children 12 apart: the 20 icon, the name over its size, and the
- * remove button.
+ * What a held file stands on, in the list and as the image's preview, as
+ * React's rows (`FILE_UPLOAD_ITEM_CLASS`, `fileUploadPreviewClass`): at least
+ * 44 tall, edged 1 in [edge] on the card, at the container radius, 12 in from
+ * its sides and 8 from its top and bottom inside the edge.
+ */
+@Composable
+private fun Modifier.fileUploadRowSurface(edge: Color): Modifier {
+    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer)
+    return fillMaxWidth()
+        .heightIn(min = 44.dp)
+        .background(KozmosThemeTokens.primitivesColorsBackground0, shape)
+        .border(1.dp, edge, shape)
+        // Inside the edge, as CSS pads inside its border.
+        .padding(1.dp)
+        .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing150, vertical = KozmosDimensions.primitivesLayoutSpacing100)
+}
+
+/**
+ * One file held, as React's row, its children 12 apart: the 20 icon, the name
+ * over its size, and the remove button.
  */
 @Composable
 private fun FileUploadRow(modifier: Modifier, file: HeldFile, removeLabel: String, enabled: Boolean, remove: () -> Unit) {
-    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer)
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 44.dp)
-            .background(KozmosThemeTokens.primitivesColorsBackground0, shape)
-            .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, shape)
-            // Inside the edge, as CSS pads inside its border.
-            .padding(1.dp)
-            .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing150, vertical = KozmosDimensions.primitivesLayoutSpacing100),
+        modifier = modifier.fileUploadRowSurface(KozmosThemeTokens.semanticsBorderSubtle),
         horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150),
         verticalAlignment = Alignment.CenterVertically
     ) {
