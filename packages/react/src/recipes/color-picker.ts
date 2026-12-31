@@ -7,14 +7,7 @@
  * (`recipes.framework-free.test.ts`).
  */
 import { cn } from "../utils";
-
-/**
- * The way the panel's range gradients run: 90deg ("to right") left to right,
- * and from the right in a right-to-left field, where a native range's lowest
- * value is. --kozmos-rtl follows the nearest dir attribute (owned-components.css).
- */
-export const COLOR_PICKER_RANGE_RUN =
-  "calc(90deg - 180deg * var(--kozmos-rtl, 0))";
+import { SLIDER_PAINTED_CLASS, sliderPaint } from "./slider";
 
 /** The presets a ColorPicker offers when it is given none. */
 export const COLOR_PICKER_DEFAULT_PRESETS = [
@@ -171,16 +164,32 @@ export function rgbToHsl({ r, g, b }: ColorPickerRgb): ColorPickerHsl {
 }
 
 /**
- * A colour's HSL with the hue last chosen while it has no saturation (a
- * grey, black or white, whose hex keeps no hue: rgbToHsl reads 0), so a hue
- * picked on a grey holds and colours it once saturation is raised (GAP-319).
- * `chosen` is null until a hue is chosen.
+ * A colour's HSL, as it was last chosen while the colour is still the one
+ * that gives. Eight bits a channel hold fewer colours than HSL has steps, so
+ * a dark, pale or grey colour's HSL read back from its hex can be the step
+ * before: the arrow keys then went nowhere (GAP-604), a hue of 360 jumped to
+ * 0, and black, white and every grey lost the hue and the saturation chosen
+ * on them. A grey chosen some other way keeps the hue last chosen, which
+ * colours it once saturation is raised (GAP-319). `chosen` is null until one
+ * is.
  */
-export function colorPickerHeldHue(
-  hsl: ColorPickerHsl,
-  chosen: number | null,
+export function colorPickerHeldHsl(
+  value: string,
+  chosen: ColorPickerHsl | null,
 ): ColorPickerHsl {
-  return hsl.s === 0 && chosen !== null ? { ...hsl, h: chosen } : hsl;
+  const hsl = rgbToHsl(hexToRgb(value));
+  if (!chosen) return hsl;
+  if (rgbToHex(hslToRgb(chosen)) === normalizeHexColor(value)) return chosen;
+  return hsl.s === 0 ? { ...hsl, h: chosen.h } : hsl;
+}
+
+/** An HSL within its bounds, as the picker keeps the one chosen. */
+export function colorPickerBoundHsl({ h, s, l }: ColorPickerHsl) {
+  return {
+    h: colorPickerClamp(h, 0, 360),
+    s: colorPickerClamp(s, 0, 100),
+    l: colorPickerClamp(l, 0, 100),
+  };
 }
 
 export function hslToRgb({ h, s, l }: ColorPickerHsl): ColorPickerRgb {
@@ -292,19 +301,20 @@ export function colorPickerAreaBackground(hueColor: string) {
   return `linear-gradient(to top, #000000, transparent), linear-gradient(to right, #ffffff, ${hueColor})`;
 }
 
-/** The hue slider's paint: every hue, along the way the range runs. */
-export const COLOR_PICKER_HUE_BACKGROUND = `linear-gradient(${COLOR_PICKER_RANGE_RUN}, #ff0000, #ffff00, #00ff00, #00ffff, #0000ff, #ff00ff, #ff0000)`;
+/** The hue slider's paint: every hue, from red round to red. */
+export const COLOR_PICKER_HUE_PAINT = sliderPaint([
+  "#ff0000",
+  "#ffff00",
+  "#00ff00",
+  "#00ffff",
+  "#0000ff",
+  "#ff00ff",
+  "#ff0000",
+]);
 
 /** The opacity slider's paint: clear to the colour. */
-export function colorPickerOpacityBackground(color: string) {
-  return `linear-gradient(${COLOR_PICKER_RANGE_RUN}, transparent, ${color})`;
-}
-
-/** The value row's columns: wider for the one hex field. */
-export function colorPickerValueColumns(format: string) {
-  return format === "hex"
-    ? "repeat(auto-fit, minmax(6rem, 1fr))"
-    : "repeat(auto-fit, minmax(3.5rem, 1fr))";
+export function colorPickerOpacityPaint(color: string) {
+  return sliderPaint(["transparent", color]);
 }
 
 /**
@@ -358,31 +368,46 @@ export const COLOR_PICKER_AREA_CLASS =
 export const COLOR_PICKER_AREA_THUMB_CLASS =
   "absolute h-5 w-5 rounded-pill border-2 border-background ring-1 ring-input";
 /**
- * The label a panel control sits in, which holds its 44 target on touch
- * (GAP-523): a press there is a press on the control. An <input> or a
- * <select> draws no ::after of its own. A press on a label only focuses a
- * <select> or a range, so on touch each stands over its label's target.
+ * The label a value's box sits in, which holds its 44 target on touch
+ * (GAP-523): a press there is a press on the box. An <input> draws no
+ * ::after of its own.
  */
 export const COLOR_PICKER_TARGET_CLASS =
-  "kozmos-color-picker-target flex min-w-0";
+  "kozmos-color-picker-target flex min-w-0 flex-1 basis-11";
+/** The one hex box, which holds seven signs. */
+export const COLOR_PICKER_HEX_TARGET_CLASS = "basis-24";
+/** The hue and opacity sliders: Kozmos's Slider, its track the scale. */
+export const COLOR_PICKER_SLIDER_CLASS = SLIDER_PAINTED_CLASS;
 /**
- * The hue and opacity sliders' label, which holds its words, drawn as a
- * field's label is, and its range, which stands under them as a field under
- * its label (owned CSS: WebKit gives an <input> no scoped margin).
+ * The panel's value boxes, the swatch and the field's room are owned CSS:
+ * WebKit applies no scoped utility to an <input> (GAP-174).
  */
-export const COLOR_PICKER_RANGE_LABEL_CLASS =
-  "kozmos-color-picker-target block text-sm font-semibold text-foreground";
-/**
- * The panel's controls, its sliders, the swatch and the field's room are
- * owned CSS: WebKit applies no scoped utility to an <input> (GAP-174).
- */
-export const COLOR_PICKER_RANGE_CLASS =
-  "kozmos-reset kozmos-color-picker-range";
 export const COLOR_PICKER_CONTROL_CLASS =
   "kozmos-reset kozmos-color-picker-control";
 export const COLOR_PICKER_VALUE_CLASS = "kozmos-color-picker-value";
-export const COLOR_PICKER_VALUES_CLASS = "grid w-full min-w-0 gap-2";
-export const COLOR_PICKER_PALETTE_CLASS = "w-full";
+/**
+ * The format and the values on one row, which the values' boxes fill between
+ * them; those that find no room in it fill the next.
+ */
+export const COLOR_PICKER_VALUES_CLASS =
+  "kozmos-color-picker-values flex w-full min-w-0 flex-wrap gap-2";
+/** What holds the format's Select: as wide as its words and their chevron. */
+export const COLOR_PICKER_FORMAT_CLASS = "w-[4.5rem] shrink-0";
+/**
+ * The trigger of the panel's two Selects, the format's and the palette's: 36
+ * tall as the value boxes beside them, 44 to press. Read-only, its words are
+ * there to be read.
+ */
+export function colorPickerSelectClass({
+  format = false,
+  readOnly = false,
+}: { format?: boolean; readOnly?: boolean } = {}) {
+  return cn(
+    "kozmos-tap-target relative h-9",
+    format && "px-2",
+    readOnly && "disabled:text-foreground",
+  );
+}
 export const COLOR_PICKER_PRESETS_CLASS = "kozmos-color-picker-presets";
 /**
  * A preset swatch, ringed while it is the colour chosen. A rounded square,

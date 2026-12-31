@@ -169,20 +169,15 @@ const PROMISES = [
   // The panel's number fields, 36 tall with 8 either side.
   {
     part: "color-picker",
-    field: [4, 5, 6, 7],
+    field: [2, 3, 4, 5],
     height: 36,
     paddingStart: 8,
     paddingEnd: 8,
     fontSize: 14,
   },
   {
-    part: "color-picker",
-    field: [2, 3],
-    height: 20,
-  },
-  {
     part: "color-picker-hex",
-    field: 4,
+    field: 2,
     height: 36,
     textTransform: "uppercase",
   },
