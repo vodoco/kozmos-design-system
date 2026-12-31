@@ -39,7 +39,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   Material's `DrawerState` still leaves 64, and now 48 where a bar or a cutout hides some of that.
 - **`KozmosTree` says its rows' states in your language** (GAP-644): `stateLabels`, new, a `KozmosTreeStateLabels`, on
   `KozmosTree`, `KozmosTreeItem` and `KozmosTreeSelect`, as SwiftUI's. A parent's "Not checked, Collapsed" and "Selected, Expanded" were English in every
-  app. Given, every row says your words, and the actions that open and close one have your names. What you leave out is in
+  app. Given, every row says your words, and the actions that open and close one have your names, as `showMenu` names the long press of a `contextMenu`. What you leave out is in
   English. Without `stateLabels` a tree says what it did.
 - **`KozmosPageHeader` at large text, and as TalkBack reads it** (GAP-645). For every app. The info button, a tag and the actions stand on
   the middle of the title's line at every text size; from 1.3 times the text they stood above it. At the ordinary size nothing

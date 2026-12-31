@@ -10,8 +10,11 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.ReadNode
 import com.kozmos.components.live
 import com.kozmos.components.looks.compositionsIn
+import com.kozmos.components.menu.KozmosMenuContent
+import com.kozmos.components.menu.KozmosMenuItem
 import com.kozmos.components.readSemantics
 import com.kozmos.components.readSemanticsOf
+import com.kozmos.components.readSettledSemantics
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.components.treeselect.KozmosTreeSelect
@@ -25,7 +28,7 @@ class KozmosTreeStateLabelsTest {
 
     private val german = KozmosTreeStateLabels(
         checked = "Markiert", unchecked = "Nicht markiert", mixed = "Teilweise markiert", checkDisabled = "Nicht änderbar",
-        expanded = "Geöffnet", collapsed = "Geschlossen", expand = "Öffnen", collapse = "Schließen", selected = "Ausgewählt"
+        expanded = "Geöffnet", collapsed = "Geschlossen", expand = "Öffnen", collapse = "Schließen", selected = "Ausgewählt", showMenu = "Menü anzeigen"
     )
     private val clients = listOf(
         KozmosTreeNode("acme", "Acme", listOf(KozmosTreeNode("hq", "HQ"), KozmosTreeNode("lab", "Lab"))),
@@ -66,6 +69,22 @@ class KozmosTreeStateLabelsTest {
         frames(20)
         val list = compositionsIn(view.rootView).single { it !== view }
         assertEquals(listOf("Acme | Ausgewählt, Geschlossen | Öffnen", "Globex | Geschlossen | Öffnen", "Initech | Geschlossen | Öffnen"), readSemanticsOf(list).merged.said())
+    }
+
+    /** A row's long press, and the tree's own while no row offers one: every row of it is off. */
+    @Test fun aMenusLongPressIsNamedInThem() {
+        fun named(nodes: List<KozmosTreeNode>, labels: KozmosTreeStateLabels?): List<String> {
+            val menu: (KozmosTreeNode) -> KozmosMenuContent = { KozmosMenuContent(items = listOf(KozmosMenuItem("Umbenennen"))) }
+            return paparazzi.readSettledSemantics {
+                Page { if (labels == null) KozmosTree(nodes, contextMenu = menu) else KozmosTree(nodes, contextMenu = menu, stateLabels = labels) }
+            }.merged.mapNotNull { it.longClickLabel }
+        }
+        val off = clients.map { it.copy(disabled = true) }
+        assertEquals("each row", List(3) { "Menü anzeigen" }, named(clients, german))
+        assertEquals("the tree", listOf("Menü anzeigen"), named(off, german))
+        assertEquals("words that leave it out", List(3) { "Show menu" }, named(clients, KozmosTreeStateLabels(selected = "Ausgewählt")))
+        assertEquals("no words given", List(3) { "Show menu" }, named(clients, null))
+        assertEquals("no words given, the tree", listOf("Show menu"), named(off, null))
     }
 
     /** What every tree that gives none said, and says. */
