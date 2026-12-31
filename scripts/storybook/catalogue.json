@@ -1470,6 +1470,21 @@
       ]
     },
     {
+      "file": "packages/react/src/components/TreeSelect/TreeSelect.stories.tsx",
+      "id": "core-inputs-treeselect",
+      "title": "Core/Inputs/TreeSelect",
+      "component": "TreeSelect",
+      "exports": [
+        "Default",
+        "WithValue",
+        "LongPath",
+        "Open",
+        "LeavesOnly",
+        "States",
+        "RightToLeft"
+      ]
+    },
+    {
       "file": "packages/react/src/components/UserLocationMarker/UserLocationMarker.stories.tsx",
       "id": "components-userlocationmarker",
       "title": "SDK/Map controls/UserLocationMarker",

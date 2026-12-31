@@ -165,6 +165,7 @@ export * from "./tooltip";
 export * from "./tour-step";
 export * from "./travel-estimate";
 export * from "./tree";
+export * from "./tree-select";
 export * from "./user-location-marker";
 export * from "./user-message";
 export * from "./wayfinding-card";

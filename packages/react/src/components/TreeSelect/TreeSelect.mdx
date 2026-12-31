@@ -1,0 +1,135 @@
+import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Controls } from "../DocumentationControls";
+import * as TreeSelectStories from "./TreeSelect.stories";
+import { PlatformSnippets } from "../PlatformSnippets";
+
+<Meta of={TreeSelectStories} />
+
+# TreeSelect
+
+A field that picks one item of a tree: a client's type under its sector, a place under its building.
+It is Select's field, showing the path to the choice, and a Tree in the list it opens.
+
+<Canvas>
+  <Story of={TreeSelectStories.Default} />
+</Canvas>
+
+<Controls />
+
+## When to use it
+
+- One choice, from things that sit under other things: TreeSelect.
+- One choice from a flat list, or a list under a few headings: Select, or Combobox to search it.
+- A tree that stays on the page: Tree.
+
+It has no search. For a tree of hundreds of rows, use a Combobox whose options say their path.
+
+## The path
+
+The closed field shows the names from the top of the tree to the choice, with a mark between them. A
+path longer than the field is cut at its start, so the choice itself stays in view. Each name is the
+item's `name`, or its `textValue` when the name is not plain text.
+
+<Canvas>
+  <Story of={TreeSelectStories.LongPath} />
+</Canvas>
+
+A `value` that is not in the tree shows the placeholder, and a form is sent no choice.
+
+## The list
+
+It opens at the choice, with its branch open and the row in view. A row's icon is drawn when its
+item has one; TreeSelect adds no folder or file.
+
+By default every row can be chosen, and a parent opens by its arrow. With `leavesOnly`, only a row
+with nothing under it can be chosen, and a press anywhere on a parent opens or closes it. An item
+that is `disabled` is never chosen.
+
+<Canvas>
+  <Story of={TreeSelectStories.LeavesOnly} />
+</Canvas>
+
+## In a form
+
+With a `name`, the choice's `id` is sent with the form, and `required` holds the form back while
+nothing is chosen. `value=""` is no choice.
+
+<Canvas>
+  <Story of={TreeSelectStories.States} />
+</Canvas>
+
+## Accessibility
+
+The field is a combobox named by its `label`, or by your `aria-label` when it draws none. Its list is
+a tree with the same name.
+
+| Key                                     | What it does                                                              |
+| --------------------------------------- | ------------------------------------------------------------------------- |
+| Enter, Space, Down or Up, on the field  | Opens the list, at the choice                                             |
+| Down, Up, Home, End                     | Moves through the rows shown                                              |
+| Right, Left (the other way in Arabic)   | Opens or closes a branch, or goes into or out of it                       |
+| Letters                                 | Goes to the next row that starts with them                                |
+| Enter or Space, on a row                | Chooses it; with `leavesOnly`, opens or closes a parent                   |
+| Escape                                  | Closes the list, with focus back on the field                             |
+
+Moving never chooses. On a touch screen each row is 44 tall. While the list is open the page behind
+it is out of reach, as it is behind a Select's.
+
+<PlatformSnippets
+    react={`
+import * as React from "react";
+import { TreeSelect } from "@kozmos-ds/react";
+const types = [
+  { id: "aviation", name: "Aviation" },
+  {
+    id: "healthcare",
+    name: "Healthcare",
+    children: [
+      { id: "clinic", name: "Clinic" },
+      { id: "hospital", name: "Hospital" },
+    ],
+  },
+];
+export function Example() {
+  const [type, setType] = React.useState("clinic");
+  return (
+    <TreeSelect
+      label="Client type"
+      placeholder="Choose a type"
+      data={types}
+      value={type}
+      onValueChange={setType}
+    />
+  );
+}
+    `}
+    vue={`
+<script setup>
+import { ref } from "vue"
+import { KozmosTreeSelect } from "@kozmos-ds/vue"
+
+const type = ref("clinic")
+const types = [
+  { id: "aviation", name: "Aviation" },
+  {
+    id: "healthcare",
+    name: "Healthcare",
+    children: [
+      { id: "clinic", name: "Clinic" },
+      { id: "hospital", name: "Hospital" },
+    ],
+  },
+]
+</script>
+
+<template>
+  <KozmosTreeSelect
+    v-model="type"
+    label="Client type"
+    placeholder="Choose a type"
+    :data="types"
+  />
+</template>
+    `}
+
+/>

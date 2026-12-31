@@ -33,17 +33,17 @@ token was declined, so this is not a gap to close.
 
 | Measure                                   | Result |
 | ----------------------------------------- | ------ |
-| Components scanned                        | 134    |
+| Components scanned                        | 135    |
 | Declaring at least one React variant axis | 78     |
-| Variations that are compositional only    | 56     |
+| Variations that are compositional only    | 57     |
 | Components with variant gaps — iOS        | 10/78  |
 | Components with variant gaps — Android    | 11/78  |
 | Components with variant gaps — Figma      | 33/78  |
 | Components with variant gaps — Vue        | 0/78   |
-| Components absent entirely — iOS          | 2/134  |
-| Components absent entirely — Android      | 2/134  |
-| Components absent entirely — Figma        | 6/134  |
-| Components absent entirely — Vue          | 0/134  |
+| Components absent entirely — iOS          | 3/135  |
+| Components absent entirely — Android      | 3/135  |
+| Components absent entirely — Figma        | 7/135  |
+| Components absent entirely — Vue          | 0/135  |
 
 <!-- /generated:headline -->
 
@@ -218,19 +218,19 @@ The design-system contract here is the **spacing token**, not the container.
 
 <!-- generated:absent -->
 
-### iOS — 2 of 134
+### iOS — 3 of 135
 
-Hotspot, ResizeHandle.
+Hotspot, ResizeHandle, TreeSelect.
 
-### Android — 2 of 134
+### Android — 3 of 135
 
-Hotspot, ResizeHandle.
+Hotspot, ResizeHandle, TreeSelect.
 
-### Figma — 6 of 134
+### Figma — 7 of 135
 
-FieldWrapper, Hotspot, Icon, NavigationAnnouncer, ResizeHandle, ThemeProvider.
+FieldWrapper, Hotspot, Icon, NavigationAnnouncer, ResizeHandle, ThemeProvider, TreeSelect.
 
-### Vue — 0 of 134
+### Vue — 0 of 135
 
 None.
 

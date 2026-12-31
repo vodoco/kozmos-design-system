@@ -922,6 +922,13 @@ export const VUE_STORIES = {
     interaction: "multiselect",
   },
   "vue-core-inputs-multiselect--grouped": { interaction: "multiselect" },
+  "vue-core-inputs-treeselect--default": { interaction: "tree-select" },
+  "vue-core-inputs-treeselect--with-value": { interaction: "tree-select" },
+  "vue-core-inputs-treeselect--long-path": { interaction: "tree-select" },
+  "vue-core-inputs-treeselect--open": { interaction: "tree-select" },
+  "vue-core-inputs-treeselect--leaves-only": { interaction: "tree-select" },
+  "vue-core-inputs-treeselect--states": { interaction: "tree-select" },
+  "vue-core-inputs-treeselect--right-to-left": { interaction: "tree-select" },
   "vue-core-inputs-chipinput--default": { interaction: "chip-input" },
   "vue-core-overlays-dialog--default": { interaction: "dialog" },
   "vue-core-overlays-dialog--without-close": {

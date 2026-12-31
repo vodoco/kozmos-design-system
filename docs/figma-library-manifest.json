@@ -15928,10 +15928,10 @@
   },
   "components": {
     "summary": {
-      "total": 134,
-      "stories": 134,
-      "tests": 134,
-      "exported": 134,
+      "total": 135,
+      "stories": 135,
+      "tests": 135,
+      "exported": 135,
       "codeConnectFiles": 126,
       "codeConnectScaffolds": 0,
       "codeConnectLinked": 126
@@ -21516,6 +21516,53 @@
           "tabIndex",
           "title",
           "virtualized"
+        ],
+        "variants": {}
+      },
+      {
+        "name": "TreeSelect",
+        "source": "packages/react/src/components/TreeSelect/TreeSelect.tsx",
+        "story": "packages/react/src/components/TreeSelect/TreeSelect.stories.tsx",
+        "test": "packages/react/src/components/TreeSelect/TreeSelect.test.tsx",
+        "exported": true,
+        "codeConnect": {
+          "file": null,
+          "linked": false,
+          "figmaUrl": null,
+          "needsNodeId": false,
+          "status": "missing",
+          "issues": [],
+          "connectedComponents": [],
+          "mappedProps": [],
+          "unmappedProps": []
+        },
+        "props": [
+          "aria-describedby",
+          "aria-invalid",
+          "aria-label",
+          "autoFocus",
+          "children",
+          "data",
+          "defaultOpen",
+          "defaultValue",
+          "description",
+          "disabled",
+          "error",
+          "form",
+          "id",
+          "label",
+          "leavesOnly",
+          "name",
+          "open",
+          "placeholder",
+          "readOnly",
+          "required",
+          "role",
+          "tabIndex",
+          "title",
+          "type",
+          "value",
+          "wrapperClassName"
         ],
         "variants": {}
       },

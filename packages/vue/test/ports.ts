@@ -1923,6 +1923,26 @@ export const PORTS: Port[] = [
     sample: { placement: "inline" },
   },
   {
+    vue: "KozmosTreeSelect",
+    react: "TreeSelect",
+    stories: "components/TreeSelect/TreeSelect.stories.tsx",
+    elsewhere: {
+      Default: "parity/tree-select.parity.spec.ts",
+      WithValue: "parity/tree-select.parity.spec.ts",
+      LongPath: "parity/tree-select.parity.spec.ts",
+      Open: "parity/tree-select.parity.spec.ts",
+      LeavesOnly: "parity/tree-select.parity.spec.ts",
+      States: "parity/tree-select.parity.spec.ts",
+      RightToLeft: "parity/tree-select.parity.spec.ts",
+    },
+    drawnIn: "parity/tree-select.parity.spec.ts",
+    sample: { label: "Type", data: [{ id: "a", name: "A" }] },
+    events: {
+      "update:modelValue": "parity/tree-select.parity.spec.ts",
+      "update:open": "parity/tree-select.parity.spec.ts",
+    },
+  },
+  {
     vue: "KozmosHotspot",
     react: "Hotspot",
     stories: "components/Hotspot/Hotspot.stories.tsx",

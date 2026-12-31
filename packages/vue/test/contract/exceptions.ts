@@ -250,6 +250,10 @@ export const EXCEPTIONS: Record<string, string> = {
   // every React story's data in both.
   "KozmosTree.data:type":
     "Vue's KozmosTreeItem is React's TreeItem but for its name and slots, text, a number or a VNode (or a function of the row's context returning one) where React's are ReactNodes; tree.parity.spec.ts draws every story's data in both",
+  "KozmosTreeSelect.data:type":
+    "KozmosTree's data (GAP-322), whose name and slots are Vue's nodes where React's TreeItem's are ReactNodes; tree-select.parity.spec.ts draws one tree in both",
+  "KozmosTreeSelect.update:modelValue:payload":
+    "The id, the same in both, and the KozmosTreeItem chosen, React's TreeItem with Vue's nodes; tree-select.parity.spec.ts hears the same item chosen in both",
   "KozmosTree.onSelectionChange:payload":
     "Vue's selectionChange is given the KozmosTreeItem chosen, React's TreeItem with Vue's nodes; tree.parity.spec.ts hears the same item chosen in both",
   "KozmosTree.onItemContextMenu:payload":

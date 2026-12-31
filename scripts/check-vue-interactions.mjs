@@ -2282,6 +2282,82 @@ const INTERACTIONS = {
    * replaces it, and a second one puts the caret (GAP-593). A field that
    * ignores a key or a press fails.
    */
+  /**
+   * TreeSelect (GAP-322): its field opens a tree at the choice, or the first
+   * row. The arrows move and never choose; Escape closes, a row chosen shows
+   * its path, and both give focus back; a press opens it, one outside closes.
+   */
+  async "tree-select"(page) {
+    const field = controls(page, "[role=combobox][aria-haspopup=tree]").first();
+    const tree = page.locator("[role=tree]");
+    const words = async () => (await field.textContent()).trim();
+    const onField = async (when) =>
+      assert.equal(
+        await field.evaluate((el) => el === document.activeElement),
+        true,
+        `${when} gives focus to the field (focus is on ${await focused(page)})`,
+      );
+    const active = () =>
+      page.evaluate(() => {
+        const row = document.activeElement?.closest("[role=treeitem]");
+        return (
+          row && {
+            words: row.textContent.trim(),
+            chosen: row.getAttribute("aria-selected") === "true",
+          }
+        );
+      });
+    if (await tree.count()) {
+      assert.equal((await active())?.chosen, true, "it starts at the choice");
+      await page.keyboard.press("Escape");
+      await settle(page);
+      assert.equal(await tree.count(), 0, "Escape closes the list");
+      await onField("Escape");
+    } else {
+      await focusStart(page);
+      await page.keyboard.press("Tab");
+      await settle(page);
+      await onField("Tab");
+    }
+    const before = await words();
+    const whole = await arriving(page, ".kozmos-popover");
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(await tree.count(), 1, "Enter opens the list");
+    await whole("the list");
+    const first = await active();
+    assert(first, `focus is on a row (it is on ${await focused(page)})`);
+    if (first.chosen)
+      assert(before.endsWith(first.words), `the row is the choice, ${before}`);
+    await page.keyboard.press("End");
+    await settle(page);
+    assert.notEqual((await active()).words, first.words, "End moves");
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await tree.count(), 0, "Escape closes the list");
+    await onField("Escape");
+    assert.equal(await words(), before, "moving chose nothing");
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    await page.keyboard.press("Home");
+    await settle(page);
+    const top = await active();
+    if (!top.chosen) {
+      await page.keyboard.press("Enter");
+      await settle(page);
+      assert.equal(await tree.count(), 0, "Enter on a row closes the list");
+      await onField("a choice");
+      assert.equal(await words(), top.words, "the field shows the choice");
+    }
+    await press(field);
+    await settle(page);
+    assert.equal(await tree.count(), 1, "a press opens the list");
+    await page.mouse.click(2, page.viewportSize().height - 2);
+    await settle(page);
+    assert.equal(await tree.count(), 0, "a press outside closes it");
+    return `opened at ${first.words}, chose ${top.words}, closed by Escape and a press outside`;
+  },
+
   async combobox(page) {
     const field = controls(page, "input[role=combobox]").first();
     const list = page.locator("[role=listbox]");
@@ -6643,7 +6719,10 @@ const INTERACTIONS = {
     assert.equal(await layer.count(), 1, "one dot is drawn");
     assert.equal(await layer.getAttribute("aria-hidden"), "true");
     const middle = async () => {
-      const [mark, box] = [await dot.boundingBox(), await control.boundingBox()];
+      const [mark, box] = [
+        await dot.boundingBox(),
+        await control.boundingBox(),
+      ];
       const rtl = await control.evaluate(
         (el) => getComputedStyle(el).direction === "rtl",
       );
@@ -6680,10 +6759,18 @@ const INTERACTIONS = {
       true,
       `Tab reaches the control, and never the dot (focus is on ${await focused(page)})`,
     );
-    assert.equal(await ripples(), moves ? "1" : null, "focus asks for one more");
+    assert.equal(
+      await ripples(),
+      moves ? "1" : null,
+      "focus asks for one more",
+    );
     await finish();
     await control.hover();
-    assert.equal(await ripples(), moves ? "1" : null, "hover asks for one more");
+    assert.equal(
+      await ripples(),
+      moves ? "1" : null,
+      "hover asks for one more",
+    );
     await finish();
     return `a dot on the control's corner, ${moves ? "one ripple more on focus and on hover" : "still, motion reduced"}`;
   },
