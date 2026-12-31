@@ -11,24 +11,96 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import com.kozmos.components.motion.LocalKozmosAnimatorScale
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.LocalKozmosGlassIsWhole
+import com.kozmos.tokens.KozmosThemeTokenSets
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.KozmosTypography
+import com.kozmos.tokens.LocalKozmosThemeTokenSets
 import com.kozmos.tokens.LocalKozmosUseDarkTokens
 
+/** The theme a provider draws in: one of the two, or the phone's own. */
 enum class KozmosThemeMode {
     LIGHT, DARK, SYSTEM
 }
 
-class KozmosThemeManager(initialMode: KozmosThemeMode = KozmosThemeMode.SYSTEM) {
-    var mode by mutableStateOf(initialMode)
+/**
+ * What a [KozmosThemeProvider] sets for every part inside it, beside its
+ * theme: React's `DesignConfig`, as much of it as a phone's parts read.
+ *
+ * [glassEnabled] false, or [reduceTransparency] true, draws a glass surface
+ * whole: nothing shows through it, and it keeps its edge. [reduceMotion] keeps
+ * the parts still, as they are when the phone's own animations are off. It
+ * adds to the phone's setting and never turns that off.
+ */
+data class KozmosDesignConfig(
+    val glassEnabled: Boolean = true,
+    val reduceMotion: Boolean = false,
+    val reduceTransparency: Boolean = false
+)
+
+/**
+ * The theme and the configuration of the [KozmosThemeProvider] round a part,
+ * from [LocalThemeManager]: what they are, and how what is inside changes them.
+ *
+ * Where the app holds one, passing `theme` or `config`, setting it here only
+ * asks: the provider's `onThemeChange` or `onConfigChange` is told, and what
+ * is drawn changes once the app passes the new one.
+ */
+class KozmosThemeManager internal constructor(
+    initialMode: KozmosThemeMode,
+    initialConfig: KozmosDesignConfig
+) {
+    constructor(initialMode: KozmosThemeMode = KozmosThemeMode.SYSTEM) : this(initialMode, KozmosDesignConfig())
+
+    /** What this provider holds, while the app does not. */
+    internal var ownMode by mutableStateOf(initialMode)
+    internal var ownConfig by mutableStateOf(initialConfig)
+
+    /** What the app holds, null where it leaves it to the provider. */
+    internal var heldMode by mutableStateOf<KozmosThemeMode?>(null)
+    internal var heldConfig by mutableStateOf<KozmosDesignConfig?>(null)
+
+    /** The provider round this one, where this one was given no configuration of its own. */
+    internal var configFrom by mutableStateOf<KozmosThemeManager?>(null)
+
+    /** Told of each change asked for from inside, once it is made or, held by the app, in its place. */
+    internal var onModeAsked: (KozmosThemeMode) -> Unit = {}
+    internal var onConfigAsked: (KozmosDesignConfig) -> Unit = {}
+
+    var mode: KozmosThemeMode
+        get() = heldMode ?: ownMode
+        set(value) {
+            if (value == mode) return
+            if (heldMode == null) ownMode = value
+            onModeAsked(value)
+        }
+
+    /** The configuration: `config = config.copy(reduceMotion = true)` changes one setting of it. */
+    var config: KozmosDesignConfig
+        get() = configFrom?.config ?: heldConfig ?: ownConfig
+        set(value) {
+            val from = configFrom
+            if (from != null) {
+                from.config = value
+                return
+            }
+            if (value == config) return
+            if (heldConfig == null) ownConfig = value
+            onConfigAsked(value)
+        }
 
     fun setThemeMode(newMode: KozmosThemeMode) {
         mode = newMode
@@ -39,22 +111,113 @@ val LocalThemeManager = compositionLocalOf<KozmosThemeManager> {
     error("No KozmosThemeManager provided")
 }
 
+/** The theme manager round this point, where there is one: a provider inside another looks for its configuration there. */
+private val LocalKozmosProviderAround = staticCompositionLocalOf<KozmosThemeManager?> { null }
+
+/** Kozmos's theme, following the phone's until something inside changes it. Nothing is remembered. */
 @Composable
 fun KozmosThemeProvider(
     content: @Composable () -> Unit
-) {
-    val themeManager = remember { KozmosThemeManager() }
-    val isSystemDark = isSystemInDarkTheme()
+) = KozmosThemeProvider(theme = null, content = content)
 
+/**
+ * Kozmos's theme and what every part inside it shares, held by the provider,
+ * remembered under a key of the app's, or held by the app.
+ *
+ * - [theme] is the theme, held by the app: light, dark or the phone's. What is
+ *   inside can then only ask for another. Null, the provider holds it, and
+ *   starts from the phone's.
+ * - [onThemeChange] is told the theme something inside asks for
+ *   (`LocalThemeManager.current.setThemeMode`), when it is another.
+ * - [storageKey] remembers the theme chosen inside, as "light", "dark" or
+ *   "system" under this key in the app's own preferences, the file
+ *   `PreferenceManager.getDefaultSharedPreferences` opens. It is read before
+ *   the first frame, and providers with one key follow each other. Not read
+ *   while the app holds [theme].
+ * - [tokens] are the app's own colours for the palette's, for each theme: a
+ *   brand's theme 500 is then every prominent fill. Kozmos's sizes, corners and
+ *   type stay its own.
+ * - [initialConfig] is the [KozmosDesignConfig] the provider starts from, and
+ *   [config] one held by the app, with [onConfigChange] told what something
+ *   inside asks for (`LocalThemeManager.current.config`).
+ * - [persistKey] remembers the configuration, each setting under this key and
+ *   its name. What was kept stands over [initialConfig]. Not read while the
+ *   app holds [config].
+ *
+ * A provider inside another has a theme of its own, and its [tokens] over
+ * those round it. Given nothing for the configuration, it takes the one round
+ * it, and motion that is reduced round it stays so whatever it says. Keep the
+ * keys, and whether the app holds a thing, as they are while the provider is
+ * shown.
+ */
+@Composable
+fun KozmosThemeProvider(
+    theme: KozmosThemeMode? = null,
+    onThemeChange: ((KozmosThemeMode) -> Unit)? = null,
+    storageKey: String? = null,
+    tokens: KozmosThemeTokenSets? = null,
+    initialConfig: KozmosDesignConfig? = null,
+    config: KozmosDesignConfig? = null,
+    onConfigChange: ((KozmosDesignConfig) -> Unit)? = null,
+    persistKey: String? = null,
+    content: @Composable () -> Unit
+) {
+    val around = LocalKozmosProviderAround.current
+    val keepsMode = storageKey?.takeIf { theme == null }
+    val keepsConfig = persistKey?.takeIf { config == null }
+    val kept = if (keepsMode != null || keepsConfig != null) {
+        val context = LocalContext.current
+        remember(context, keepsMode, keepsConfig) { KozmosKeptTheme(context, keepsMode, keepsConfig) }
+    } else {
+        null
+    }
+    val currentOnThemeChange by rememberUpdatedState(onThemeChange)
+    val currentOnConfigChange by rememberUpdatedState(onConfigChange)
+    val themeManager = remember(kept) {
+        val seed = initialConfig ?: KozmosDesignConfig()
+        KozmosThemeManager(kept?.mode() ?: KozmosThemeMode.SYSTEM, kept?.config(seed) ?: seed).apply {
+            onModeAsked = {
+                kept?.keep(it)
+                currentOnThemeChange?.invoke(it)
+            }
+            onConfigAsked = {
+                kept?.keep(it)
+                currentOnConfigChange?.invoke(it)
+            }
+        }
+    }
+    // As rememberUpdatedState holds a parameter: read by this same composition.
+    themeManager.heldMode = theme
+    themeManager.heldConfig = config
+    val ownsConfig = initialConfig != null || config != null || onConfigChange != null || persistKey != null
+    themeManager.configFrom = around.takeUnless { ownsConfig }
+    if (kept != null) {
+        DisposableEffect(kept, themeManager) {
+            val stop = kept.follow {
+                kept.mode()?.let { themeManager.ownMode = it }
+                themeManager.ownConfig = kept.config(themeManager.ownConfig)
+            }
+            onDispose(stop)
+        }
+    }
+
+    val isSystemDark = isSystemInDarkTheme()
     val useDarkTheme = when (themeManager.mode) {
         KozmosThemeMode.SYSTEM -> isSystemDark
         KozmosThemeMode.LIGHT -> false
         KozmosThemeMode.DARK -> true
     }
+    val settings = themeManager.config
+    val tokensAround = LocalKozmosThemeTokenSets.current
+    val tokenSets = remember(tokens, tokensAround) { tokens?.over(tokensAround) ?: tokensAround }
 
     CompositionLocalProvider(
         LocalThemeManager provides themeManager,
-        LocalKozmosUseDarkTokens provides useDarkTheme
+        LocalKozmosProviderAround provides themeManager,
+        LocalKozmosUseDarkTokens provides useDarkTheme,
+        LocalKozmosThemeTokenSets provides tokenSets,
+        LocalKozmosAnimatorScale provides if (settings.reduceMotion) 0f else LocalKozmosAnimatorScale.current,
+        LocalKozmosGlassIsWhole provides (!settings.glassEnabled || settings.reduceTransparency)
     ) {
         KozmosMaterialTheme(
             // The theme carried colours only, so the font family was whatever

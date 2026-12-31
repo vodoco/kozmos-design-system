@@ -112,17 +112,18 @@ const design = paletteNames(`${TOKENS}/KozmosDesignTokens.kt`);
   else ok(`palettes: KozmosDesignTokens' ${design.size} colours are KozmosColors' values`);
 }
 
-// 2. The accessor wraps every colour, each through its own two names.
+// 2. The accessor wraps every colour, each through its own name in both
+// palettes, and by which an app's own colour for it is found.
 console.log("themed accessor");
 {
   const file = `${TOKENS}/KozmosThemeTokens.kt`;
   const src = read(file);
   if (!src.startsWith(GENERATED)) fail("accessor: KozmosThemeTokens.kt is not the generated file; run pnpm tokens:build and copy it over");
   else ok("accessor: KozmosThemeTokens.kt is generated");
-  const accessors = [...src.matchAll(/^ {4}val (\w+): Color\n\s+@Composable @ReadOnlyComposable get\(\) = themed\(\n\s+KozmosColors\.(\w+),\n\s+KozmosColorsDark\.(\w+)\n\s+\)/gm)];
+  const accessors = [...src.matchAll(/^ {4}val (\w+): Color\n\s+@Composable @ReadOnlyComposable get\(\) = themed\(\n\s+KozmosColors\.(\w+),\n\s+KozmosColorsDark\.(\w+),\n\s+"(\w+)"\n\s+\)/gm)];
   const declared = [...src.matchAll(/^ {4}val (\w+): Color$/gm)].map((m) => m[1]);
-  if (accessors.length !== declared.length) fail(`accessor: ${declared.length - accessors.length} accessor(s) are not the generated themed(light, dark) shape`);
-  const crossed = accessors.filter((m) => m[1] !== m[2] || m[1] !== m[3]).map((m) => m[1]);
+  if (accessors.length !== declared.length) fail(`accessor: ${declared.length - accessors.length} accessor(s) are not the generated themed(light, dark, name) shape`);
+  const crossed = accessors.filter((m) => m[1] !== m[2] || m[1] !== m[3] || m[1] !== m[4]).map((m) => m[1]);
   if (crossed.length) fail(`accessor: ${crossed.join(", ")} read(s) another colour's value`);
   const names = new Set(declared);
   const missing = [...light.keys()].filter((n) => !names.has(n));

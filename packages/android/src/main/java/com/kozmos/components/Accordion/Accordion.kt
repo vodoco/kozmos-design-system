@@ -6,7 +6,11 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandIn
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -230,7 +234,7 @@ private fun AccordionTrigger(
     val animationsOn = rememberKozmosAnimationsOn()
     val rotation by animateFloatAsState(
         if (isExpanded) 180f else 0f,
-        animationSpec = if (boxed && !animationsOn) snap() else spring(),
+        animationSpec = if (animationsOn) spring() else snap(),
         label = "rotation"
     )
     // Guarded here as well as by `enabled`: in Compose 1.6 a disabled node's
@@ -468,7 +472,12 @@ private fun AccordionContent(isExpanded: Boolean, modifier: Modifier, content: @
         }
         return
     }
-    AnimatedVisibility(visible = isExpanded) {
+    val animationsOn = rememberKozmosAnimationsOn()
+    AnimatedVisibility(
+        visible = isExpanded,
+        enter = if (animationsOn) fadeIn() + expandIn() else EnterTransition.None,
+        exit = if (animationsOn) shrinkOut() + fadeOut() else ExitTransition.None
+    ) {
         // Level with the title and 16 over the rule, grey, 14 on 20, as React's.
         Column(modifier = modifier.fillMaxWidth().padding(bottom = KozmosDimensions.primitivesLayoutSpacing200)) {
             CompositionLocalProvider(LocalContentColor provides KozmosThemeTokens.primitivesColorsForeground400) {

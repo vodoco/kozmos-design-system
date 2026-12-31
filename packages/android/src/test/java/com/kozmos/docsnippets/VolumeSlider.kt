@@ -7,9 +7,9 @@ import androidx.compose.runtime.Composable
 import com.kozmos.components.slider.KozmosSlider
 
 // The label is drawn over the slider and is its name, as React's label.
-// Given words, as React's error="...", it is in error: the range, the thumb
-// and a ring round the track are danger 600, the label and the words under
-// it are the danger text role, and TalkBack says the words with the slider.
+// Given words, as React's error="...", it is in error: the range, the
+// thumb's ring and the track's line are danger 600, the label and the words
+// under it are the danger text role, and TalkBack says the words with it.
 @Composable
 fun VolumeSlider(volume: Float, onVolumeChange: (Float) -> Unit, problem: String?) {
     KozmosSlider(

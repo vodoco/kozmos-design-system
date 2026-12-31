@@ -50,6 +50,14 @@ The Density toolbar above the canvas shows any story at either density.
 - **`reduceMotion`** keeps every part still, as the phone's own Reduce Motion does; false never turns the phone's setting off. **`glassEnabled`** false, or **`reduceTransparency`** true, draws a glass surface whole, in its own edge. The settings carry down to a provider inside that is given none of its own.
 - **Token overrides are not taken.**
 
+## On Android
+
+`KozmosThemeProvider` takes `theme` and `onThemeChange`, `storageKey` and `tokens` as React's does, and `DesignConfigProvider`'s `initialConfig`, `config`, `onConfigChange` and `persistKey`.
+
+- **`tokens`** are colours, for each theme, from a colour of `KozmosColors` to yours. Sizes, corners and type are Kozmos's own.
+- **`KozmosDesignConfig`** has what a phone's parts read: `glassEnabled` and `reduceTransparency`, for a glass surface with nothing showing through it, and `reduceMotion`, for parts that stand still. The phone's own setting is followed whatever it says.
+- **The keys** are in the app's own preferences, read before the first frame. Two screens with one key follow each other.
+
 ## Implementation
 
 <div className="subheading">Code</div>
@@ -99,15 +107,33 @@ struct ThemedScreen: View {
     kotlin={`
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.themeprovider.KozmosThemeProvider
+import com.kozmos.tokens.KozmosColors
+import com.kozmos.tokens.KozmosThemeTokenSets
 
-// The provider starts with the system's theme. Inside it,
+// Your brand: theme 500 is every prominent fill, 600 the theme as words, lines
+// and rings. A colour given for a token reaches the tokens that name it.
+private val brand = KozmosThemeTokenSets(
+    light = mapOf(
+        KozmosColors::primitivesColorsTheme500 to Color(0xFF0B7A5C),
+        KozmosColors::primitivesColorsTheme600 to Color(0xFF096650)
+    ),
+    dark = mapOf(
+        KozmosColors::primitivesColorsTheme500 to Color(0xFF0B7A5C),
+        KozmosColors::primitivesColorsTheme600 to Color(0xFF2FAE86)
+    )
+)
+
+// The provider starts with the phone's theme. Inside it,
 // LocalThemeManager.current.setThemeMode(KozmosThemeMode.DARK) changes the
-// theme of its content; the choice is not saved.
+// theme of its content, and storageKey remembers it; with none, nothing is
+// saved. To hold it yourself, pass theme and onThemeChange instead.
+// KozmosThemeProvider { } alone follows the phone in Kozmos's own colours.
 @Composable
 fun ThemedScreen(onContinue: () -> Unit) {
-    KozmosThemeProvider {
+    KozmosThemeProvider(storageKey = "guide.appearance", tokens = brand) {
         KozmosButton(onClick = onContinue) { Text("Continue") }
     }
 }
