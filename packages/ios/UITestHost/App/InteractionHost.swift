@@ -1352,11 +1352,15 @@ private struct ResultGroupsFixture: View {
 }
 
 /// GAP-442: sixty results, one chosen at once or a second and a half later,
-/// and how the list moved: `<moves> <moves back> <moves under a still finger>`.
+/// and how the list moved: `<moves> <moves back> <moves under a still finger>
+/// <points moved> <the longest move, in points> <the time that one had: from
+/// the frame before it, in ms>`.
 private struct ResultListScrollFixture: View {
     @State private var chosen: String?
-    @State private var moves = [0, 0, 0]
+    private static let still = [0, 0, 0, 0, 0, 0]
+    @State private var moves = Self.still
     @State private var watch: NSKeyValueObservation?
+    @State private var frames = FrameTimes()
 
     private let items: [KozmosPOIResultListEntry] = (0..<60).map { index in
         let result = { (id: String) in
@@ -1368,8 +1372,8 @@ private struct ResultListScrollFixture: View {
     var body: some View {
         VStack(spacing: 8) {
             HStack {
-                ForEach(["40", "2", "in 15"], id: \.self) { id in Button("Choose \(id)") { moves = [0, 0, 0]; chosen = id } }
-                Button("Later") { moves = [0, 0, 0]; DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { chosen = "30" } }
+                ForEach(["40", "2", "in 15"], id: \.self) { id in Button("Choose \(id)") { moves = Self.still; chosen = id } }
+                Button("Later") { moves = Self.still; DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { chosen = "30" } }
             }
             Text(moves.map(String.init).joined(separator: " ")).accessibilityIdentifier("list-moves")
             ScrollView {
@@ -1384,6 +1388,11 @@ private struct ResultListScrollFixture: View {
                                 moves[0] += 1
                                 if (chosen == "2") != (now < last) { moves[1] += 1 }
                                 if list.isTracking { moves[2] += 1 }
+                                moves[3] += Int(abs(now - last))
+                                if Int(abs(now - last)) > moves[4] {
+                                    moves[4] = Int(abs(now - last))
+                                    moves[5] = Int(1000 * (CACurrentMediaTime() - frames.before))
+                                }
                                 last = now
                             }
                         }
@@ -1391,6 +1400,23 @@ private struct ResultListScrollFixture: View {
             }
             .accessibilityIdentifier("results")
         }
+    }
+}
+
+/// When the app drew its last two frames: a machine that stalls draws one late.
+@MainActor
+private final class FrameTimes: NSObject {
+    private(set) var before = CACurrentMediaTime()
+    private var last = CACurrentMediaTime()
+
+    override init() {
+        super.init()
+        CADisplayLink(target: self, selector: #selector(frame)).add(to: .main, forMode: .common)
+    }
+
+    @objc private func frame() {
+        before = last
+        last = CACurrentMediaTime()
     }
 }
 

@@ -2072,7 +2072,6 @@ export const PORTS: Port[] = [
       RailRightToLeft: "parity/navigation-item.parity.spec.ts",
       DashboardRail: "parity/navigation-item.parity.spec.ts",
       RailBadges: "parity/navigation-item.parity.spec.ts",
-      AI: "parity/navigation-item.parity.spec.ts",
     },
     drawnIn: "parity/navigation-item.parity.spec.ts",
     sample: { children: "Overview", selected: true },
@@ -2320,6 +2319,7 @@ export const PORTS: Port[] = [
     elsewhere: {
       Default: "parity/file-upload.parity.spec.ts",
       Multiple: "parity/file-upload.parity.spec.ts",
+      HeldFiles: "parity/file-upload.parity.spec.ts",
       Error: "parity/file-upload.parity.spec.ts",
       ImagePreview: "parity/file-upload.parity.spec.ts",
       ImagePreviewEmpty: "parity/file-upload.parity.spec.ts",

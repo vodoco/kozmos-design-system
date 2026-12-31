@@ -1153,6 +1153,29 @@
       calc(0.75rem - var(--kozmos-panel-inset-top, 0px))
     );
   }
+  /* The assistant's actions beside its title left it no letter at twice the
+     text size (GAP-501). In a header under 18rem, which a phone's is from one
+     and a half, they take a line of their own under the title and the close,
+     at its end, and the title the lines it needs, as SwiftUI's and Compose's
+     do. At the usual size no phone's is so narrow. */
+  .kozmos-ai-companion-head {
+    container: kozmos-ai-companion-head / inline-size;
+  }
+  @container kozmos-ai-companion-head (width < 18rem) {
+    .kozmos-ai-companion-head > :has(> .kozmos-ai-companion-actions) {
+      flex-wrap: wrap;
+    }
+    .kozmos-ai-companion-head > * > .kozmos-ai-companion-actions {
+      flex-basis: 100%;
+      order: 1;
+    }
+    .kozmos-ai-companion-head
+      > :has(> .kozmos-ai-companion-actions)
+      > .kozmos-text-truncate {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
   /* The same rule for a part that brings no top padding of its own: a result
      list, whose holder pads it. Hosted at the top of a sheet with a grip, bare
      or in a Container, its first result sat 9 from the grip's centre, inside
@@ -2370,13 +2393,11 @@
       ) !important;
     }
   }
-  /* The assistant's colours, in one list (GAP-532): AISearchButton's ring, an
-     `ai` Button's edge and icon, and an `ai` NavigationItem's icon and bar
-     all draw from it. An icon takes them a little darker or lighter where one
-     is too pale for a mark (recipes/ai-colors.ts). */
+  /* The assistant's colours, in one list (GAP-532): AISearchButton's ring and
+     an `ai` Button's edge and icon draw from it. An icon takes them a little
+     darker or lighter where one is too pale for a mark (recipes/ai-colors.ts). */
   .kozmos-ai-search-ring,
   .kozmos-button-ai,
-  .kozmos-navigation-item-ai,
   .kozmos-split-button-ai {
     --kozmos-ai-red: var(--semantics-data-red);
     --kozmos-ai-yellow: var(--semantics-data-yellow);
@@ -2526,7 +2547,10 @@
   .kozmos-button-destructive {
     @apply bg-[var(--components-primary-buttons-danger-button-background-idle)] text-[var(--components-primary-buttons-danger-button-foreground-content-idle)] hover:bg-[var(--components-primary-buttons-danger-button-background-hover)] focus-visible:bg-[var(--components-primary-buttons-danger-button-background-focus)] active:bg-[var(--components-primary-buttons-danger-button-background-pressed)];
   }
+  /* An edge stands inside the padding, as SwiftUI's, Compose's and Figma's
+     do: the button is as wide as a filled one (GAP-626). */
   .kozmos-button-outline {
+    --kz-button-edge: 1px;
     @apply border border-[var(--components-secondary-buttons-themed-button-foreground-content-idle)] bg-background text-[var(--components-secondary-buttons-themed-button-foreground-content-idle)] hover:border-[var(--components-secondary-buttons-themed-button-foreground-content-hover)] hover:text-[var(--components-secondary-buttons-themed-button-foreground-content-hover)];
   }
   /* The secondary variant is the neutral fill: the neutral emotion's Primary
@@ -2548,6 +2572,7 @@
      owned class; tokens:glass:check holds the two together — with the
      spotlight the design config drives; hovered, a tenth more of the tint. */
   .kozmos-button-glass {
+    --kz-button-edge: 1px;
     @apply glass-spotlight text-foreground active:scale-[0.98];
     background-color: rgba(
       var(--kozmos-glass-rgb),
@@ -2644,10 +2669,6 @@
     .kozmos-ai-mark {
       --kozmos-ai-ink: currentColor;
     }
-    /* The bar's colours are on the element. */
-    [data-slot="navigation-item-indicator"] {
-      background-image: none !important;
-    }
     .kozmos-button-ai.kozmos-button-ai::before,
     .kozmos-split-button-ai.kozmos-split-button-ai::before {
       border: 1px solid;
@@ -2663,17 +2684,23 @@
      button's own ink until 2026-12-24. `fit-content`, not `auto`, so a row
      taller than the button still does not stretch it. */
   .kozmos-button-size-default {
-    @apply px-4 py-2;
+    @apply py-2;
+    padding-inline: calc(1rem - var(--kz-button-edge, 0px))
+      calc(1rem - var(--kz-button-edge-end, var(--kz-button-edge, 0px)));
     height: fit-content;
     min-height: var(--density-control-height-md, 2.75rem);
   }
   .kozmos-button-size-sm {
-    @apply rounded-control px-3 py-1;
+    @apply rounded-control py-1;
+    padding-inline: calc(0.75rem - var(--kz-button-edge, 0px))
+      calc(0.75rem - var(--kz-button-edge-end, var(--kz-button-edge, 0px)));
     height: fit-content;
     min-height: var(--density-control-height-sm, 2.75rem);
   }
   .kozmos-button-size-lg {
-    @apply rounded-control px-8 py-2;
+    @apply rounded-control py-2;
+    padding-inline: calc(2rem - var(--kz-button-edge, 0px))
+      calc(2rem - var(--kz-button-edge-end, var(--kz-button-edge, 0px)));
     height: fit-content;
     min-height: var(--density-control-height-lg, 2.75rem);
   }

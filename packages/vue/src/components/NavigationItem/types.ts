@@ -32,6 +32,3 @@ export type KozmosNavigationItemContent =
  * count or a dot on its icon's corner (GAP-504).
  */
 export type KozmosNavigationItemBadgeVariant = "pill" | "count" | "dot";
-
-/** Whose place the item is: any other's, or the assistant's (GAP-529). */
-export type KozmosNavigationItemVariant = "default" | "ai";

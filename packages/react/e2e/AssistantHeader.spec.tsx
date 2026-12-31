@@ -56,6 +56,63 @@ for (const width of [320, 375])
         ).toBe(0);
       });
 
+for (const [width, text] of [
+  [320, 1.5],
+  [390, 1.5],
+  [430, 1.5],
+  [320, 2],
+  [390, 2],
+] as const)
+  for (const dir of ["ltr", "rtl"] as const)
+    for (const labelled of [false, true])
+      test(`at ${text} times the text, inside ${width}, ${dir}, ${labelled ? "actions" : "one action"} leave the title its line (GAP-501)`, async ({
+        mount,
+        page,
+      }) => {
+        // Beside the title they left it 94 of 390 at 1.5, and 6 at twice.
+        await mount(
+          <HeaderActionsFixture
+            dir={dir}
+            labelled={labelled}
+            text={text}
+            width={width}
+          />,
+        );
+        const frame = await boxOf(page.getByTestId("frame"));
+        const title = await boxOf(page.getByRole("heading"));
+        const close = await boxOf(
+          page.getByRole("button", { name: "Close assistant" }),
+        );
+        const last = await boxOf(
+          page.getByRole("button", { name: "Start again" }),
+        );
+        const rem = 16 * text;
+        // The title has all that the mark and the close leave, and is whole.
+        const room =
+          width - rem * 2 - rem * 2 - (close.right - close.left) - rem;
+        expect(title.right - title.left).toBeCloseTo(room, 0);
+        expect(
+          await page
+            .getByRole("heading")
+            .evaluate((title) => title.scrollWidth - title.clientWidth),
+        ).toBe(0);
+        // The close keeps the header's end, and the last action stands under it.
+        const end =
+          dir === "rtl" ? close.left - frame.left : frame.right - close.right;
+        expect(end).toBeCloseTo(rem, 0);
+        expect(last.top).toBeGreaterThanOrEqual(
+          Math.max(title.bottom, close.bottom) + rem / 2 - 0.5,
+        );
+        expect(
+          dir === "rtl" ? last.left - frame.left : frame.right - last.right,
+        ).toBeCloseTo(rem, 0);
+        expect(
+          await page
+            .getByRole("region", { name: /^Assistant for/ })
+            .evaluate((panel) => panel.scrollWidth - panel.clientWidth),
+        ).toBe(0);
+      });
+
 test("Tab goes through the actions, then the close, then the thread (GAP-501)", async ({
   mount,
   page,

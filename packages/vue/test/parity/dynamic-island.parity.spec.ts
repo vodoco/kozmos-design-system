@@ -32,7 +32,7 @@ import { element, slotted } from "./slotted";
  * the six moves draws the new state with `data-motion`, and a layer that
  * leaves stays drawn, closed, until its animation ends, and goes at once
  * when it has none (reduced motion), in Radix's Presence and Reka's alike.
- * DynamicIsland announces nothing and reports no event in either.
+ * Neither reports an event; each says its new state (GAP-333).
  */
 type State = "compact" | "expanded" | "minimal";
 const STATES: State[] = ["compact", "expanded", "minimal"];

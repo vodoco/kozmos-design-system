@@ -159,6 +159,10 @@ export function aiMessageListThread() {
     //
     // `width`, `last` and `tall` are the thread's width, its last turn and
     // that turn's height as last measured, for what is new below.
+    //
+    // `top` is the scroll position as last measured, and `turns` the turns
+    // from the first one in view down, each with where it stood: how far
+    // what the reader reads has been moved by a change above it (GAP-393).
     const seen = {
       held: 0,
       content: 0,
@@ -169,6 +173,16 @@ export function aiMessageListThread() {
       width: 0,
       last: null as HTMLElement | null,
       tall: 0,
+      top: 0,
+      turns: [] as [turn: Element, at: number][],
+    };
+    // Whether the browser keeps a reader's place itself (scroll anchoring).
+    const anchors =
+      typeof CSS !== "undefined" && !!CSS.supports?.("overflow-anchor", "auto");
+    // How far the first of `turns` still in the thread has moved down.
+    const moved = (turns: [Element, number][]) => {
+      const kept = turns.find(([turn]) => turn.parentNode == node);
+      return kept ? offset(kept[0]) - kept[1] : 0;
     };
     // Whether the browser says when an animated scroll has ended.
     const ends = "onscrollend" in node;
@@ -199,6 +213,13 @@ export function aiMessageListThread() {
       seen.width = node.clientWidth;
       seen.last = node.lastElementChild as HTMLElement | null;
       seen.tall = seen.last?.offsetHeight ?? 0;
+      seen.top = node.scrollTop;
+      seen.turns = [...node.children]
+        .map((turn): [Element, number] => [turn, offset(turn)])
+        .filter(
+          ([turn, at]) =>
+            at + turn.getBoundingClientRect().height > node.scrollTop,
+        );
       tell();
     };
     // The reader moving up leaves the end, and stops a jump on its way. A
@@ -211,6 +232,27 @@ export function aiMessageListThread() {
         seen.jumped &&= 1;
       }
       return up;
+    };
+    // What changes above the turns in view moves them down, or up: older
+    // history loaded, a row that said it was loading gone, an image come,
+    // the thread rewrapping. The scroll position goes with them, so what
+    // the reader reads stays where it was (GAP-393). A browser that anchors
+    // a scroll does it already, but never at the very top, where a reader
+    // of history is, nor once the turn it held to has gone: there its
+    // position has not moved. A thread that shrank may have clamped it at
+    // its end first: then it is judged from where the reader last was. A
+    // pixel is no change: WebKit reads its place in whole ones in a zoomed
+    // page, so a scroll of half of one looks like a turn moving.
+    const hold = () => {
+      const by = moved(seen.turns);
+      const clamped = by < 0 && toEnd() < 0.5;
+      if (
+        Math.abs(by) <= 1 ||
+        (anchors && !clamped && node.scrollTop != seen.top)
+      )
+        return;
+      node.scrollTop = (clamped ? seen.top : node.scrollTop) + by;
+      seen.held = node.scrollTop;
     };
     const settle = (to: number) => {
       const from = node.scrollTop;
@@ -258,9 +300,8 @@ export function aiMessageListThread() {
     // Something new below a reader the thread does not follow (decision
     // 261): the thread grew since it was last measured, and its last turn
     // is new, or grew at the width the thread had, as on SwiftUI and
-    // Compose. Older history inserted above (which Chromium keeps a
-    // mid-scroll reader's place over, and WebKit never does), an earlier
-    // turn growing, and turns rewrapping as the box resizes are not.
+    // Compose. Older history inserted above, an earlier turn growing, and
+    // turns rewrapping as the box resizes are not.
     const grew = () => {
       const last = node.lastElementChild as HTMLElement | null;
       if (
@@ -279,6 +320,7 @@ export function aiMessageListThread() {
       // rendering update for that, so its ResizeObserver reports the
       // growth only in the next one, which may be this scroll's.
       const up = leave();
+      if (followLatest) hold();
       grew();
       if (!up && toEnd() <= AT_END) {
         seen.atEnd = true;
@@ -297,6 +339,8 @@ export function aiMessageListThread() {
     const changed = () => {
       // A move up the scroll event has not reported yet.
       leave();
+      // A jump on its way is aimed again instead: a write would stop it.
+      if (followLatest && seen.jumped < 2) hold();
       grew();
       if (seen.atEnd && followLatest) {
         if (seen.jumped > 1) aim();
@@ -328,10 +372,11 @@ export function aiMessageListThread() {
     else record();
     // A visitor's message, added below where the turns ended before this
     // update, less the bottom padding, is sent; one inserted above them, or
-    // mounted again where one was, is not.
+    // mounted again where one was, is not. Older history in the same update
+    // has moved that end down, by as much as the last turn.
     judge = (message) => {
-      if (followLatest && offset(message) >= seen.content - END_PADDING - 0.5)
-        land();
+      const end = seen.content + moved([...seen.turns].reverse());
+      if (followLatest && offset(message) >= end - END_PADDING - 0.5) land();
     };
     node.addEventListener("scroll", scrolled, { passive: true });
     node.addEventListener("scrollend", ended);

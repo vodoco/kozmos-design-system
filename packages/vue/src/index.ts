@@ -445,7 +445,6 @@ export type {
   KozmosNavigationItemDensity,
   KozmosNavigationItemPlacement,
   KozmosNavigationItemState,
-  KozmosNavigationItemVariant,
 } from "./components/NavigationItem/types";
 export { KozmosSidebar } from "./components/Sidebar/Sidebar";
 export { KozmosNavbar } from "./components/Navbar/Navbar";

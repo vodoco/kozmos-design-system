@@ -9,7 +9,6 @@ import type {
   NavigationItemDensityValue,
   NavigationItemPlacementValue,
   NavigationItemStateValue,
-  NavigationItemVariantValue,
 } from "#kozmos-recipes";
 import type {
   KozmosNavigationItemBadgeVariant,
@@ -17,7 +16,6 @@ import type {
   KozmosNavigationItemDensity,
   KozmosNavigationItemPlacement,
   KozmosNavigationItemState,
-  KozmosNavigationItemVariant,
 } from "./types";
 
 type Equal<A, B> =
@@ -31,7 +29,6 @@ export type NavigationItemTypesMatchTheRecipe = [
   Expect<Equal<KozmosNavigationItemDensity, NavigationItemDensityValue>>,
   Expect<Equal<KozmosNavigationItemState, NavigationItemStateValue>>,
   Expect<Equal<KozmosNavigationItemContent, NavigationItemContentValue>>,
-  Expect<Equal<KozmosNavigationItemVariant, NavigationItemVariantValue>>,
   Expect<
     Equal<KozmosNavigationItemBadgeVariant, NavigationItemBadgeVariantValue>
   >,

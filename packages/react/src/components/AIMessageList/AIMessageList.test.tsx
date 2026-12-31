@@ -565,7 +565,7 @@ describe("AIMessageList keeps the reader's place (decision 259)", () => {
     });
 
     // Review round 1, fix 5: only a message added below the turns is sent.
-    it("is not sent by older history inserted above: a reader at the top stays there", async () => {
+    it("is not sent by older history inserted above: a reader at the top reads on from the same turn", async () => {
       const { rerender } = render(<Thread turns={first} />);
       const latest = visitor("Is it step free?", 1000);
       let turns = [...first, latest, reply("Yes")];
@@ -581,7 +581,7 @@ describe("AIMessageList keeps the reader's place (decision 259)", () => {
         reply("Yes"),
       ];
       await grow(rerender, <Thread turns={turns} />, 1400);
-      expect(box.top).toBe(0);
+      expect(box.top, "down with what they read (GAP-393)").toBe(300);
     });
 
     it("is not sent by a message mounted again where it was, its key changed", async () => {
@@ -1023,8 +1023,9 @@ describe("AIMessageList keeps the reader's place (decision 259)", () => {
     });
 
     // Review round 2, fix 4: only the last turn, added below or growing, is
-    // news. A browser keeps a mid-scroll reader's place over older history
-    // in Chromium only, and never at the top.
+    // news. The thread keeps a reader's place over older history where the
+    // browser does not (GAP-393); these turns have no measured place here, so
+    // that is AIThreadFollow.spec.tsx's, in a browser.
     describe("what is new below", () => {
       it("is not older history inserted above a reader at the top", async () => {
         const { rerender } = render(<Thread turns={first} />);
@@ -1039,7 +1040,7 @@ describe("AIMessageList keeps the reader's place (decision 259)", () => {
         expect(dot()).toBeNull();
       });
 
-      it("is not older history inserted above a reader mid-thread, its place not kept (WebKit)", async () => {
+      it("is not older history inserted above a reader mid-thread", async () => {
         const { rerender } = render(<Thread turns={first} />);
         scrollTo(200);
         await grow(

@@ -97,7 +97,7 @@ const node = (doc) => doc.figmaNode.match(/node-id=([0-9-]+)/)?.[1] ?? "?";
 //
 // Another pull request's to fix, and left to it: what it fixes passes here
 // until it lands, and the check says when an entry is no longer needed.
-const FIXED_ELSEWHERE = new Map([["MapAttribution showBrand", "#689"]]);
+const FIXED_ELSEWHERE = new Map();
 const fixedElsewhereSeen = new Set();
 let falsesWritten = 0;
 function droppedFalses(doc) {

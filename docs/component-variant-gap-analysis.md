@@ -34,12 +34,12 @@ token was declined, so this is not a gap to close.
 | Measure                                   | Result |
 | ----------------------------------------- | ------ |
 | Components scanned                        | 133    |
-| Declaring at least one React variant axis | 77     |
-| Variations that are compositional only    | 56     |
-| Components with variant gaps — iOS        | 9/77   |
-| Components with variant gaps — Android    | 10/77  |
-| Components with variant gaps — Figma      | 33/77  |
-| Components with variant gaps — Vue        | 0/77   |
+| Declaring at least one React variant axis | 78     |
+| Variations that are compositional only    | 55     |
+| Components with variant gaps — iOS        | 8/78   |
+| Components with variant gaps — Android    | 9/78   |
+| Components with variant gaps — Figma      | 33/78  |
+| Components with variant gaps — Vue        | 0/78   |
 | Components absent entirely — iOS          | 1/133  |
 | Components absent entirely — Android      | 1/133  |
 | Components absent entirely — Figma        | 5/133  |
@@ -112,9 +112,7 @@ MapControlsGroup
 MapView
   - figma missing axes -> variant (framed, fill)
 NavigationItem
-  - ios missing axes -> variant (default, ai)
-  - android missing axes -> variant (default, ai)
-  - figma missing axes -> badgeVariant (pill, count, dot); variant (default, ai)
+  - figma missing axes -> badgeVariant (pill, count, dot)
 Notice
   - figma missing axes -> live (off, polite, assertive); iconAlign (start, center)
 POIResultCard

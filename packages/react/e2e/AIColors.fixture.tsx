@@ -3,10 +3,6 @@ import { Stars01 as Stars } from "@kozmos-ds/icons";
 import { AISearchButton } from "../src/components/AISearchButton";
 import { Button, type ButtonProps } from "../src/components/Button";
 import { IconButton } from "../src/components/IconButton";
-import {
-  NavigationItem,
-  type NavigationItemProps,
-} from "../src/components/NavigationItem";
 import { SplitButton } from "../src/components/SplitButton";
 import { ThemeProvider } from "../src/components/ThemeProvider";
 
@@ -117,41 +113,6 @@ export function AIButtonFamilyFixture() {
           Summarise
         </SplitButton>
       </div>
-    </ThemeProvider>
-  );
-}
-
-/** An AI item and a plain one, on a rail or in a list (GAP-529). */
-export function AINavigationFixture({
-  dir = "ltr",
-  theme = "light",
-  ...props
-}: NavigationItemProps & {
-  dir?: "ltr" | "rtl";
-  theme?: "light" | "dark";
-}) {
-  const rail = props.placement === "rail";
-  const item = (id: string, variant: NavigationItemProps["variant"]) => (
-    <NavigationItem
-      badge={3}
-      badgeVariant="count"
-      data-testid={id}
-      icon={<Stars className={rail ? "h-6 w-6" : "h-5 w-5"} />}
-      {...props}
-      variant={variant}
-    >
-      AI Assistant
-    </NavigationItem>
-  );
-  return (
-    <ThemeProvider dir={dir} theme={theme}>
-      <nav
-        aria-label="Main"
-        className={`flex flex-col bg-surface-0 ${rail ? "w-24" : "w-64"}`}
-      >
-        {item("ai", "ai")}
-        {item("plain", "default")}
-      </nav>
     </ThemeProvider>
   );
 }
