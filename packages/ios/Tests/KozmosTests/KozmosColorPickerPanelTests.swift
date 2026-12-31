@@ -255,6 +255,26 @@ final class KozmosColorPickerPanelTests: XCTestCase {
         }
     }
 
+    /// VoiceOver hears what each value is, in the web's words: "220" alone said
+    /// nothing.
+    @MainActor func testEachValueHasItsName() async throws {
+        for (format, values) in [
+            (.hsl, ["Hue value": "220", "Saturation value": "85", "Lightness value": "50", "Opacity value": "100"]),
+            (.rgb, ["Red value": "19", "Green value": "91", "Blue value": "236", "Opacity value": "100"]),
+            (.hex, ["Hex value": "#135BEC", "Opacity value": "100"]),
+        ] as [(KozmosColorPickerFormat, [String: String])] {
+            let picker = KozmosColorPicker(value: .constant("#135BEC"), presets: [], format: format, defaultOpen: true)
+                .frame(maxHeight: .infinity, alignment: .top)
+            try await inspectAccessibility(picker, size: CGSize(width: 390, height: 700)) { window in
+                for (name, value) in values {
+                    let box = try accessibilityElement(named: name, in: window)
+                    XCTAssertEqual(box.accessibilityValue, value, name)
+                    XCTAssertTrue(box.accessibilityTraits.contains(.staticText), name)
+                }
+            }
+        }
+    }
+
     /// Chosen again, the option that is chosen tells nothing.
     @MainActor func testTheOptionAlreadyChosenTellsNothing() {
         var told: [String] = []

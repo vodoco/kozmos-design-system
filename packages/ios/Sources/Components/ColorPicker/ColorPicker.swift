@@ -326,15 +326,16 @@ public struct KozmosColorPicker: View {
             // By place, not by value: two channels can read the same, as
             // #FF0000's green and blue do.
             ForEach(Array(channelLabels.enumerated()), id: \.offset) { _, channel in
-                valueBox(channel)
+                valueBox(channel.words, name: channel.name)
                     .layoutValue(key: KozmosColorValueWidth.self, value: KozmosColorValueWidth(least: currentFormat == .hex ? 96 : 44))
             }
-            valueBox("\(Int(min(max(alpha, 0), 100).rounded()))")
+            valueBox("\(Int(min(max(alpha, 0), 100).rounded()))", name: "Opacity value")
                 .layoutValue(key: KozmosColorValueWidth.self, value: KozmosColorValueWidth(least: 44))
         }
     }
 
-    private func valueBox(_ words: String) -> some View {
+    /// `name` is what the web's says it is, and VoiceOver with it.
+    private func valueBox(_ words: String, name: String) -> some View {
         Text(words)
             .monospacedDigit()
             .kozmosFont(.small)
@@ -348,6 +349,10 @@ public struct KozmosColorPicker: View {
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                     .strokeBorder(KozmosColors.semanticsBorderInput, lineWidth: 1)
             )
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(name)
+            .accessibilityValue(words)
+            .accessibilityAddTraits(.isStaticText)
     }
 
     /// The palette the presets are of: a list of one, as on the web.
@@ -414,16 +419,16 @@ public struct KozmosColorPicker: View {
         .held(by: normalizedValue, chosen: heldHsl)
     }
 
-    private var channelLabels: [String] {
+    private var channelLabels: [(name: String, words: String)] {
         switch currentFormat {
         case .hex:
-            return [normalizedValue]
+            return [("Hex value", normalizedValue)]
         case .rgb:
             let rgb = hexToRgb(normalizedValue)
-            return ["\(rgb.r)", "\(rgb.g)", "\(rgb.b)"]
+            return [("Red value", "\(rgb.r)"), ("Green value", "\(rgb.g)"), ("Blue value", "\(rgb.b)")]
         case .hsl:
             let hsl = currentHsl
-            return ["\(Int(hsl.h))", "\(Int(hsl.s))", "\(Int(hsl.l))"]
+            return [("Hue value", "\(Int(hsl.h))"), ("Saturation value", "\(Int(hsl.s))"), ("Lightness value", "\(Int(hsl.l))")]
         }
     }
 
