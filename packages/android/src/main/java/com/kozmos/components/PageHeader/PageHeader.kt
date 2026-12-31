@@ -16,11 +16,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.layout.MultiContentMeasurePolicy
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -92,8 +95,8 @@ fun KozmosPageHeader(
     info: (@Composable () -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null
 ) = KozmosPageHeader(
-    title = title, titleAddon = null, modifier = modifier, description = description, tone = tone,
-    size = size, inset = inset, breadcrumb = breadcrumb, info = info, actions = actions
+    title = title, modifier = modifier, description = description, tone = tone, size = size, inset = inset,
+    breadcrumb = breadcrumb, titleAddon = null, info = info, leading = null, actions = actions
 )
 
 /**
@@ -118,6 +121,37 @@ fun KozmosPageHeader(
     breadcrumb: (@Composable () -> Unit)? = null,
     info: (@Composable () -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null
+) = KozmosPageHeader(
+    title = title, modifier = modifier, description = description, tone = tone, size = size, inset = inset,
+    breadcrumb = breadcrumb, titleAddon = titleAddon, info = info, leading = null, actions = actions
+)
+
+/**
+ * [KozmosPageHeader] with [leading] (GAP-327): the page's mark before its
+ * title, a client's logo or a KozmosAvatar of its initials. It stands 12
+ * before the title with its middle on the middle of the title's first line,
+ * where the info button and the actions have theirs, and one taller than that
+ * line makes it taller. It is held to half the width there is. It is outside
+ * the heading, and TalkBack reads it before the title: where the title already
+ * says what it shows, give it no words of its own. One that draws nothing
+ * takes no room.
+ *
+ * A form of its own, which a call takes by naming [leading], so the other
+ * forms' positional arguments keep their meaning.
+ */
+@Composable
+fun KozmosPageHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    tone: KozmosPageHeaderTone = KozmosPageHeaderTone.Subtle,
+    size: KozmosPageHeaderSize = KozmosPageHeaderSize.Md,
+    inset: KozmosContainerInset = KozmosContainerInset.Window,
+    breadcrumb: (@Composable () -> Unit)? = null,
+    titleAddon: (@Composable () -> Unit)? = null,
+    info: (@Composable () -> Unit)? = null,
+    leading: (@Composable () -> Unit)?,
+    actions: (@Composable RowScope.() -> Unit)? = null
 ) {
     val band = when (tone) {
         KozmosPageHeaderTone.Subtle -> Modifier.background(KozmosThemeTokens.primitivesColorsTheme0)
@@ -125,7 +159,11 @@ fun KozmosPageHeader(
     }
     // The title's line, which grows with the reader's font scale: the info
     // button and the actions are centred on it.
-    val line: Dp = with(LocalDensity.current) { size.lineHeight.toDp() }
+    // A large text's line is taller than its own size says, by what its words
+    // grew: a header with a mark takes that, one without keeps what it drew.
+    val line: Dp = with(LocalDensity.current) {
+        if (leading == null) size.lineHeight.toDp() else size.fontSize.toDp() * (size.lineHeight.value / size.fontSize.value)
+    }
     KozmosContainer(
         inset,
         modifier.fillMaxWidth().then(band),
@@ -144,42 +182,15 @@ fun KozmosPageHeader(
                 measurePolicy = policy,
                 content = {
                     Column {
-                        if (titleAddon == null) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100),
-                                verticalAlignment = Alignment.Top
-                            ) {
-                                Text(
-                                    text = title,
-                                    modifier = Modifier.weight(1f, fill = false).semantics { heading() },
-                                    color = KozmosInk.Default,
-                                    // Exactly the line, as React's: no font padding
-                                    // above a 30 on its 36.
-                                    style = TextStyle(
-                                        fontSize = size.fontSize,
-                                        lineHeight = size.lineHeight,
-                                        fontWeight = FontWeight.Bold,
-                                        platformStyle = PlatformTextStyle(includeFontPadding = false),
-                                        lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
-                                    )
-                                )
-                                if (info != null) {
-                                    Box(Modifier.height(line), contentAlignment = Alignment.Center) {
-                                        Box(Modifier.wrapContentHeight(unbounded = true)) { info() }
-                                    }
-                                }
-                            }
-                        } else {
-                            // The title, the addon and the info button on the
-                            // title's line, 8 apart; the addon under the title
-                            // where the line has no room (PageHeaderTitleLinePolicy).
-                            val titleLine = remember(line) { PageHeaderTitleLinePolicy(line) }
-                            Layout(
-                                measurePolicy = titleLine,
-                                content = {
+                        val titleLine = @Composable {
+                            if (titleAddon == null) {
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100),
+                                    verticalAlignment = Alignment.Top
+                                ) {
                                     Text(
                                         text = title,
-                                        modifier = Modifier.semantics { heading() },
+                                        modifier = Modifier.weight(1f, fill = false).semantics { heading() },
                                         color = KozmosInk.Default,
                                         // Exactly the line, as React's: no font padding
                                         // above a 30 on its 36.
@@ -191,16 +202,49 @@ fun KozmosPageHeader(
                                             lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
                                         )
                                     )
-                                    Box(Modifier.height(line), contentAlignment = Alignment.Center) {
-                                        Box(Modifier.wrapContentHeight(unbounded = true)) { titleAddon() }
-                                    }
                                     if (info != null) {
                                         Box(Modifier.height(line), contentAlignment = Alignment.Center) {
                                             Box(Modifier.wrapContentHeight(unbounded = true)) { info() }
                                         }
                                     }
                                 }
-                            )
+                            } else {
+                                // The title, the addon and the info button on the
+                                // title's line, 8 apart; the addon under the title
+                                // where the line has no room (PageHeaderTitleLinePolicy).
+                                val titleLine = remember(line) { PageHeaderTitleLinePolicy(line) }
+                                Layout(
+                                    measurePolicy = titleLine,
+                                    content = {
+                                        Text(
+                                            text = title,
+                                            modifier = Modifier.semantics { heading() },
+                                            color = KozmosInk.Default,
+                                            // Exactly the line, as React's: no font padding
+                                            // above a 30 on its 36.
+                                            style = TextStyle(
+                                                fontSize = size.fontSize,
+                                                lineHeight = size.lineHeight,
+                                                fontWeight = FontWeight.Bold,
+                                                platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                                lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+                                            )
+                                        )
+                                        Box(Modifier.height(line), contentAlignment = Alignment.Center) {
+                                            Box(Modifier.wrapContentHeight(unbounded = true)) { titleAddon() }
+                                        }
+                                        if (info != null) {
+                                            Box(Modifier.height(line), contentAlignment = Alignment.Center) {
+                                                Box(Modifier.wrapContentHeight(unbounded = true)) { info() }
+                                            }
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                        if (leading == null) titleLine() else {
+                            val lead = remember(line) { PageHeaderLeadPolicy(line) }
+                            Layout(contents = listOf(leading, titleLine), measurePolicy = lead)
                         }
                         if (description != null) {
                             Text(
@@ -253,12 +297,39 @@ private class PageHeaderRowPolicy(private val line: Dp) : MeasurePolicy {
             text.placeRelative(0, 0)
             if (actions != null) {
                 if (onTheLine) {
-                    val centre = line.roundToPx() / 2
+                    // A mark before the title may have moved its line down.
+                    val centre = text[PageHeaderTitleMiddle].takeIf { it != AlignmentLine.Unspecified } ?: (line.roundToPx() / 2)
                     actions.placeRelative(width - actions.width, centre - actions.height / 2)
                 } else {
                     actions.placeRelative(0, text.height + gap)
                 }
             }
+        }
+    }
+}
+
+/** The middle of the title's first line, where a mark before the title has set it. */
+private val PageHeaderTitleMiddle = HorizontalAlignmentLine(::minOf)
+
+/**
+ * What stands before the title, and the title's line 12 after it (GAP-327):
+ * the middle of the one on the middle of the other's first line, the taller of
+ * them at the top. Nothing drawn there is nothing there.
+ */
+private class PageHeaderLeadPolicy(private val line: Dp) : MultiContentMeasurePolicy {
+    override fun MeasureScope.measure(measurables: List<List<Measurable>>, constraints: Constraints): MeasureResult {
+        val (leading, title) = measurables
+        val width = constraints.maxWidth
+        val marks = leading.map { it.measure(Constraints(maxWidth = width / 2)) }.filter { it.width > 0 && it.height > 0 }
+        val wide = marks.maxOfOrNull { it.width } ?: 0
+        val start = if (marks.isEmpty()) 0 else wide + KozmosDimensions.primitivesLayoutSpacing150.roundToPx()
+        val words = title.single().measure(Constraints(maxWidth = (width - start).coerceAtLeast(0)))
+        val half = line.roundToPx() / 2
+        val middle = maxOf(half, marks.maxOfOrNull { it.height / 2 } ?: 0)
+        val height = maxOf(middle - half + words.height, marks.maxOfOrNull { middle - it.height / 2 + it.height } ?: 0)
+        return layout(width, constraints.constrainHeight(height), mapOf(PageHeaderTitleMiddle to middle)) {
+            marks.forEach { it.placeRelative(0, middle - it.height / 2) }
+            words.placeRelative(start, middle - half)
         }
     }
 }

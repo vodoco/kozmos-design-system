@@ -183,6 +183,10 @@ import com.kozmos.components.stepper.KozmosStepperVariant
 import com.kozmos.components.emptystate.KozmosEmptyState
 import com.kozmos.components.emptystate.KozmosEmptyStateSize
 import com.kozmos.components.heading.KozmosHeadingLevel
+import com.kozmos.components.container.KozmosContainerInset
+import com.kozmos.components.pageheader.KozmosPageHeader
+import com.kozmos.components.pageheader.KozmosPageHeaderSize
+import com.kozmos.components.pageheader.KozmosPageHeaderTone
 import org.junit.Test
 import kotlin.time.Duration
 
@@ -769,5 +773,14 @@ class KozmosNativePropsCallFormsTest {
         val slot: @Composable () -> Unit = { Text("Slot") }
         KozmosEmptyState("None", "Try again", slot, slot, KozmosEmptyStateSize.Compact, Modifier, null, emptyList(), null, KozmosEmotion.Alert)
         KozmosEmptyState("None", titleLevel = KozmosHeadingLevel.H2)
+        KozmosPageHeader("Settings", Modifier, "Words", KozmosPageHeaderTone.Default, KozmosPageHeaderSize.Lg, KozmosContainerInset.Window, slot, slot) { Text("Save") }
+        KozmosPageHeader("Settings", Modifier, "Words", KozmosPageHeaderTone.Default, KozmosPageHeaderSize.Lg, KozmosContainerInset.Window, slot, slot, { Text("Save") })
+        KozmosPageHeader("Settings") { Text("Save") }
+        KozmosPageHeader("Settings", { Text("Draft") })
+        KozmosPageHeader("Settings", slot, Modifier, "Words", KozmosPageHeaderTone.Default, KozmosPageHeaderSize.Lg, KozmosContainerInset.Window, slot, slot, { Text("Save") })
+        KozmosPageHeader("Settings", { Text("Draft") }) { Text("Save") }
+        KozmosPageHeader("Settings", titleAddon = slot, info = slot) { Text("Save") }
+        KozmosPageHeader("Settings", leading = slot) { Text("Save") }
+        KozmosPageHeader("Settings", leading = slot, titleAddon = slot, info = slot)
     }
 }
