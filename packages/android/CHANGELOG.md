@@ -32,6 +32,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     under it can be, and a press on a parent opens it. A path longer than the field is cut at its start, which is the
     right in a right-to-left app, in Latin letters too. `value` is a node's `id`
     or `""`, and `onValueChange` is given the id and its node.
+- **`KozmosTree` says its rows' states in your language** (GAP-644): `stateLabels`, new, a `KozmosTreeStateLabels`, on
+  `KozmosTree`, `KozmosTreeItem` and `KozmosTreeSelect`, as SwiftUI's. A parent's "Not checked, Collapsed" and "Selected, Expanded" were English in every
+  app. Given, every row says your words, and the actions that open and close one have your names. What you leave out is in
+  English. Without `stateLabels` a tree says what it did.
 - **Opened on a choice, a `KozmosCombobox` lists every option** (GAP-588), the chosen one marked and in view, as the web's. For
   every app. It was filtered by the choice's own name, so to change a choice the visitor had to empty the field first. The first
   letter typed starts a search. A choice whose option leaves `options` keeps its name. With

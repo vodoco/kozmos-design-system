@@ -119,6 +119,7 @@ import com.kozmos.components.tree.KozmosTreeMetaPlacement
 import com.kozmos.components.tree.KozmosTreeRowFill
 import com.kozmos.components.tree.KozmosTreeSectionRow
 import com.kozmos.components.tree.KozmosTreeSelectionMode
+import com.kozmos.components.tree.KozmosTreeStateLabels
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.kozmos.components.tree.KozmosTreeDensity
 import com.kozmos.components.tree.KozmosTreeItem
@@ -639,6 +640,8 @@ class KozmosNativePropsCallFormsTest {
             node, 0, KozmosTreeDensity.Default, false, Dp(0f), KozmosTreeMetaPlacement.Inline, null, null, KozmosTreeDisclosurePosition.Start, false, KozmosTreeRowFill.Inset
         )
         KozmosTreeItem(node, 0, renderMeta = { Text(it.name) })
+        KozmosTree(listOf(node), stateLabels = KozmosTreeStateLabels(expanded = "Geöffnet", collapsed = "Geschlossen"))
+        KozmosTreeItem(node, 0, stateLabels = KozmosTreeStateLabels())
         KozmosTreeSectionRow("POI", Modifier, 3, 0, KozmosTreeDensity.Default)
         KozmosTreeSectionRow("POI", indent = Dp(12f))
         KozmosToast("Saved", Modifier, "In your places.", "Undo", true, { }, { }, "Close", KozmosToastTone.Success)

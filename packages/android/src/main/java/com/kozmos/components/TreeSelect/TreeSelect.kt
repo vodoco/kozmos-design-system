@@ -51,6 +51,7 @@ import com.kozmos.components.select.SelectTriggerField
 import com.kozmos.components.tree.KozmosTree
 import com.kozmos.components.tree.KozmosTreeDensity
 import com.kozmos.components.tree.KozmosTreeNode
+import com.kozmos.components.tree.KozmosTreeStateLabels
 import com.kozmos.components.tree.TreeChoice
 import com.kozmos.components.tree.TreeDrawing
 import com.kozmos.providers.KozmosAnalyticsEvent
@@ -107,6 +108,9 @@ private val PanelMinWidth = 256.dp
  * Whether the list is open is the field's own until [expanded] is given; it
  * asks [onExpandedChange] either way. Not [enabled] or [readOnly] it closes,
  * and stays closed when it can be used again.
+ *
+ * [stateLabels] is what TalkBack says of the list's rows in the app's own
+ * words, as [KozmosTree] takes it; null, "Selected, Expanded" in English.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -128,7 +132,8 @@ fun KozmosTreeSelect(
     readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL,
     expanded: Boolean? = null,
     defaultExpanded: Boolean = false,
-    onExpandedChange: ((Boolean) -> Unit)? = null
+    onExpandedChange: ((Boolean) -> Unit)? = null,
+    stateLabels: KozmosTreeStateLabels? = null
 ) {
     var held by rememberSaveable { mutableStateOf(defaultExpanded) }
     val opens = enabled && !readOnly
@@ -196,7 +201,7 @@ fun KozmosTreeSelect(
                         treePath(data, row.id).lastOrNull()?.let { onValueChange(row.id, it) }
                     }
                     setExpanded(false)
-                })
+                }, labels = stateLabels)
             )
         }
     }
