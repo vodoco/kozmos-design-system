@@ -23,9 +23,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.focusGroup
+import android.content.Context
 import android.view.MotionEvent
 import android.graphics.Rect
 import android.view.View
+import android.view.WindowManager
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -155,6 +157,51 @@ internal fun KozmosFieldPopup(
             ) { content(Modifier.focusRequester(rows).focusGroup()) }
         }
     }
+}
+
+/**
+ * A tip's window: what is read of the part it is composed in, a chart's step.
+ * It takes no focus and no press, so a pointer over it is still over what is
+ * under it, as the web's tooltip lets one through. A press outside the part,
+ * [within] of the app's window, asks to close it, and is the page's too; one
+ * on the part is the part's own.
+ */
+@Composable
+internal fun KozmosTipPopup(
+    role: KozmosShadowRole,
+    position: PopupPositionProvider,
+    within: () -> IntRect?,
+    onPressOutside: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    val host = LocalView.current
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val room = remember { PopupRoom() }
+    Popup(
+        popupPositionProvider = remember(position, host) { PopupRoomPosition(position, room, host::visibleInWindow) },
+        onDismissRequest = onPressOutside,
+        properties = PopupProperties(focusable = false, clippingEnabled = false)
+    ) {
+        val window = LocalView.current.parent as? View
+        val from by rememberUpdatedState(within)
+        DisposableEffect(window) {
+            window?.letPressesThrough()
+            window?.setOnTouchListener { _, event -> event.actionMasked == MotionEvent.ACTION_OUTSIDE && from()?.contains(host.inWindow(window, event)) == true }
+            onDispose { window?.setOnTouchListener(null) }
+        }
+        // The window has a direction and a density of its own: the page's here.
+        CompositionLocalProvider(LocalLayoutDirection provides direction, LocalDensity provides density) {
+            Box(Modifier.popupRoom(role, room) { }) { content() }
+        }
+    }
+}
+
+/** Compose's popup has no property for this: it is its window's. */
+internal fun View.letPressesThrough() {
+    val window = layoutParams as? WindowManager.LayoutParams ?: return
+    window.flags = window.flags or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+    (context.getSystemService(Context.WINDOW_SERVICE) as WindowManager).updateViewLayout(this, window)
 }
 
 private val FieldPopupGap = KozmosDimensions.primitivesLayoutSpacing75

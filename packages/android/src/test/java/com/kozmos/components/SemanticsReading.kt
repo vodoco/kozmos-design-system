@@ -114,6 +114,8 @@ data class ReadNode(
     val placed: Boolean = true,
     val horizontalScrollMax: Float? = null,
     val progressRange: ProgressBarRangeInfo? = null,
+    /** How TalkBack moves a value up and down: it asks for a place on [progressRange]. */
+    val setProgress: ((Float) -> Boolean)? = null,
     /** Set on a node that can take focus: whether it has it. */
     val focused: Boolean? = null,
     /** How a node takes focus, as tapping a field or a keyboard moving to it does. */
@@ -455,6 +457,7 @@ private fun copyOf(node: SemanticsNode): ReadNode = ReadNode(
     placed = node.layoutInfo.isPlaced,
     horizontalScrollMax = node.config.getOrNull(SemanticsProperties.HorizontalScrollAxisRange)?.maxValue?.invoke(),
     progressRange = node.config.getOrNull(SemanticsProperties.ProgressBarRangeInfo),
+    setProgress = node.config.getOrNull(SemanticsActions.SetProgress)?.action,
     focused = node.config.getOrNull(SemanticsProperties.Focused),
     requestFocus = node.config.getOrNull(SemanticsActions.RequestFocus)?.action,
     setText = node.config.getOrNull(SemanticsActions.SetText)?.action?.let { set -> { text: String -> set(AnnotatedString(text)) } },
