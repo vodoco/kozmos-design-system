@@ -809,6 +809,9 @@ private struct InteractionFixture: View {
             TemporalFixture(mode: scenario) { events.append($0) }
         case "popover-top", "popover-bottom", "popover-left", "popover-right", "popover-left-rtl", "popover-right-rtl":
             PopoverSideFixture(mode: scenario)
+        case "popover-top-edge", "popover-bottom-edge", "popover-left-edge", "popover-right-edge", "popover-left-edge-rtl",
+             "popover-right-edge-rtl", "popover-top-edge-held", "popover-top-edge-tall":
+            PopoverEdgeFixture(mode: scenario)
         case "number-unit-empty":
             KozmosNumberInput(value: .constant(nil), label: "Width", unit: "m", unitLabel: "metres")
             Button("Inspect field accessibility") {
@@ -1565,6 +1568,42 @@ private struct PopoverSideFixture: View {
         PopoverSideAnchor(side: KozmosPopoverSide(rawValue: name) ?? .top)
             .transformEnvironment(\.layoutDirection) { if mode.hasSuffix("-rtl") { $0 = .rightToLeft } }
             .frame(maxWidth: .infinity, minHeight: 560)
+    }
+}
+
+/// GAP-385: Kozmos's Popover on the side of its anchor that is nearest its
+/// screen's edge, where its body, 240 by 200, has no room; "-tall" has it 1200
+/// tall, with room on neither, the anchor nearer the top. "-held" is open as it
+/// appears.
+private struct PopoverEdgeFixture: View {
+    let mode: String
+    @State private var open: Bool
+
+    init(mode: String) {
+        self.mode = mode
+        _open = State(initialValue: mode.hasSuffix("-held"))
+    }
+
+    var body: some View {
+        let side = KozmosPopoverSide(rawValue: String(mode.split(separator: "-")[1])) ?? .top
+        let rtl = mode.hasSuffix("-rtl")
+        // Leading and trailing swap right to left; the side is the screen's.
+        let edge: Alignment = side == .top ? .top : side == .bottom ? .bottom : (side == .left) != rtl ? .leading : .trailing
+        Color.clear
+            .overlay(alignment: edge) {
+                Button("Anchor") { open = true }
+                    .frame(width: 80, height: 44)
+                    .kozmosPopover(isPresented: $open, side: side) {
+                        // A box, whose frame is read, where a word's is its glyphs'.
+                        Color.yellow.frame(width: side == .left || side == .right ? 240 : 100, height: mode.hasSuffix("-tall") ? 1200 : 200)
+                            .accessibilityElement().accessibilityLabel("Body")
+                            .accessibilityIdentifier("popover-body")
+                    }
+            }
+            .padding(8)
+            .ignoresSafeArea(edges: .bottom)
+            .frame(maxWidth: .infinity, minHeight: 700)
+            .environment(\.layoutDirection, rtl ? .rightToLeft : .leftToRight)
     }
 }
 

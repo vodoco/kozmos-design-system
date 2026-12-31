@@ -3337,6 +3337,42 @@ final class InteractionTests: XCTestCase {
         }
     }
 
+    /// GAP-385: a popover whose side has no room for it opens on the opposite
+    /// side, whole, as React's flips (Radix), left to right, right to left, and
+    /// held open as it appears; with room on neither it opens where there is
+    /// more. One whose side has room keeps it: the test above.
+    func testAPopoverWithNoRoomOnItsSideOpensOnTheOther() {
+        continueAfterFailure = true
+        for scenario in ["popover-top-edge", "popover-bottom-edge", "popover-left-edge", "popover-right-edge",
+                         "popover-left-edge-rtl", "popover-right-edge-rtl", "popover-top-edge-held", "popover-top-edge-tall"] {
+            launch(scenario)
+            let anchor = app.buttons["Anchor"]
+            let body = app.descendants(matching: .any).matching(identifier: "popover-body").firstMatch
+            var a = CGRect.null
+            if scenario.hasSuffix("-held") {
+                // Behind the popover, the anchor is no element: its place is
+                // the same as in the scenario that opens by a tap.
+                a = CGRect(x: 0, y: 0, width: 402, height: 60)
+            } else {
+                XCTAssertTrue(anchor.waitForExistence(timeout: 5), "\(scenario): no anchor")
+                a = anchor.frame
+                anchor.tap()
+            }
+            XCTAssertTrue(body.waitForExistence(timeout: 5), "\(scenario): no popover")
+            // A body taller than its room runs out of it both ways: its middle.
+            let b = scenario.hasSuffix("-tall") ? CGRect(x: body.frame.midX, y: body.frame.midY, width: 0, height: 0) : body.frame
+            let at = "\(scenario): the body at \(b), the anchor at \(a)"
+            switch scenario.split(separator: "-")[1] {
+            case "top": XCTAssertGreaterThanOrEqual(b.minY, a.maxY, "\(at): not below")
+            case "bottom": XCTAssertLessThanOrEqual(b.maxY, a.minY, "\(at): not above")
+            case "left": XCTAssertGreaterThanOrEqual(b.minX, a.maxX, "\(at): not to its right")
+            default: XCTAssertLessThanOrEqual(b.maxX, a.minX, "\(at): not to its left")
+            }
+            if !scenario.hasSuffix("-tall") { XCTAssertEqual(b.height, 200, accuracy: 1, "\(at): squashed") }
+            app.terminate()
+        }
+    }
+
     // MARK: Decision 132: Search's clear, NumberInput's unit, Slider's readout
 
     /// GAP-161: the clear empties the field through its binding, tells the

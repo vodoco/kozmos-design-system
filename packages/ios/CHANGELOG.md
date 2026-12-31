@@ -33,6 +33,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **A tap in the rounded corners of a lit target's hole is the dim's** (GAP-383). `KozmosBackdrop` and `KozmosTourStep`
   let a tap between the hole's rounded corners and its box through to what is under the dim, unreported. It is outside
   now, as on the web: `onTap` or `onInteractOutside` hears it, and what is under the dim does not.
+- **`kozmosPopover(side:)` opens where it has room** (GAP-385): a popover with no room on the side asked, and more on
+  the opposite one, opens there, whole, as the web's flips. It ran off the screen's edge. One whose side has room keeps
+  it. The content is measured once as it opens, so its view is made one more time, never shown.
 - **`KozmosCalendar`'s Tab order is the web's** (GAP-386): Previous month, Next month, then the grid, one stop at the
   keyboard's day; with two months, a month at a time. On a Mac with keyboard navigation the whole calendar came first,
   its grid did not take its own keys there, and each day was a stop.
