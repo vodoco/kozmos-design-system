@@ -1,12 +1,14 @@
 import * as React from "react";
 import { createRoot } from "react-dom/client";
-import { BarChart, DonutChart, LineChart } from "../../src";
+import { BarChart, DonutChart, LineChart, MapChartLegend } from "../../src";
 import type { Shown } from "./charts";
 
 function Chart({ shown, view }: { shown: Shown; view: "chart" | "table" }) {
   if (shown.kind === "donut")
     return <DonutChart {...shown.props} view={view} />;
   if (shown.kind === "line") return <LineChart {...shown.props} view={view} />;
+  if (shown.kind === "map")
+    return <MapChartLegend {...shown.props} view={view} />;
   return <BarChart {...shown.props} view={view} />;
 }
 

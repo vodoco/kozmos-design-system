@@ -13,8 +13,10 @@ export {
   BarChart,
   DonutChart,
   LineChart,
+  MapChartLegend,
   type BarChartProps,
   type ChartProps,
   type DonutChartProps,
   type LineChartProps,
+  type MapChartLegendProps,
 } from "./react/charts";

@@ -1,6 +1,7 @@
 import "@kozmos-ds/styles/style.css";
 import "../../src/style.css";
 import "./page.css";
+import { pageColours } from "../../src/map";
 import { charts } from "./charts";
 
 /**
@@ -15,12 +16,15 @@ const root = document.getElementById("root") as HTMLElement;
 root.dataset.theme = asked.get("theme") ?? "light";
 root.style.setProperty("--card", `${asked.get("width") ?? "372"}px`);
 
+// For map.spec.ts, which reads the page's colours again as they change.
+Object.assign(window, { pageColours });
+
 const { mount } =
   asked.get("framework") === "vue"
     ? await import("./vue")
     : await import("./react");
 mount(
   root,
-  charts.filter(({ id }) => !only || only.includes(id)),
+  charts(pageColours(root)).filter(({ id }) => !only || only.includes(id)),
   asked.get("view") === "table" ? "table" : "chart",
 );

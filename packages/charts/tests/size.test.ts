@@ -42,8 +42,8 @@ async function cost(code: string) {
  */
 describe("the built package", () => {
   it.each([
-    ["React's charts", `export * from "${dist}/index.js"`, 9.45],
-    ["Vue's charts", `export * from "${dist}/vue/index.js"`, 9.4],
+    ["React's charts", `export * from "${dist}/index.js"`, 10.25],
+    ["Vue's charts", `export * from "${dist}/vue/index.js"`, 10.2],
     ["the map's layers", `export * from "${dist}/map/index.js"`, 2.6],
   ])("%s stay under their limit", async (_, code, limit) => {
     const size = await cost(code);

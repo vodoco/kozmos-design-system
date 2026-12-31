@@ -65,3 +65,29 @@ export const jobs = steps("Gate A,Gate B,Gate C,International arrivals", {
 });
 export const nothing = steps("Mon,Tue,Wed", { visits: [null, null, null] });
 export const thousands = (value: number) => (value ? `${value}K` : "0");
+const near = (east: number, north: number): [number, number] => [
+  -0.1276 + east / 1e4,
+  51.5072 + north / 1e4,
+];
+export const spaces = [
+  { id: "atrium", label: "Atrium", lngLat: near(0, 2), value: 31 },
+  { id: "cafe", label: "Café", lngLat: near(4, 2), value: 180 },
+  { id: "gate", label: "Gate A", lngLat: near(8, 2), value: 460 },
+  { id: "store", label: "Store", lngLat: near(12, 2), value: 95 },
+  { id: "clinic", label: "Clinic", lngLat: near(0, 0), value: 240 },
+  { id: "desk", label: "Desk", lngLat: near(6, 0), value: null },
+];
+export const walks = [
+  {
+    id: "in",
+    label: "Gate A to Café",
+    value: 320,
+    path: [near(8, 2), near(4, 2)],
+  },
+  {
+    id: "out",
+    label: "Café to Gate A",
+    value: 80,
+    path: [near(4, 2), near(8, 2)],
+  },
+];

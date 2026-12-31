@@ -9,6 +9,7 @@ import {
 import {
   chartSummary,
   numberFormat,
+  placesSummary,
   type BarDirection,
   type BarLayout,
   type ChartPoint,
@@ -18,6 +19,7 @@ import {
 } from "../core";
 import {
   donutChart,
+  mapLegend,
   partUnder,
   plotChart,
   scrollTable,
@@ -25,6 +27,7 @@ import {
   type DonutSize,
   type PlotModel,
 } from "../draw";
+import type { MapChart } from "../map";
 import {
   useLocale,
   useNameWidths,
@@ -261,5 +264,50 @@ export const KozmosDonutChart = /* @__PURE__ */ defineComponent({
         ),
       );
     };
+  },
+});
+
+/** What the colours or the sizes of a chart on a map stand for, and its places as a table. */
+export const KozmosMapChartLegend = /* @__PURE__ */ defineComponent({
+  name: "KozmosMapChartLegend",
+  props: {
+    ...chartProps,
+    /** What `spacesByValue`, `heatmap`, `placesByValue` or `flows` answered. */
+    chart: {
+      type: Object as PropType<Pick<MapChart, "legend" | "rows">>,
+      required: true,
+    },
+    /** The table's column of values. */
+    valueLabel: { type: String, default: "Value" },
+    /** The cool end of a heatmap's colours. */
+    lessLabel: { type: String, default: "Less" },
+    /** The warm end. */
+    moreLabel: { type: String, default: "More" },
+  },
+  setup(props) {
+    const id = useId() ?? "";
+    const locale = useLocale(() => props.locale);
+    const format = computed(
+      () => props.formatValue ?? numberFormat(locale.value),
+    );
+    return () =>
+      h(
+        "figure",
+        { class: "kozmos-chart", "aria-label": props.label },
+        mapLegend({
+          chart: props.chart,
+          valueLabel: props.valueLabel,
+          lessLabel: props.lessLabel,
+          moreLabel: props.moreLabel,
+          label: props.label,
+          summary:
+            props.summary ?? placesSummary(props.chart.rows, format.value),
+          view: props.view,
+          stepLabel: props.stepLabel,
+          emptyLabel: props.emptyLabel,
+          format: format.value,
+          id,
+        }).map((child) => toVue(child, { table })),
+      );
   },
 });

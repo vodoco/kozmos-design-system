@@ -1,5 +1,7 @@
 import { valueAxis } from "../core/axis";
 
+export { pageColours } from "./colours";
+
 /**
  * Charts on a map, as MapLibre reads them: sources and layers in plain JSON,
  * which the web's map, iPhone's and Android's all take. Nothing here loads
@@ -55,9 +57,16 @@ export type MapChartLegend =
       kind: "steps";
       /** From `from`, up to but not with `to`; `null` where there is no end. */
       steps: { colour: string; from: number | null; to: number | null }[];
+      /** What a space with no value is filled with, when there is one. */
+      empty: string | null;
     }
   | { kind: "ramp"; colours: string[] }
-  | { kind: "sizes"; colour: string; sizes: { value: number; size: number }[] };
+  | {
+      kind: "sizes";
+      shape: "circle" | "line";
+      colour: string;
+      sizes: { value: number; size: number }[];
+    };
 
 export interface MapChart {
   sources: Record<string, MapChartSource>;
@@ -167,6 +176,7 @@ export function spacesByValue({
         from: at === 0 ? null : starts[at - 1],
         to: at === starts.length ? null : starts[at],
       })),
+      empty: spaces.some(({ value }) => !known(value)) ? colours.empty : null,
     },
     rows: rowsOf(spaces),
   };
@@ -327,6 +337,7 @@ export function placesByValue({
     ],
     legend: {
       kind: "sizes",
+      shape: "circle",
       colour: colours.mark,
       // The least and the most that are named.
       sizes: [...new Set([named[0], named[named.length - 1]])]
@@ -447,6 +458,7 @@ export function flows({
     ],
     legend: {
       kind: "sizes",
+      shape: "line",
       colour: colours.mark,
       sizes: [...new Set([named[0], named[named.length - 1]])]
         .filter(known)

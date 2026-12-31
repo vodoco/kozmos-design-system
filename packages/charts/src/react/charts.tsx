@@ -2,6 +2,7 @@ import * as React from "react";
 import {
   chartSummary,
   numberFormat,
+  placesSummary,
   type BarDirection,
   type BarLayout,
   type ChartPoint,
@@ -11,6 +12,7 @@ import {
 } from "../core";
 import {
   donutChart,
+  mapLegend,
   partUnder,
   plotChart,
   scrollTable,
@@ -18,6 +20,7 @@ import {
   type DonutSize,
   type PlotModel,
 } from "../draw";
+import type { MapChart } from "../map";
 import { useLocale, useNameWidths, useReader, useWidth } from "./hooks";
 import { toReact } from "./render";
 
@@ -298,6 +301,71 @@ export const DonutChart = /* @__PURE__ */ React.forwardRef<
         <React.Fragment key={at}>
           {toReact(child, { control, table }, { total })}
         </React.Fragment>
+      ))}
+    </figure>
+  );
+});
+
+export interface MapChartLegendProps extends ChartProps {
+  /** What `spacesByValue`, `heatmap`, `placesByValue` or `flows` answered. */
+  chart: Pick<MapChart, "legend" | "rows">;
+  /** The table's column of values. "Value" by default. */
+  valueLabel?: string;
+  /** The cool end of a heatmap's colours. "Less" by default. */
+  lessLabel?: string;
+  /** The warm end. "More" by default. */
+  moreLabel?: string;
+}
+
+/** What the colours or the sizes of a chart on a map stand for, and its places as a table. */
+export const MapChartLegend = /* @__PURE__ */ React.forwardRef<
+  HTMLElement,
+  MapChartLegendProps
+>(function MapChartLegend(
+  {
+    chart,
+    valueLabel = "Value",
+    lessLabel = "Less",
+    moreLabel = "More",
+    label,
+    summary,
+    view = "chart",
+    stepLabel,
+    emptyLabel = "No data",
+    locale: asked,
+    formatValue,
+    className,
+    ...figure
+  },
+  ref,
+) {
+  const id = React.useId();
+  const locale = useLocale(asked);
+  const format = React.useMemo(
+    () => formatValue ?? numberFormat(locale),
+    [formatValue, locale],
+  );
+  return (
+    <figure
+      {...figure}
+      ref={ref}
+      aria-label={label}
+      className={figureClass(className)}
+    >
+      {mapLegend({
+        chart,
+        valueLabel,
+        lessLabel,
+        moreLabel,
+        label,
+        summary: summary ?? placesSummary(chart.rows, format),
+        view,
+        stepLabel,
+        emptyLabel,
+        format,
+        id,
+      }).map((child, at) => (
+        <React.Fragment key={at}>{toReact(child, { table })}</React.Fragment>
       ))}
     </figure>
   );

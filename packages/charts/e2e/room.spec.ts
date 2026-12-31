@@ -2,7 +2,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { charts } from "./page/charts";
 import { chart, FRAMEWORKS, open } from "./open";
 
-const read = charts.filter(({ id }) => !id.startsWith("empty"));
+const colours = { ramp: ["#cad9fc"], mark: "#1051e8", surface: "#ffffff" };
+const read = charts({ ...colours, empty: "#e3e4e8" }).flatMap((shown) =>
+  shown.kind === "map" || shown.id.startsWith("empty") ? [] : [shown],
+);
 
 /** What stands out of its card, or lies over another of its kind. */
 const faults = (page: Page) =>
@@ -19,7 +22,7 @@ const faults = (page: Page) =>
           box: one.getBoundingClientRect(),
         }));
       for (const { words, box } of boxes(
-        ".kozmos-chart-total, .kozmos-chart-name, .kozmos-chart-numbers > bdi, .kozmos-chart-rows > span > span, .kozmos-chart-legend > li, .kozmos-chart-part, .kozmos-chart-tip, .kozmos-chart-middle > span",
+        ".kozmos-chart-total, .kozmos-chart-name, .kozmos-chart-numbers > bdi, .kozmos-chart-rows > span > span, .kozmos-chart-legend > li, .kozmos-chart-part, .kozmos-chart-tip, .kozmos-chart-middle > span, .kozmos-chart-keys > span",
       ))
         if (box.left < left - 0.5 || box.right > right + 0.5)
           found.push(`${card.dataset.testid}: "${words}" stands out`);

@@ -39,7 +39,8 @@ stand inside a `ThemeProvider`, whose tokens their stylesheet reads.
 
 `@kozmos-ds/charts/map` has spaces by value, a heatmap, places by value, and flows and paths, as MapLibre sources and
 layers in plain JSON, each with its legend and the rows of its table. It loads no map: the app adds the layers to the map
-it has. Colours come in as hex, since a map's layer can't read a token's name.
+it has, and `MapChartLegend` beside it (`KozmosMapChartLegend` in Vue). Colours come in as hex, since a map's layer can't
+read a token's name; `pageColours(element)` reads Kozmos's, in the page's own theme.
 
 ## How it is made
 

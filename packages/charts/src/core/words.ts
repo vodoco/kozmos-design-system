@@ -73,6 +73,18 @@ export function stepWords(
   }`;
 }
 
+/** The highest and the lowest of what was measured, in English. */
+function extremes(
+  known: readonly { label: string; value: number }[],
+  format: FormatValue,
+): string {
+  const high = known.reduce((a, b) => (b.value > a.value ? b : a));
+  const low = known.reduce((a, b) => (b.value < a.value ? b : a));
+  return high.value === low.value
+    ? `${format(high.value)} throughout.`
+    : `Highest ${format(high.value)}, ${high.label}; lowest ${format(low.value)}, ${low.label}.`;
+}
+
 /**
  * The chart in a sentence, in English: its ends and, for each series, its
  * highest and lowest. An app in another language gives its own `summary`.
@@ -88,17 +100,47 @@ export function chartSummary(
       ? `${data[0].label} only.`
       : `${data[0].label} to ${data[data.length - 1].label}.`;
   const lines = series.flatMap((one) => {
-    const known = data.filter((point) => stepTotal(point, [one]) !== null);
+    const known = data
+      .filter((point) => stepTotal(point, [one]) !== null)
+      .map(({ label, values }) => ({ label, value: values[one.id] as number }));
     if (known.length === 0) return [];
-    const value = (point: ChartPoint) => point.values[one.id] as number;
-    const high = known.reduce((a, b) => (value(b) > value(a) ? b : a));
-    const low = known.reduce((a, b) => (value(b) < value(a) ? b : a));
-    const name = series.length > 1 ? `${one.label}: ` : "";
-    const words =
-      value(high) === value(low)
-        ? `${format(value(high))} throughout.`
-        : `highest ${format(value(high))}, ${high.label}; lowest ${format(value(low))}, ${low.label}.`;
-    return [name + (name ? words : words[0].toUpperCase() + words.slice(1))];
+    const words = extremes(known, format);
+    return [
+      series.length > 1
+        ? `${one.label}: ${words[0].toLowerCase()}${words.slice(1)}`
+        : words,
+    ];
   });
   return [range, ...lines].join(" ");
+}
+
+/** What a map's places have, in the same words: they stand in no order. */
+export function placesSummary(
+  rows: readonly { label: string; value: number | null }[],
+  format: FormatValue,
+): string {
+  const known = rows.filter(
+    (row): row is { label: string; value: number } => row.value !== null,
+  );
+  return known.length === 0 ? "" : extremes(known, format);
+}
+
+/**
+ * One step of a map's colours, as its legend writes it: 0–49, 50–99, 400+ when
+ * everything counted is whole; <0.5, 0.5–1, 1+ when it is not.
+ */
+export function stepRange(
+  { from, to }: { from: number | null; to: number | null },
+  format: FormatValue,
+  whole: boolean,
+): string {
+  if (to === null) return from === null ? "" : `${format(from)}+`;
+  const last = whole ? to - 1 : to;
+  if (from === null)
+    return whole && to > 0
+      ? last === 0
+        ? format(0)
+        : `${format(0)}–${format(last)}`
+      : `<${format(to)}`;
+  return last <= from ? format(from) : `${format(from)}–${format(last)}`;
 }

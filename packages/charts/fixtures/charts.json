@@ -682,7 +682,8 @@
             "from": 400,
             "to": null
           }
-        ]
+        ],
+        "empty": "#e3e4e8"
       },
       "rows": [
         {
@@ -856,6 +857,7 @@
       ],
       "legend": {
         "kind": "sizes",
+        "shape": "circle",
         "colour": "#2563eb",
         "sizes": [
           {
@@ -1026,6 +1028,7 @@
       ],
       "legend": {
         "kind": "sizes",
+        "shape": "line",
         "colour": "#2563eb",
         "sizes": [
           {

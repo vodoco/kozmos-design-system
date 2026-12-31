@@ -1,4 +1,16 @@
-import type { BarChartProps, DonutChartProps, LineChartProps } from "../../src";
+import type {
+  BarChartProps,
+  DonutChartProps,
+  LineChartProps,
+  MapChartLegendProps,
+} from "../../src";
+import {
+  flows,
+  heatmap,
+  placesByValue,
+  spacesByValue,
+  type MapChartColours,
+} from "../../src/map";
 import * as sample from "./samples";
 
 /** A chart of the page, told once and drawn by React or by Vue. */
@@ -6,9 +18,10 @@ export type Shown = { id: string } & (
   | { kind: "bar"; props: BarChartProps }
   | { kind: "line"; props: LineChartProps }
   | { kind: "donut"; props: Omit<DonutChartProps, "total"> }
+  | { kind: "map"; props: MapChartLegendProps }
 );
 
-export const charts: Shown[] = [
+export const charts = (colours: MapChartColours): Shown[] => [
   {
     id: "donut",
     kind: "donut",
@@ -151,5 +164,65 @@ export const charts: Shown[] = [
     id: "empty-donut",
     kind: "donut",
     props: { label: "No parts", parts: [] },
+  },
+  {
+    id: "map-steps",
+    kind: "map",
+    props: {
+      label: "Visits by space",
+      stepLabel: "Space",
+      valueLabel: "Visits",
+      chart: spacesByValue({
+        id: "visits",
+        source: "map",
+        idProperty: "fid",
+        spaces: sample.spaces,
+        limits: [50, 100, 200, 400],
+        colours,
+      }),
+    },
+  },
+  {
+    id: "map-ramp",
+    kind: "map",
+    props: {
+      label: "Where people gather",
+      stepLabel: "Area",
+      valueLabel: "Visits",
+      chart: heatmap({
+        id: "warmth",
+        points: sample.spaces.map(({ lngLat }) => ({ lngLat })),
+        rows: sample.spaces,
+        colours,
+      }),
+    },
+  },
+  {
+    id: "map-circles",
+    kind: "map",
+    props: {
+      label: "Visits by place",
+      stepLabel: "Place",
+      valueLabel: "Visits",
+      chart: placesByValue({ id: "places", places: sample.spaces, colours }),
+    },
+  },
+  {
+    id: "map-lines",
+    kind: "map",
+    props: {
+      label: "Walks between places",
+      stepLabel: "Walk",
+      valueLabel: "People",
+      chart: flows({ id: "walks", flows: sample.walks, colours }),
+    },
+  },
+  {
+    id: "map-empty",
+    kind: "map",
+    props: {
+      label: "No visits yet",
+      chart: placesByValue({ id: "none", places: [], colours }),
+    },
   },
 ];

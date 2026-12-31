@@ -3,6 +3,7 @@ import {
   KozmosBarChart,
   KozmosDonutChart,
   KozmosLineChart,
+  KozmosMapChartLegend,
 } from "../../src/vue";
 import type { Shown } from "./charts";
 
@@ -10,6 +11,7 @@ const PARTS: Record<Shown["kind"], Component> = {
   bar: KozmosBarChart,
   donut: KozmosDonutChart,
   line: KozmosLineChart,
+  map: KozmosMapChartLegend,
 };
 
 export function mount(
