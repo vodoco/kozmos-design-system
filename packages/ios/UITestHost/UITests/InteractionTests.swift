@@ -3675,6 +3675,64 @@ final class InteractionTests: XCTestCase {
         return drawn ? String(format: "#%02X%02X%02X", pixel[0], pixel[1], pixel[2]) : "none"
     }
 
+    // MARK: GAP-324: a dot on the control to press
+
+    /// Whether the dot is on the corner of the control, by its middle: theme
+    /// 500 there, and not beside it, where a filled control would have it too.
+    private func hotspot(on control: XCUIElement, atLeft: Bool = false) -> Bool {
+        let frame = control.frame, x = atLeft ? frame.minX : frame.maxX
+        let image = XCUIScreen.main.screenshot().image, wide = app.windows.firstMatch.frame.width
+        let marks = [(x, frame.minY), (x + 2.5, frame.minY - 1), (x - 2.5, frame.minY + 1)].map {
+            Self.colour(image, at: CGPoint(x: $0.0, y: $0.1), pointsWide: wide)
+        }
+        return marks.allSatisfy { $0 == "#135BEC" } && Self.colour(image, at: CGPoint(x: frame.midX, y: frame.minY + 4), pointsWide: wide) != "#135BEC"
+    }
+
+    /// It is over the tour's dim, takes no press of the control's, and goes
+    /// with the step.
+    func testAHotspotIsOnTheControlATourWaitsFor() {
+        for (scenario, atLeft) in [("hotspot", false), ("hotspot-rtl", true)] {
+            launch(scenario)
+            let room = app.buttons["Draw a room"].firstMatch
+            XCTAssertTrue(room.waitForExistence(timeout: 3))
+            Thread.sleep(forTimeInterval: 0.6)
+            XCTAssertTrue(hotspot(on: room, atLeft: atLeft), "\(scenario): no dot on the control's corner")
+            XCTAssertFalse(hotspot(on: room, atLeft: !atLeft), "\(scenario): the dot is at the wrong end")
+            room.coordinate(withNormalizedOffset: CGVector(dx: atLeft ? 0 : 1, dy: 0)).withOffset(CGVector(dx: atLeft ? 3 : -3, dy: 3)).tap()
+            received("room")
+            Thread.sleep(forTimeInterval: 0.6)
+            XCTAssertFalse(hotspot(on: room, atLeft: atLeft), "\(scenario): the dot stayed after the step")
+            app.terminate()
+        }
+    }
+
+    /// It goes with its control, is not drawn once that has scrolled out of
+    /// its list, and a sheet covers it.
+    func testAHotspotScrollsWithItsListAndIsUnderASheet() {
+        launch("hotspot-list")
+        let room = app.buttons["Draw a room"].firstMatch
+        XCTAssertTrue(room.waitForExistence(timeout: 3))
+        XCTAssertTrue(hotspot(on: room))
+        let list = app.scrollViews.firstMatch, start = room.frame.minY
+        list.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.7)).press(forDuration: 0.05, thenDragTo:
+            list.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)), withVelocity: .slow, thenHoldForDuration: 0.4)
+        XCTAssertLessThan(room.frame.minY, start - 30, "the list has not moved")
+        XCTAssertTrue(hotspot(on: room), "the dot was left behind")
+        app.buttons["Sheet"].tap()
+        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 3))
+        Thread.sleep(forTimeInterval: 0.6)
+        XCTAssertFalse(hotspot(on: room), "the dot is over the sheet")
+        app.buttons["Close"].tap()
+        XCTAssertTrue(gone(app.buttons["Close"]))
+        XCTAssertTrue(hotspot(on: room), "the dot did not come back")
+        list.swipeUp()
+        Thread.sleep(forTimeInterval: 1)
+        let image = XCUIScreen.main.screenshot().image, wide = app.windows.firstMatch.frame.width
+        for y in stride(from: 60, to: list.frame.maxY, by: 2) {
+            XCTAssertNotEqual(Self.colour(image, at: CGPoint(x: room.frame.maxX, y: y), pointsWide: wide), "#135BEC", "a dot at \(y), its control scrolled out")
+        }
+    }
+
     // MARK: GAP-384: Popover opens on React's side
 
     /// GAP-384: Kozmos's Popover opens on React's side of its anchor: `top`

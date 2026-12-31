@@ -49,7 +49,11 @@ building")`, new: until the reply's first word is here the bubble holds those wo
     Where they are cut, and only there, a link under them shows the rest, "Read more", and folds it again, "Read less":
     `readMoreLabel` and `readLessLabel` are yours to give. VoiceOver hears the whole value either way, and from iOS 18
     whether it is open.
-
+  - **`.kozmosHotspot(visible:)`** (GAP-324), new, puts a dot on the corner of the control to press: a tour's step that
+    waits for a press, or a hint on a screen without a tour. It ripples three times as it arrives and then keeps a still
+    circle; hovered or focused, the control ripples it once more. It is over a `KozmosTourStep`'s dim and under its card,
+    and a card or a bar does not cut it. It takes no touch and VoiceOver hears nothing of it, so say what to press in words
+    beside it. Under Reduce Motion it is still.
 - **`KozmosPasswordInput`'s reveal works in a read-only field** (GAP-639), for every app. It was disabled there, so a
   password that is only to be read could not be. In a disabled field it is disabled, as it was.
 - **Changed look: `KozmosTree`'s selected band has a mark at its start** (GAP-329), for every app with `divided: true` and

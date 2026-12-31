@@ -291,6 +291,7 @@ public struct KozmosDrawer<Content: View>: View {
         ZStack(alignment: side.alignment) {
             if isPresented {
                 KozmosColors.semanticsOverlayScrim
+                    .kozmosCoversHotspots()
                     .edgesIgnoringSafeArea(.all)
                     .onTapGesture {
                         guard dismissible else { return }
@@ -300,6 +301,7 @@ public struct KozmosDrawer<Content: View>: View {
                     }
 
                 drawerSurface
+                    .kozmosOverHotspotCover()
                     // A modal over its scrim, as KozmosDialog is: VoiceOver
                     // stays in the panel, and its escape (a two-finger Z)
                     // closes it, as the inline drawer's does, so a drawer with

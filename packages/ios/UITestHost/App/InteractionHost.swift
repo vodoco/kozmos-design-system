@@ -405,6 +405,9 @@ private struct InteractionFixture: View {
             }
             .frame(width: 320, height: 320)
             .environment(\.layoutDirection, scenario == "backdrop-corners-rtl" ? .rightToLeft : .leftToRight)
+        case "hotspot", "hotspot-rtl", "hotspot-list":
+            HotspotFixture(inList: scenario == "hotspot-list") { events.append($0) }
+                .environment(\.layoutDirection, scenario == "hotspot-rtl" ? .rightToLeft : .leftToRight)
         case "tour-step", "tour-step-plain", "tour-step-rtl":
             // A step lighting one control in a region, as a product's tour
             // does: a Kozmos button, or a plain SwiftUI one; the dim covers
@@ -2439,6 +2442,51 @@ private struct TreeActionsFixture: View {
             },
             actionsVisibility: auto ? .auto : .always)
             .frame(height: 200)
+    }
+}
+
+/// GAP-324: a hotspot on the control a tour's step waits for, which the press
+/// takes away; and one on a control in a list, with a sheet to open over it.
+private struct HotspotFixture: View {
+    let inList: Bool
+    let note: (String) -> Void
+    @State private var open = true
+    @State private var presented = false
+
+    var body: some View {
+        if inList {
+            VStack(spacing: 0) {
+                Button("Sheet") { presented = true }.frame(height: 44)
+                ScrollView {
+                    VStack(spacing: 0) {
+                        Color.clear.frame(height: 160)
+                        room
+                        ForEach(0..<30, id: \.self) { Text("Room \($0)").frame(maxWidth: .infinity).frame(height: 44) }
+                    }
+                }
+                .frame(height: 400)
+            }
+            .sheet(isPresented: $presented) { Button("Close") { presented = false } }
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                room.kozmosTourTarget("room")
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(24)
+            .frame(height: 520)
+            .kozmosTourStep(open: open, target: "room", side: .bottom, align: .start) {
+                KozmosTourStep(title: "Draw a room", body: "Press each corner of the room.", onNext: { open = false })
+            }
+        }
+    }
+
+    private var room: some View {
+        KozmosButton("Draw a room", variant: .outline) {
+            note("room")
+            if !inList { open = false }
+        }
+        .kozmosHotspot(visible: open)
     }
 }
 

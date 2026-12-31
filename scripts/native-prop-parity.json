@@ -53,6 +53,7 @@
       "DrawerOverlay": "KozmosDrawer",
       "DrawerTitle": "KozmosDrawer",
       "EmptyStateDensity": "KozmosEmptyState",
+      "Hotspot": "kozmosHotspot",
       "MenuCheckboxItem": ["KozmosMenuItem", "KozmosMenu"],
       "MenuGroup": "KozmosMenu",
       "MenuLabel": "KozmosMenu",
@@ -194,7 +195,6 @@
       "DrawerPortal": "Radix's portal, which renders its content into another DOM node (`container`); a native presents its own window or overlay",
       "DrawerTrigger": "React's opener, Radix's wrapper round the caller's own control: KozmosDrawer opens from `isPresented`, which the caller's own control sets, and that control takes its own `.disabled()`",
       "DropZone": "React's second name for FileUpload (`const DropZone = FileUpload`), which is compared under that name",
-      "Hotspot": "a dot drawn over the page on the control to press: React and Vue build it first, and an iPhone's and an Android phone's is GAP-324's to say",
       "ImageField": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "KeyValueList": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "KozmosTheme": "React's compatibility name for DesignConfigProvider (`KozmosTheme(props)` renders `<DesignConfigProvider {...props} />`), which is compared under that name",
@@ -235,7 +235,7 @@
       "DrawerPortal": "Radix's portal, which renders its content into another DOM node (`container`); a native presents its own window or overlay",
       "DrawerTrigger": "React's opener, Radix's wrapper round the caller's own control: KozmosDrawer opens from `open` (or its `drawerState`), which the caller's own control sets, and that control takes its own `enabled`",
       "DropZone": "React's second name for FileUpload (`const DropZone = FileUpload`), which is compared under that name",
-      "Hotspot": "a dot drawn over the page on the control to press: React and Vue build it first, and an iPhone's and an Android phone's is GAP-324's to say",
+      "Hotspot": "a dot drawn over the page on the control to press: React and Vue build it first, SwiftUI too (`.kozmosHotspot`), and an Android phone's is GAP-324's to say",
       "ImageField": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "KeyValueList": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "KozmosTheme": "React's compatibility name for DesignConfigProvider (`KozmosTheme(props)` renders `<DesignConfigProvider {...props} />`), which is compared under that name",
@@ -2473,6 +2473,14 @@
       "kind": "decided",
       "decision": 264,
       "why": "Decision 264, the owner's ruling of 19 Dec: layout and type on the natives are the platform's primitives, and placement and sizing are the parent's job. KozmosHeading's Text wraps, with no maxLines or overflow, and nothing outside sets them."
+    },
+    {
+      "part": "Hotspot",
+      "prop": "target",
+      "platform": "ios",
+      "kind": "idiom",
+      "test": "packages/ios/Tests/KozmosTests/KozmosHotspotTests.swift#testItFollowsAControlThatScrollsAndLeavesWithIt",
+      "why": "SwiftUI's idiom: a modifier on the control itself, `.kozmosHotspot(visible:)`, so the control it is put on is React's `target`. The dot reads where that is as each frame is laid out, as the test shows."
     },
     {
       "part": "Icon",
