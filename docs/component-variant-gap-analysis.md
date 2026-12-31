@@ -38,7 +38,7 @@ token was declined, so this is not a gap to close.
 | Variations that are compositional only    | 57     |
 | Components with variant gaps — iOS        | 6/76   |
 | Components with variant gaps — Android    | 7/76   |
-| Components with variant gaps — Figma      | 28/76  |
+| Components with variant gaps — Figma      | 29/76  |
 | Components with variant gaps — Vue        | 0/76   |
 | Components absent entirely — iOS          | 1/133  |
 | Components absent entirely — Android      | 1/133  |
@@ -133,6 +133,7 @@ TourStep
 Tree
   - ios missing axes -> activationMode (select, toggle, select-toggle)
   - android missing axes -> activationMode (select, toggle, select-toggle)
+  - figma missing axes -> actionsVisibility (auto, always)
 ```
 
 <!-- /generated:gaps -->

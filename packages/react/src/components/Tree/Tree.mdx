@@ -25,6 +25,25 @@ tree container.
   <Story of={TreeStories.WithRowActions} />
 </Canvas>
 
+## Actions that are always there
+
+A row's actions are drawn while the row is under a pointer, holds the focus or
+is selected: `actionsVisibility="auto"`, the default. They keep their room at
+rest, and a screen reader finds them at any time.
+
+`actionsVisibility="always"` on `Tree` draws them at rest too (GAP-608), on
+every row it draws and every row composed in it. Ask for it where nothing
+hovers, as on a touch screen, and where a person has to see that a row can be
+acted on. A row composed as a child can say otherwise for itself with its own
+`actionsVisibility`.
+
+<Canvas>
+  <Story of={TreeStories.ActionsAlways} />
+</Canvas>
+
+On SwiftUI and Compose the tree takes the same two values, and `always` is
+their default.
+
 ## Composing a tree
 
 Every row is a treeitem, whether `Tree` draws it from `data` or you compose it.

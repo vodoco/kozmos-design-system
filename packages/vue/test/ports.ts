@@ -2431,6 +2431,7 @@ export const PORTS: Port[] = [
     elsewhere: {
       Default: "parity/tree.parity.spec.ts",
       WithRowActions: "parity/tree.parity.spec.ts",
+      ActionsAlways: "parity/tree.parity.spec.ts",
       Composed: "parity/tree.parity.spec.ts",
       RowPrimitive: "parity/tree.parity.spec.ts",
       Divided: "parity/tree.parity.spec.ts",

@@ -1106,6 +1106,7 @@ export const VUE_STORIES = {
   },
   "vue-core-data-display-tree--default": { interaction: "tree" },
   "vue-core-data-display-tree--with-row-actions": { interaction: "tree" },
+  "vue-core-data-display-tree--actions-always": { interaction: "tree" },
   "vue-core-data-display-tree--composed": {
     interaction: null,
     exempt: {

@@ -474,6 +474,7 @@ export {
   KozmosTreeSectionRow,
 } from "./components/Tree/Tree";
 export type {
+  KozmosTreeActionsVisibility,
   KozmosTreeActivationMode,
   KozmosTreeCheckRule,
   KozmosTreeDensity,

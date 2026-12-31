@@ -150,6 +150,31 @@ export const WithRowActions: Story = {
 };
 
 /**
+ * Every row's actions at rest (GAP-608): for a screen with no pointer to
+ * hover with, or an action a person has to know is there. A row selected or
+ * not looks the same but for its fill.
+ */
+export const ActionsAlways: Story = {
+  render: () => ({
+    setup: () => () =>
+      h("div", { style: { width: "100%", maxWidth: "360px" } }, [
+        h(KozmosTree, {
+          ariaLabel: "Map content",
+          data: dashboardTree,
+          defaultExpandedIds: [
+            "outdoor",
+            "terminal-c",
+            "ground-floor",
+            "fast-food",
+          ],
+          activationMode: "select",
+          actionsVisibility: "always",
+        }),
+      ]),
+  }),
+};
+
+/**
  * A tree composed from rows: KozmosTree with rows in its default slot is the
  * `role="tree"` container, each row is a treeitem whose `depth`,
  * `expanded`, `selected` and `disabled` give its level and state, and a

@@ -63,6 +63,8 @@ export type TreeActivationMode = "select" | "toggle" | "select-toggle";
 export type TreeSelectionMode = "single" | "multiple";
 /** Where a row's meta goes: after the name, or on a line under it (GAP-107). */
 export type TreeMetaPlacement = "inline" | "below";
+/** When a row's actions are drawn: see `TreeProps.actionsVisibility`. */
+export type TreeActionsVisibility = "auto" | "always";
 /**
  * How a checkable tree's checks on a row and the rows under it go together
  * (GAP-277). `"exclusive"`: a row and the rows above or below it are never
@@ -231,6 +233,13 @@ export interface TreeProps extends Omit<
    */
   metaPlacement?: TreeMetaPlacement;
   /**
+   * When each row's actions are drawn: `"auto"`, the default, while the row
+   * is under a pointer, holds the focus or is selected; `"always"`, at rest
+   * too, so an action nobody hovers over is still seen (GAP-608). Rows
+   * composed as children take it from here too.
+   */
+  actionsVisibility?: TreeActionsVisibility;
+  /**
    * Draws only the rows in view (GAP-151), for a tree of thousands: the Tree
    * scrolls itself, so give it a height. The focused row is always drawn, and
    * every row's level, place in its set and type-ahead come from `data`, so
@@ -272,7 +281,8 @@ export interface TreeProps extends Omit<
 export interface TreeItemRowProps extends React.HTMLAttributes<HTMLDivElement> {
   name: React.ReactNode;
   actions?: React.ReactNode;
-  actionsVisibility?: "auto" | "always";
+  /** As Tree's `actionsVisibility`, which the row takes when left out. */
+  actionsVisibility?: TreeActionsVisibility;
   count?: React.ReactNode;
   density?: TreeDensity;
   /** How deep the row is, 0 at the top: its indent, and its `aria-level`, one more. */
@@ -364,6 +374,9 @@ const TreeScrollerContext = React.createContext(false);
 const TreeMetaPlacementContext = React.createContext<
   TreeMetaPlacement | undefined
 >(undefined);
+/** A Tree's `actionsVisibility`, for its rows and those composed in it. */
+const TreeActionsVisibilityContext =
+  React.createContext<TreeActionsVisibility>("auto");
 /** A Tree's `disclosurePosition`, for the rows composed in it as children. */
 const TreeDisclosurePositionContext = React.createContext<
   TreeDisclosurePosition | undefined
@@ -439,6 +452,7 @@ const Tree = React.forwardRef<HTMLDivElement, TreeProps>(
       checkRule = "exclusive",
       disclosurePosition,
       metaPlacement,
+      actionsVisibility = "auto",
       virtualized = false,
       overscan = 8,
       onItemContextMenu,
@@ -1165,57 +1179,60 @@ const Tree = React.forwardRef<HTMLDivElement, TreeProps>(
               } as React.CSSProperties)
         }
       >
-        <TreeDividedContext.Provider value={!!divided}>
-          <TreeRowFillContext.Provider value={rowFill}>
-            <TreeMetaPlacementContext.Provider value={metaPlacement}>
-              <TreeDisclosurePositionContext.Provider
-                value={disclosurePosition}
-              >
-                <TreeScrollerContext.Provider value={virtualized}>
-                  <TreeLocaleContext.Provider value={locale ?? pageLocale}>
-                    {virtualized ? (
-                      // The scroller is inside the tree, so the product's width,
-                      // margin and height classes stay the tree's own. A scroller
-                      // clips what reaches past it: divided with a bleed, this one
-                      // reaches the bleed past the tree on each side, and keeps the
-                      // rows in place inside its padding, where each stroke meets
-                      // its edges with no sideways scroll.
-                      // Out of the Tab order: Firefox makes a scroll box a Tab
-                      // stop of its own, before the rows, and its End then
-                      // scrolled the box, not the tree (GAP-312). The rows
-                      // hold the tree's one stop and scroll it themselves.
-                      // Focusable, a bare box inside a tree is a child no
-                      // tree may own (axe's aria-required-children): it is
-                      // the group its rows sit in, which each row's own
-                      // aria-level, aria-setsize and aria-posinset leave as
-                      // they are.
-                      <div
-                        ref={setScrollerRef}
-                        data-tree-scroller=""
-                        role="group"
-                        tabIndex={-1}
-                        className={TREE_SCROLLER_CLASS}
-                        style={
-                          (divided || rowFill === "band") && bleed !== undefined
-                            ? TREE_SCROLLER_BLEED_STYLE
-                            : undefined
-                        }
-                        onScroll={(event) => {
-                          setScrollTop(event.currentTarget.scrollTop);
-                          props.onScroll?.(event);
-                        }}
-                      >
-                        {content}
-                      </div>
-                    ) : (
-                      content
-                    )}
-                  </TreeLocaleContext.Provider>
-                </TreeScrollerContext.Provider>
-              </TreeDisclosurePositionContext.Provider>
-            </TreeMetaPlacementContext.Provider>
-          </TreeRowFillContext.Provider>
-        </TreeDividedContext.Provider>
+        <TreeActionsVisibilityContext.Provider value={actionsVisibility}>
+          <TreeDividedContext.Provider value={!!divided}>
+            <TreeRowFillContext.Provider value={rowFill}>
+              <TreeMetaPlacementContext.Provider value={metaPlacement}>
+                <TreeDisclosurePositionContext.Provider
+                  value={disclosurePosition}
+                >
+                  <TreeScrollerContext.Provider value={virtualized}>
+                    <TreeLocaleContext.Provider value={locale ?? pageLocale}>
+                      {virtualized ? (
+                        // The scroller is inside the tree, so the product's width,
+                        // margin and height classes stay the tree's own. A scroller
+                        // clips what reaches past it: divided with a bleed, this one
+                        // reaches the bleed past the tree on each side, and keeps the
+                        // rows in place inside its padding, where each stroke meets
+                        // its edges with no sideways scroll.
+                        // Out of the Tab order: Firefox makes a scroll box a Tab
+                        // stop of its own, before the rows, and its End then
+                        // scrolled the box, not the tree (GAP-312). The rows
+                        // hold the tree's one stop and scroll it themselves.
+                        // Focusable, a bare box inside a tree is a child no
+                        // tree may own (axe's aria-required-children): it is
+                        // the group its rows sit in, which each row's own
+                        // aria-level, aria-setsize and aria-posinset leave as
+                        // they are.
+                        <div
+                          ref={setScrollerRef}
+                          data-tree-scroller=""
+                          role="group"
+                          tabIndex={-1}
+                          className={TREE_SCROLLER_CLASS}
+                          style={
+                            (divided || rowFill === "band") &&
+                            bleed !== undefined
+                              ? TREE_SCROLLER_BLEED_STYLE
+                              : undefined
+                          }
+                          onScroll={(event) => {
+                            setScrollTop(event.currentTarget.scrollTop);
+                            props.onScroll?.(event);
+                          }}
+                        >
+                          {content}
+                        </div>
+                      ) : (
+                        content
+                      )}
+                    </TreeLocaleContext.Provider>
+                  </TreeScrollerContext.Provider>
+                </TreeDisclosurePositionContext.Provider>
+              </TreeMetaPlacementContext.Provider>
+            </TreeRowFillContext.Provider>
+          </TreeDividedContext.Provider>
+        </TreeActionsVisibilityContext.Provider>
       </div>
     );
   },
@@ -1587,7 +1604,7 @@ const TreeItemRow = React.forwardRef<HTMLDivElement, TreeItemRowProps>(
   (
     {
       actions,
-      actionsVisibility = "auto",
+      actionsVisibility,
       checked,
       checkDisabled = false,
       className,
@@ -1627,6 +1644,9 @@ const TreeItemRow = React.forwardRef<HTMLDivElement, TreeItemRowProps>(
     const band = (rowFillProp ?? treeRowFill) === "band";
     const ringInside = divided || inScroller || band;
     const treeMetaPlacement = React.useContext(TreeMetaPlacementContext);
+    const treeActionsVisibility = React.useContext(
+      TreeActionsVisibilityContext,
+    );
     const hasMeta = meta !== undefined && meta !== null;
     // GAP-107: below, the meta has a line of its own, so the name keeps the
     // row's width.
@@ -1749,7 +1769,10 @@ const TreeItemRow = React.forwardRef<HTMLDivElement, TreeItemRowProps>(
         {actions !== undefined && actions !== null && (
           <span
             className={cn(
-              ...treeActionsClasses(actionsVisibility, density === "compact"),
+              ...treeActionsClasses(
+                actionsVisibility ?? treeActionsVisibility,
+                density === "compact",
+              ),
             )}
             onClick={stopActionPropagation}
             onDoubleClick={stopActionPropagation}

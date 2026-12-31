@@ -168,6 +168,75 @@ describe("Tree", () => {
     expect(screen.queryByText("Child")).not.toBeInTheDocument();
   });
 
+  // GAP-608: a tree drew its rows with their actions out of sight until a
+  // pointer or the focus came, and only a composed row could keep them.
+  describe("actionsVisibility", () => {
+    const edit = <button type="button">Edit</button>;
+    const rows: TreeItem[] = [
+      {
+        id: "root",
+        name: "Root",
+        actions: edit,
+        children: [{ id: "child", name: "Child", actions: edit }],
+      },
+    ];
+    const shown = () =>
+      Array.from(document.querySelectorAll(".kozmos-tree-actions")).map(
+        (actions) =>
+          actions.classList.contains("opacity-0") ? "auto" : "always",
+      );
+
+    it.each([false, true])(
+      "keeps every row's actions drawn, virtualized %s",
+      (virtualized) => {
+        const { rerender } = render(
+          <Tree
+            data={rows}
+            defaultExpandedIds={["root"]}
+            virtualized={virtualized}
+          />,
+        );
+        expect(shown()).toEqual(["auto", "auto"]);
+        rerender(
+          <Tree
+            data={rows}
+            defaultExpandedIds={["root"]}
+            virtualized={virtualized}
+            actionsVisibility="always"
+          />,
+        );
+        expect(shown()).toEqual(["always", "always"]);
+      },
+    );
+
+    it("is taken by rows composed as children, and a row's own wins", () => {
+      render(
+        <Tree actionsVisibility="always">
+          <TreeParentItemRow name="Outdoor" expanded actions={edit} />
+          <TreeChildItemRow name="Terminal C" actions={edit} />
+          <TreeItemRow
+            name="Terminal D"
+            actions={edit}
+            actionsVisibility="auto"
+          />
+        </Tree>,
+      );
+      expect(shown()).toEqual(["always", "always", "auto"]);
+    });
+
+    it("leaves a row outside a tree, and a tree that does not ask, as they were", () => {
+      render(
+        <>
+          <TreeItemRow name="Alone" actions={edit} />
+          <Tree>
+            <TreeItemRow name="Composed" actions={edit} />
+          </Tree>
+        </>,
+      );
+      expect(shown()).toEqual(["auto", "auto"]);
+    });
+  });
+
   it("lets action renderers select without toggling branch rows", () => {
     const onSelectionChange = vi.fn();
     const data: TreeItem[] = [
