@@ -1,6 +1,10 @@
 package com.kozmos.components.categorytile
 
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,10 +18,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,26 +76,11 @@ fun KozmosCategoryTile(
     val trackEvent = LocalKozmosAnalytics.current
     val isEnabled = enabled && !category.disabled
 
-    Surface(
-        onClick = {
-            trackEvent(
-                KozmosAnalyticsEvent(
-                    component = "CategoryTile",
-                    eventName = "category_selected",
-                    properties = mapOf("categoryId" to category.id)
-                )
-            )
-            onSelect(category.id)
-        },
-        // A name takes the tile's whole width, and 3 past it at each side,
-        // before it breaks; the grid's gap of 8 is between two names.
+    val interactions = remember { MutableInteractionSource() }
+    // Not a Surface, which cuts what it holds at its shape: a name runs 3 past the tile.
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .layout { measurable, constraints ->
-                val past = LabelPastTile.roundToPx()
-                val placeable = measurable.measure(constraints.offset(horizontal = 2 * past))
-                layout(constraints.constrainWidth(placeable.width - 2 * past), placeable.height) { placeable.place(-past, 0) }
-            }
             .semantics {
                 // The count joins the name, as React's hidden span and the
                 // floor selector's levels do. Not the state description: in
@@ -101,10 +90,18 @@ fun KozmosCategoryTile(
                     ?.let { "${category.label}, $it" }
                     ?: category.label
                 selected = category.selected
+            }
+            .clickable(interactionSource = interactions, indication = null, enabled = isEnabled) {
+                trackEvent(
+                    KozmosAnalyticsEvent(
+                        component = "CategoryTile",
+                        eventName = "category_selected",
+                        properties = mapOf("categoryId" to category.id)
+                    )
+                )
+                onSelect(category.id)
             },
-        enabled = isEnabled,
-        shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl),
-        color = androidx.compose.ui.graphics.Color.Transparent
+        propagateMinConstraints = true
     ) {
         Column(
             modifier = Modifier.padding(vertical = KozmosDimensions.primitivesLayoutSpacing50),
@@ -172,6 +169,13 @@ fun KozmosCategoryTile(
 
             Text(
                 text = category.label,
+                // Its tile's whole width, and 3 past it at each side, before
+                // it breaks; the grid's gap of 8 is between two names.
+                modifier = Modifier.layout { measurable, constraints ->
+                    val past = LabelPastTile.roundToPx()
+                    val placeable = measurable.measure(constraints.offset(horizontal = 2 * past))
+                    layout(constraints.constrainWidth(placeable.width - 2 * past), placeable.height) { placeable.place(-past, 0) }
+                },
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Normal,
                 // A CJK name gets a third line, so a long word shows whole
@@ -182,6 +186,8 @@ fun KozmosCategoryTile(
                 textAlign = TextAlign.Center
             )
         }
+        // The press, over all of it and at the tile's own corners.
+        Box(Modifier.matchParentSize().clip(RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)).indication(interactions, LocalIndication.current))
     }
 }
 
