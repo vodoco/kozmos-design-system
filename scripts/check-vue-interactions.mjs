@@ -4141,6 +4141,24 @@ const INTERACTIONS = {
       "the scroller is a stop of its own in Firefox alone, once",
     );
     const did = [];
+    // Two share the row in a panel under 381 wide, whole (GAP-653): only a
+    // wider phone has anything to scroll.
+    if (!(await carouselRest(list)).room) {
+      for (const button of options) {
+        const [own, room] = [
+          await button.boundingBox(),
+          await list.boundingBox(),
+        ];
+        assert(
+          own.x >= room.x - 1 && own.x + own.width <= room.x + room.width + 1,
+          `${await button.textContent()} is whole in a narrow panel`,
+        );
+      }
+      assert.equal(options.length, 2, "only two options share the row");
+      did.push("nothing at this width, where both are whole");
+      await page.setViewportSize({ ...page.viewportSize(), width: 430 });
+      await settle(page);
+    }
     for (const dir of ["ltr", "rtl"]) {
       // Turned round, they start again from their new start, in WebKit too,
       // which snapped them to their far end (GAP-587).

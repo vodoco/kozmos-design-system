@@ -190,10 +190,13 @@ final class KozmosTemporalFieldTests: XCTestCase {
         )
         try await host(list) { window in
             let scroll = try XCTUnwrap(self.scrollViews(in: window).first, "no scroll view")
-            try await self.until("the list scrolls", window) { scroll.contentOffset.y > 0 }
-            let row = 4 + 43 * (44 + 2)
-            XCTAssertLessThanOrEqual(scroll.contentOffset.y, CGFloat(row) + 1)
-            XCTAssertGreaterThanOrEqual(scroll.contentOffset.y + scroll.bounds.height, CGFloat(row + 44) - 1)
+            let row = CGFloat(4 + 43 * (44 + 2))
+            // The list scrolls as it opens and again once it is laid out, so
+            // its first move may still stop short.
+            try await self.until("the chosen row is in view", window) {
+                scroll.contentOffset.y > 0 && scroll.contentOffset.y + scroll.bounds.height >= row + 44 - 1
+            }
+            XCTAssertLessThanOrEqual(scroll.contentOffset.y, row + 1)
         }
     }
 
