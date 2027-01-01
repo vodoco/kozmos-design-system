@@ -42,7 +42,7 @@ import {
   ShoppingBag01,
   Utensils,
 } from "@kozmos-ds/icons";
-import { KioskMap } from "./KioskMap";
+import { CampusMap, KIOSK_TIMES } from "./CampusMap";
 import {
   byWalk,
   floorLabel,
@@ -51,7 +51,7 @@ import {
   wayTo,
   type Level,
   type Place,
-} from "./kioskPlan";
+} from "./campusPlan";
 
 const tint = (colour: string): CategoryTint => ({
   accent: `var(--semantics-category-accent-${colour})`,
@@ -507,7 +507,9 @@ export function Kiosk({
             onLayoutChange={setLayout}
             map={
               layout && (
-                <KioskMap
+                <CampusMap
+                  times={KIOSK_TIMES}
+                  here={{ name: "You are here", label: "This kiosk" }}
                   size={layout.mapBounds}
                   insets={layout.collisionInsets}
                   level={level}

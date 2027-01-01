@@ -1772,6 +1772,37 @@
       "exports": ["Default"]
     },
     {
+      "file": "apps/docs/stories/examples/Wayfinding.stories.tsx",
+      "id": "examples-wayfinding",
+      "title": "Examples/Navigation/From a place to the way there",
+      "exports": [
+        "TryIt",
+        "TryItWithABlueDot",
+        "DesktopPlace",
+        "DesktopAsksFrom",
+        "DesktopFromAndTo",
+        "DesktopRoute",
+        "TabletPlace",
+        "TabletAsksFrom",
+        "TabletFromAndTo",
+        "TabletRoute",
+        "TabletOnItsSidePlace",
+        "TabletOnItsSideAsksFrom",
+        "TabletOnItsSideFromAndTo",
+        "TabletOnItsSideRoute",
+        "PhonePlace",
+        "PhoneAsksFrom",
+        "PhoneFromAndTo",
+        "PhoneRoute",
+        "PhoneWithABlueDotPlace",
+        "PhoneWithABlueDotRoute",
+        "PhoneOnItsSidePlace",
+        "PhoneOnItsSideAsksFrom",
+        "PhoneOnItsSideFromAndTo",
+        "PhoneOnItsSideRoute"
+      ]
+    },
+    {
       "file": "apps/docs/stories/charts/BarChart.stories.tsx",
       "id": "charts-barchart",
       "title": "Charts/BarChart",

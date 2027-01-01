@@ -1,7 +1,7 @@
 /**
- * An invented campus of two floors for the kiosk example: its rooms, its
- * places, and the ways between them. A product has all of it from its map and
- * its routing; nothing here is Kozmos's.
+ * An invented campus of two floors for the kiosk and the directions examples:
+ * its rooms, its places, and the ways between them. A product has all of it
+ * from its map and its routing; nothing here is Kozmos's.
  */
 
 export type Level = 0 | 1;
@@ -9,10 +9,11 @@ export type Point = readonly [x: number, y: number];
 
 /** The plan's own units: both floors are this large. */
 export const PLAN = { x: 20, y: 20, width: 1560, height: 1010 };
-/** Where the kiosk stands, and where the stairs and the elevators meet its corridor. */
-export const KIOSK: Point = [180, 465];
+/** Where the kiosk, or the visitor, stands, in the ground floor's corridor. */
+export const HERE: Point = [180, 465];
+/** Where the stairs and the elevators meet it. */
 export const STAIRS: Point = [730, 465];
-const CORRIDOR = KIOSK[1];
+const CORRIDOR = HERE[1];
 
 export const floors = [
   { id: "1", label: "Level 2", shortLabel: "2" },
@@ -255,83 +256,123 @@ export const places: Place[] = placed.map((place) => {
 });
 
 export interface Way {
-  /** The line on the ground floor, and on Level 2 when it goes there. */
+  /** The line on each floor it goes over. */
   lines: Record<Level, Point[]>;
   metres: number;
   minutes: number;
   stepFree: boolean;
   steps: {
     id: string;
-    type: "walking" | "left" | "right" | "lift-up" | "stairs-up";
+    type:
+      | "walking"
+      | "left"
+      | "right"
+      | "lift-up"
+      | "lift-down"
+      | "stairs-up"
+      | "stairs-down";
     instruction: string;
     distance?: string;
-    /** The floor it is walked on. */
+    /** The floor it is walked on, and the part of its line. */
     level: Level;
+    line: Point[];
   }[];
 }
 
-/** From the kiosk to a place: along the corridor, and up when it is upstairs. */
-export function wayTo(place: Place, stepFree: boolean): Way {
+/**
+ * From where the visitor is, or from a place, to another: along the corridor,
+ * and up or down when it is on the other floor.
+ */
+export function wayTo(place: Place, stepFree: boolean, from?: Place): Way {
+  const level = from?.level ?? 0;
+  const [startX, startY] = from?.at ?? HERE;
   const [x, y] = place.at;
-  const above = y < CORRIDOR;
-  const door: Point = [x, above ? 410 : 520];
-  const metres = (from: number, to: number) =>
-    Math.round(Math.abs(from - to) * 0.105);
-  const side = (along: number) => (along > 0 === above ? "left" : "right");
-  if (!place.level) {
-    const along = metres(KIOSK[0], x);
+  const metres = (one: number, other: number) =>
+    Math.round(Math.abs(one - other) * 0.105);
+  /** The side a room is on, and the side to turn out of it, going `along`. */
+  const side = (along: number, roomY: number) =>
+    along > 0 === roomY < CORRIDOR ? "left" : "right";
+  const door = ([roomX, roomY]: Point): Point => [
+    roomX,
+    roomY < CORRIDOR ? 410 : 520,
+  ];
+  const out: Point[] = from
+    ? [door(from.at), [startX, CORRIDOR]]
+    : [[startX, CORRIDOR]];
+  const end: Point[] = [[x, CORRIDOR], door(place.at)];
+  const follow = (to: number, where = "") =>
+    from
+      ? ({
+          type: side(to - startX, startY),
+          instruction: `Turn ${side(to - startX, startY)} and follow the corridor${where}`,
+        } as const)
+      : ({
+          type: "walking",
+          instruction: `Follow the corridor${where}`,
+        } as const);
+
+  if (place.level === level) {
+    const along = metres(startX, x);
+    const its = side(x - startX, y);
+    const line = [...out, ...end];
     return {
-      lines: { 0: [KIOSK, [x, CORRIDOR], door], 1: [] },
+      lines: { 0: level ? [] : line, 1: level ? line : [] },
       metres: along + 6,
       minutes: Math.max(1, Math.ceil((along + 6) / 60 - 0.2)),
       stepFree: true,
       steps: [
         {
           id: "corridor",
-          type: "walking",
-          instruction: "Follow the corridor",
+          ...follow(x),
           distance: `${along} m`,
-          level: 0,
+          level,
+          line: line.slice(0, -1),
         },
         {
           id: "door",
-          type: side(x - KIOSK[0]),
-          instruction: `It is on your ${side(x - KIOSK[0])}`,
-          level: 0,
+          type: its,
+          instruction: `It is on your ${its}`,
+          level,
+          line: end,
         },
       ],
     };
   }
-  const before = metres(KIOSK[0], STAIRS[0]);
+  const before = metres(startX, STAIRS[0]);
   const after = metres(STAIRS[0], x);
   const total = before + after + 18;
   // Out of the elevator a visitor faces the other way than off the stairs.
-  const out = x > STAIRS[0] === stepFree ? "right" : "left";
+  const turn = x > STAIRS[0] === stepFree ? "right" : "left";
+  const way = place.level ? "up" : "down";
+  const first = [...out, STAIRS];
+  const last = [STAIRS, ...end];
   return {
-    lines: { 0: [KIOSK, STAIRS], 1: [STAIRS, [x, CORRIDOR], door] },
+    lines: { 0: level ? last : first, 1: level ? first : last },
     metres: total,
     minutes: Math.ceil(total / 60 + (stepFree ? 1.5 : 0.6)),
     stepFree,
     steps: [
       {
         id: "corridor",
-        type: "walking",
-        instruction: `Follow the corridor to the ${stepFree ? "elevator" : "stairs"}`,
+        ...follow(STAIRS[0], ` to the ${stepFree ? "elevator" : "stairs"}`),
         distance: `${before} m`,
-        level: 0,
+        level,
+        line: first,
       },
       {
-        id: "up",
-        type: stepFree ? "lift-up" : "stairs-up",
-        instruction: `${stepFree ? "Take the elevator" : "Go up the stairs"} to Level 2`,
-        level: 0,
+        id: way,
+        type: `${stepFree ? "lift" : "stairs"}-${way}`,
+        instruction: `${stepFree ? "Take the elevator" : `Go ${way} the stairs`} to ${place.level ? "Level 2" : "the ground floor"}`,
+        level,
+        line: [STAIRS],
       },
       {
         id: "turn",
-        type: out,
-        instruction: `Turn ${out}. It is on your ${side(x - STAIRS[0])}`,
+        type: turn,
+        instruction: `Turn ${turn}. It is on your ${side(x - STAIRS[0], y)}`,
         distance: `${after} m`,
-        level: 1,
+        level: place.level,
+        line: last,
       },
     ],
   };
