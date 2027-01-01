@@ -4258,6 +4258,22 @@
       "why": "SwiftUI's `isDisabled` draws the card disabled and takes no tap."
     },
     {
+      "part": "RouteSummary",
+      "prop": "closeLabel",
+      "platform": ["ios", "android"],
+      "kind": "decided",
+      "decision": 338,
+      "why": "The name of the close `onClose` draws. Decision 338 draws a desktop's whole route in one panel, on the web alone, and a desktop often has no live position: RouteSummary's close is for that, where there is no walk to end. A phone walks the route, and its summary ends it with End."
+    },
+    {
+      "part": "RouteSummary",
+      "prop": "onClose",
+      "platform": ["ios", "android"],
+      "kind": "decided",
+      "decision": 338,
+      "why": "Decision 338 draws a desktop's whole route in one panel, on the web alone, and a desktop often has no live position: RouteSummary's close is for that, where there is no walk to end. A phone walks the route, and its summary ends it with End."
+    },
+    {
       "part": "RoutingInputGroup",
       "prop": "addPointLabel",
       "platform": "android",

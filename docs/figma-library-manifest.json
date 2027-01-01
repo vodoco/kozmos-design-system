@@ -20269,6 +20269,7 @@
           "aria-label",
           "arrivalText",
           "children",
+          "closeLabel",
           "destination",
           "destinationImage",
           "destinationStatus",
