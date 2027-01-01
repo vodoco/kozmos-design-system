@@ -3970,14 +3970,14 @@ const INTERACTIONS = {
     assert(await go.isEnabled(), "two places can be gone on with");
     await press(page.getByRole("button", { name: "Add a stop" }));
     await settle(page);
-    assert.equal(await title.textContent(), "Add a stop");
+    assert.equal(await title.textContent(), "Add a stop", "the title says so");
     assert.equal(await go.count(), 0, "a search is not gone on with");
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
     await settle(page);
-    assert.equal(await title.textContent(), "Directions");
+    assert.equal(await title.textContent(), "Directions", "the stop is chosen");
     assert(await go.isEnabled(), "the route is, with its stop");
-    assert.equal((await routePlaces(page)).length, 3);
+    assert.equal((await routePlaces(page)).length, 3, "three points are drawn");
     return "the title and Show route follow the stop being added";
   },
 

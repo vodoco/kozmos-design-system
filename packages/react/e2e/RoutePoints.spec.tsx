@@ -80,8 +80,6 @@ test("a handle dragged lifts its point and moves it where it is let go", async (
   expect(moves).toEqual([["stop-1", 2]]);
   expect(await rowStyles(page)).toEqual(Array(4).fill(AT_REST));
   await expect(handle(page, "Coffee")).toBeFocused();
-  // The click that ends a drag is no press on the handle.
-  await expect(steps(page)).toHaveCount(0);
   await expect(page.getByText("Coffee moved to 3 of 4")).toBeAttached();
 });
 
@@ -111,6 +109,9 @@ test("an end is moved past every stop, and no further than the list", async ({
   await expect
     .poll(() => order(page))
     .toEqual(["Dining Hall", "Door 6", "Coffee", "Library"]);
+  // The browser ends a drag up the list with a click: it is no press on the handle.
+  await expect(handle(page, "Dining Hall")).toBeFocused();
+  await expect(steps(page)).toHaveCount(0);
 });
 
 test("Escape puts a lifted point back, and a short drag moves nothing", async ({
