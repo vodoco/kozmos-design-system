@@ -6085,7 +6085,9 @@ final class InteractionTests: XCTestCase {
         let undo = app.buttons["Undo"], close = app.buttons["Dismiss notification"]
         undo.tap()
         received("shown|undo")
-        dragToast(from: undo, by: CGVector(dx: 60, dy: 0))
+        // Slow, so a busy machine that hears few of the finger's places loses
+        // little of the way before a drag is one.
+        dragToast(from: undo, by: CGVector(dx: 60, dy: 0), speed: 80)
         // The finger's 60, less what it goes before a drag is one.
         XCTAssertTrue(within(3) { (40...61).contains(self.toastMoved.right) }, "it went \(toastMoved)")
         received("shown|undo")
