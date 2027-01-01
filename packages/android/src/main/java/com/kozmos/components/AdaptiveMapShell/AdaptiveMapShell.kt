@@ -24,6 +24,7 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -248,6 +249,9 @@ internal class KozmosMapBar {
 
 internal val LocalKozmosMapBar = staticCompositionLocalOf<KozmosMapBar?> { null }
 
+/** The button that opens the information of a `KozmosMapInfo` round the shell, where it asks the shell to hold it. */
+internal val LocalKozmosMapInfoTrigger = compositionLocalOf<(@Composable () -> Unit)?> { null }
+
 /** The handle's row: deliberately shallow, an affordance at the sheet's top edge. */
 private val SheetHandleRowHeight = KozmosDimensions.primitivesLayoutSpacing200
 private val PanelContentSpacing = KozmosDimensions.primitivesLayoutSpacing200
@@ -290,7 +294,7 @@ private fun Modifier.keepsPresses() = pointerInput(Unit) {}
  * at its size: a layer clipped to nothing takes no press, where an `alpha` of
  * 0 alone does.
  */
-private fun Modifier.neitherDrawnNorPressed() = graphicsLayer {
+internal fun Modifier.neitherDrawnNorPressed() = graphicsLayer {
     alpha = 0f
     clip = true
     shape = NoShape
@@ -436,8 +440,9 @@ fun KozmosAdaptiveMapShell(
     /**
      * The logical top corners, 16 under the top bar and beside a side panel.
      * The end holds Exit building above the map's information (SDK-UI-006,
-     * decision 297), one `Column` aligned to its end: the panel, with the
-     * search in it, has the start. That is a tablet's: a phone shows no Exit
+     * decision 297), one `Column` aligned to its end, or Exit building alone
+     * under a `KozmosMapInfo` whose button asks for the shell: the panel, with
+     * the search in it, has the start. That is a tablet's: a phone shows no Exit
      * building, and its information stands alone (decision 298). The shell
      * draws what it is given, so leaving them out is the product's. The two
      * share a row, or the start sits above the end when both do not fit, and
@@ -525,6 +530,14 @@ fun KozmosAdaptiveMapShell(
     var statusWidth by remember { mutableStateOf(0.dp) }
     var controlsWidth by remember { mutableStateOf(0.dp) }
     var topCornerWidth by remember { mutableStateOf(0.dp) }
+    // The map's information stands under what the corner holds.
+    val information = LocalKozmosMapInfoTrigger.current
+    val topEnd: (@Composable () -> Unit)? = if (information == null) controlsTopEnd else ({
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing200)) {
+            controlsTopEnd?.invoke()
+            information()
+        }
+    })
     // Whether the top bar is the turn, and a keyboard's focus is in it.
     val bar = remember { KozmosMapBar() }
     var barFocused by remember { mutableStateOf(false) }
@@ -651,7 +664,7 @@ fun KozmosAdaptiveMapShell(
         // does any other control: they are drawn over them (decision 296).
         val topControlsTop = safeTop + edgesInset + gap
         val cornersBottom = availableHeight - cornersInset - gap
-        val topControlsShown = (controlsTopStart != null || controlsTopEnd != null) && topControlsHeight > 0.dp &&
+        val topControlsShown = (controlsTopStart != null || topEnd != null) && topControlsHeight > 0.dp &&
             topControlsTop + topControlsHeight <= cornersBottom
         val topControlsInset = if (topControlsShown) topControlsHeight + gap else 0.dp
         val band = (cornersBottom - topControlsTop - topControlsInset).coerceAtLeast(0.dp)
@@ -812,7 +825,7 @@ fun KozmosAdaptiveMapShell(
             }
         }
 
-        if (controlsTopStart != null || controlsTopEnd != null) {
+        if (controlsTopStart != null || topEnd != null) {
             Box(
                 modifier = Modifier
                     .zIndex(controlsLayer)
@@ -823,7 +836,7 @@ fun KozmosAdaptiveMapShell(
             ) {
                 TopControlsLayout(
                     start = controlsTopStart,
-                    end = controlsTopEnd,
+                    end = topEnd,
                     shown = topControlsShown,
                     label = topControlsLabel,
                     modifier = Modifier.fillMaxWidth(),
@@ -1051,6 +1064,7 @@ fun KozmosAdaptiveMapShell(
                     // Across the map alone is it at the device's own edges.
                     insets = if (stand == KozmosSheetStand.Edge) insets else insets.only(WindowInsetsSides.Vertical),
                     hugs = stand == KozmosSheetStand.Centre && panelDetents.contains(KozmosMapPanelDetent.Content),
+                    headerHasCorner = stand != KozmosSheetStand.Edge,
                     takesFocus = turnCovered && barFocused,
                     onMoves = { sheetMoves = it },
                     onRest = if (onLayoutChange == null) null else { rest, held -> sheetRest = rest; sheetHeld = held },
@@ -1334,6 +1348,12 @@ private fun BottomSheet(
     insets: WindowInsets,
     /** Put away or fitted, it is never taller than what it holds. */
     hugs: Boolean,
+    /**
+     * A part at the top of the header stands in the sheet's corner, as one at
+     * the top of the content does (decision 316): a route's summary kept in
+     * view over its steps. Across the map it stays under the handle, as it was.
+     */
+    headerHasCorner: Boolean,
     /** It has come over the turn, which a keyboard's focus was in: the grip takes it. */
     takesFocus: Boolean,
     /** Told whether it is under a finger or on its way to a detent. */
@@ -1474,6 +1494,7 @@ private fun BottomSheet(
     // than it is put away, the 4 a handle adds to it counted either way.
     val showsHandle = offered.distinct().size > 1 && (!hugs || unmeasured ||
         orderPanelDetents(offered, shellHeight, measures.copy(contentHeight = measures.contentHeight + HandleClearance)).size > 1)
+    val headerCorner = remember(showsHandle) { KozmosPanelCorner(inHeader = true, besideHandle = showsHandle) }
     val drag = rememberDraggableState { delta -> dragOffset += delta }
     Box(modifier = modifier.fillMaxWidth().semantics { contentDescription = panelLabel; isTraversalGroup = true }) {
         if (showsHandle) {
@@ -1531,9 +1552,12 @@ private fun BottomSheet(
                                     .layoutId(SheetPart.Header)
                                     .fillMaxWidth()
                                     .windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal))
-                                    .padding(top = if (showsHandle) 0.dp else PanelContentSpacing,
+                                    .padding(top = if (showsHandle || headerCorner.held) 0.dp else PanelContentSpacing,
                                         bottom = PanelContentSpacing)
-                            ) { panelHeader() }
+                                    .kozmosPanelCornerContent(headerCorner)
+                            ) {
+                                CompositionLocalProvider(LocalKozmosPanelCorner provides if (headerHasCorner) headerCorner else null, content = panelHeader)
+                            }
                         }
                         // The bottom safe area, as far as nothing above the
                         // shell has taken it: measured, never placed.
@@ -1582,7 +1606,7 @@ private fun BottomSheet(
                 // All of it stands inside the sheet's own line.
                 val line = KozmosCorner.Edge.roundToPx()
                 val handleRow = when {
-                    first && panelCorner.held -> 0
+                    (if (first) panelCorner else headerCorner).held -> 0
                     showsHandle -> SheetHandleRowHeight.roundToPx()
                     first -> PanelContentSpacing.roundToPx()
                     else -> 0
@@ -1594,7 +1618,7 @@ private fun BottomSheet(
                 // header usually starts with — sat flush under the row, 8 from
                 // the handle's centre, inside the 24dp circle its target keeps
                 // clear (WCAG 2.5.8). As the web's header has since #109.
-                val headerClearance = if (showsHandle && !first) HandleClearance.roundToPx() else 0
+                val headerClearance = if (showsHandle && !first && !headerCorner.held) HandleClearance.roundToPx() else 0
                 val largestNow = minOf(orderPanelDetents(offered, shellHeight, measures).last().height(shellHeight, measures), maximumHeight).roundToPx()
                 val header = part(SheetPart.Header)?.measure(loose.copy(maxHeight = largestNow))
                 // Below the content: the safe area and 16 (GAP-085). Padding,
@@ -1657,7 +1681,7 @@ private fun BottomSheet(
                 val headerLine = header?.get(KozmosPanelPeekAnchorLine) ?: AlignmentLine.Unspecified
                 val contentLine = content[KozmosPanelPeekAnchorLine]
                 val headerGap = PanelContentSpacing.roundToPx()
-                val headerPadding = headerGap + if (showsHandle) 0 else headerGap
+                val headerPadding = headerGap + if (showsHandle || headerCorner.held) 0 else headerGap
                 val fresh = KozmosPanelMeasures(
                     // Held to what shows, it would be as tall as it may be.
                     contentHeight = (contentTop + (if (open && content.height >= most) full else content.height) + endPad).toDp(),

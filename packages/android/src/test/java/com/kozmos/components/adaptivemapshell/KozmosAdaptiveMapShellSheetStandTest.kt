@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
@@ -40,6 +41,8 @@ import com.kozmos.components.Press
 import com.kozmos.components.live
 import com.kozmos.components.manoeuvrecard.KozmosManoeuvreCard
 import com.kozmos.components.press
+import com.kozmos.components.routesummary.KozmosRoutePresentation
+import com.kozmos.components.routesummary.KozmosRouteSummary
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.contracts.KozmosDirectionKind
@@ -90,6 +93,8 @@ class KozmosAdaptiveMapShellSheetStandTest {
         var column by mutableStateOf<Int?>(null)
         var status by mutableStateOf(200)
         var words by mutableStateOf("Turn left")
+        /** The route's summary, kept in view over what the panel holds. */
+        var header by mutableStateOf(false)
         val pressed = mutableListOf<String>()
         var camera = KozmosMapCollisionInsets.Zero
         var told: KozmosAdaptiveMapLayout? = null
@@ -119,6 +124,11 @@ class KozmosAdaptiveMapShellSheetStandTest {
                         }
                     }) else null,
                     panelLabel = "Panel",
+                    panelHeader = if (header) ({
+                        Box(Modifier.padding(horizontal = 16.dp).testTag("summary")) {
+                            KozmosRouteSummary("Dining Hall", "3 min", "134 m", onEndRoute = { pressed += "end route" }, presentation = KozmosRoutePresentation.Hosted)
+                        }
+                    }) else null,
                     panelPlacement = placement,
                     panelPresentation = presentation,
                     panelDetents = detents,
@@ -148,6 +158,26 @@ class KozmosAdaptiveMapShellSheetStandTest {
         read().unmerged.singleOrNull { (it.tag == name || it.description == name) && it.placed }?.frame?.translate(-corner())
 
     private suspend fun LiveSemantics.tap(at: Offset) = press(at + corner(), Press.Finger)
+
+    /** A route's summary over its steps has the sheet's corner on these screens, as the web's has: its End is beside the grip, 8 from the top and the side. */
+    @Test fun aSummaryInTheHeaderHasTheSheetsCorner() {
+        for ((size, left, width) in listOf(Triple(844 to 390, 48f, 353f), Triple(834 to 1194, 216f, 402f))) {
+            val scene = Scene(size.first, size.second).apply {
+                header = true
+                detents = listOf(KozmosMapPanelDetent.Collapsed, KozmosMapPanelDetent.Large)
+                detent = KozmosMapPanelDetent.Collapsed
+            }
+            run(scene) {
+                val sheet = scene.told!!.panelBounds!!
+                val end = read().merged.single { it.placed && it.click != null && ("End" in it.texts || it.description == "End route") }.frame.translate(-corner())
+                assertEquals("$size: $end in $sheet", left + width - 8, end.right, 1.5f)
+                assertEquals("$size: $end in $sheet", sheet.top.value + 8, end.top, 1.5f)
+                assertEquals("$size: the summary", sheet.top.value, place("summary")!!.top, 1.5f)
+                tap(end.center)
+                assertEquals("$size", listOf("end route"), scene.pressed)
+            }
+        }
+    }
 
     private fun LiveSemantics.turn() = place("Current manoeuvre")
     private fun LiveSemantics.grip() = read().merged.singleOrNull { it.progressRange != null && it.placed }

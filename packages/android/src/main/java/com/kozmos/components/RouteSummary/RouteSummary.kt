@@ -293,7 +293,7 @@ fun KozmosRouteSummary(
         ) {
             RouteSummaryHead(
                 corner = corner,
-                besideHandle = claim?.held == true && LocalKozmosPanelClearanceTop.current > 0.dp,
+                besideHandle = claim?.held == true && (claim.besideHandle || LocalKozmosPanelClearanceTop.current > 0.dp),
                 image = { if (!destinationImage.isNullOrEmpty()) KozmosDestinationImage(destinationImage) },
                 words = {
                     val status = destinationStatus?.takeIf { it.text != null }
