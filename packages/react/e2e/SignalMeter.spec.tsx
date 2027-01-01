@@ -84,7 +84,8 @@ for (const dir of ["ltr", "rtl"] as const)
     await mount(<Meter dir={dir} tone="success" value={75} />);
     const bar = await boxOf(page.locator(".kozmos-progress-bar"));
     const filled = await boxOf(fill(page));
-    const tag = await boxOf(page.getByText("−58 dBm"));
+    // The reading runs its own way in an element inside the tag.
+    const tag = await boxOf(page.getByText("−58 dBm").locator(".."));
     const line = await boxOf(page.getByText("Strong · about 2 m away"));
     expect(bar.right - bar.left).toBeCloseTo(320, 1);
     expect(filled.right - filled.left).toBeCloseTo(240, 1);
