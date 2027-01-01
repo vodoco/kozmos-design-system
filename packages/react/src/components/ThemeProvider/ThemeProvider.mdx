@@ -31,9 +31,11 @@ The Density toolbar above the canvas shows any story at each density, and [Examp
 
 In a kiosk of yours:
 
+- The screen's browser is Chrome or Edge 128, Firefox 126, or Safari 26.4, or a later one. The ones before zoom another way: an older Safari leaves every `rem` as it was, and so most of what Kozmos draws.
 - A length of the window, `100vh` or `50vw`, is drawn 1.8 times as long inside the scope. Give the scope its size from outside, or divide: `calc(100vh / var(--kozmos-zoom, 1))`.
 - What a script reads from `getBoundingClientRect` and a pointer's event is in the page's pixels, and a style it writes is in the kiosk's.
-- Breakpoints, yours and the ones `Container` and `PageHeader` have, read the window, which is as wide as it was. Safari 26 reads `cqw` and container queries in the page's pixels as well, so lay a kiosk's columns out with grid and flex.
+- Breakpoints, yours and the ones `Container` and `PageHeader` have, read the window, which is as wide as it was. Safari reads `cqw` and container queries in the page's pixels as well, so lay a kiosk's columns out with grid and flex.
+- Safari does not make a `rem` of yours larger in `gap`, in a grid's tracks or in `translate`, though it does everywhere else, so its parts would grow and stand no further apart. Write those three in px, or as so many times `var(--kozmos-rem)`, which is `1rem` in every browser: `gap: calc(0.5 * var(--kozmos-rem))`. Kozmos's own are written so.
 - Cloud's dashboard parts, `@kozmos-ds/react/dashboard`, are made for a desk and not for a kiosk.
 
 <Canvas>

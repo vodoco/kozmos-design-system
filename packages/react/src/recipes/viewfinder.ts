@@ -88,8 +88,8 @@ export function viewfinderMiddle(size: number) {
 /** The square, corner 24 in a white edge 3 wide. Its shadow is what dims the
  *  rest of the picture, 45% black: the scrim's half, at nine tenths. */
 export function viewfinderSquare(size: number, detected = false) {
-  // Both sides, and no aspect ratio: in a kiosk Safari 26 zooms the side a
-  // ratio gives twice.
+  // Both sides, and no aspect ratio: Playwright's WebKit 26 zooms the side a
+  // ratio gives twice in a kiosk (Safari 27.2 does not).
   const side = `min(${size}px, 100cqw - 6px, 100cqh - 6px)`;
   return {
     ...CENTRED,
