@@ -3979,6 +3979,11 @@
     inset: 0;
     z-index: 60;
   }
+  /* A kiosk's, at the map's end: the map it covers is dimmed. */
+  .kozmos-map-info-backdrop[data-presentation="side"] {
+    @apply bg-overlay-scrim;
+    position: absolute;
+  }
   .kozmos-map-info-dialog[data-presentation="side"] {
     position: absolute;
     inset-block: 0;

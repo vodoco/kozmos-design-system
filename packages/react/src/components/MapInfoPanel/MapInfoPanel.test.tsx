@@ -205,4 +205,25 @@ describe("MapInfo", () => {
       "touch",
     );
   });
+
+  it("is a kiosk's in a kiosk, its dialog and what the product put in it too", () => {
+    render(
+      <ThemeProvider density="kiosk">
+        <MapInfo
+          open
+          onOpenChange={() => {}}
+          content={content}
+          extra={<p>Take it with you</p>}
+        >
+          <div data-testid="map">Map</div>
+        </MapInfo>
+      </ThemeProvider>,
+    );
+    const dialog = screen.getByRole("dialog", { name: content.title });
+    expect(dialog.closest("[data-kozmos-density]")).toHaveAttribute(
+      "data-kozmos-density",
+      "kiosk",
+    );
+    expect(dialog).toContainElement(screen.getByText("Take it with you"));
+  });
 });

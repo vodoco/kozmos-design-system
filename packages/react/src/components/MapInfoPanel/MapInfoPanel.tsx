@@ -13,6 +13,7 @@ import {
   MAP_INFO_BRAND_CLASS,
   MAP_INFO_CLOSE_CLASS,
   MAP_INFO_CREDITS_CLASS,
+  MAP_INFO_EXTRA_CLASS,
   MAP_INFO_FAQ_CLASS,
   MAP_INFO_FOOTER_CLASS,
   MAP_INFO_HEADING_CLASS,
@@ -62,6 +63,12 @@ export interface MapInfoPanelProps extends Omit<
   content: MapInfoContent;
   /** Optional approved artwork. Caller supplies an accessible label for meaningful logos. */
   brand?: React.ReactNode;
+  /**
+   * The product's own content, last in the panel, at its foot: on a kiosk a
+   * `ScanCard` that opens this map on the visitor's phone. Web only
+   * (decision 354).
+   */
+  extra?: React.ReactNode;
   onClose: () => void;
   closeLabel?: string;
   faqLabel?: string;
@@ -78,6 +85,7 @@ export const MapInfoPanel = React.forwardRef<HTMLElement, MapInfoPanelProps>(
     {
       content,
       brand,
+      extra,
       onClose,
       closeLabel = "Close information",
       faqLabel = "Frequently asked questions",
@@ -193,6 +201,7 @@ export const MapInfoPanel = React.forwardRef<HTMLElement, MapInfoPanelProps>(
               ))}
             </footer>
           )}
+          {extra != null && <div className={MAP_INFO_EXTRA_CLASS}>{extra}</div>}
         </section>
       </DensityScope>
     );

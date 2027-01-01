@@ -40,6 +40,9 @@ export const MAP_INFO_VERSION_CLASS = "m-0 text-xs text-muted-foreground";
 export const mapInfoHref = (href: string | undefined): string | undefined =>
   safeHref(href, { contact: true });
 
+/** The product's own content, last in the panel, at its foot. */
+export const MAP_INFO_EXTRA_CLASS = "kozmos-map-info-extra";
+
 /** Whether there is anything to draw in the footer. */
 export const mapInfoHasFooter = (content: {
   credits?: readonly unknown[];
@@ -74,13 +77,16 @@ export const mapInfoIsWide = (host: HTMLElement): boolean =>
 
 /**
  * Tells `measured` whether the host is wide, now and at each change of its
- * width, its map's or the window's. Returns what stops it.
+ * width, its map's or the window's, and whether it is a kiosk's: there the
+ * information is modal at the map's end too, over a dimmed map, and a press
+ * on the map closes it. Who walks up to it next has never seen the map.
+ * Returns what stops it.
  */
 export function watchMapInfoWidth(
   host: HTMLElement,
-  measured: (wide: boolean) => void,
+  measured: (wide: boolean, kiosk: boolean) => void,
 ): () => void {
-  const measure = () => measured(mapInfoIsWide(host));
+  const measure = () => measured(mapInfoIsWide(host), zoomOf(host) > 1);
   measure();
   const observer = new ResizeObserver(measure);
   observer.observe(host);

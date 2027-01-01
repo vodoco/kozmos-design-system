@@ -2802,6 +2802,14 @@
     },
     {
       "part": "MapInfo",
+      "prop": "extra",
+      "platform": ["ios", "android"],
+      "kind": "decided",
+      "decision": 354,
+      "why": "Decision 354, the owner's ruling of 1 Jan: what a kiosk needs is built for the web alone, React and Vue, and this slot is where a kiosk's map hands itself to the visitor's phone. An app on a phone has nothing to hand over."
+    },
+    {
+      "part": "MapInfo",
       "prop": "onOpenChange",
       "platform": "ios",
       "kind": "idiom",
@@ -2839,6 +2847,14 @@
       "kind": "gap",
       "row": "GAP-557",
       "why": "Compose's MapInfo draws its button over the map's top end alone: it cannot stand in KozmosAdaptiveMapShell's own corner, under Exit building."
+    },
+    {
+      "part": "MapInfoPanel",
+      "prop": "extra",
+      "platform": ["ios", "android"],
+      "kind": "decided",
+      "decision": 354,
+      "why": "Decision 354, the owner's ruling of 1 Jan: what a kiosk needs is built for the web alone, React and Vue, and this slot is where a kiosk's map hands itself to the visitor's phone. An app on a phone has nothing to hand over."
     },
     {
       "part": "MapInfoPanel",
