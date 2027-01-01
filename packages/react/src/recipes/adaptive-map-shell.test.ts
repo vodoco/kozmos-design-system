@@ -285,3 +285,147 @@ describe("the map shell on an upright phone", () => {
       expect(style.bottom).toBe(250 + 16);
   });
 });
+
+describe("the map shell on a kiosk (decisions 339 and 353)", () => {
+  /** The language, 128 wide, at the start; an 80 tall logo over a low card. */
+  const kiosk = (
+    width: number,
+    height: number,
+    { measured, ...input }: Parameters<typeof on>[2] = {},
+  ) =>
+    on(width, height, {
+      ...input,
+      measured: { kiosk: true, bottomStartWidth: 128, ...measured },
+    });
+  const WIDE = [1067, 600] as const;
+  const UPRIGHT = [600, 1067] as const;
+
+  it("is one at any size, and draws no turn", () => {
+    for (const [width, height] of [WIDE, UPRIGHT, [390, 600]] as const) {
+      const shell = kiosk(width, height);
+      expect(shell.screen).toBe("kiosk");
+      expect(shell.presentation).toBe("bottom");
+      expect(shell.topBar.hidden).toBe(true);
+      expect(shell.handle).toBeFalsy();
+      expect(shell.isSheet).toBe(false);
+    }
+  });
+  it("stands the card low and wide between the corners, the logo over it", () => {
+    const shell = kiosk(...WIDE);
+    expect(panel(shell)).toMatchObject({
+      left: (1067 - 760) / 2,
+      width: 760,
+      bottom: 16,
+      height: "auto",
+      // Three fifths of the map at the most, or a search and its keyboard.
+      maxHeight: 376,
+    });
+    expect(panel(shell).top).toBeUndefined();
+    expect(shell.panel.className).toContain("rounded-panel");
+    expect(shell.panel.className).not.toContain("kozmos-map-sheet");
+    const edges = { left: 16, width: 1067 - 32 };
+    expect(shell.topControls.style).toMatchObject({ ...edges, top: 16 });
+    expect(shell.bottomControls.style).toMatchObject({ ...edges, bottom: 16 });
+    // Over a card as tall as it may be, as the status is.
+    expect(shell.attribution.style.bottom).toBe(16 + 376 + 16);
+    expect(shell.status.style).toMatchObject({ ...edges, bottom: 408 });
+  });
+  it("stands it a phone wide over the corners upright, the logo between them", () => {
+    const shell = kiosk(...UPRIGHT);
+    expect(panel(shell)).toMatchObject({
+      left: 99,
+      width: 402,
+      bottom: 16 + 48 + 16,
+      maxHeight: 1067 * 0.6,
+    });
+    expect(shell.bottomControls.style.bottom).toBe(16);
+    expect(shell.attribution.style.bottom).toBe(16);
+    expect(shell.status.style).toMatchObject({
+      bottom: 16,
+      left: 16 + 128 + 16,
+      width: 600 - 32 - 2 * 144,
+    });
+  });
+  it("grows up from its foot, and scrolls where it has no more room", () => {
+    for (const panelHeight of [200, 300]) {
+      const shell = kiosk(...WIDE, { measured: { panelHeight } });
+      expect(panel(shell).bottom).toBe(16);
+      expect(shell.attribution.style.bottom).toBe(panelHeight + 32);
+      const { panelBounds } = JSON.parse(shell.snapshot);
+      expect(panelBounds).toMatchObject({
+        y: 600 - 16 - panelHeight,
+        height: panelHeight,
+      });
+      expect(shell.insets).toMatchObject({ bottom: panelHeight + 32 + 24 });
+    }
+    const shell = kiosk(...WIDE);
+    expect(shell.panelContent.style.overflowY).toBe("auto");
+    expect(shell.panelContent.className).toContain("flex-auto");
+  });
+  it("keeps the map in view over a long list", () => {
+    for (const [width, height] of [WIDE, UPRIGHT]) {
+      const shell = kiosk(width, height, { measured: { panelHeight: 2000 } });
+      const { panelBounds } = JSON.parse(shell.snapshot);
+      expect(panelBounds.height).toBe(Math.max(376, height * 0.6));
+      // What the product is told to keep its places clear of.
+      expect(height - shell.insets.bottom).toBeGreaterThan(height * 0.25);
+    }
+    // Not where there is less room than that: its edges and the logo's row.
+    const low = kiosk(1067, 400, { measured: { panelHeight: 2000 } });
+    expect(panel(low).maxHeight).toBe(400 - 32 - 24 - 16);
+  });
+  it("takes all of its room for a part that fills its panel", () => {
+    const shell = kiosk(...WIDE, { panelFills: true });
+    expect(panel(shell).height).toBe(376);
+  });
+  it("leaves the detents to screens that have a grip", () => {
+    const shell = kiosk(...WIDE, {
+      panelDetents: ["collapsed", "large"],
+      detent: "collapsed",
+    });
+    expect(panel(shell)).toMatchObject({ height: "auto", maxHeight: 376 });
+    expect(shell.activeDetent).toBe("content");
+    expect(shell.handle).toBeFalsy();
+  });
+  it("narrows between wider corners, and stands over them before it is a phone's", () => {
+    const narrower = kiosk(1000, 600, { measured: { bottomEndWidth: 180 } });
+    expect(panel(narrower)).toMatchObject({
+      width: 1000 - 2 * (16 + 180 + 8),
+      bottom: 16,
+    });
+    const over = kiosk(759, 427);
+    expect(panel(over)).toMatchObject({ left: 16, width: 727, bottom: 80 });
+    expect(over.attribution.style.bottom).toBe(16);
+    // And under a top corner it has no room beside.
+    expect(panel(over).maxHeight).toBe(427 - 32 - 64 - 64);
+  });
+  it("mirrors what is beside it", () => {
+    const shell = kiosk(...WIDE, { measured: { direction: "rtl" } });
+    expect(panel(shell)).toMatchObject({ left: 153.5, width: 760 });
+  });
+  it("is a side panel where the product asks for one", () => {
+    const shell = kiosk(...WIDE, { panelPresentation: "side" });
+    expect(shell.presentation).toBe("side");
+    expect(panel(shell)).toMatchObject({ left: 16, top: 16, width: 416 });
+  });
+  it("tells the product the map's own pixels, and is told them", () => {
+    const shell = kiosk(...WIDE, {
+      measured: { zoom: 2, panelHeight: 300 },
+      collisionInsets: { left: 90 },
+      deviceSafeAreaInsets: { top: 40 },
+    });
+    const { mapBounds, panelBounds, collisionInsets } = JSON.parse(
+      shell.snapshot,
+    );
+    expect(mapBounds).toMatchObject({ width: 2134, height: 1200 });
+    expect(panelBounds).toMatchObject({ width: 1520, height: 600 });
+    expect(collisionInsets).toMatchObject({ left: 90, top: 40 });
+    expect(shell.root.style).toMatchObject({
+      "--kozmos-map-inset-left": "90px",
+      "--kozmos-map-inset-top": "40px",
+      "--kozmos-map-inset-bottom": `${2 * (300 + 32 + 24)}px`,
+    });
+    // Twenty of the shell's under the device's edge, and its own sixteen.
+    expect(shell.topControls.style.top).toBe(36);
+  });
+});

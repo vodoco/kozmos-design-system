@@ -6,10 +6,17 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **`KozmosMapInfoPanel`'s close is black in the pale edge**, as a place's and the assistant's are, its cross at 20. It was a blue
+  cross at 24 with no edge. It stands where it did, and its `button_clicked` says `outline` and `neutral`.
 - **A long name in a list takes up to three lines** (decision 352, GAP-669) in `KozmosListbox`, `KozmosCombobox`,
   `KozmosMultiSelect` and a route's places, then ends in "…". It was cut at one. What stands at the row's end, `trailing`, stays
   there. A word wider than its line breaks at a syllable, with a hyphen, as Apple's own text does. At the accessibility
   text sizes a name takes every line it needs, as before.
+- **`KozmosQRCode(value:label:)`** draws a text, usually a web address, as a code to scan (GAP-126): black squares on a white tile
+  of 132 in every theme, never mirrored, with every square the same whole number of the screen's pixels. `label` is required and
+  says what the code opens, in your words: VoiceOver finds one image with that name. `size` is the tile's, and `errorCorrection`, a
+  `KozmosQRErrorCorrection`, is how much of it can be covered and still be read. A text no code can hold draws nothing, and a
+  debug build logs it.
 - **`KozmosLocationPin(label:route:)`** marks a route's points on the map with the marks the web's list of points gives them
   (decision 350): `.start` a ring of 20 in the theme's colour, `.stop` a grey ring of 16, each centred on its point, and `.end` a
   pin of 32 whose tip is on its point. No letters or numbers. `label` is required and says which point it is, in your words:

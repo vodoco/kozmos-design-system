@@ -168,14 +168,18 @@ function fixAndroidXML(filePath) {
     // Since decision 206 those numbers are dimens in dp themselves, so the
     // reference would resolve; the value is still written in, as before.
     const integers = new Map(
-      [...content.matchAll(/<dimen name="(primitives_layout_[^"]+)">(-?[0-9]+)dp<\/dimen>/g)].map(
-        ([, name, value]) => [name, value],
-      ),
+      [
+        ...content.matchAll(
+          /<dimen name="(primitives_layout_[^"]+)">(-?[0-9]+)dp<\/dimen>/g,
+        ),
+      ].map(([, name, value]) => [name, value]),
     );
     content = content.replace(
       /<dimen name="([^"]+)">@dimen\/([^<]+)<\/dimen>/g,
       (match, name, target) =>
-        integers.has(target) ? `<dimen name="${name}">${integers.get(target)}dp</dimen>` : match,
+        integers.has(target)
+          ? `<dimen name="${name}">${integers.get(target)}dp</dimen>`
+          : match,
     );
 
     // Ensure all names are valid for AAPT (no hyphens, no periods)
@@ -216,7 +220,8 @@ function cssColorToArgb(value, where) {
     return a + r + g + b;
   }
   const hex = text.match(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/);
-  if (!hex) throw new Error(`${where}: ${text} is not a colour the build can write`);
+  if (!hex)
+    throw new Error(`${where}: ${text} is not a colour the build can write`);
   let digits = hex[1].toLowerCase();
   if (digits.length === 3)
     digits = digits
@@ -1012,10 +1017,7 @@ StyleDictionary.registerFormat({
             // blur, and draws as the web and Figma do.
             `${doc(r.doc, "    ")}
     ///
-${doc(
-  "Apply it with `kozmosElevation(_:in:fill:)`.",
-  "    ",
-)}
+${doc("Apply it with `kozmosElevation(_:in:fill:)`.", "    ")}
     public static let ${r.name}: [KozmosShadowToken] = [
 ${r.lightLayers
   .map(
@@ -1227,18 +1229,37 @@ function motionTokens(dictionary) {
     const path = token.path;
     if (path[0] !== "Semantics" || path[1] !== "Motion") continue;
     if (path[2] === "duration" && path[3] !== "scale") {
-      const ms = /^(\d+(?:\.\d+)?)ms$/.exec(String(token.value ?? token.$value));
-      if (!ms) throw new Error(`motion: Semantics.Motion.duration.${path[3]} is not a duration in ms`);
+      const ms = /^(\d+(?:\.\d+)?)ms$/.exec(
+        String(token.value ?? token.$value),
+      );
+      if (!ms)
+        throw new Error(
+          `motion: Semantics.Motion.duration.${path[3]} is not a duration in ms`,
+        );
       values[`duration.${path[3]}`] = Number(ms[1]);
     }
     if (path[2] === "easing") {
-      const m = /^cubic-bezier\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)$/.exec(String(token.value ?? token.$value));
-      if (!m) throw new Error(`motion: Semantics.Motion.easing.${path[3]} is not a cubic-bezier`);
+      const m =
+        /^cubic-bezier\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)$/.exec(
+          String(token.value ?? token.$value),
+        );
+      if (!m)
+        throw new Error(
+          `motion: Semantics.Motion.easing.${path[3]} is not a cubic-bezier`,
+        );
       values[`easing.${path[3]}`] = m.slice(1, 5).map(Number);
     }
   }
-  for (const field of ["duration.quick", "duration.standard", "duration.deliberate", "easing.standard", "easing.emphasised", "easing.in-out"]) {
-    if (!(field in values)) throw new Error(`motion: Semantics.Motion.${field} is missing`);
+  for (const field of [
+    "duration.quick",
+    "duration.standard",
+    "duration.deliberate",
+    "easing.standard",
+    "easing.emphasised",
+    "easing.in-out",
+  ]) {
+    if (!(field in values))
+      throw new Error(`motion: Semantics.Motion.${field} is missing`);
   }
   return values;
 }
@@ -1248,8 +1269,11 @@ StyleDictionary.registerFormat({
   format: ({ dictionary, options }) => {
     const className = options.className || "KozmosMotion";
     const m = motionTokens(dictionary);
-    const doc = wrapWords(MOTION_DOC, 76).map((l) => `/// ${l}`).join("\n");
-    const bezier = (v) => `KozmosCubicBezierToken(x1: ${v[0]}, y1: ${v[1]}, x2: ${v[2]}, y2: ${v[3]})`;
+    const doc = wrapWords(MOTION_DOC, 76)
+      .map((l) => `/// ${l}`)
+      .join("\n");
+    const bezier = (v) =>
+      `KozmosCubicBezierToken(x1: ${v[0]}, y1: ${v[1]}, x2: ${v[2]}, y2: ${v[3]})`;
     return `// Do not edit directly, this file was auto-generated.
 import CoreGraphics
 import SwiftUI
@@ -1304,8 +1328,11 @@ StyleDictionary.registerFormat({
   format: ({ dictionary, options }) => {
     const className = options.className || "KozmosMotion";
     const m = motionTokens(dictionary);
-    const doc = wrapWords(MOTION_DOC, 76).map((l) => ` * ${l}`).join("\n");
-    const bezier = (v) => `CubicBezierEasing(${v[0]}f, ${v[1]}f, ${v[2]}f, ${v[3]}f)`;
+    const doc = wrapWords(MOTION_DOC, 76)
+      .map((l) => ` * ${l}`)
+      .join("\n");
+    const bezier = (v) =>
+      `CubicBezierEasing(${v[0]}f, ${v[1]}f, ${v[2]}f, ${v[3]}f)`;
     return `// Do not edit directly, this file was auto-generated.
 package com.kozmos.tokens
 
@@ -1506,12 +1533,16 @@ async function build() {
 
     // 2b. Density (CSS, web only; decision 82). The same names in both
     // files: touch on :root, and again on a touch provider so it resets
-    // what a compact ancestor set; compact on a compact provider. The
-    // native platforms stay touch and read none of these.
+    // what a compact ancestor set; compact on a compact provider. A kiosk's
+    // are touch's, and the stylesheet draws all of it larger. The native
+    // platforms stay touch and read none of these.
     console.log("\n📏  Building Density...");
     const densityParts = [];
     for (const [density, selector] of [
-      ["touch", ":root, [data-kozmos-density='touch']"],
+      [
+        "touch",
+        ":root, [data-kozmos-density='touch'], [data-kozmos-density='kiosk']",
+      ],
       ["compact", "[data-kozmos-density='compact']"],
     ]) {
       const destination = `variables-density-${density}.css`;
@@ -1536,10 +1567,7 @@ async function build() {
       densityParts.push(fs.readFileSync(part, "utf8"));
       fs.rmSync(part);
     }
-    fs.writeFileSync(
-      "dist/css/variables-density.css",
-      densityParts.join("\n"),
-    );
+    fs.writeFileSync("dist/css/variables-density.css", densityParts.join("\n"));
 
     // 3. JS
     console.log("\n📦  Building JS/TS...");
@@ -1792,7 +1820,9 @@ async function build() {
       const colours = new Set([...themed].map(plain));
       for (const theme of ["light", "dark"]) {
         const [, block] = kotlin.match(
-          new RegExp(`val ${theme}: Map<String, String> = mapOf\\(\n([^)]*)\\)`),
+          new RegExp(
+            `val ${theme}: Map<String, String> = mapOf\\(\n([^)]*)\\)`,
+          ),
         );
         const named = [...block.matchAll(/"(\w+)" to "(\w+)"/g)]
           .map(([, from, to]) => `${plain(from)} names ${plain(to)}`)
@@ -1807,8 +1837,12 @@ async function build() {
           .map(([from, to]) => `${from} names ${to}`)
           .sort();
         problems.push(
-          ...web.filter((r) => !named.includes(r)).map((r) => `${theme}: ${r} on the web alone`),
-          ...named.filter((r) => !web.includes(r)).map((r) => `${theme}: ${r} in Compose alone`),
+          ...web
+            .filter((r) => !named.includes(r))
+            .map((r) => `${theme}: ${r} on the web alone`),
+          ...named
+            .filter((r) => !web.includes(r))
+            .map((r) => `${theme}: ${r} in Compose alone`),
         );
       }
       if (problems.length)

@@ -1408,6 +1408,26 @@ export const PORTS: Port[] = [
     sample: { children: "Cancel" },
   },
   {
+    vue: "KozmosQRCode",
+    react: "QRCode",
+    stories: "components/QRCode/QRCode.stories.tsx",
+    elsewhere: {
+      Sizes: "parity/qrcode.parity.spec.ts",
+      ErrorCorrection: "parity/qrcode.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosScanCard",
+    react: "ScanCard",
+    stories: "components/ScanCard/ScanCard.stories.tsx",
+    elsewhere: {
+      Default: "parity/scan-card.parity.spec.ts",
+      Vertical: "parity/scan-card.parity.spec.ts",
+    },
+    drawnIn: "parity/scan-card.parity.spec.ts",
+    sample: { title: "Take it with you", children: "The code" },
+  },
+  {
     vue: "KozmosScannerViewfinder",
     react: "ScannerViewfinder",
     stories: "components/ScannerViewfinder/ScannerViewfinder.stories.tsx",
@@ -2015,6 +2035,36 @@ export const PORTS: Port[] = [
     // In the theme's portal, where an app's attributes are seen mounted.
     drawnIn: "parity/hotspot.parity.spec.ts",
     sample: { target: { top: 0, left: 0, width: 0, height: 0 } },
+  },
+  {
+    vue: "KozmosInactivityPrompt",
+    react: "InactivityPrompt",
+    stories: "components/InactivityPrompt/InactivityPrompt.stories.tsx",
+    elsewhere: {
+      Default: "parity/inactivity-prompt.parity.spec.ts",
+      OnARoute: "parity/inactivity-prompt.parity.spec.ts",
+    },
+    drawnIn: "parity/inactivity-prompt.parity.spec.ts",
+    sample: { after: 0 },
+    events: {
+      startOver: "parity/inactivity-prompt.parity.spec.ts",
+      keep: "parity/inactivity-prompt.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosOnScreenKeyboard",
+    react: "OnScreenKeyboard",
+    stories: "components/OnScreenKeyboard/OnScreenKeyboard.stories.tsx",
+    elsewhere: {
+      Default: "parity/on-screen-keyboard.parity.spec.ts",
+      OneAlphabet: "parity/on-screen-keyboard.parity.spec.ts",
+      RightToLeft: "parity/on-screen-keyboard.parity.spec.ts",
+    },
+    drawnIn: "parity/on-screen-keyboard.parity.spec.ts",
+    sample: { target: null },
+    events: {
+      "update:layout": "parity/on-screen-keyboard.parity.spec.ts",
+    },
   },
   {
     vue: "KozmosTourStep",
@@ -3086,6 +3136,20 @@ export const PORTS: Port[] = [
     },
   },
   {
+    vue: "KozmosSearchMatchList",
+    react: "SearchMatchList",
+    stories: "components/SearchMatchList/SearchMatchList.stories.tsx",
+    elsewhere: {
+      Default: "parity/search-match-list.parity.spec.ts",
+      SideBySide: "parity/search-match-list.parity.spec.ts",
+      Unavailable: "parity/search-match-list.parity.spec.ts",
+      RightToLeft: "parity/search-match-list.parity.spec.ts",
+      WithTheKeyboard: "parity/search-match-list.parity.spec.ts",
+    },
+    drawnIn: "parity/search-match-list.parity.spec.ts",
+    events: { select: "parity/search-match-list.parity.spec.ts" },
+  },
+  {
     vue: "KozmosAISearchButton",
     react: "AISearchButton",
     stories: "components/AISearchButton/AISearchButton.stories.tsx",
@@ -3867,6 +3931,14 @@ export const CONSTANTS: { name: string; entry?: Entry }[] = [
   { name: "PANEL_DETENT_RULES" },
   { name: "PANEL_DRAG_SLOP" },
   { name: "panelPeekAnchorProps" },
+  // OnScreenKeyboard's alphabets.
+  { name: "ON_SCREEN_KEYBOARD_ARABIC" },
+  { name: "ON_SCREEN_KEYBOARD_ENGLISH" },
+  { name: "ON_SCREEN_KEYBOARD_FRENCH" },
+  { name: "ON_SCREEN_KEYBOARD_GERMAN" },
+  { name: "ON_SCREEN_KEYBOARD_RUSSIAN" },
+  { name: "ON_SCREEN_KEYBOARD_SPANISH" },
+  { name: "ON_SCREEN_KEYBOARD_TURKISH" },
   // The week's days, as OpeningHoursEditor's value names them, and a new
   // field's week.
   { name: "DEFAULT_OPENING_HOURS", entry: "dashboard" },

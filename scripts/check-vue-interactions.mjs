@@ -7338,6 +7338,226 @@ const INTERACTIONS = {
    * closes it; with none (the welcome card), Escape leaves it open.
    */
   /**
+   * InactivityPrompt (decision 354): left alone for three seconds it asks,
+   * with the focus on the button that keeps the screen; the seconds go down
+   * under words that stay where they are; and the button, Escape and "Start
+   * over" each close it and say why.
+   */
+  async "inactivity-prompt"(page) {
+    const start = page.locator("#storybook-root button");
+    const said = page.locator("#storybook-root [role=status]");
+    const asks = page.getByRole("dialog", { name: "Still there?" });
+    const ask = async () => {
+      await press(start);
+      await settle(page);
+      assert.equal(await asks.count(), 0, "it waits before it asks");
+      await asks.waitFor({ timeout: 6000 });
+      await settle(page);
+      assert.equal(
+        await asks
+          .getByRole("button", { name: "Continue" })
+          .evaluate((button) => button === document.activeElement),
+        true,
+        `the focus is on the button that keeps the screen, not on ${await focused(page)}`,
+      );
+    };
+    await ask();
+    const words = asks.getByText("Starting over in");
+    const before = [await words.textContent(), await words.boundingBox()];
+    await page.waitForFunction(
+      (text) =>
+        !document.querySelector("[role=dialog]")?.textContent.includes(text),
+      before[0],
+    );
+    const after = [await words.textContent(), await words.boundingBox()];
+    assert.equal(after[1].height, before[1].height, "its words stay one line");
+    await press(asks.getByRole("button", { name: "Continue" }));
+    await settle(page);
+    assert.equal(await asks.count(), 0, "its button closes it");
+    assert.equal(await said.textContent(), "Someone is still there.");
+    await ask();
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await asks.count(), 0, "Escape closes it");
+    assert.equal(await said.textContent(), "Someone is still there.");
+    await ask();
+    await press(asks.getByRole("button", { name: "Start over" }));
+    await settle(page);
+    assert.equal(await asks.count(), 0, "so does Start over");
+    assert.equal(await said.textContent(), "Started over: they asked to.");
+    return `asked three times after three seconds, "${before[0]}" then "${after[0]}"; kept by its button and by Escape, started over by the other`;
+  },
+  /** On a route: open from the start, in its own words. */
+  async "inactivity-prompt-on-a-route"(page) {
+    const asks = page.getByRole("dialog", { name: "Still there?" });
+    await asks.waitFor();
+    await settle(page);
+    const text = await asks.innerText();
+    assert.match(text, /This route closes in 5 minutes\./);
+    await press(asks.getByRole("button", { name: "Keep this route" }));
+    await settle(page);
+    assert.equal(await asks.count(), 0, "its button closes it");
+    assert.equal(
+      await page.locator("#storybook-root [role=status]").textContent(),
+      "Someone is still there.",
+    );
+    return "asks from the start, in the route's words; its button keeps it";
+  },
+
+  /**
+   * OnScreenKeyboard (decision 354): a tap types at the caret of the field,
+   * which keeps the focus, in every alphabet the story has; Delete takes the
+   * character back; the keys turn to signs and back with Delete where it was;
+   * and the keyboard is one stop for Tab.
+   */
+  async "on-screen-keyboard"(page) {
+    const field = page.locator("#storybook-root input").first();
+    const keyboard = page.locator(".kozmos-keyboard");
+    const key = (row, place) =>
+      keyboard
+        .locator(".kozmos-keyboard-row")
+        .nth(row)
+        .locator("button")
+        .nth(place);
+    const start = await field.inputValue();
+    await field.focus();
+    await field.evaluate((input) =>
+      input.setSelectionRange(input.value.length, input.value.length),
+    );
+    const typed = [];
+    const has = async (want) => {
+      await settle(page);
+      assert.equal(await field.inputValue(), want, `the field after ${typed}`);
+      assert.equal(
+        await field.evaluate((input) => input === document.activeElement),
+        true,
+        `the field keeps the focus (it is on ${await focused(page)})`,
+      );
+    };
+    const remove = keyboard
+      .locator(".kozmos-keyboard-row")
+      .nth(2)
+      .locator("button")
+      .last();
+    const language = key(3, 0);
+    const alphabets =
+      (await keyboard.locator("button svg").count()) > 1 ? 3 : 1;
+    for (let i = 0; i < alphabets; i++) {
+      const letter = await key(0, 1).textContent();
+      await press(key(0, 1));
+      typed.push(letter);
+      await has(start + letter);
+      const before = await remove.boundingBox();
+      await press(key(2, 0));
+      await has(start + letter);
+      assert.equal(
+        await key(0, 0).textContent(),
+        "1",
+        "its keys turn to signs",
+      );
+      const after = await remove.boundingBox();
+      assert(
+        Math.abs(before.x - after.x) < 0.6 &&
+          Math.abs(before.width - after.width) < 0.6,
+        `Delete stays under the finger: ${before.x} then ${after.x}`,
+      );
+      await press(key(2, 0));
+      await press(remove);
+      typed.push("Delete");
+      await has(start);
+      if (alphabets > 1) {
+        await press(language);
+        typed.push("the next alphabet");
+        await has(start);
+      }
+    }
+    await keyboard.locator("button").first().focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    const second = await key(0, 1).textContent();
+    assert.equal(
+      await field.inputValue(),
+      start + second,
+      "Enter on a key types it",
+    );
+    assert.equal(
+      await keyboard.locator('button[tabindex="0"]').count(),
+      1,
+      "one stop for Tab",
+    );
+    return `${typed.join(", ")}, in the field, which keeps the focus; one stop for Tab`;
+  },
+
+  /**
+   * SearchMatchList (decision 354): every match that can be reached is a
+   * button, Tab after Tab from the first, and one that cannot is no stop. The
+   * first draws its focus and its hover, and fires one click for Enter, Space
+   * and a press.
+   */
+  async "search-match-list"(page) {
+    const matches = await controls(page, "button:not([disabled])").all();
+    assert(matches.length > 0, "the story draws a match");
+    await focusStart(page);
+    let did;
+    for (const [index, match] of matches.entries()) {
+      await page.keyboard.press("Tab");
+      await settle(page);
+      assert.equal(
+        await match.evaluate((el) => el === document.activeElement),
+        true,
+        `Tab ${index + 1} reaches match ${index + 1} (focus is on ${await focused(page)})`,
+      );
+      if (index === 0) {
+        did = await pressButton(page, match, { tabbed: true });
+        await match.focus();
+      }
+    }
+    await away(page);
+    const none = await controls(page, "button[disabled]").count();
+    return `${matches.length} match(es), Tab after Tab${none ? ` (${none} that cannot be reached, no stop)` : ""}; ${did} pressed and hovered`;
+  },
+
+  /**
+   * SearchMatchList over a kiosk's keyboard: as letters come and go the
+   * matches change and the keys stay where they are, and a match that is
+   * pressed is told to the app.
+   */
+  async "search-match-list-and-keyboard"(page) {
+    const field = page.locator("#storybook-root input").first();
+    const matches = page.locator(".kozmos-match");
+    const rows = page.locator(".kozmos-keyboard-row");
+    const letter = rows.nth(0).locator("button").nth(0);
+    const remove = rows.nth(2).locator("button").last();
+    const top = async () => (await letter.boundingBox()).y;
+    const at = await top();
+    const names = () => matches.locator(".kozmos-match-name").allTextContents();
+    const first = await names();
+    assert(first.length > 0, "the story starts with matches");
+    await field.focus();
+    await press(letter);
+    await settle(page);
+    assert.deepEqual(await names(), [], "nothing matches after another letter");
+    assert.equal(
+      await page.locator(".kozmos-matches-none").isVisible(),
+      true,
+      "it says that nothing matches",
+    );
+    assert(Math.abs((await top()) - at) < 0.6, "the keys stay with none");
+    await press(remove);
+    await settle(page);
+    assert.deepEqual(await names(), first, "the matches come back");
+    assert(Math.abs((await top()) - at) < 0.6, "the keys stay with them");
+    await press(matches.first());
+    await settle(page);
+    assert.equal(
+      await field.inputValue(),
+      first[0],
+      "the app hears which was pressed",
+    );
+    return `none, then ${first.length} match(es) again over keys that stay; ${first[0]} pressed`;
+  },
+
+  /**
    * Hotspot (GAP-324): a dot on the control's top corner at the line's end,
    * hidden from readers, that rests with a still circle, ripples once more
    * when the control is hovered or focused, and leaves the press to it.

@@ -94,6 +94,8 @@ export {
   KozmosPersonaMarkGroup,
 } from "./components/PersonaMark/PersonaMark";
 export type { KozmosPersonaMarkPersona } from "./components/PersonaMark/types";
+export { KozmosQRCode } from "./components/QRCode/QRCode";
+export type { KozmosQRErrorCorrection } from "./components/QRCode/types";
 export {
   KozmosList,
   KozmosListItem,
@@ -280,8 +282,27 @@ export { KozmosTourStep } from "./components/TourStep/TourStep";
 export { KozmosTreeSelect } from "./components/TreeSelect/TreeSelect";
 export { KozmosHotspot } from "./components/Hotspot/Hotspot";
 export type { KozmosHotspotTarget } from "./components/Hotspot/types";
+export { KozmosInactivityPrompt } from "./components/InactivityPrompt/InactivityPrompt";
+export type { KozmosInactivityReason } from "./components/InactivityPrompt/types";
+export { KozmosOnScreenKeyboard } from "./components/OnScreenKeyboard/OnScreenKeyboard";
+export {
+  ON_SCREEN_KEYBOARD_ARABIC,
+  ON_SCREEN_KEYBOARD_ENGLISH,
+  ON_SCREEN_KEYBOARD_FRENCH,
+  ON_SCREEN_KEYBOARD_GERMAN,
+  ON_SCREEN_KEYBOARD_RUSSIAN,
+  ON_SCREEN_KEYBOARD_SPANISH,
+  ON_SCREEN_KEYBOARD_TURKISH,
+} from "./components/OnScreenKeyboard/layouts";
+export type {
+  KozmosOnScreenKeyboardLabels,
+  KozmosOnScreenKeyboardLayout,
+  KozmosOnScreenKeyboardTarget,
+} from "./components/OnScreenKeyboard/types";
 export { KozmosToggleButton } from "./components/ToggleButton/ToggleButton";
 export { KozmosCameraViewfinder } from "./components/CameraViewfinder/CameraViewfinder";
+export { KozmosScanCard } from "./components/ScanCard/ScanCard";
+export type { KozmosScanCardOrientation } from "./components/ScanCard/types";
 export { KozmosScannerViewfinder } from "./components/ScannerViewfinder/ScannerViewfinder";
 export { KozmosScrollArea } from "./components/ScrollArea/ScrollArea";
 export type {
@@ -538,6 +559,7 @@ export { KozmosMapControlsGroup } from "./components/MapControlsGroup/MapControl
 export { KozmosFloorSelector } from "./components/FloorSelector/FloorSelector";
 export { KozmosLanguageSwitcher } from "./components/LanguageSwitcher/LanguageSwitcher";
 export { KozmosSearchBar } from "./components/SearchBar/SearchBar";
+export { KozmosSearchMatchList } from "./components/SearchMatchList/SearchMatchList";
 export { KozmosAISearchButton } from "./components/AISearchButton/AISearchButton";
 export { KozmosCategoryTile } from "./components/CategoryTile/CategoryTile";
 export type { KozmosCategoryTint } from "./components/CategoryTile/types";

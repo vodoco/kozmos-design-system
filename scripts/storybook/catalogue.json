@@ -42,6 +42,7 @@
     "RoutingInputGroup",
     "SaveLocationCard",
     "SearchBar",
+    "SearchMatchList",
     "UserLocationMarker",
     "UserMessage",
     "WayfindingCard"
@@ -585,6 +586,13 @@
       ]
     },
     {
+      "file": "packages/react/src/components/InactivityPrompt/InactivityPrompt.stories.tsx",
+      "id": "core-overlays-inactivityprompt",
+      "title": "Core/Overlays/InactivityPrompt",
+      "component": "InactivityPrompt",
+      "exports": ["Default", "OnARoute"]
+    },
+    {
       "file": "packages/react/src/components/Input/Input.stories.tsx",
       "id": "components-input",
       "title": "Core/Inputs/Input",
@@ -685,6 +693,20 @@
         "NumberedFrom",
         "Bulleted"
       ]
+    },
+    {
+      "file": "packages/react/src/components/QRCode/QRCode.stories.tsx",
+      "id": "core-media-qrcode",
+      "title": "Core/Media/QRCode",
+      "component": "QRCode",
+      "exports": ["Default", "Sizes", "ErrorCorrection"]
+    },
+    {
+      "file": "packages/react/src/components/ScanCard/ScanCard.stories.tsx",
+      "id": "core-media-scancard",
+      "title": "Core/Media/ScanCard",
+      "component": "ScanCard",
+      "exports": ["Default", "Vertical"]
     },
     {
       "file": "packages/react/src/components/ScannerViewfinder/ScannerViewfinder.stories.tsx",
@@ -956,6 +978,13 @@
         "ReadOnly",
         "MixedValue"
       ]
+    },
+    {
+      "file": "packages/react/src/components/OnScreenKeyboard/OnScreenKeyboard.stories.tsx",
+      "id": "core-inputs-onscreenkeyboard",
+      "title": "Core/Inputs/OnScreenKeyboard",
+      "component": "OnScreenKeyboard",
+      "exports": ["Default", "OneAlphabet", "RightToLeft"]
     },
     {
       "file": "packages/react/src/components/OTPInput/OTPInput.stories.tsx",
@@ -1320,6 +1349,20 @@
       "exports": ["Default", "DisabledAndReadOnly", "FloatingOverlay"]
     },
     {
+      "file": "packages/react/src/components/SearchMatchList/SearchMatchList.stories.tsx",
+      "id": "product-sdk-searchmatchlist",
+      "title": "SDK/Search and browse/SearchMatchList",
+      "component": "SearchMatchList",
+      "exports": [
+        "Default",
+        "SideBySide",
+        "NothingFound",
+        "Unavailable",
+        "RightToLeft",
+        "WithTheKeyboard"
+      ]
+    },
+    {
       "file": "packages/react/src/components/SegmentedControl/SegmentedControl.stories.tsx",
       "id": "selection-segmentedcontrol",
       "title": "Core/Inputs/SegmentedControl",
@@ -1655,6 +1698,29 @@
         "SemanticAndComponentColors",
         "ShapeAndSpacing",
         "Typography"
+      ]
+    },
+    {
+      "file": "apps/docs/stories/examples/Kiosk.stories.tsx",
+      "id": "examples-kiosk",
+      "title": "Examples/Kiosk/From search to route",
+      "exports": [
+        "TryIt",
+        "Wide",
+        "WideTyping",
+        "WideResults",
+        "WidePlace",
+        "WideRoute",
+        "WideNextFloor",
+        "WideInformation",
+        "WideStillThere",
+        "Upright",
+        "UprightTyping",
+        "UprightResults",
+        "UprightPlace",
+        "UprightRoute",
+        "UprightStepFree",
+        "UprightInformation"
       ]
     },
     {

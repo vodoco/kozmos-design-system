@@ -7,6 +7,7 @@
  * (`recipes.framework-free.test.ts`).
  */
 import { cn } from "../utils";
+import { zoomedRem } from "./kiosk";
 import { SLIDER_PAINTED_CLASS, sliderPaint } from "./slider";
 
 /** The presets a ColorPicker offers when it is given none. */
@@ -322,7 +323,7 @@ export function colorPickerOpacityPaint(color: string) {
  * The presets' columns: as many swatches as fit, the first on the panel's
  * start edge and the last on its end (owned CSS spreads them).
  */
-export const COLOR_PICKER_PRESET_COLUMNS = "repeat(auto-fill, 2rem)";
+export const COLOR_PICKER_PRESET_COLUMNS = `repeat(auto-fill, ${zoomedRem(2)})`;
 
 /** The field and its panel. */
 export const COLOR_PICKER_CLASS =

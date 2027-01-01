@@ -167,6 +167,8 @@ const AIInputBar = React.forwardRef<HTMLFormElement, AIInputBarProps>(
     ref,
   ) => {
     const density = useAssistantDensity(asked);
+    // A kiosk's sizes are touch's, drawn larger.
+    const own = density === "compact" ? density : "touch";
     const trimmed = value.trim();
     const canSend = !disabled && trimmed.length > 0;
 
@@ -198,7 +200,7 @@ const AIInputBar = React.forwardRef<HTMLFormElement, AIInputBarProps>(
       // product asks (GAP-500).
       <DensityScope density={density} asChild>
         <form
-          className={cn(AI_INPUT_BAR_CLASS[density], className)}
+          className={cn(AI_INPUT_BAR_CLASS[own], className)}
           onSubmit={(event) => {
             event.preventDefault();
             if (!canSend) return;
@@ -264,7 +266,7 @@ const AIInputBar = React.forwardRef<HTMLFormElement, AIInputBarProps>(
             variant="default"
             className={AI_INPUT_BAR_SEND_CLASS}
             disabled={!canSend}
-            size={AI_INPUT_BAR_SEND_SIZE[density]}
+            size={AI_INPUT_BAR_SEND_SIZE[own]}
             type="submit"
           >
             <Send01 aria-hidden="true" className={AI_INPUT_BAR_ICON_CLASS} />

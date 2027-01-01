@@ -10,6 +10,7 @@ import type {
   RouteReadiness,
 } from "@kozmos-ds/product-contracts";
 import { EMOTION_FILLED_CLASSES } from "./emotion";
+import { zoomedRem } from "./kiosk";
 import {
   alignToStripStart,
   watchStripDirection,
@@ -52,8 +53,7 @@ export const routePreviewOptionsColumns = (count: number) =>
   count === 2
     ? {
         style: {
-          gridAutoColumns:
-            "min(14rem, max(8.5rem, 50% - 0.375rem, (100% - 21.8rem) * 999))",
+          gridAutoColumns: `min(${zoomedRem(14)}, max(${zoomedRem(8.5)}, 50% - ${zoomedRem(0.375)}, (100% - ${zoomedRem(21.8)}) * 999))`,
         },
       }
     : undefined;

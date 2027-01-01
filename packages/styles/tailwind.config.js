@@ -330,6 +330,8 @@ module.exports = {
         brand:
           "var(--semantics-typography-family-brand), var(--semantics-typography-family-system)",
       },
+      // The window's height in the part's own pixels: a kiosk draws it larger.
+      maxHeight: { screen: "calc(100vh / var(--kozmos-zoom, 1))" },
       screens: {
         mobile: "375px",
         tablet: "768px",
@@ -384,13 +386,15 @@ module.exports = {
         "accordion-down": {
           from: { height: "0", overflow: "hidden" },
           to: {
-            height: "var(--radix-accordion-content-height)",
+            height:
+              "calc(var(--radix-accordion-content-height) / var(--kozmos-zoom, 1))",
             overflow: "hidden",
           },
         },
         "accordion-up": {
           from: {
-            height: "var(--radix-accordion-content-height)",
+            height:
+              "calc(var(--radix-accordion-content-height) / var(--kozmos-zoom, 1))",
             overflow: "hidden",
           },
           to: { height: "0", overflow: "hidden" },
@@ -426,6 +430,7 @@ module.exports = {
         "touch-comfortable": "var(--primitives-touch-comfortable)",
       },
       minHeight: {
+        screen: "calc(100vh / var(--kozmos-zoom, 1))",
         ...DENSITY_SIZES,
         "touch-min": "var(--primitives-touch-min)",
         "touch-comfortable": "var(--primitives-touch-comfortable)",

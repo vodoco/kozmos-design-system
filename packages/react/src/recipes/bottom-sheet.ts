@@ -6,7 +6,7 @@
  */
 
 export const BOTTOM_SHEET_CONTENT_CLASS =
-  "kozmos-bottom-sheet inset-x-0 bottom-0 mt-24 flex h-auto max-h-[min(100%,calc(100dvh-env(safe-area-inset-top)-1rem))] flex-col overscroll-contain rounded-t-panel border-t bg-background !px-4 !pb-[max(1.5rem,env(safe-area-inset-bottom))] !pt-0";
+  "kozmos-bottom-sheet inset-x-0 bottom-0 mt-24 flex h-auto max-h-[min(100%,calc(100dvh/var(--kozmos-zoom,1)-env(safe-area-inset-top)-1rem))] flex-col overscroll-contain rounded-t-panel border-t bg-background !px-4 !pb-[max(1.5rem,env(safe-area-inset-bottom))] !pt-0";
 /** The grip at the sheet's top: drawn, and hidden from readers. */
 export const BOTTOM_SHEET_GRIP_CLASS =
   "kozmos-bottom-sheet-grip mx-auto my-2 h-[5px] w-12 shrink-0 rounded-pill bg-muted-foreground/40";

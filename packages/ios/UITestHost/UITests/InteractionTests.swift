@@ -4016,7 +4016,9 @@ final class InteractionTests: XCTestCase {
     /// Gone within 3 seconds: a popover's exit is animated.
     private func gone(_ element: XCUIElement) -> Bool {
         let closed = NSPredicate(format: "exists == false")
-        return XCTWaiter().wait(for: [expectation(for: closed, evaluatedWith: element)], timeout: 3) == .completed
+        // Ten seconds, which only a busy runner takes: a list still up three
+        // seconds after a letter was typed failed a run on 1 Jan 2027.
+        return XCTWaiter().wait(for: [expectation(for: closed, evaluatedWith: element)], timeout: 10) == .completed
     }
 
     /// The screen's colour at a point, as #RRGGBB in sRGB.

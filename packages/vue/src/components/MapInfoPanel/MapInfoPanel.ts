@@ -15,7 +15,10 @@ import {
   MAP_INFO_ANSWER_CLASS,
   MAP_INFO_BRAND_CLASS,
   MAP_INFO_CLOSE_CLASS,
+  MAP_INFO_CLOSE_ICON_SIZE,
+  MAP_INFO_CLOSE_LOOK,
   MAP_INFO_CREDITS_CLASS,
+  MAP_INFO_EXTRA_CLASS,
   MAP_INFO_FAQ_CLASS,
   MAP_INFO_FOOTER_CLASS,
   MAP_INFO_HEADING_CLASS,
@@ -69,7 +72,8 @@ function give(
  *
  * Every word is the product's, in `content`: no HTML, no provider inferred,
  * no legal copy and no version of Kozmos's own. `#brand` draws approved
- * artwork above the title; a slot that draws nothing leaves its box out.
+ * artwork above the title and `#extra` the product's own content at the
+ * panel's foot; a slot that draws nothing leaves its box out.
  *
  * It is a region named by its title, until KozmosMapInfo draws it in its
  * dialog, which the same title then names. Its close button emits `close`;
@@ -110,6 +114,12 @@ export const KozmosMapInfoPanel = defineComponent({
   slots: Object as SlotsType<{
     /** Approved artwork; the product names a meaningful logo itself. */
     brand?: () => VNode[];
+    /**
+     * The product's own content, last in the panel, at its foot: on a kiosk a
+     * `KozmosScanCard` that opens this map on the visitor's phone. Web only
+     * (decision 354).
+     */
+    extra?: () => VNode[];
     /** React's `children`, which its panel never draws. */
     default?: () => VNode[];
   }>,
@@ -146,6 +156,7 @@ export const KozmosMapInfoPanel = defineComponent({
           content.title,
         );
       const brand = slots.brand?.();
+      const extra = slots.extra?.();
       return h(KozmosDensityScope, { density: "touch", asChild: true }, () => [
         h(
           "section",
@@ -160,12 +171,15 @@ export const KozmosMapInfoPanel = defineComponent({
                 KozmosButton,
                 {
                   ref: setCloseButton,
-                  variant: "ghost",
-                  size: "icon",
+                  ...MAP_INFO_CLOSE_LOOK,
                   "aria-label": props.closeLabel,
                   onClick: () => emit("close"),
                 },
-                () => h(XClose, { "aria-hidden": "true" }),
+                () =>
+                  h(XClose, {
+                    "aria-hidden": "true",
+                    size: MAP_INFO_CLOSE_ICON_SIZE,
+                  }),
               ),
             ]),
             h("div", { class: MAP_INFO_HEADING_CLASS }, [
@@ -251,6 +265,9 @@ export const KozmosMapInfoPanel = defineComponent({
                     ]),
                   ),
                 ])
+              : null,
+            drawsSomething(extra)
+              ? h("div", { class: MAP_INFO_EXTRA_CLASS }, extra)
               : null,
           ],
         ),

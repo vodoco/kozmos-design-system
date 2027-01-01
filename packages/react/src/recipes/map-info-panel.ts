@@ -1,3 +1,4 @@
+import { zoomOf } from "./kiosk";
 import { safeHref } from "./safe-href";
 
 /**
@@ -11,7 +12,18 @@ import { safeHref } from "./safe-href";
 
 /** The panel, a `<section>`, before a caller's classes. */
 export const MAP_INFO_PANEL_CLASS = "kozmos-map-info-panel";
-export const MAP_INFO_CLOSE_CLASS = "kozmos-map-info-close";
+/**
+ * The close: a place's and the assistant's (decision 319), black in the pale
+ * edge, which `kozmos-place-actions` gives its button.
+ */
+export const MAP_INFO_CLOSE_CLASS =
+  "kozmos-map-info-close kozmos-place-actions";
+export const MAP_INFO_CLOSE_LOOK = {
+  emotion: "neutral",
+  variant: "outline",
+  size: "icon",
+} as const;
+export const MAP_INFO_CLOSE_ICON_SIZE = 20;
 export const MAP_INFO_HEADING_CLASS = "kozmos-map-info-heading";
 export const MAP_INFO_BRAND_CLASS = "kozmos-map-info-brand";
 export const MAP_INFO_TITLE_CLASS = "m-0 text-xl font-semibold text-foreground";
@@ -38,6 +50,9 @@ export const MAP_INFO_VERSION_CLASS = "m-0 text-xs text-muted-foreground";
  */
 export const mapInfoHref = (href: string | undefined): string | undefined =>
   safeHref(href, { contact: true });
+
+/** The product's own content, last in the panel, at its foot. */
+export const MAP_INFO_EXTRA_CLASS = "kozmos-map-info-extra";
 
 /** Whether there is anything to draw in the footer. */
 export const mapInfoHasFooter = (content: {
@@ -68,18 +83,21 @@ export const mapInfoPresentation = (wide: boolean): "side" | "full-screen" =>
  * That is every screen but an upright phone. The map under it stays as it is.
  */
 export const mapInfoIsWide = (host: HTMLElement): boolean =>
-  Math.min(host.clientWidth, window.innerWidth) >=
+  Math.min(host.clientWidth, window.innerWidth / zoomOf(host)) >=
   216 + 24 * parseFloat(getComputedStyle(document.documentElement).fontSize);
 
 /**
  * Tells `measured` whether the host is wide, now and at each change of its
- * width, its map's or the window's. Returns what stops it.
+ * width, its map's or the window's, and whether it is a kiosk's: there the
+ * information is modal at the map's end too, over a dimmed map, and a press
+ * on the map closes it. Who walks up to it next has never seen the map.
+ * Returns what stops it.
  */
 export function watchMapInfoWidth(
   host: HTMLElement,
-  measured: (wide: boolean) => void,
+  measured: (wide: boolean, kiosk: boolean) => void,
 ): () => void {
-  const measure = () => measured(mapInfoIsWide(host));
+  const measure = () => measured(mapInfoIsWide(host), zoomOf(host) > 1);
   measure();
   const observer = new ResizeObserver(measure);
   observer.observe(host);

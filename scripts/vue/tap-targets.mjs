@@ -38,6 +38,12 @@ export const TAP_TARGET_EXCEPTIONS = [
     reason:
       "MultiSelect's and ChipInput's input is as tall as the chips it follows (28 of touch's 44, decision 318), and the field is its target: a press anywhere on the 44-tall field focuses the input (MultiSelect.ts and ChipInput.ts, the field's onClick)",
   },
+  {
+    selector: ".kozmos-keyboard-key",
+    drawnBy: "vue-core-inputs-onscreenkeyboard--default",
+    reason:
+      "OnScreenKeyboard's letters stand ten to twelve to a row, so on a phone's 393 none can be 44 wide, nor 123 and Delete, a letter and a half, beside twelve, and no phone draws it: a phone brings its own keyboard, whose letters are as narrow (decision 354). It is a kiosk's, drawn 1.8 times the size there (decision 275), where a letter is 57 wide or more on the drawn card (decision 353). Each is 48 tall and takes half the gap on every side, so no press falls between two",
+  },
 ];
 
 /**

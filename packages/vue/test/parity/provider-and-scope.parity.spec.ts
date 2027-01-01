@@ -88,6 +88,20 @@ describe("a DensityScope with as-child marks what React's marks", () => {
       ),
     ],
     [
+      "a kiosk's scope is a kiosk's all the way in, a part's own scope included",
+      theme(
+        {},
+        scope(
+          { density: "kiosk" },
+          scope(
+            { density: "touch", asChild: true },
+            element("nav", {}, "Tools"),
+          ),
+          scope({ density: "compact" }, button("Save")),
+        ),
+      ),
+    ],
+    [
       "a part as the child takes it on its element",
       theme({}, scope({ density: "compact", asChild: true }, button("Save"))),
     ],

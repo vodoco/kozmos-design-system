@@ -11,8 +11,8 @@ body.sb-show-main.sb-main-centered #storybook-root {
 .kozmos-story-surface {
   box-sizing: border-box;
   min-width: 0;
-  min-height: 100vh;
-  padding: clamp(12px, 3vw, 32px);
+  min-height: calc(100vh / var(--kozmos-zoom, 1));
+  padding: clamp(12px, calc(3vw / var(--kozmos-zoom, 1)), 32px);
   color: var(--primitives-colors-foreground-0);
   background: var(--primitives-colors-background-0);
 }

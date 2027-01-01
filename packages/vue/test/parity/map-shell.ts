@@ -3,7 +3,7 @@ import * as React from "react";
 import { act } from "react";
 import * as KozmosReact from "@kozmos-ds/react";
 import { h, shallowRef } from "vue";
-import { KozmosAdaptiveMapShell } from "../../src/index";
+import { KozmosAdaptiveMapShell, KozmosDensityScope } from "../../src/index";
 import { body, mountReact, mountVue, settle } from "./overlays";
 import { toReact, toVue, type Drawn } from "./render";
 
@@ -83,7 +83,8 @@ async function run(
 /**
  * Both shells through `steps`. `reset` runs before each is mounted; `see`
  * reads the page once it is mounted and after each step; with `model` the
- * parent holds the detent the shell asks for, as `v-model` does.
+ * parent holds the detent the shell asks for, as `v-model` does; with `kiosk`
+ * both stand in a kiosk's scope (decision 279).
  */
 export async function shellBoth(
   shell: Shell,
@@ -92,7 +93,13 @@ export async function shellBoth(
     reset = () => {},
     model = false,
     see = () => null as unknown,
-  }: { reset?: () => void; model?: boolean; see?: () => unknown } = {},
+    kiosk = false,
+  }: {
+    reset?: () => void;
+    model?: boolean;
+    see?: () => unknown;
+    kiosk?: boolean;
+  } = {},
 ): Promise<{ react: Ran; vue: Ran }> {
   reset();
   const react = await run(
@@ -123,7 +130,17 @@ export async function shellBoth(
           typeof KozmosReact.AdaptiveMapShell
         >);
       };
-      const page = await mountReact(() => React.createElement(Host));
+      const page = await mountReact(() =>
+        kiosk
+          ? React.createElement(
+              KozmosReact.DensityScope,
+              { density: "kiosk" } as React.ComponentProps<
+                typeof KozmosReact.DensityScope
+              >,
+              React.createElement(Host),
+            )
+          : React.createElement(Host),
+      );
       return { page, give };
     },
     steps,
@@ -137,7 +154,7 @@ export async function shellBoth(
       const give = (next: Shell) => {
         now.value = merge(now.value, next);
       };
-      const page = await mountVue(() =>
+      const shellNow = () =>
         h(
           KozmosAdaptiveMapShell,
           {
@@ -161,7 +178,11 @@ export async function shellBoth(
           ) as Record<string, () => ReturnType<typeof h>[]> & {
             map: () => ReturnType<typeof h>[];
           },
-        ),
+        );
+      const page = await mountVue(() =>
+        kiosk
+          ? h(KozmosDensityScope, { density: "kiosk" }, shellNow)
+          : shellNow(),
       );
       return { page, give };
     },

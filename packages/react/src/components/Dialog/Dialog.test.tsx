@@ -188,7 +188,7 @@ describe("Dialog", () => {
     expect(dialog).toHaveClass(
       "kozmos-dialog-content",
       "w-[calc(100%-2rem)]",
-      "h-[calc(100dvh-2rem)]",
+      "h-[calc(100dvh/var(--kozmos-zoom,1)-2rem)]",
       "max-w-none",
       "grid-rows-[auto_minmax(0,1fr)]",
     );
@@ -209,7 +209,10 @@ describe("Dialog", () => {
     const dialog = screen.getByRole("dialog", { name: "Route" });
     expect(dialog).toHaveAttribute("data-size", "default");
     expect(dialog).toHaveClass("max-w-lg");
-    expect(dialog).not.toHaveClass("max-w-none", "h-[calc(100dvh-2rem)]");
+    expect(dialog).not.toHaveClass(
+      "max-w-none",
+      "h-[calc(100dvh/var(--kozmos-zoom,1)-2rem)]",
+    );
   });
   it("draws DialogHeader's media above the title, decorative unless named (decision 195)", () => {
     render(

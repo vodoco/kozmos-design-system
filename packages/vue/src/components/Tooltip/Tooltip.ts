@@ -31,6 +31,7 @@ import {
   TOOLTIP_DISABLED_TRIGGER_CLASS,
   TOOLTIP_TONE_CLASSES,
   tooltipTone,
+  densityPlacement,
 } from "#kozmos-recipes";
 import { ThemeKey } from "../../theme/injection";
 import {
@@ -74,12 +75,18 @@ export const POPPER_PROPS = {
   },
 } as const;
 
-/** The popper props given, unset ones left to the primitive's defaults. */
-export function popperProps(props: Record<string, unknown>) {
+/**
+ * The popper props given, unset ones left to the primitive's defaults, in the
+ * page's pixels at the density where the popup is asked for.
+ */
+export function popperProps(
+  props: Record<string, unknown>,
+  density: string | undefined,
+) {
   const placed: Record<string, unknown> = {};
   for (const name of Object.keys(POPPER_PROPS))
     if (props[name] !== undefined) placed[name] = props[name];
-  return placed;
+  return densityPlacement(placed, density);
 }
 
 /**
@@ -259,8 +266,7 @@ export const KozmosTooltipContent = defineComponent({
         RekaTooltipContent,
         {
           ref: own,
-          ...popperProps(props),
-          sideOffset: props.sideOffset,
+          ...popperProps(props, portal.density.value),
           ariaLabel: props.ariaLabel,
           asChild: props.asChild,
           forceMount: props.forceMount,

@@ -6,10 +6,12 @@
  * (`recipes.framework-free.test.ts`).
  */
 
+import { ownBox } from "./kiosk";
+
 /** Scroll only the strip, never its enclosing panel or document. */
 export function alignToStripStart(strip: HTMLElement, item: Element) {
-  const viewport = strip.getBoundingClientRect();
-  const own = item.getBoundingClientRect();
+  const viewport = ownBox(strip);
+  const own = ownBox(item);
   const rtl = getComputedStyle(strip).direction === "rtl";
   const delta = rtl ? own.right - viewport.right : own.left - viewport.left;
   // No forced motion, including under reduced motion. At the last item the

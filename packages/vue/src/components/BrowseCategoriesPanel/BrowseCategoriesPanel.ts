@@ -10,11 +10,11 @@ import type { CategoryPresentation } from "@kozmos-ds/product-contracts";
 import {
   BROWSE_CATEGORIES_ACTIONS_CLASS,
   BROWSE_CATEGORIES_CLASS,
-  BROWSE_CATEGORIES_GRID_CLASS,
   BROWSE_CATEGORIES_HEADER_CLASS,
   BROWSE_CATEGORIES_ITEM_CLASS,
   BROWSE_CATEGORIES_SEARCH_CLASS,
   browseCategoriesContentClass,
+  browseCategoriesGrid,
   cn,
   PANEL_STATUS_BOX_CLASS,
 } from "#kozmos-recipes";
@@ -25,7 +25,7 @@ import { drawn } from "../drawn";
 
 /**
  * Vue's counterpart of React's BrowseCategoriesPanel: a venue's categories,
- * four KozmosCategoryTiles across in a list, in a `<section>` named by
+ * four KozmosCategoryTiles across in a list, or more with `columns`, in a `<section>` named by
  * `label`, drawn from the same recipe (`recipes/browse-categories-panel.ts`)
  * under a touch KozmosDensityScope (decision 89). The `search` slot
  * (KozmosSearchBar) and the `actions` slot make a row above them; the tiles
@@ -59,6 +59,12 @@ export const KozmosBrowseCategoriesPanel = defineComponent({
       default: undefined,
     },
     label: { type: String, default: "Browse categories" },
+    /**
+     * How many tiles stand side by side, in a panel wide enough for them: 8
+     * on a wide kiosk's card, say. Four at the least, and as many as fit when
+     * they do not all.
+     */
+    columns: { type: Number, default: 4 },
   },
   emits: {
     /** React's onSelect: the pressed category's id. */
@@ -118,7 +124,7 @@ export const KozmosBrowseCategoriesPanel = defineComponent({
                   )
                 : h(
                     "ul",
-                    { class: BROWSE_CATEGORIES_GRID_CLASS },
+                    browseCategoriesGrid(props.columns),
                     props.categories.map((category) =>
                       h(
                         "li",

@@ -30,7 +30,9 @@ the reader's font size. `--density-*-radius-share-*` are each button's corner as
 share of `--semantics-radius-control` (decision 333): 1 at touch, and at compact
 what gives an icon button 10, 12 and 14 and a button 12 and 14. Either attribute sets the sizes for everything inside
 the element that carries it. `@kozmos-ds/react`'s `style.css` includes this
-file, and `ThemeProvider density` and `DensityScope` set the attribute.
+file, and `ThemeProvider density` and `DensityScope` set the attribute. A kiosk,
+`[data-kozmos-density="kiosk"]`, has touch's sizes; `@kozmos-ds/styles` draws
+them 1.8 times as large (decision 279).
 
 A token that is an alias of another is written as a reference to it:
 `--components-primary-buttons-themed-button-background-idle` is

@@ -54,6 +54,7 @@ import {
   menuSubIconClass,
   menuSubTriggerClass,
   menuTargetKeepsTab,
+  densityPlacement,
 } from "#kozmos-recipes";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
 import { useKozmosDensity } from "../../theme/injection";
@@ -1125,6 +1126,7 @@ export function createMenuParts(
       const keys = useRadixKeys(() => props.loop);
       const once = onceEach();
       const closing = inject(SubClosingKey, () => {});
+      const density = useKozmosDensity();
 
       return () => {
         const { class: className, ...rest } = attrs;
@@ -1133,7 +1135,10 @@ export function createMenuParts(
           mergeProps(
             {
               ...keys.attrs,
-              ...given(props, Object.keys(SUB_POPPER_PROPS)),
+              ...densityPlacement(
+                given(props, Object.keys(SUB_POPPER_PROPS)),
+                density?.value,
+              ),
               asChild: props.asChild,
               forceMount: props.forceMount,
               loop: props.loop,

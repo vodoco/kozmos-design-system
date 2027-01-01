@@ -2,6 +2,7 @@
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { DirectionProvider } from "@radix-ui/react-direction";
+import { densityWithin } from "../../recipes/kiosk";
 import { DensityContext } from "../../theme/density-context";
 import { MotionContext } from "../../theme/motion-context";
 import {
@@ -18,9 +19,11 @@ export type ThemeTokens = Record<`--${string}`, string | number>;
  * fields 44, the large icon button 48. `compact` is for pointer-first desktop
  * tools such as Pointr Cloud: 32, 40 and 48 buttons, 28, 32 and 40 icon
  * buttons, and 40 fields, each button's corner with its size. Parts with a smaller size of their own keep it at
- * both: the small Chip is 28. It is web only; SwiftUI and Compose stay touch.
+ * both: the small Chip is 28. `kiosk` is touch drawn 1.8 times as large, for a
+ * public screen read from a step away: text, controls, spaces and corners
+ * together. All three are web only; SwiftUI and Compose stay touch.
  */
-export type ThemeDensity = "touch" | "compact";
+export type ThemeDensity = "touch" | "compact" | "kiosk";
 /**
  * Overrides per theme. Each provider applies the set for its own resolved
  * theme, so a provider that forces the other theme inside yours (DynamicIsland's
@@ -92,7 +95,10 @@ export function ThemeProvider({
   const theme = controlledTheme ?? preference;
   const resolvedTheme = theme === "system" ? systemTheme : theme;
   const direction = dir ?? parent?.dir ?? "ltr";
-  const resolvedDensity = density ?? inheritedDensity ?? "touch";
+  const resolvedDensity = densityWithin(
+    inheritedDensity,
+    density ?? inheritedDensity ?? "touch",
+  );
   // Both themes' sets are inherited, so a nested provider that resolves to
   // the other theme applies that theme's set, not this one's.
   const tokenSets = useMemo(() => {

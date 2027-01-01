@@ -27,6 +27,9 @@ appropriate to both themes; the information panel does not reuse the haloed map 
 Support can be an entry in links or part of a FAQ answer. Answers are plain text; use links for
 destinations. Versions have explicit labels so product and SDK versions cannot be confused.
 
+`extra`, in Vue the `extra` slot, is anything of yours under all of it, at the panel's foot: a
+[ScanCard](?path=/docs/core-media-scancard--docs) that opens the map on a phone, for one. It is on the web only (decision 354).
+
 Absolute HTTP(S), mailto and tel destinations are supported. Credentials in URLs, whitespace,
 relative URLs and other schemes render as text. The host must still approve the destinations;
 scheme validation is not a destination allowlist. Web links use the same tab; native links use
@@ -73,7 +76,8 @@ On web, at a host width of at least 600 logical units, Info is a 384-unit pane t
 map** from its logical end (right in LTR, left in RTL): on a desktop, on a tablet either way up, and on
 a phone on its side. The map and the shell's own panel keep their place and size under it, so nothing
 moves as Info opens or closes, and at least 216 units of the map, with the way back, stay in reach beside
-it. It covers what the map has at that end, its controls for one, until it closes. Below 600 it is
+it. It covers what the map has at that end, its controls for one, until it closes. On a kiosk, in the
+`kiosk` density, the map beside it is dimmed and a press there closes it. Below 600 it is
 full-screen, **not a right-hand drawer or a bottom-sheet detent**, and so it is when the viewport is
 narrower than that threshold, which grows with the 24rem pane when the text does. SwiftUI and Compose
 keep a pane beside the map, for a host of 1104 or more. A compact embedded web map opens Info across the browser viewport.

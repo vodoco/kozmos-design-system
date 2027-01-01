@@ -45,8 +45,9 @@ declares, so it is imported after it:
 ## Themes and density
 
 The light theme is on `:root`; the dark theme is under `[data-theme="dark"]`. Touch density is the default;
-compact, for pointer-first desktop tools, is under `[data-kozmos-density="compact"]`. `@kozmos-ds/react`'s
-`ThemeProvider` sets both attributes.
+compact, for pointer-first desktop tools, is under `[data-kozmos-density="compact"]`, and a kiosk's, touch drawn
+1.8 times as large by `zoom`, under `[data-kozmos-density="kiosk"]`. `@kozmos-ds/react`'s `ThemeProvider` sets
+both attributes.
 
 ## Licence
 

@@ -17,14 +17,15 @@ export type MapViewVariantName = "framed" | "fill";
  * page's sticky header (also 50) or over AdaptiveMapShell's top bar,
  * controls and panel (site GAP-40). A `framed` map has its own surface, a
  * boundary, a radius and a height to stand up in; a `fill` map is the
- * surface, and has none of them.
+ * surface, and has none of them. In a kiosk it keeps the page's own pixels
+ * and what stands on it is the kiosk's size (owned-kiosk.css).
  */
 export function mapViewClass(
   variant: MapViewVariantName,
   className?: string,
 ): string {
   return cn(
-    "relative isolate h-full w-full overflow-hidden bg-muted",
+    "kozmos-map-view relative isolate h-full w-full overflow-hidden bg-muted",
     variant === "framed" &&
       "min-h-[400px] rounded-control border border-border",
     className,

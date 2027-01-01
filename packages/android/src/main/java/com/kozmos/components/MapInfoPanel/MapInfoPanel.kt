@@ -25,16 +25,15 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.kozmos.components.accordion.*
 import com.kozmos.components.drawer.takingNoHeight
-import com.kozmos.components.iconbutton.KozmosIconButton
+import com.kozmos.components.iconbutton.KozmosPlaceIconButton
 import com.kozmos.components.mapcontrolbutton.KozmosMapControlButton
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.components.surface.kozmosDrawnSize
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.kozmosLineToPx
 import com.kozmos.utils.kozmosSafeLink
 import com.kozmos.components.icon.KozmosPointrIcons
-import androidx.compose.runtime.CompositionLocalProvider
-import com.kozmos.components.iconbutton.LocalKozmosIconButtonGlyphSize
 import com.kozmos.components.link.kozmosLinkClick
 
 data class KozmosMapInfoEntry(val id: String, val label: String, val href: String? = null) {
@@ -61,14 +60,11 @@ fun KozmosMapInfoPanel(content: KozmosMapInfoContent, onClose: () -> Unit, modif
                 if (brand != null) Box(Modifier.widthIn(max = 160.dp).heightIn(max = 48.dp)) { brand() }
                 Text(content.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = KozmosInk.Default, modifier = Modifier.semantics { heading() })
             }
-            // Pointr's x-close at 24, as the web's (decision 253).
-            CompositionLocalProvider(LocalKozmosIconButtonGlyphSize provides 24.dp) {
-                // 16 from the top and the end, level with the title's
-                // line, as React's; it hung 8 under it
-                // and held the row 44 tall.
-                val line = with(LocalDensity.current) { MaterialTheme.typography.titleLarge.run { kozmosLineToPx(fontSize, lineHeight) }.toDp() }
-                KozmosIconButton(KozmosPointrIcons.XClose, onClick = onClose, contentDescription = closeLabel, modifier = Modifier.takingNoHeight(line / 2).offset(x = KozmosDimensions.primitivesLayoutSpacing100))
-            }
+            // Black in the pale edge, as a place's close (decision 319), 16 from
+            // the top and the end and level with the title's line, as React's;
+            // it hung 8 under it and held the row 44 tall.
+            val line = with(LocalDensity.current) { MaterialTheme.typography.titleLarge.run { kozmosLineToPx(fontSize, lineHeight) }.toDp() }
+            KozmosPlaceIconButton(KozmosPointrIcons.XClose, closeLabel, onClose, Modifier.takingNoHeight(line / 2).offset(x = KozmosDimensions.primitivesLayoutSpacing100).kozmosDrawnSize())
         }
         content.introduction?.takeIf { it.isNotEmpty() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = KozmosThemeTokens.primitivesColorsForeground400) }
         if (content.faqs.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)) {

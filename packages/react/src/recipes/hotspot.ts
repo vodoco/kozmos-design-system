@@ -6,6 +6,7 @@
  * later is marked. What it draws is owned-hotspot.css. Framework-free
  * (`recipes.framework-free.test.ts`).
  */
+import { zoomOf } from "./kiosk";
 import { motionReduced } from "./reduced-motion";
 import { readTourTarget, tourTargetBox } from "./tour-step";
 
@@ -110,7 +111,8 @@ export function createHotspot() {
     if (style.visibility !== visibility) style.visibility = visibility;
     if (!box) shown = false;
     if (!seen) return;
-    const at = `translate(${x - origin.left}px, ${y - origin.top}px)`;
+    const zoom = zoomOf(layer);
+    const at = `translate(${(x - origin.left) / zoom}px, ${(y - origin.top) / zoom}px)`;
     if (style.transform !== at) style.transform = at;
     if (!shown) ripple("3");
     // Motion turned off part-way through a ripple.

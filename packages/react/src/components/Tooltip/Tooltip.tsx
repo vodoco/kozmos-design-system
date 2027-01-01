@@ -12,6 +12,8 @@ import {
   TOOLTIP_TONE_CLASSES,
   tooltipTone,
 } from "../../recipes/tooltip";
+import { densityPlacement } from "../../recipes/kiosk";
+import { DensityContext } from "../../theme/density-context";
 
 const TooltipPortal = createThemePortal(TooltipPrimitive.Portal);
 
@@ -93,11 +95,11 @@ const TooltipContent = React.forwardRef<
     ref,
   ) => {
     const theme = React.useContext(ThemeProviderContext);
+    const density = React.useContext(DensityContext);
     const surface = tooltipTone(tone);
     const content = (
       <TooltipPrimitive.Content
         ref={ref}
-        sideOffset={sideOffset}
         data-tone={surface === "inverse" ? "inverse" : undefined}
         className={cn(
           TOOLTIP_CONTENT_CLASS,
@@ -105,7 +107,7 @@ const TooltipContent = React.forwardRef<
           TOOLTIP_CONTENT_MOTION_CLASS,
           className,
         )}
-        {...props}
+        {...densityPlacement({ sideOffset, ...props }, density)}
       >
         {children}
         {/* The tip, 8 by 4, overlaps the body by 1px, as Figma's Tooltip tip

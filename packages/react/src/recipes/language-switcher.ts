@@ -90,9 +90,12 @@ export const LANGUAGE_SWITCHER_TRIGGER_CLASS =
 export const LANGUAGE_SWITCHER_CONTENT_CLASS =
   "data-[side=top]:translate-y-0 data-[side=bottom]:translate-y-0";
 export const LANGUAGE_SWITCHER_CONTENT_STYLE = {
-  maxHeight: "var(--radix-select-content-available-height)",
-  maxWidth: "var(--radix-select-content-available-width)",
-  minWidth: "min(8rem, var(--radix-select-content-available-width))",
+  maxHeight:
+    "calc(var(--radix-select-content-available-height) / var(--kozmos-zoom, 1))",
+  maxWidth:
+    "calc(var(--radix-select-content-available-width) / var(--kozmos-zoom, 1))",
+  minWidth:
+    "min(8rem, var(--radix-select-content-available-width) / var(--kozmos-zoom, 1))",
 } as const;
 
 /** A language of the list: a touch row, its name wrapping rather than cut. */

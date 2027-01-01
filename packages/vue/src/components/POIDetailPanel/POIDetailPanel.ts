@@ -33,6 +33,7 @@ import {
   POI_DETAIL_BODY_CLASS,
   POI_DETAIL_BREAKDOWN_CLASS,
   poiDetailClass,
+  POI_DETAIL_COLUMNS_CLASS,
   POI_DETAIL_ESTIMATE_CLASS,
   POI_DETAIL_GO_ICON_SIZE,
   POI_DETAIL_HEADER_CLASS,
@@ -42,6 +43,7 @@ import {
   POI_DETAIL_INTRO_CLASS,
   POI_DETAIL_LOCATION_CLASS,
   POI_DETAIL_LOGO_CLASS,
+  POI_DETAIL_MAIN_CLASS,
   POI_DETAIL_MESSAGE_CLASS,
   POI_DETAIL_RESTRICTIONS_CLASS,
   POI_DETAIL_SECTION_HEADING_CLASS,
@@ -244,6 +246,13 @@ export const KozmosPOIDetailPanel = defineComponent({
       type: String as PropType<KozmosPOIDetailPresentation>,
       default: "inline",
     },
+    /**
+     * 2 stands what is under the place's facts, the default slot among it,
+     * beside them, in a card wide enough for both: a wide kiosk's, say. The
+     * name and the card's buttons stay across the top. A card with less room,
+     * or larger text, keeps the one column.
+     */
+    columns: { type: Number as PropType<1 | 2>, default: 1 },
     titleLevel: { type: Number as PropType<2 | 3>, default: 2 },
   },
   emits: {
@@ -389,6 +398,136 @@ export const KozmosPOIDetailPanel = defineComponent({
       const locationLabel = poiDetailLocation(poi);
       const restriction = poiDetailRestriction(poi);
       const own = slots.default?.();
+      const main = [
+        h("div", { class: POI_DETAIL_LOCATION_CLASS }, [
+          locationLabel ? h("p", null, locationLabel) : null,
+          poi.availabilityLabel
+            ? h(
+                "p",
+                {
+                  class: POI_DETAIL_AVAILABILITY_CLASS,
+                  "data-availability": poi.availability ?? "unknown",
+                },
+                poi.availabilityLabel,
+              )
+            : null,
+        ]),
+        poi.description
+          ? h("p", { class: POI_DETAIL_INTRO_CLASS }, poi.description)
+          : null,
+        actions.length + supplementary.length + hostActions.length > 0
+          ? h(
+              "div",
+              {
+                // Another place's strip starts at its first action.
+                key: `actions-${poi.id}`,
+                class: POI_DETAIL_ACTIONS_CLASS,
+                role: "group",
+                "aria-label": props.actionsLabel,
+                tabindex: 0,
+                onKeydown: scrollHorizontalWithKeyboard,
+                onFocusCapture: revealInPOIActions,
+              },
+              [
+                actions.map((action) => placeAction(action, breakdownLabel)),
+                supplementary.map(({ action, label }) => {
+                  const state = props.supplementaryActionStates[action];
+                  return furtherAction(
+                    action,
+                    label,
+                    state,
+                    !listensForSupplementary() || state?.disabled,
+                    () => emit("supplementaryAction", action, poi.id),
+                  );
+                }),
+                hostActions.map(({ id, label, iconName, disabled }) => {
+                  const state = props.hostActionStates[id];
+                  const HostIcon = givenIcon(icons, iconName);
+                  return furtherAction(
+                    `host-${id}`,
+                    label,
+                    state,
+                    !listensForHost() || disabled || state?.disabled,
+                    () => emit("hostAction", id, poi.id),
+                    () =>
+                      HostIcon
+                        ? h(HostIcon, {
+                            "aria-hidden": "true",
+                            class: POI_DETAIL_HOST_ICON_CLASS,
+                          })
+                        : null,
+                  );
+                }),
+              ],
+            )
+          : null,
+        breakdownLabel
+          ? // Said as part of Navigate's name, after its time, so hidden
+            // here rather than heard twice.
+            h(
+              "p",
+              { "aria-hidden": "true", class: POI_DETAIL_BREAKDOWN_CLASS },
+              breakdownLabel,
+            )
+          : null,
+        poi.actions.flatMap((action) =>
+          actionMessage(action, props.actionStates[action]),
+        ),
+        supplementary.flatMap(({ action }) =>
+          actionMessage(action, props.supplementaryActionStates[action]),
+        ),
+        hostActions.flatMap(({ id }) =>
+          actionMessage(`host-${id}`, props.hostActionStates[id]),
+        ),
+        poiDetailSummaryStrip(details),
+      ];
+      const body =
+        drawsSomething(own) || poiDetailHasBody(poi, details)
+          ? h("div", { class: POI_DETAIL_BODY_CLASS }, [
+              restriction
+                ? h(
+                    "section",
+                    {
+                      "aria-label": props.accessRestrictionsHeading,
+                      class: POI_DETAIL_RESTRICTIONS_CLASS,
+                    },
+                    restriction,
+                  )
+                : null,
+              h(KozmosPOIMediaGallery, {
+                key: `media-${poi.id}`,
+                label: props.mediaLabel ?? `${poi.name} photos`,
+                media: poi.media,
+                positionLabel: props.mediaPositionLabel,
+                previousLabel: props.mediaPreviousLabel,
+                nextLabel: props.mediaNextLabel,
+                unavailableLabel: props.mediaUnavailableLabel,
+                controlsLabel: props.mediaControlsLabel,
+              }),
+              poi.services?.length
+                ? h("section", { "aria-label": props.servicesHeading }, [
+                    h(
+                      poiDetailSectionTag(titleLevel),
+                      { class: POI_DETAIL_SECTION_HEADING_CLASS },
+                      props.servicesHeading,
+                    ),
+                    poiDetailChips(poi.services, icons),
+                  ])
+                : null,
+              details
+                ? h(KozmosPOIDetailContent, {
+                    key: `content-${poi.id}`,
+                    details,
+                    icons,
+                    titleLevel,
+                    readMoreLabel: props.readMoreLabel,
+                    readLessLabel: props.readLessLabel,
+                    tagsLabel: props.tagsLabel,
+                  })
+                : null,
+              own,
+            ])
+          : null;
       return h(KozmosDensityScope, { density: "touch", asChild: true }, () => [
         h(
           "article",
@@ -438,135 +577,14 @@ export const KozmosPOIDetailPanel = defineComponent({
                   : null,
               ]),
             ]),
-            h("div", { class: POI_DETAIL_LOCATION_CLASS }, [
-              locationLabel ? h("p", null, locationLabel) : null,
-              poi.availabilityLabel
-                ? h(
-                    "p",
-                    {
-                      class: POI_DETAIL_AVAILABILITY_CLASS,
-                      "data-availability": poi.availability ?? "unknown",
-                    },
-                    poi.availabilityLabel,
-                  )
-                : null,
-            ]),
-            poi.description
-              ? h("p", { class: POI_DETAIL_INTRO_CLASS }, poi.description)
-              : null,
-            actions.length + supplementary.length + hostActions.length > 0
-              ? h(
-                  "div",
-                  {
-                    // Another place's strip starts at its first action.
-                    key: `actions-${poi.id}`,
-                    class: POI_DETAIL_ACTIONS_CLASS,
-                    role: "group",
-                    "aria-label": props.actionsLabel,
-                    tabindex: 0,
-                    onKeydown: scrollHorizontalWithKeyboard,
-                    onFocusCapture: revealInPOIActions,
-                  },
-                  [
-                    actions.map((action) =>
-                      placeAction(action, breakdownLabel),
-                    ),
-                    supplementary.map(({ action, label }) => {
-                      const state = props.supplementaryActionStates[action];
-                      return furtherAction(
-                        action,
-                        label,
-                        state,
-                        !listensForSupplementary() || state?.disabled,
-                        () => emit("supplementaryAction", action, poi.id),
-                      );
-                    }),
-                    hostActions.map(({ id, label, iconName, disabled }) => {
-                      const state = props.hostActionStates[id];
-                      const HostIcon = givenIcon(icons, iconName);
-                      return furtherAction(
-                        `host-${id}`,
-                        label,
-                        state,
-                        !listensForHost() || disabled || state?.disabled,
-                        () => emit("hostAction", id, poi.id),
-                        () =>
-                          HostIcon
-                            ? h(HostIcon, {
-                                "aria-hidden": "true",
-                                class: POI_DETAIL_HOST_ICON_CLASS,
-                              })
-                            : null,
-                      );
-                    }),
-                  ],
-                )
-              : null,
-            breakdownLabel
-              ? // Said as part of Navigate's name, after its time, so hidden
-                // here rather than heard twice.
-                h(
-                  "p",
-                  { "aria-hidden": "true", class: POI_DETAIL_BREAKDOWN_CLASS },
-                  breakdownLabel,
-                )
-              : null,
-            poi.actions.flatMap((action) =>
-              actionMessage(action, props.actionStates[action]),
-            ),
-            supplementary.flatMap(({ action }) =>
-              actionMessage(action, props.supplementaryActionStates[action]),
-            ),
-            hostActions.flatMap(({ id }) =>
-              actionMessage(`host-${id}`, props.hostActionStates[id]),
-            ),
-            poiDetailSummaryStrip(details),
-            drawsSomething(own) || poiDetailHasBody(poi, details)
-              ? h("div", { class: POI_DETAIL_BODY_CLASS }, [
-                  restriction
-                    ? h(
-                        "section",
-                        {
-                          "aria-label": props.accessRestrictionsHeading,
-                          class: POI_DETAIL_RESTRICTIONS_CLASS,
-                        },
-                        restriction,
-                      )
-                    : null,
-                  h(KozmosPOIMediaGallery, {
-                    key: `media-${poi.id}`,
-                    label: props.mediaLabel ?? `${poi.name} photos`,
-                    media: poi.media,
-                    positionLabel: props.mediaPositionLabel,
-                    previousLabel: props.mediaPreviousLabel,
-                    nextLabel: props.mediaNextLabel,
-                    unavailableLabel: props.mediaUnavailableLabel,
-                    controlsLabel: props.mediaControlsLabel,
-                  }),
-                  poi.services?.length
-                    ? h("section", { "aria-label": props.servicesHeading }, [
-                        h(
-                          poiDetailSectionTag(titleLevel),
-                          { class: POI_DETAIL_SECTION_HEADING_CLASS },
-                          props.servicesHeading,
-                        ),
-                        poiDetailChips(poi.services, icons),
-                      ])
-                    : null,
-                  details
-                    ? h(KozmosPOIDetailContent, {
-                        key: `content-${poi.id}`,
-                        details,
-                        icons,
-                        titleLevel,
-                        readMoreLabel: props.readMoreLabel,
-                        readLessLabel: props.readLessLabel,
-                        tagsLabel: props.tagsLabel,
-                      })
-                    : null,
-                  own,
-                ])
-              : null,
+            ...(props.columns === 2 && body
+              ? [
+                  h("div", { class: POI_DETAIL_COLUMNS_CLASS }, [
+                    h("div", { class: POI_DETAIL_MAIN_CLASS }, main),
+                    body,
+                  ]),
+                ]
+              : [...main, body]),
           ],
         ),
       ]);

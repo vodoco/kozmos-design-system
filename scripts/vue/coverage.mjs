@@ -231,6 +231,41 @@ export const VUE_STORIES = {
         "SpriteIcon is an image of a map type, not a control: nothing to focus or press, so there is no interaction; axe scans it",
     },
   },
+  "vue-core-media-qrcode--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "QRCode is an image, not a control: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-media-qrcode--sizes": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "QRCode is an image, not a control: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-media-qrcode--error-correction": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "QRCode is an image, not a control: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-media-scancard--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "ScanCard is an image and its words: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-media-scancard--vertical": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "ScanCard is an image and its words: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
   "vue-core-media-scannerviewfinder--default": {
     interaction: "scanner-viewfinder",
   },
@@ -1055,6 +1090,21 @@ export const VUE_STORIES = {
   "vue-core-overlays-hotspot--default": { interaction: "hotspot" },
   "vue-core-overlays-hotspot--in-a-tour": { interaction: "tour-step" },
   "vue-core-overlays-hotspot--right-to-left": { interaction: "hotspot" },
+  "vue-core-overlays-inactivityprompt--default": {
+    interaction: "inactivity-prompt",
+  },
+  "vue-core-overlays-inactivityprompt--on-a-route": {
+    interaction: "inactivity-prompt-on-a-route",
+  },
+  "vue-core-inputs-onscreenkeyboard--default": {
+    interaction: "on-screen-keyboard",
+  },
+  "vue-core-inputs-onscreenkeyboard--one-alphabet": {
+    interaction: "on-screen-keyboard",
+  },
+  "vue-core-inputs-onscreenkeyboard--right-to-left": {
+    interaction: "on-screen-keyboard",
+  },
   "vue-core-feedback-toast--default": { interaction: "toast" },
   "vue-core-feedback-toast--open": { interaction: "toast" },
   "vue-core-feedback-toast--close-always-visible": { interaction: "toast" },
@@ -1456,6 +1506,28 @@ export const VUE_STORIES = {
   },
   "vue-sdk-search-and-browse-poiresultlist--quick-access-numbered": {
     interaction: "poi-result-cards",
+  },
+  "vue-sdk-search-and-browse-searchmatchlist--default": {
+    interaction: "search-match-list",
+  },
+  "vue-sdk-search-and-browse-searchmatchlist--side-by-side": {
+    interaction: "search-match-list",
+  },
+  "vue-sdk-search-and-browse-searchmatchlist--nothing-found": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "nothing found is words and no control: nothing to focus or press; axe scans it",
+    },
+  },
+  "vue-sdk-search-and-browse-searchmatchlist--unavailable": {
+    interaction: "search-match-list",
+  },
+  "vue-sdk-search-and-browse-searchmatchlist--right-to-left": {
+    interaction: "search-match-list",
+  },
+  "vue-sdk-search-and-browse-searchmatchlist--with-the-keyboard": {
+    interaction: "search-match-list-and-keyboard",
   },
   "vue-sdk-place-details-poimediagallery--default": {
     interaction: "poi-media-gallery",

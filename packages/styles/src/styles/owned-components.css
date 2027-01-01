@@ -1692,7 +1692,8 @@
     gap: 1rem;
     width: 100%;
     max-height: calc(
-      100dvh - var(--map-overlay-top) - var(--map-overlay-bottom)
+      100dvh / var(--kozmos-zoom, 1) - var(--map-overlay-top) -
+        var(--map-overlay-bottom)
     );
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -2037,12 +2038,14 @@
      knows only the prefixed value; the unprefixed one is a rule of its own,
      so no minifier folds the two into one declaration. */
   .kozmos-poi-result-name,
-  .kozmos-poi-result-summary {
+  .kozmos-poi-result-summary,
+  .kozmos-match-name {
     text-align: -webkit-match-parent;
   }
   @supports (text-align: match-parent) {
     .kozmos-poi-result-name,
-    .kozmos-poi-result-summary {
+    .kozmos-poi-result-summary,
+    .kozmos-match-name {
       text-align: match-parent;
     }
   }
@@ -2289,7 +2292,7 @@
   .kozmos-dynamic-island-expanded {
     inset-inline-start: 0;
     top: 0;
-    width: min(calc(100vw - 22px), 408px);
+    width: min(calc(100vw / var(--kozmos-zoom, 1) - 22px), 408px);
     padding: 1rem;
   }
   .kozmos-dynamic-island-minimal-content,
@@ -3404,8 +3407,12 @@
      owned, so the column holds in a host without @scope. */
   .kozmos-popover.kozmos-floor-selector-list {
     @apply shadow-map-control;
-    max-height: var(--radix-popover-content-available-height);
-    max-width: var(--radix-popover-content-available-width);
+    max-height: calc(
+      var(--radix-popover-content-available-height) / var(--kozmos-zoom, 1)
+    );
+    max-width: calc(
+      var(--radix-popover-content-available-width) / var(--kozmos-zoom, 1)
+    );
     display: flex;
     flex-direction: column;
     width: auto;
@@ -3702,7 +3709,8 @@
      element). Each part that carries it is measured beside its neighbours
      (GAP-313): the target lands in its own row, its own padding or the gap
      beside it, and never on another control's. */
-  [data-kozmos-density="touch"] {
+  [data-kozmos-density="touch"],
+  [data-kozmos-density="kiosk"] {
     --kozmos-tap-target: 2.75rem;
     --kozmos-symbol-sm: none;
     --kozmos-symbol-md: none;
@@ -3971,6 +3979,11 @@
     inset: 0;
     z-index: 60;
   }
+  /* A kiosk's, at the map's end: the map it covers is dimmed. */
+  .kozmos-map-info-backdrop[data-presentation="side"] {
+    @apply bg-overlay-scrim;
+    position: absolute;
+  }
   .kozmos-map-info-dialog[data-presentation="side"] {
     position: absolute;
     inset-block: 0;
@@ -4002,7 +4015,7 @@
     overflow-wrap: anywhere;
   }
   .kozmos-map-info-heading {
-    padding-inline-end: 2.5rem;
+    padding-inline-end: 3rem; /* 12 clear of the close's edge. */
   }
   .kozmos-map-info-close {
     position: absolute;
@@ -4621,6 +4634,7 @@
    wins, as the density tokens' do, and a table's own `density` over it. */
 @kozmos-owned {
   [data-kozmos-density="touch"],
+  [data-kozmos-density="kiosk"],
   .kozmos-table[data-density="default"] {
     --kozmos-table-cell: 1rem;
     --kozmos-table-head: 3rem;

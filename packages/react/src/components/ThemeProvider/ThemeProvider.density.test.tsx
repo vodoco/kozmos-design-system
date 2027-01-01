@@ -204,6 +204,39 @@ describe("DensityScope", () => {
     expect(densityOf("page-popover")).toBe("compact");
   });
 
+  // Decision 279: a part that keeps the touch sizes on a compact page is still
+  // a kiosk's on a kiosk, and so is whatever it opens.
+  it("is a kiosk's all the way in: no scope, part or provider inside leaves it", () => {
+    render(
+      <ThemeProvider density="kiosk">
+        <DensityScope density="compact">
+          <span data-testid="compact-inside" />
+        </DensityScope>
+        <ThemeProvider density="touch">
+          <span data-testid="provider-inside" />
+        </ThemeProvider>
+        <RouteSetupPanel
+          ready
+          onContinue={() => undefined}
+          onClose={() => undefined}
+        >
+          <span data-testid="part-inside" />
+          <Popover open>
+            <PopoverTrigger>Open</PopoverTrigger>
+            <PopoverContent data-testid="kiosk-popover">Inside</PopoverContent>
+          </Popover>
+        </RouteSetupPanel>
+      </ThemeProvider>,
+    );
+    for (const id of [
+      "compact-inside",
+      "provider-inside",
+      "part-inside",
+      "kiosk-popover",
+    ])
+      expect(densityOf(id), id).toBe("kiosk");
+  });
+
   it("is every SDK part's root: a provider and a popover inside stay touch", () => {
     render(
       <ThemeProvider density="compact">

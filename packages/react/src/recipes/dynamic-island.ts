@@ -87,7 +87,7 @@ export const DYNAMIC_ISLAND_ANCHOR_CLASS =
  * without a shadow, as iOS draws one.
  */
 export const DYNAMIC_ISLAND_CLASS =
-  "kozmos-dynamic-island bg-background text-foreground overflow-hidden relative max-w-[calc(100vw-22px)]";
+  "kozmos-dynamic-island bg-background text-foreground overflow-hidden relative max-w-[calc(100vw/var(--kozmos-zoom,1)-22px)]";
 
 /**
  * Each state's content layer, laid out by owned CSS
@@ -169,7 +169,7 @@ export function dynamicIslandSize(
   const minimal = state === "minimal";
   return {
     width: expanded
-      ? `calc(100vw - ${2 * EXPANDED_INSET}px)`
+      ? `calc(100vw/var(--kozmos-zoom,1) - ${2 * EXPANDED_INSET}px)`
       : `${minimal ? clamp(minimalWidth, MINIMAL_MIN_WIDTH, MINIMAL_MAX_WIDTH) : COMPACT_WIDTH}px`,
     maxWidth: `${EXPANDED_MAX_WIDTH}px`,
     height: `${expanded ? clamp(expandedHeight, EXPANDED_MIN_HEIGHT, EXPANDED_MAX_HEIGHT) : minimal ? MINIMAL_HEIGHT : COMPACT_HEIGHT}px`,

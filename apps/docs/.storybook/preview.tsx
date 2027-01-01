@@ -23,7 +23,8 @@ const preview: Preview = {
       },
     },
     // Decision 82: compact is for pointer-first desktop tools such as Pointr
-    // Cloud; touch, the default, is what products and the SDK draw.
+    // Cloud; touch, the default, is what products and the SDK draw. A kiosk
+    // is touch drawn 1.8 times as large (decision 279).
     density: {
       description: "Kozmos control sizes",
       toolbar: {
@@ -33,6 +34,7 @@ const preview: Preview = {
         items: [
           { value: "touch", title: "Touch" },
           { value: "compact", title: "Compact" },
+          { value: "kiosk", title: "Kiosk" },
         ],
       },
     },
@@ -42,7 +44,11 @@ const preview: Preview = {
     (Story, context) => (
       <DesignConfigProvider
         theme={context.globals.theme === "dark" ? "dark" : "light"}
-        density={context.globals.density === "compact" ? "compact" : "touch"}
+        density={
+          ["compact", "kiosk"].includes(context.globals.density)
+            ? context.globals.density
+            : "touch"
+        }
       >
         <main
           className="kozmos-story-surface"

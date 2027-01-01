@@ -779,6 +779,55 @@ describe("what kind of screen it is on", () => {
       expect(vue).toEqual(react);
     },
   );
+
+  // Decisions 339 and 353: a kiosk says so by its density. Its one card stands
+  // at the map's foot whatever the screen's size, and what the shell tells is
+  // in the map's own pixels, 1.8 to one of the shell's.
+  it.each([
+    [1067, 600, 760, 376],
+    [600, 1067, 402, 640.2],
+  ])(
+    "is a kiosk's in a kiosk's scope, %s by %s of its own pixels, its card %s by %s",
+    async (width, height, cardWidth, cardHeight) => {
+      Object.defineProperty(HTMLElement.prototype, "currentCSSZoom", {
+        configurable: true,
+        get: () => 1.8,
+      });
+      try {
+        layOut({
+          clientWidth: () => width,
+          clientHeight: () => height,
+          offsetHeight: (node) => said(node, "h"),
+          offsetWidth: (node) => said(node, "w"),
+        });
+        const { react, vue } = await shellBoth(
+          {
+            slots: {
+              map,
+              panel: [element("p", box(320, 120), ["Places"])],
+            },
+          },
+          [],
+          { kiosk: true },
+        );
+        expect(last(react).layout).toMatchObject({
+          screen: "kiosk",
+          presentation: "bottom",
+        });
+        // Three fifths of the map's height at most, and never under 376.
+        const card = last(react).layout!.panelBounds!;
+        expect(card.width).toBeCloseTo(cardWidth * 1.8);
+        expect(card.height).toBeCloseTo(cardHeight * 1.8);
+        expect(card.x + card.width / 2).toBeCloseTo((width * 1.8) / 2);
+        expect(react.pages[0]).toContain('data-map-screen="kiosk"');
+        expect(react.pages[0]).not.toContain('role="separator"');
+        expect(vue).toEqual(react);
+      } finally {
+        delete (HTMLElement.prototype as { currentCSSZoom?: number })
+          .currentCSSZoom;
+      }
+    },
+  );
 });
 
 describe("its attributes and listeners", () => {
