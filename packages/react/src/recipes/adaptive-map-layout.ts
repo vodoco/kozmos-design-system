@@ -10,6 +10,8 @@ type LayoutInsets = MapCollisionInsets;
 export interface AdaptiveMapLayoutInput {
   width: number;
   height: number;
+  /** Whether the screen's main pointer is a finger (`TOUCH_SCREEN`). */
+  finger?: boolean;
   hasPanel: boolean;
   direction?: "ltr" | "rtl";
   /** The side a side panel stands at: the start when unset (decision 297). */
@@ -54,16 +56,24 @@ export function intersectRect(a: LayoutRect, b: LayoutRect): LayoutRect {
   };
 }
 
+/** What a browser says of a screen whose main pointer is a finger. */
+export const TOUCH_SCREEN = "(hover: none) and (pointer: coarse)";
+
 /**
  * The kind of screen a shell's box is, by the rule `MapScreen` writes down.
  * A box under 480 tall is a phone on its side only while it is narrower than
- * a desktop: a short map across a wide page keeps its credits. Unmeasured it
- * is a phone, as its panel is a sheet.
+ * a desktop: a short map across a wide page keeps its credits. A tablet on its
+ * side is as wide as a small desktop, and its main pointer is a finger.
+ * Unmeasured it is a phone, as its panel is a sheet.
  */
-export const resolveMapScreen = (width: number, height: number): MapScreen =>
+export const resolveMapScreen = (
+  width: number,
+  height: number,
+  finger = false,
+): MapScreen =>
   width < 600 || (height < 480 && width < 1024)
     ? "phone"
-    : width < 1024
+    : width < (finger ? 1600 : 1024)
       ? "tablet"
       : "desktop";
 
@@ -80,17 +90,17 @@ const SHEET_COLUMN_WIDTH = 353;
 /** A phone's width: the sheet's on a tablet, and the turn's over it. */
 export const MAP_PHONE_WIDTH = 402;
 export const resolveSheetStand = (
-  width: number,
+  screen: MapScreen,
   height: number,
-  mapWidth = width,
+  mapWidth: number,
 ): MapSheetStand =>
-  mapWidth < 560 || width >= 1024
+  mapWidth < 560 || screen === "desktop"
     ? "edge"
-    : height < 480
-      ? "column"
-      : width < 600
-        ? "edge"
-        : "centre";
+    : screen === "tablet"
+      ? "centre"
+      : height < 480
+        ? "column"
+        : "edge";
 
 /** Where such a sheet is across the map, and the turn over it. */
 export const resolveSheetAcross = (
@@ -184,7 +194,7 @@ export function resolveAdaptiveMapLayout(
   // Beside the map on a desktop (decision 338), with at least 128px of panel
   // height left after the two 16px gutters. Anywhere smaller it is a sheet. A
   // tablet's map with no panel has none over its foot, and says so.
-  const screen = resolveMapScreen(width, height);
+  const screen = resolveMapScreen(width, height, input.finger);
   const side =
     input.panelPresentation === "side" ||
     (input.panelPresentation !== "bottom" &&
@@ -233,7 +243,7 @@ export function resolveAdaptiveMapLayout(
   const fraction = Number.isFinite(input.panelFraction)
     ? Math.min(0.94, Math.max(0.12, input.panelFraction!))
     : 0.54;
-  const stand = resolveSheetStand(width, height, mapBounds.width);
+  const stand = resolveSheetStand(screen, height, mapBounds.width);
   const { minimumMapHeight } = input;
   const panelHeight = Math.min(
     mapBounds.height * fraction,

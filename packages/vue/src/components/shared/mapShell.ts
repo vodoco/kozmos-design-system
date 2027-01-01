@@ -40,7 +40,7 @@ import type { AdaptiveMapLayoutSnapshot } from "@kozmos-ds/product-contracts";
 /** How the shell presents its panel: `bottom` is a sheet on a phone-sized frame. */
 export type MapShellPresentation = AdaptiveMapLayoutSnapshot["presentation"];
 
-/** The kind of screen the shell is on, by its own box: a phone on its side is one. */
+/** The kind of screen the shell is on (`MapScreen`): a phone on its side is a phone. */
 export type MapShellScreen = AdaptiveMapLayoutSnapshot["screen"];
 
 /**

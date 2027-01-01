@@ -31,6 +31,7 @@ import {
   resolveMapScreen,
   resolveSheetAcross,
   resolveSheetStand,
+  TOUCH_SCREEN,
 } from "./adaptive-map-layout";
 import {
   decidePanelDrag,
@@ -79,6 +80,8 @@ export interface MapShellMeasures {
   ready: boolean;
   width: number;
   height: number;
+  /** Whether the screen's main pointer is a finger. */
+  finger: boolean;
   direction: "ltr" | "rtl";
   barHeight: number;
   /** Whether the top bar holds the turn, a ManoeuvreCard. */
@@ -116,6 +119,7 @@ export const UNMEASURED_MAP_SHELL: MapShellMeasures = {
   ready: false,
   width: 0,
   height: 0,
+  finger: false,
   direction: "ltr",
   barHeight: 0,
   barTurn: false,
@@ -489,6 +493,7 @@ export function observeMapShell(
   const observer = new ResizeObserver(observed);
   // The peek anchor moves when the sheet's content changes shape.
   const contentObserver = new MutationObserver(observed);
+  const touch = window.matchMedia?.(TOUCH_SCREEN);
   const measure = () => {
     const [
       root,
@@ -519,6 +524,7 @@ export function observeMapShell(
       ready: true,
       width: root!.clientWidth,
       height: root!.clientHeight,
+      finger: touch?.matches ?? false,
       direction: getComputedStyle(root!).direction as "ltr" | "rtl",
       barHeight: fullHeight(bar),
       barTurn: Boolean(bar?.querySelector(".kozmos-manoeuvre-card")),
@@ -598,12 +604,14 @@ export function observeMapShell(
     });
   }
   window.addEventListener("resize", observed);
+  touch?.addEventListener?.("change", observed);
   return {
     stop: () => {
       observer.disconnect();
       contentObserver.disconnect();
       directionObserver.disconnect();
       window.removeEventListener("resize", observed);
+      touch?.removeEventListener?.("change", observed);
     },
     reread: () => {
       if (rereads++ < 2) measure();
@@ -731,6 +739,11 @@ export function resolveMapShell(input: MapShellInput) {
     safeAreaInsets,
     deviceSafeAreaInsets,
   } = input;
+  const screen = resolveMapScreen(
+    measured.width,
+    measured.height,
+    measured.finger,
+  );
   // The device's safe areas (CSS env()) are the chrome's: the map runs
   // under them, as the prototype's does. What the host supplies — a
   // keyboard — is an exclusion the map and the panel both keep out of.
@@ -751,7 +764,7 @@ export function resolveMapShell(input: MapShellInput) {
   // its safe areas, as the layout resolves it. The content detent and the
   // peek anchor are measured a render late, as the chrome is.
   const sheetHeight = Math.max(0, measured.height - safe.top - safe.bottom);
-  const sheetStand = resolveSheetStand(measured.width, measured.height);
+  const sheetStand = resolveSheetStand(screen, measured.height, measured.width);
   const detents: readonly PanelDetent[] =
     input.panelDetents ??
     (input.panelSizing === "content"
@@ -864,11 +877,7 @@ export function resolveMapShell(input: MapShellInput) {
   // With no panel too: the turn stands where it does over one.
   const stand =
     isSheet || !input.panel
-      ? resolveSheetStand(
-          measured.width,
-          measured.height,
-          layout.mapBounds.width,
-        )
+      ? resolveSheetStand(screen, measured.height, layout.mapBounds.width)
       : null;
   let sidePanelCap =
     layout.presentation === "side" && layout.panelBounds
@@ -1227,7 +1236,6 @@ export function resolveMapShell(input: MapShellInput) {
       })),
     eachSide((side) => Math.max(collisionInsets?.[side] ?? 0, chrome[side])),
   );
-  const screen = resolveMapScreen(measured.width, measured.height);
   const snapshot = JSON.stringify({
     ...layout,
     screen,
@@ -1273,7 +1281,7 @@ export function resolveMapShell(input: MapShellInput) {
     measures.contentHeight > panelRoom + 1;
   return {
     presentation: layout.presentation,
-    /** The kind of screen the shell is on, by its own box (`MapScreen`). */
+    /** The kind of screen the shell is on (`MapScreen`). */
     screen,
     /** The layout and its insets, as JSON: `reportMapShell` reads it. */
     snapshot,

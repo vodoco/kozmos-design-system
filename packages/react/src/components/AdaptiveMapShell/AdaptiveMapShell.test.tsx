@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { createPortal } from "react-dom";
 import {
   afterEach,
@@ -556,16 +562,75 @@ describe("AdaptiveMapShell sheet detents", () => {
 // reads it through its wrapper's offset size, as it does live.
 describe("what kind of screen the shell is on", () => {
   const spies: MockInstance[] = [];
-  afterEach(() => spies.splice(0).forEach((spy) => spy.mockRestore()));
+  afterEach(() => {
+    spies.splice(0).forEach((spy) => spy.mockRestore());
+    vi.unstubAllGlobals();
+  });
+  /** A browser whose main pointer is a finger, or a mouse, and can change. */
+  const pointer = (finger: boolean) => {
+    const query = Object.assign(new EventTarget(), { matches: finger });
+    const asked: string[] = [];
+    vi.stubGlobal("matchMedia", (media: string) => {
+      asked.push(media);
+      return query;
+    });
+    return {
+      asked,
+      becomes: (next: boolean) => {
+        query.matches = next;
+        query.dispatchEvent(new Event("change"));
+      },
+    };
+  };
+  it("hears the main pointer change: a mouse joined to a tablet, and taken away", () => {
+    spies.push(
+      vi
+        .spyOn(HTMLElement.prototype, "clientWidth", "get")
+        .mockReturnValue(1210),
+      vi
+        .spyOn(HTMLElement.prototype, "clientHeight", "get")
+        .mockReturnValue(834),
+    );
+    const { asked, becomes } = pointer(true);
+    const { unmount } = render(
+      <AdaptiveMapShell
+        map={<div />}
+        panel={<p>Places</p>}
+        data-testid="shell"
+      />,
+    );
+    expect(new Set(asked)).toEqual(
+      new Set(["(hover: none) and (pointer: coarse)"]),
+    );
+    const shell = screen.getByTestId("shell");
+    const said = () => [
+      shell.dataset.mapScreen,
+      shell.dataset.panelPresentation,
+    ];
+    expect(said()).toEqual(["tablet", "bottom"]);
+    act(() => becomes(false));
+    expect(said()).toEqual(["desktop", "side"]);
+    act(() => becomes(true));
+    expect(said()).toEqual(["tablet", "bottom"]);
+    unmount();
+    // Nothing is left listening.
+    expect(() => becomes(false)).not.toThrow();
+  });
   it.each([
-    [874, 402, "phone", "bottom"],
-    [390, 844, "phone", "bottom"],
-    [669, 951, "tablet", "bottom"],
-    [834, 1210, "tablet", "bottom"],
-    [1210, 834, "desktop", "side"],
+    [874, 402, undefined, "phone", "bottom"],
+    [390, 844, true, "phone", "bottom"],
+    [669, 951, undefined, "tablet", "bottom"],
+    [834, 1210, true, "tablet", "bottom"],
+    [1210, 834, true, "tablet", "bottom"],
+    [1210, 834, false, "desktop", "side"],
+    // A browser with no matchMedia has no finger.
+    [1210, 834, undefined, "desktop", "side"],
+    [1600, 900, true, "desktop", "side"],
+    [1200, 400, false, "desktop", "side"],
   ])(
-    "tells %s by %s as a %s, its panel at the %s",
-    (width, height, kind, presentation) => {
+    "tells %s by %s, by finger %s, as a %s, its panel at the %s",
+    (width, height, finger, kind, presentation) => {
+      if (finger !== undefined) pointer(finger);
       spies.push(
         vi
           .spyOn(HTMLElement.prototype, "clientWidth", "get")

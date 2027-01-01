@@ -7,7 +7,7 @@ import {
 
 describe("what kind of screen a map is on", () => {
   // The shell's own box, never the window's: a phone upright and on its side,
-  // a phone that folds, open both ways, and a tablet both ways.
+  // a phone that folds, open both ways, and a tablet upright.
   it.each([
     [390, 844, "phone"],
     [466, 678, "phone"],
@@ -16,20 +16,34 @@ describe("what kind of screen a map is on", () => {
     [951, 669, "tablet"],
     [669, 951, "tablet"],
     [834, 1210, "tablet"],
-    [1210, 834, "desktop"],
-  ])("%s by %s is a %s", (width, height, screen) => {
-    expect(resolveMapScreen(width, height)).toBe(screen);
+  ])("%s by %s is a %s, by finger or mouse", (width, height, screen) => {
+    expect(resolveMapScreen(width, height, true)).toBe(screen);
+    expect(resolveMapScreen(width, height, false)).toBe(screen);
   });
+  it.each([
+    [1023, "tablet", "tablet"],
+    [1024, "tablet", "desktop"],
+    [1210, "tablet", "desktop"],
+    [1599, "tablet", "desktop"],
+    [1600, "desktop", "desktop"],
+  ])(
+    "%s wide is a %s where the main pointer is a finger, and a %s with a mouse",
+    (width, finger, mouse) => {
+      expect(resolveMapScreen(width, 834, true)).toBe(finger);
+      expect(resolveMapScreen(width, 834, false)).toBe(mouse);
+    },
+  );
   it("is a phone under 600 wide or under 480 tall, and a desktop from 1024 wide", () => {
-    expect(resolveMapScreen(599, 480)).toBe("phone");
-    expect(resolveMapScreen(600, 480)).toBe("tablet");
-    expect(resolveMapScreen(600, 479)).toBe("phone");
-    expect(resolveMapScreen(1023, 479)).toBe("phone");
-    expect(resolveMapScreen(1023, 480)).toBe("tablet");
+    expect(resolveMapScreen(599, 480, false)).toBe("phone");
+    expect(resolveMapScreen(600, 480, false)).toBe("tablet");
+    expect(resolveMapScreen(600, 479, false)).toBe("phone");
+    expect(resolveMapScreen(1023, 479, false)).toBe("phone");
+    expect(resolveMapScreen(1023, 480, false)).toBe("tablet");
     // No phone is this wide: a short map across a page keeps its credits.
-    expect(resolveMapScreen(1024, 400)).toBe("desktop");
+    expect(resolveMapScreen(1024, 400, false)).toBe("desktop");
+    expect(resolveMapScreen(1200, 400, false)).toBe("desktop");
     // Before the shell is measured.
-    expect(resolveMapScreen(0, 0)).toBe("phone");
+    expect(resolveMapScreen(0, 0, false)).toBe("phone");
   });
 });
 
@@ -104,6 +118,13 @@ describe("adaptive map geometry", () => {
     expect(across(669, 951)).toEqual(["bottom", 133.5, 402]);
     expect(across(951, 669)).toEqual(["bottom", 274.5, 402]);
     expect(across(834, 1210, { direction: "rtl" })[1]).toBe(216);
+    // On its side too, where its main pointer is a finger (decision 337).
+    expect(across(1210, 834, { finger: true })).toEqual(["bottom", 404, 402]);
+    expect(across(1210, 834)[0]).toBe("side");
+    expect(across(1600, 900, { finger: true })[0]).toBe("side");
+    expect(
+      across(1210, 834, { finger: true, panelPresentation: "bottom" }),
+    ).toEqual(["bottom", 404, 402]);
     // 480 tall is where a phone on its side ends.
     expect(across(700, 480)[1]).toBe(149);
     expect(across(700, 479)[1]).toBe(48);

@@ -744,17 +744,32 @@ describe("the side its panel opens at (decision 297)", () => {
 });
 
 describe("what kind of screen it is on", () => {
+  afterEach(() => vi.unstubAllGlobals());
   // The stories' screens, On a phone to On a tablet on its side: the shell's
-  // own box, whatever the window's.
+  // own box, whatever the window's, and whether the main pointer is a finger,
+  // which a browser with no matchMedia does not say.
   it.each([
-    [390, 760, "phone", "bottom"],
-    [874, 402, "phone", "bottom"],
-    [669, 951, "tablet", "bottom"],
-    [834, 1210, "tablet", "bottom"],
-    [1210, 834, "desktop", "side"],
+    [390, 760, true, "phone", "bottom"],
+    [874, 402, true, "phone", "bottom"],
+    [669, 951, undefined, "tablet", "bottom"],
+    [834, 1210, true, "tablet", "bottom"],
+    [1210, 834, true, "tablet", "bottom"],
+    [1210, 834, false, "desktop", "side"],
+    [1210, 834, undefined, "desktop", "side"],
+    [1600, 900, true, "desktop", "side"],
   ])(
-    "tells %s by %s as a %s, its panel at the %s",
-    async (width, height, screen, presentation) => {
+    "tells %s by %s, by finger %s, as a %s, its panel at the %s",
+    async (width, height, finger, screen, presentation) => {
+      vi.stubGlobal(
+        "matchMedia",
+        finger === undefined
+          ? undefined
+          : (media: string) =>
+              Object.assign(new EventTarget(), {
+                matches:
+                  finger && media === "(hover: none) and (pointer: coarse)",
+              }),
+      );
       layOut({ clientWidth: () => width, clientHeight: () => height });
       const { react, vue } = await shellBoth({
         slots: { map, panel: [element("p", {}, ["Places"])] },

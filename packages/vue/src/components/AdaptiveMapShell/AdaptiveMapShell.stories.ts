@@ -1037,8 +1037,25 @@ export const OnAFoldingPhoneUpright: Story = wholeMapOn(669, 951);
  */
 export const OnATabletUpright: Story = wholeMapOn(834, 1210);
 
-/** The same tablet on its side, a desktop by its width. */
-export const OnATabletOnItsSide: Story = wholeMapOn(1210, 834);
+/**
+ * The same tablet on its side (decision 337): a tablet still, because the
+ * screen's main pointer is a finger. The story gives that answer for the
+ * browser while it is shown, so that one with a mouse draws it too.
+ */
+export const OnATabletOnItsSide: Story = {
+  ...wholeMapOn(1210, 834),
+  beforeEach: () => {
+    const asked = window.matchMedia;
+    window.matchMedia = (query) =>
+      asked.call(
+        window,
+        query === "(hover: none) and (pointer: coarse)" ? "all" : query,
+      );
+    return () => {
+      window.matchMedia = asked;
+    };
+  },
+};
 
 /**
  * The same map inside KozmosMapInfo, which hands its button to the shell

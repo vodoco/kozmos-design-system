@@ -15,10 +15,9 @@ export const MapShellPresentationContext =
   React.createContext<Presentation | null>(null);
 
 /**
- * The kind of screen the map shell is on, by its own box: a phone on its side
- * is still a phone. Set for the shell's
- * attribution, which draws less on a phone; null elsewhere. Internal: an app
- * reads `screen` from `onLayoutChange`.
+ * The kind of screen the map shell is on (`MapScreen`): a phone on its side is
+ * still a phone. Set for the shell's attribution, which draws less on a phone;
+ * null elsewhere. Internal: an app reads `screen` from `onLayoutChange`.
  */
 export const MapShellScreenContext = React.createContext<Screen | null>(null);
 

@@ -250,6 +250,27 @@ describe("the map shell on a desktop (decision 338)", () => {
   });
 });
 
+describe("a tablet on its side (decision 337)", () => {
+  it("is a tablet where the main pointer is a finger", () => {
+    const shell = on(1210, 834, { measured: { finger: true } });
+    const middle = { left: 404, width: 402 };
+    expect(shell.screen).toBe("tablet");
+    expect(panel(shell)).toMatchObject({ ...middle, top: 834 - 250 });
+    expect(shell.topBar.hidden).toBe(false);
+    expect(shell.topBar.style).toMatchObject({ ...middle, top: 16 });
+    expect(shell.attribution.style.bottom).toBe(250 + 16);
+  });
+  it("is a desktop with a mouse, and from 1600 wide", () => {
+    for (const shell of [
+      on(1210, 834),
+      on(1600, 900, { measured: { finger: true } }),
+    ]) {
+      expect(shell.screen).toBe("desktop");
+      expect(panel(shell)).toMatchObject({ left: 16, width: 416 });
+    }
+  });
+});
+
 describe("the map shell on an upright phone", () => {
   it("is as it was: the turn across it, and a sheet as wide as it", () => {
     const shell = on(390, 844);

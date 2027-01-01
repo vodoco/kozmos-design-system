@@ -783,8 +783,9 @@ export type MapPanelPresentation = "auto" | "bottom" | "side";
  *
  * - `phone`: under 600 wide, or under 480 tall and under 1024 wide, which is
  *   a phone on its side.
- * - `tablet`: under 1024 wide.
- * - `desktop`: from 1024 wide.
+ * - `tablet`: any other under 1024 wide; and under 1600 wide where the
+ *   screen's main pointer is a finger, which is a tablet on its side.
+ * - `desktop`: from 1024 wide with a mouse, and from 1600 wide with either.
  *
  * It says what a map should hold, not where its panel stands: that is
  * `presentation`. A phone's map, upright or on its side, draws no language
@@ -809,7 +810,7 @@ export interface MapOcclusion {
 }
 
 export interface AdaptiveMapLayoutSnapshot extends AdaptiveMapLayout {
-  /** The kind of screen the shell's own box is: read it to choose what the map holds. */
+  /** The kind of screen the shell is on: read it to choose what the map holds. */
   screen: MapScreen;
   occlusions: readonly MapOcclusion[];
   /** Physical edge padding relative to mapBounds, NOT relative to the shell. */
