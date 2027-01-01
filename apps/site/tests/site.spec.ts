@@ -1537,13 +1537,17 @@ test.describe("home", () => {
       tokensTile.locator("[data-kozmos-root]").first(),
     ).toHaveAttribute("data-theme", "dark");
 
-    // Adaptive: a narrow host puts the panel below the map.
+    // Adaptive: a narrow host puts the panel across the map's foot.
     const adaptive = tile("A map layout that fits its container");
-    await expect(adaptive.getByText("side", { exact: true })).toBeVisible();
+    await expect(
+      adaptive.getByText("in part of the map", { exact: true }),
+    ).toBeVisible();
     const slider = adaptive.getByRole("slider", { name: "Host width" });
     await slider.focus();
     await page.keyboard.press("Home");
-    await expect(adaptive.getByText("bottom", { exact: true })).toBeVisible();
+    await expect(
+      adaptive.getByText("across the map's foot", { exact: true }),
+    ).toBeVisible();
 
     // Platforms: each one's count and what has not reached it, from the
     // status script's data. It opens on SwiftUI.
@@ -3556,7 +3560,9 @@ test.describe("every example", () => {
           .getByRole("button", { name: /^Bookshop/ })
           .click();
         await page.getByRole("button", { name: "Start" }).click();
-        await expect(shell.getByText("Head towards the atrium")).toBeVisible();
+        await expect(
+          shell.getByText("Head towards the atrium").first(),
+        ).toBeVisible();
         await expect(button, where).toHaveCount(0);
         await expect(credits.getByRole("img"), where).toBeVisible();
       }
@@ -4105,9 +4111,10 @@ test.describe("wayfinding example", () => {
         example.getByRole("region", { name: "Where to?" }),
       ).toBeFocused();
       await expectListUnderSearch(page, points);
-      // Walking: the summary is the panel's first row. It starts at the
-      // panel's very top, a sheet's grip drawn over it, with its contents 16
-      // in and End 8 from the top and the side (decision 316).
+      // Walking: the summary is a sheet's first row. It starts at the sheet's
+      // very top, the grip drawn over it, with its contents 16 in and End 8
+      // from the top and the side (decision 316). On a desktop the turn is the
+      // panel's top (decision 338), and both are 16 in and 16 under it.
       await example
         .getByRole("button", { name: /Bookshop/ })
         .first()
@@ -4116,6 +4123,29 @@ test.describe("wayfinding example", () => {
       const summary = example.locator(".ex-way-stack > *").first();
       const inset = await panelInset(page, summary);
       expect(inset.side, "in from the panel's side").toBe(17);
+      if (width === 1280) {
+        const turn = await example
+          .locator(".kozmos-manoeuvre-card")
+          .boundingBox();
+        const panel = await example.locator("aside").boundingBox();
+        expect(turn, "the turn is the panel's top").toMatchObject({
+          x: panel?.x,
+          y: panel?.y,
+          width: panel?.width,
+        });
+        expect(inset.top, "under the turn").toBe(
+          Math.round(turn?.height ?? 0) + 17,
+        );
+        await expect(
+          example.locator("aside").getByRole("list"),
+          "the steps are in the panel",
+        ).toBeVisible();
+        await expect(
+          example.locator(".kozmos-manoeuvre-card button"),
+          "and the turn opens nothing",
+        ).toHaveCount(0);
+        continue;
+      }
       expect(inset.top, "as far from its top, grip or none").toBe(17);
       const end = await cornerButton(
         summary.getByRole("button", { name: "End" }),

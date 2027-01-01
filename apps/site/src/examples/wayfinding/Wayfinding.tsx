@@ -69,6 +69,7 @@ export default function Wayfinding() {
   const [stepIndex, setStepIndex] = useState(0);
   const [floorId, setFloorId] = useState(ground);
   const [expanded, setExpanded] = useState(false);
+  const [desktop, setDesktop] = useState(false);
   const [note, setNote] = useState<string>();
   const [locationState, setLocationState] = useState<UserLocationState>("off");
   const [informationOpen, setInformationOpen] = useState(false);
@@ -140,7 +141,22 @@ export default function Wayfinding() {
     { id: "to", value: query, placeholder: "Where to?" },
   ];
 
-  // Over the map: guidance alone, while the visitor walks.
+  const itinerary = (
+    <Itinerary
+      origin="Main entrance"
+      destination={destination?.poi.name ?? ""}
+      steps={steps.map((step, index) => ({
+        id: step.id,
+        type: step.type,
+        instruction: step.instruction,
+        current: index === stepIndex,
+      }))}
+    />
+  );
+
+  // Over the map: guidance alone, while the visitor walks. On a desktop it is
+  // the top of the panel, which has the steps too (decision 338), so it opens
+  // nothing.
   const topBar =
     navigating && current ? (
       <ManoeuvreCard
@@ -151,19 +167,10 @@ export default function Wayfinding() {
             ? `${current.distanceMetres} m`
             : `To the ${floorLabel(current.floorId).toLowerCase()}`
         }
-        expanded={expanded}
-        onToggle={() => setExpanded((value) => !value)}
+        expanded={expanded && !desktop}
+        onToggle={desktop ? undefined : () => setExpanded((value) => !value)}
       >
-        <Itinerary
-          origin="Main entrance"
-          destination={destination?.poi.name ?? ""}
-          steps={steps.map((step, index) => ({
-            id: step.id,
-            type: step.type,
-            instruction: step.instruction,
-            current: index === stepIndex,
-          }))}
-        />
+        {itinerary}
       </ManoeuvreCard>
     ) : undefined;
 
@@ -270,6 +277,7 @@ export default function Wayfinding() {
             device’s position instead.
           </Text>
         </Stack>
+        {desktop ? itinerary : null}
       </Box>
     ) : arrived && destination ? (
       <Box
@@ -437,6 +445,7 @@ export default function Wayfinding() {
           attribution={<MapAttribution credits={mapCredits} />}
           panel={panel}
           panelLabel={panelLabels[stage]}
+          onLayoutChange={({ screen }) => setDesktop(screen === "desktop")}
         />
       </MapInfo>
     </Box>
