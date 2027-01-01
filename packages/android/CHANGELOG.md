@@ -6,6 +6,10 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **A long name in a list takes up to three lines** (decision 352, GAP-669) in `KozmosListbox`, `KozmosCombobox`, `KozmosMultiSelect` and a
+  route's places, then ends in "…". It was cut at one, through a letter and with no "…", and so was a `description`, which now ends in one too.
+  What stands at the row's end, `trailing`, stays there. A word wider than its line ends in "…" on that line, as on the web, and the words
+  after it follow; TalkBack reads the whole name.
 - **`KozmosLocationPin(label, route)`** marks a route's points on the map with the marks the web's list of points gives them
   (decision 350): `KozmosLocationPinRoute.Start` a ring of 20 in the theme's colour, `Stop` a grey ring of 16, each centred on its
   point, and `End` a pin of 32 whose tip is on its point. No letters or numbers. `label` is required and says which point it is, in

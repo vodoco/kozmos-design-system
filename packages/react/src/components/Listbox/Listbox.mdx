@@ -168,6 +168,15 @@ fun SwitchClientList() {
 `}
 />
 
+## Long names
+
+A name goes on under itself for up to three lines and then ends in "…" (decision 352); what stands at the row's end
+stays there, on the row's middle line. A word wider than its line ends in "…" on that line, and the words after it
+follow under it. On iOS such a word goes on under itself, parted at a syllable with a hyphen, as Apple's own text does;
+browsers and Android know the syllables of too few languages to do so in every one. A screen reader reads the whole
+name. At iOS's accessibility text sizes a name takes every line it needs. A `description` keeps to one line. Combobox,
+MultiSelect and RoutingInputGroup list their names the same way.
+
 ## Media, trailing words and an active option the product moves
 
 An option takes a leading `media` (decision 215, GAP-282): the Avatar's `sm`, 24 (decision 221), so a row with a

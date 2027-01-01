@@ -2050,6 +2050,52 @@ const INTERACTIONS = {
   },
 
   /**
+   * A list of long names (decision 352), worked as any Listbox: a name takes
+   * up to three lines and then ends in "…", its detail stays at the row's
+   * end, and a word wider than its line is marked, which ends it in "…" on
+   * that line. Unmarked, WebKit and Firefox cut it through a letter.
+   */
+  async "option-names"(page) {
+    const names = await controls(page, "[role=option]").evaluateAll((rows) =>
+      rows.map((row) => {
+        const name = row.querySelector(".kozmos-option-label");
+        const detail = row.querySelector(".kozmos-option-trailing");
+        const style = getComputedStyle(name);
+        return {
+          words: name.textContent,
+          lines:
+            name.getBoundingClientRect().height / parseFloat(style.lineHeight),
+          more: name.scrollHeight > name.clientHeight + 1,
+          wide: name.scrollWidth > name.clientWidth,
+          ends: style.display === "block" && style.textOverflow === "ellipsis",
+          beside:
+            detail.getBoundingClientRect().left >=
+            name.getBoundingClientRect().right,
+        };
+      }),
+    );
+    for (const name of names) {
+      assert(name.lines <= 3.01, `${name.words}: three lines at most`);
+      assert(name.beside, `${name.words}: its detail stays beside it`);
+      assert.equal(
+        name.ends,
+        name.wide && !name.more,
+        `${name.words}: a word wider than its line, and only one, ends in "…"`,
+      );
+    }
+    assert(
+      names.some((name) => name.lines > 1.5 && !name.wide),
+      "a name goes on under itself",
+    );
+    assert(
+      names.some((name) => name.ends),
+      "the story has a word wider than its line",
+    );
+    const lines = names.map((name) => Math.round(name.lines)).join(", ");
+    return `names of ${lines} lines; ${await INTERACTIONS.listbox(page)}`;
+  },
+
+  /**
    * A native list (wave V2): Tab reaches it, ArrowDown moves its active row
    * (aria-activedescendant, focus staying on the list) and draws the
    * keyboard's ring, Enter chooses the active row, and a click chooses

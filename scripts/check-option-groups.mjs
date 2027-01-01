@@ -147,7 +147,9 @@ try {
       LABEL_PROPS,
     );
     assert.deepEqual(
-      Object.fromEntries(Object.keys(LABEL).map((p) => [p, selectLabel[theme][p]])),
+      Object.fromEntries(
+        Object.keys(LABEL).map((p) => [p, selectLabel[theme][p]]),
+      ),
       LABEL,
       `${theme}: SelectLabel draws as this check expects`,
     );
@@ -176,13 +178,26 @@ try {
           GROUPS,
           `${label}: the groups, in the order they first appear`,
         );
-        assert.deepEqual(list.options, VISUAL_ORDER, `${label}: no label is an option`);
+        assert.deepEqual(
+          list.options,
+          VISUAL_ORDER,
+          `${label}: no label is an option`,
+        );
         for (const group of list.groups) {
-          assert.ok(group.labelInside, `${label}: ${group.name}'s label is in its group`);
-          assert.equal(group.labelRole, "presentation", `${label}: ${group.name}'s label`);
+          assert.ok(
+            group.labelInside,
+            `${label}: ${group.name}'s label is in its group`,
+          );
+          assert.equal(
+            group.labelRole,
+            "presentation",
+            `${label}: ${group.name}'s label`,
+          );
           // Drawn as SelectLabel: its numbers, and in full, its colour too.
           assert.deepEqual(
-            Object.fromEntries(Object.keys(LABEL).map((p) => [p, group.style[p]])),
+            Object.fromEntries(
+              Object.keys(LABEL).map((p) => [p, group.style[p]]),
+            ),
             LABEL,
             `${label}: ${group.name}'s label is drawn as SelectLabel`,
           );
@@ -205,7 +220,11 @@ try {
           // elsewhere.
           for (let i = 1; i < group.rows.length; i += 1)
             assert.ok(
-              Math.abs(group.rows[i].top - group.rows[i - 1].bottom - (part === "listbox" ? 4 : 2)) <= 0.5,
+              Math.abs(
+                group.rows[i].top -
+                  group.rows[i - 1].bottom -
+                  (part === "listbox" ? 4 : 2),
+              ) <= 0.5,
               `${label}: ${group.name}'s rows ${i - 1} and ${i} are ${part === "listbox" ? 4 : 2} apart, read ${group.rows[i].top - group.rows[i - 1].bottom}`,
             );
         }
@@ -214,15 +233,26 @@ try {
         const gap = part === "listbox" ? 4 : 2;
         const joins = [];
         list.groups.forEach((group, i) => {
-          joins.push([`${group.name}'s label and its first row`, group.rows[0].top - group.label.bottom]);
-          const before = i === 0 ? list.ungrouped.at(-1) : list.groups[i - 1].rows.at(-1);
+          joins.push([
+            `${group.name}'s label and its first row`,
+            group.rows[0].top - group.label.bottom,
+          ]);
+          const before =
+            i === 0 ? list.ungrouped.at(-1) : list.groups[i - 1].rows.at(-1);
           if (before)
-            joins.push([`the row before ${group.name}'s label and the label`, group.label.top - before.bottom]);
+            joins.push([
+              `the row before ${group.name}'s label and the label`,
+              group.label.top - before.bottom,
+            ]);
         });
         for (const [what, read] of joins)
-          assert.ok(Math.abs(read - gap) <= 0.5, `${label}: ${what} are ${gap} apart, read ${read}`);
+          assert.ok(
+            Math.abs(read - gap) <= 0.5,
+            `${label}: ${what} are ${gap} apart, read ${read}`,
+          );
         assert.ok(
-          list.ungrouped.length === 1 && list.ungrouped[0].bottom <= list.groups[0].label.top + 0.5,
+          list.ungrouped.length === 1 &&
+            list.ungrouped[0].bottom <= list.groups[0].label.top + 0.5,
           `${label}: Lift, with no group, comes before every group`,
         );
 
@@ -236,13 +266,22 @@ try {
           // Every step moves it: the next option, or round to the first.
           await page.waitForFunction(
             ({ owner, before }) =>
-              document.querySelector(owner).getAttribute("aria-activedescendant") !== before,
+              document
+                .querySelector(owner)
+                .getAttribute("aria-activedescendant") !== before,
             { owner, before },
             { polling: 50, timeout: 5000 },
           );
           active = await readActive(page, owner);
-          assert.equal(active?.role, "option", `${label}: the keys land on options only`);
-          assert.ok(active.inView, `${label}: ${active.name} is scrolled into view`);
+          assert.equal(
+            active?.role,
+            "option",
+            `${label}: the keys land on options only`,
+          );
+          assert.ok(
+            active.inView,
+            `${label}: ${active.name} is scrolled into view`,
+          );
           seen.push(active.name);
         }
         assert.deepEqual(
@@ -255,11 +294,14 @@ try {
         // each time the group's label comes into view with its first option.
         const labelInView = (name) =>
           page.evaluate((name) => {
-            const label = [...document.querySelectorAll(".kozmos-option-group-label")].find(
-              (node) => node.textContent === name,
-            );
+            const label = [
+              ...document.querySelectorAll(".kozmos-option-group-label"),
+            ].find((node) => node.textContent === name);
             let scroller = label.parentElement;
-            while (scroller && getComputedStyle(scroller).overflowY === "visible")
+            while (
+              scroller &&
+              getComputedStyle(scroller).overflowY === "visible"
+            )
               scroller = scroller.parentElement;
             const l = label.getBoundingClientRect();
             const box = scroller.getBoundingClientRect();
@@ -269,7 +311,9 @@ try {
           await page.keyboard.press(key);
           await page.waitForFunction(
             ({ owner, name }) => {
-              const id = document.querySelector(owner).getAttribute("aria-activedescendant");
+              const id = document
+                .querySelector(owner)
+                .getAttribute("aria-activedescendant");
               return document.getElementById(id)?.textContent === name;
             },
             { owner, name },
@@ -277,8 +321,14 @@ try {
           );
         };
         // MultiSelect has no Home or End: up from the first wraps to the last.
-        await moveTo(part === "multiselect" ? "ArrowUp" : "End", "Reception Desk");
-        assert.ok(await labelInView("POI"), `${label}: at the last option, POI's label is in view`);
+        await moveTo(
+          part === "multiselect" ? "ArrowUp" : "End",
+          "Reception Desk",
+        );
+        assert.ok(
+          await labelInView("POI"),
+          `${label}: at the last option, POI's label is in view`,
+        );
         await moveTo("ArrowUp", "Standing Desk");
         await moveTo("ArrowUp", "Hot Desk");
         await moveTo("ArrowUp", "Office Desk");
@@ -289,16 +339,25 @@ try {
         if (part !== "multiselect") {
           await moveTo("Home", "Lift");
           await moveTo("End", "Reception Desk");
-          assert.ok(await labelInView("POI"), `${label}: Home, then End, POI's label is in view`);
+          assert.ok(
+            await labelInView("POI"),
+            `${label}: Home, then End, POI's label is in view`,
+          );
         }
 
         if (part !== "listbox") {
           // A press on a group's label, or on the list's padding, takes no
           // focus from the field, so its list stays open.
           const input = page.getByRole("combobox");
-          await page.locator(".kozmos-option-group-label", { hasText: "POI" }).click();
+          await page
+            .locator(".kozmos-option-group-label", { hasText: "POI" })
+            .click();
           await page.waitForTimeout(100);
-          assert.equal(await page.getByRole("listbox").count(), 1, `${label}: a press on a label keeps the list open`);
+          assert.equal(
+            await page.getByRole("listbox").count(),
+            1,
+            `${label}: a press on a label keeps the list open`,
+          );
           assert.equal(
             await input.evaluate((node) => document.activeElement === node),
             true,
@@ -321,7 +380,11 @@ try {
           });
           if (frame.padded) await page.mouse.click(frame.x, frame.y);
           await page.waitForTimeout(100);
-          assert.equal(await page.getByRole("listbox").count(), 1, `${label}: a press on a label or the padding keeps the list open`);
+          assert.equal(
+            await page.getByRole("listbox").count(),
+            1,
+            `${label}: a press on a label or the padding keeps the list open`,
+          );
           assert.equal(
             await input.evaluate((node) => document.activeElement === node),
             true,
@@ -335,7 +398,10 @@ try {
             .analyze()
         ).violations;
         assert.deepEqual(
-          violations.map((v) => ({ id: v.id, targets: v.nodes.map((n) => n.target) })),
+          violations.map((v) => ({
+            id: v.id,
+            targets: v.nodes.map((n) => n.target),
+          })),
           [],
           `${label}: axe finds nothing`,
         );
@@ -360,7 +426,11 @@ try {
             `${label}: filtered, POI's label is gone`,
           );
           active = await readActive(page, owner);
-          assert.equal(active?.name, "Hot Desk", `${label}: filtered, the match is active`);
+          assert.equal(
+            active?.name,
+            "Hot Desk",
+            `${label}: filtered, the match is active`,
+          );
         }
         assert.deepEqual(errors, [], `${label}: no page errors`);
         console.log(`PASS ${label}`);
@@ -373,7 +443,11 @@ try {
     ["full", css],
     ["without-scope", unscoped.toString()],
   ]) {
-    const { context, page, errors } = await open("listbox-long", "light", stylesheet);
+    const { context, page, errors } = await open(
+      "listbox-long",
+      "light",
+      stylesheet,
+    );
     const list = page.getByRole("listbox");
     await list.waitFor();
     await settleLayout(page);
@@ -385,6 +459,8 @@ try {
         overflow: node.scrollWidth - node.clientWidth,
         option: option.getBoundingClientRect().width,
         list: node.clientWidth,
+        lines:
+          label.clientHeight / parseFloat(getComputedStyle(label).lineHeight),
         clipped: label.scrollWidth > label.clientWidth,
       };
     });
@@ -393,8 +469,11 @@ try {
       `${mode}: a long grouped option scrolls the list sideways by ${read.overflow}px (${JSON.stringify(read)})`,
     );
     assert.ok(
-      read.option <= read.list + 0.5 && read.clipped,
-      `${mode}: the long grouped option truncates in the list's width (${JSON.stringify(read)})`,
+      read.option <= read.list + 0.5 &&
+        !read.clipped &&
+        read.lines > 1.5 &&
+        read.lines < 3.1,
+      `${mode}: the long grouped option goes on under itself in the list's width, three lines at most (${JSON.stringify(read)})`,
     );
     assert.deepEqual(errors, [], `${mode}: long: no page errors`);
     console.log(`PASS ${mode}/listbox-long`);

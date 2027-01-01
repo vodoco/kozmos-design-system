@@ -99,3 +99,35 @@ export const GroupedAndUngrouped: Story = {
     ],
   },
 };
+
+/**
+ * A name goes on under itself for up to three lines and then ends in "…",
+ * with what stands at the row's end where it was (decision 352). A word
+ * wider than its line ends in "…" on its own line.
+ */
+export const LongNames: Story = {
+  args: {
+    "aria-label": "Places",
+    defaultValue: "departures",
+    options: [
+      { value: "pharmacy", label: "Pharmacy", trailing: "+2 min" },
+      {
+        value: "departures",
+        label: "International departures",
+        trailing: "+4 min",
+      },
+      {
+        value: "clinic",
+        label: "Electroencephalography clinic",
+        trailing: "+6 min",
+      },
+      {
+        value: "control",
+        label:
+          "Passport control for international departures on the upper level",
+        trailing: "+8 min",
+      },
+    ],
+    style: { width: "240px", maxHeight: "none" },
+  },
+};

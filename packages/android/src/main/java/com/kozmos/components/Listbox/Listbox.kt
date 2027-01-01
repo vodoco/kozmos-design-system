@@ -63,11 +63,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.text
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import com.kozmos.components.avatar.KozmosAvatar
 import com.kozmos.components.avatar.KozmosAvatarSize
 import com.kozmos.components.icon.KozmosPointrIcons
@@ -78,6 +82,7 @@ import com.kozmos.components.surface.kozmosShadow
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import kotlinx.coroutines.flow.first
+import java.text.BreakIterator
 
 /**
  * An option's leading Avatar (decision 215, GAP-282), as React's
@@ -425,13 +430,68 @@ internal fun KozmosOptionRow(
 
 /** An option's own words, 14 on 20 in the ink, or the disabled grey. */
 @Composable
-internal fun KozmosOptionWords(text: AnnotatedString, modifier: Modifier = Modifier, enabled: Boolean = true, maxLines: Int = Int.MAX_VALUE) = Text(
+internal fun KozmosOptionWords(
+    text: AnnotatedString,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    maxLines: Int = Int.MAX_VALUE
+) = Text(
     text = text,
     modifier = modifier,
     style = MaterialTheme.typography.bodyMedium,
     color = if (enabled) KozmosInk.Default else KozmosDisabled.Ink,
-    maxLines = maxLines
+    maxLines = maxLines,
+    overflow = TextOverflow.Ellipsis
 )
+
+/**
+ * An option's name: up to three lines, then "…", beside what stands at the row's end (decision 352). A word wider than
+ * its line ends in "…" on that line, as on the web, and the words after it follow: Compose would break it at any
+ * letter. TalkBack reads the whole name.
+ */
+@Composable
+private fun KozmosOptionName(name: String, enabled: Boolean) {
+    // The room the name has, once one of its words is found wider than it.
+    var tight by remember(name) { mutableStateOf<Int?>(null) }
+    val room = tight
+    val drawn = if (room == null) name else optionNameIn(room, name)
+    KozmosOptionWords(
+        text = AnnotatedString(drawn),
+        modifier = Modifier
+            .then(if (drawn == name) Modifier else Modifier.clearAndSetSemantics { text = AnnotatedString(name) })
+            .layout { words, constraints ->
+                // Whole, a text is never narrower than its widest word.
+                if (room != null || words.minIntrinsicWidth(Constraints.Infinity) > constraints.maxWidth) tight = constraints.maxWidth
+                val placed = words.measure(constraints)
+                layout(placed.width, placed.height) { placed.place(0, 0) }
+            },
+        enabled = enabled,
+        maxLines = 3
+    )
+}
+
+/** [name] with each word wider than [width] ended in "…" where that fits. */
+@Composable
+private fun optionNameIn(width: Int, name: String): String {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.bodyMedium
+    return remember(measurer, style, width, name) {
+        val breaks = BreakIterator.getLineInstance().apply { setText(name) }
+        buildString {
+            var from = breaks.first()
+            while (true) {
+                val to = breaks.next().takeIf { it != BreakIterator.DONE } ?: break
+                val word = name.substring(from, to).trimEnd()
+                val line = measurer.measure(
+                    word, style, TextOverflow.Ellipsis, softWrap = false, maxLines = 1, constraints = Constraints(maxWidth = width)
+                )
+                append(if (line.isLineEllipsized(0)) word.take(line.getLineEnd(0, visibleEnd = true)) + "…" else word)
+                append(name, from + word.length, to)
+                from = to
+            }
+        }
+    }
+}
 
 /**
  * A group's name over its options (GAP-192): 14 on 20 semibold, 12 in and 6
@@ -527,7 +587,7 @@ internal fun KozmosOptionList(
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    KozmosOptionWords(AnnotatedString(option.label), enabled = !inert, maxLines = 1)
+                    KozmosOptionName(option.label, enabled = !inert)
                     if (!option.description.isNullOrBlank()) {
                         // Muted; on a disabled option, the disabled label's
                         // colour, never darker than it.
@@ -539,7 +599,8 @@ internal fun KozmosOptionList(
                             } else {
                                 KozmosThemeTokens.primitivesColorsForeground400
                             },
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
