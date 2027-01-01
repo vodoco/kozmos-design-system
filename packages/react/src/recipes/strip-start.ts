@@ -54,8 +54,8 @@ export function watchStripWidth(strip: HTMLElement) {
       strip.scrollLeft = 0;
       if (first?.parentElement === strip) alignToStripStart(strip, first);
     });
-  // It may have been drawn at another width before this.
-  hold();
+  // It may have been drawn at another width before this, and gone to its end.
+  if (strip.scrollLeft) hold();
   const observer = new ResizeObserver(() => {
     if (strip.clientWidth === width) return;
     width = strip.clientWidth;
