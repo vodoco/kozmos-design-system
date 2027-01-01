@@ -51,6 +51,7 @@ import com.kozmos.components.ReadNode
 import com.kozmos.components.ReadSemantics
 import com.kozmos.components.adaptivemapshell.KozmosAdaptiveMapShell
 import com.kozmos.components.adaptivemapshell.KozmosMapPanelDetent
+import com.kozmos.components.adaptivemapshell.KozmosMapPanelPresentation
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelInsetBottom
 import com.kozmos.components.aiinputbar.KozmosAIInputBar
 import com.kozmos.components.aimessage.KozmosAIMessage
@@ -507,14 +508,14 @@ class KozmosAICompanionPanelTest {
 
     // region in the shell's panel
 
-    private fun shell(detent: KozmosMapPanelDetent, panel: @Composable () -> Unit): Pair<ReadSemantics, Float> {
+    private fun shell(detent: KozmosMapPanelDetent, presentation: KozmosMapPanelPresentation = KozmosMapPanelPresentation.Auto, panel: @Composable () -> Unit): Pair<ReadSemantics, Float> {
         var safeBottom = 0f
         val tree = paparazzi.readSemantics {
             val local = LocalDensity.current
             density = local.density
             safeBottom = WindowInsets.safeDrawing.getBottom(local) / local.density
             KozmosMaterialTheme {
-                KozmosAdaptiveMapShell(map = { Box(Modifier.fillMaxSize()) }, panel = panel, panelDetent = detent)
+                KozmosAdaptiveMapShell(map = { Box(Modifier.fillMaxSize()) }, panel = panel, panelDetent = detent, panelPresentation = presentation)
             }
         }
         return tree to safeBottom
@@ -529,9 +530,11 @@ class KozmosAICompanionPanelTest {
 
     @Test fun besideTheMapItFillsTheSidePanelAndTheInputEndsIt() {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
-        val (one, _) = shell(KozmosMapPanelDetent.Medium) { Companion(1) }
-        val (three, _) = shell(KozmosMapPanelDetent.Medium) { Companion(3) }
-        val (hug, _) = shell(KozmosMapPanelDetent.Medium) {
+        // Asked for there: unasked it is a tablet's sheet (decision 337).
+        val side = KozmosMapPanelPresentation.Side
+        val (one, _) = shell(KozmosMapPanelDetent.Medium, side) { Companion(1) }
+        val (three, _) = shell(KozmosMapPanelDetent.Medium, side) { Companion(3) }
+        val (hug, _) = shell(KozmosMapPanelDetent.Medium, side) {
             Column {
                 KozmosAIMessageList { KozmosUserMessage("Question 0") }
                 KozmosAIInputBar(value = "", onValueChange = {}, onSubmit = {})
@@ -552,7 +555,7 @@ class KozmosAICompanionPanelTest {
     }
 
     /** What the panel's content is told is below it, a few frames on: a claim to fill is made as the part is composed. */
-    private fun insetBelow(filling: Boolean, assistantInTheMap: Boolean = false): String {
+    private fun insetBelow(side: Boolean, filling: Boolean, assistantInTheMap: Boolean = false): String {
         var said = "unread"
         paparazzi.live(content = {
             KozmosMaterialTheme {
@@ -565,7 +568,8 @@ class KozmosAICompanionPanelTest {
                     panel = {
                         if (filling) KozmosAICompanionPanel(open = true, onClose = {}) { InsetProbe() } else InsetProbe()
                     },
-                    panelDetent = KozmosMapPanelDetent.Medium
+                    panelDetent = KozmosMapPanelDetent.Medium,
+                    panelPresentation = if (side) KozmosMapPanelPresentation.Side else KozmosMapPanelPresentation.Auto
                 )
             }
         }) {
@@ -585,9 +589,9 @@ class KozmosAICompanionPanelTest {
         for (side in listOf(false, true)) {
             if (side) paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
             val where = if (side) "beside the map" else "in a sheet"
-            assertEquals("$where, hugging", "Inset below 16.0", insetBelow(filling = false))
-            assertEquals("$where, filling", "Inset below 0.0", insetBelow(filling = true))
-            assertEquals("$where, an assistant in the map slot", "Inset below 16.0", insetBelow(filling = false, assistantInTheMap = true))
+            assertEquals("$where, hugging", "Inset below 16.0", insetBelow(side, filling = false))
+            assertEquals("$where, filling", "Inset below 0.0", insetBelow(side, filling = true))
+            assertEquals("$where, an assistant in the map slot", "Inset below 16.0", insetBelow(side, filling = false, assistantInTheMap = true))
         }
     }
 

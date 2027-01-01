@@ -68,6 +68,14 @@ class KozmosAdaptiveMapShellHostedDetailsTest {
     /** A phone [widthDp] wide, as the default device is drawn: 3 pixels to the dp, 640 tall. */
     private fun phone(widthDp: Int) = DeviceConfig.NEXUS_5.copy(screenWidth = widthDp * 3)
 
+    /** A tablet with the panel asked for beside the map: unasked it is a sheet in the middle (decision 337). */
+    private fun besideTheMap() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
+        panelPresentation = KozmosMapPanelPresentation.Side
+    }
+
+    private var panelPresentation = KozmosMapPanelPresentation.Auto
+
     private fun read(
         presentation: KozmosPOIDetailPanelPresentation = KozmosPOIDetailPanelPresentation.Sheet,
         detents: List<KozmosMapPanelDetent> = KozmosDefaultPanelDetents,
@@ -84,7 +92,8 @@ class KozmosAdaptiveMapShellHostedDetailsTest {
                     panel = { Card(presentation, toggles) },
                     panelHeader = header,
                     panelDetents = detents,
-                    panelDetent = detent
+                    panelDetent = detent,
+                    panelPresentation = panelPresentation
                 )
             }
         }
@@ -266,7 +275,7 @@ class KozmosAdaptiveMapShellHostedDetailsTest {
     /** The surfaceless card, which products host beside the map too, is in the panel's corner there as well (decision 316). */
     @Test
     fun inASidePanelTheSurfacelessCardSitsAsFarDownAsIn() {
-        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
+        besideTheMap()
         val tree = read(presentation = KozmosPOIDetailPanelPresentation.Sheet)
         tree.assertSidePanel()
         tree.assertCorner("a side panel", down = 9f, inward = 9f)
@@ -279,7 +288,7 @@ class KozmosAdaptiveMapShellHostedDetailsTest {
      */
     @Test
     fun inASidePanelTheBorderedCardKeepsItsInternalPadding() {
-        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
+        besideTheMap()
         val tree = read(presentation = KozmosPOIDetailPanelPresentation.Panel)
         tree.assertSidePanel()
         val at = tree.closeButton()
@@ -307,7 +316,8 @@ class KozmosAdaptiveMapShellHostedDetailsTest {
                         Box(modifier = Modifier.fillMaxSize())
                     },
                     panelHeader = header,
-                    panelDetents = detents
+                    panelDetents = detents,
+                    panelPresentation = panelPresentation
                 )
             }
         }
@@ -335,14 +345,14 @@ class KozmosAdaptiveMapShellHostedDetailsTest {
     /** A side panel supplies the same top inset as a gripless sheet. */
     @Test
     fun besideTheMapTheContentIsToldTheTopInset() {
-        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
+        besideTheMap()
         assertEquals(16.dp to 0.dp, told())
     }
 
     /** Right to left the panel's end is its left edge, and the panel stands at the right, the start (decision 297). */
     @Test
     fun rightToLeftTheSidePanelsCloseButtonSitsAsFarDownAsFromTheLeft() {
-        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
+        besideTheMap()
         val tree = read(presentation = KozmosPOIDetailPanelPresentation.Panel, direction = LayoutDirection.Rtl)
         tree.assertSidePanel()
         val panel = tree.named("Map details").bounds

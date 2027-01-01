@@ -69,6 +69,14 @@ class KozmosAdaptiveMapShellPanelEndTest {
         Column { (1..count).forEach { Field(if (it == count) "Last result" else "Result $it") } }
     }
 
+    /** A tablet with the panel asked for beside the map: unasked it is a sheet in the middle (decision 337). */
+    private fun besideTheMap() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
+        presentation = KozmosMapPanelPresentation.Side
+    }
+
+    private var presentation = KozmosMapPanelPresentation.Auto
+
     private fun read(
         detents: List<KozmosMapPanelDetent> = KozmosDefaultPanelDetents,
         detent: KozmosMapPanelDetent = KozmosMapPanelDetent.Medium,
@@ -84,7 +92,8 @@ class KozmosAdaptiveMapShellPanelEndTest {
                 panel = panel,
                 panelHeader = header,
                 panelDetents = detents,
-                panelDetent = detent
+                panelDetent = detent,
+                panelPresentation = presentation
             )
         }
     }
@@ -100,7 +109,7 @@ class KozmosAdaptiveMapShellPanelEndTest {
 
     @Test
     fun inASidePanelTheContentEndsSixteenAboveThePanelsBottomEdge() {
-        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
+        besideTheMap()
         for (header in headers) for (count in listOf(2, 5)) {
             val tree = read(header = header, panel = { Results(count) })
             assertEquals("not the side panel", true, tree.isSidePanel())
@@ -176,7 +185,7 @@ class KozmosAdaptiveMapShellPanelEndTest {
 
     @Test
     fun aPartThatPadsItsOwnEndIsNotPaddedTwiceInASidePanel() {
-        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
+        besideTheMap()
         for (part in parts) {
             val tree = read(panel = part.content)
             assertEquals("not the side panel", true, tree.isSidePanel())
@@ -209,7 +218,7 @@ class KozmosAdaptiveMapShellPanelEndTest {
      */
     @Test
     fun aShortPlaceCardEndsSixteenUnderItsLastRow() {
-        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
+        besideTheMap()
         val bare = KozmosPOIPresentation(id = "a", name = "Harbour Coffee", floorLabel = "Level 2", actions = emptyList())
         val rows = listOf(
             Triple("Level 2", bare, KozmosPOIDetailsPresentation()),

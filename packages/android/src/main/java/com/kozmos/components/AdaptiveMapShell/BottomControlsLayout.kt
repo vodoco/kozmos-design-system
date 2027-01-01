@@ -50,6 +50,8 @@ internal fun TopControlsLayout(
     shown: Boolean,
     label: String,
     modifier: Modifier = Modifier,
+    /** The width of the wider one. */
+    onWidth: (Int) -> Unit = {},
     onHeight: (Int) -> Unit = {}
 ) {
     Layout(modifier = modifier.then(if (shown) Modifier.semantics {
@@ -67,6 +69,7 @@ internal fun TopControlsLayout(
             KozmosDimensions.primitivesLayoutSpacing200.roundToPx(), alignsTop = true
         )
         onHeight(geometry.height)
+        onWidth(maxOf(first.width, second.width))
         layout(constraints.maxWidth, if (shown) geometry.height else 0) {
             if (shown) {
                 first.placeRelative(geometry.start)

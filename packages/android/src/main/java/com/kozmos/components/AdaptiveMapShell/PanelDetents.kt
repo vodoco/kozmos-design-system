@@ -89,7 +89,9 @@ data class KozmosPanelMeasures(
     /** The bottom edge of the peek anchor — the panel header's, else the content's — from the sheet's top; zero when none. */
     val peekBottom: Dp = 0.dp,
     /** The panel header's bottom edge from the sheet's top, the handle's row included; zero without one. */
-    val headerBottom: Dp = 0.dp
+    val headerBottom: Dp = 0.dp,
+    /** Put away or fitted, the sheet is never taller than its content: a tablet's, a fifth of which is more than a phone's sheet needs at rest. */
+    val hugs: Boolean = false
 )
 
 /** A detent's height in a shell of [shellHeight]. */
@@ -97,7 +99,9 @@ fun KozmosMapPanelDetent.height(shellHeight: Dp, measures: KozmosPanelMeasures =
     val largest = shellHeight * KozmosMapPanelDetent.LARGE_FRACTION
     return when (this) {
         KozmosMapPanelDetent.Collapsed ->
-            if (measures.peekBottom > 0.dp) {
+            if (measures.hugs && measures.contentHeight > 0.dp) {
+                minOf(measures.contentHeight, height(shellHeight, measures.copy(hugs = false)))
+            } else if (measures.peekBottom > 0.dp) {
                 KozmosMapPanelDetent.anchoredCollapsedHeight(measures.peekBottom, shellHeight)
             } else if (measures.headerBottom > 0.dp) {
                 KozmosMapPanelDetent.headerCollapsedHeight(measures.headerBottom, shellHeight)
@@ -113,7 +117,7 @@ fun KozmosMapPanelDetent.height(shellHeight: Dp, measures: KozmosPanelMeasures =
             if (measures.contentHeight <= 0.dp) {
                 shellHeight * KozmosMapPanelDetent.MEDIUM_FRACTION
             } else {
-                measures.contentHeight.coerceIn(KozmosMapPanelDetent.Collapsed.height(shellHeight, measures), largest)
+                measures.contentHeight.coerceIn(if (measures.hugs) 0.dp else KozmosMapPanelDetent.Collapsed.height(shellHeight, measures), largest)
             }
         is KozmosMapPanelDetent.Fraction ->
             shellHeight * value.coerceIn(KozmosMapPanelDetent.MIN_FRACTION, KozmosMapPanelDetent.MAX_FRACTION)
@@ -121,7 +125,7 @@ fun KozmosMapPanelDetent.height(shellHeight: Dp, measures: KozmosPanelMeasures =
     }
 }
 
-/** The offered detents in ascending height, one per distinct height. */
+/** The offered detents in ascending height, one per distinct height: the content's own, of two as tall as a content the sheet hugs. */
 fun orderPanelDetents(
     detents: List<KozmosMapPanelDetent>,
     shellHeight: Dp,
@@ -129,7 +133,7 @@ fun orderPanelDetents(
 ): List<KozmosMapPanelDetent> {
     val seen = mutableSetOf<Int>()
     return detents
-        .sortedBy { it.height(shellHeight, measures).value }
+        .sortedWith(compareBy({ it.height(shellHeight, measures).value }, { measures.hugs && it != KozmosMapPanelDetent.Content }))
         .filter { seen.add(it.height(shellHeight, measures).value.roundToInt()) }
 }
 
