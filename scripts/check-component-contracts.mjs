@@ -9457,7 +9457,7 @@ assertContains(
 assertContains(
   files.reactColorPickerRecipe,
   source.reactColorPickerRecipe,
-  '"repeat(auto-fill, 2rem)"',
+  "`repeat(auto-fill, ${zoomedRem(2)})`",
   "React ColorPicker preset grid fits as many swatches as its width holds",
 );
 assertContains(

@@ -73,7 +73,7 @@
   .kozmos-keyboard-key {
     @apply text-xl font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
     flex: 0 0 calc(var(--kz-key) - 6px);
-    font-size: min(1.25rem, 64cqi / var(--kz-keys));
+    font-size: min(1.25rem, 62cqi / var(--kz-keys));
     position: relative;
     min-width: 0;
     min-height: 3rem;

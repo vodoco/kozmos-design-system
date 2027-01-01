@@ -40,7 +40,8 @@ const rows = (keyboard: Locator) =>
           top: top - box.top,
           width,
           height,
-          cut: words.getBoundingClientRect().width > key.clientWidth,
+          // Not clientWidth, which is rounded: a key at 320 is 19.17 wide.
+          cut: words.getBoundingClientRect().width > width,
         };
       }),
     );
