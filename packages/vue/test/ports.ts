@@ -2822,6 +2822,7 @@ export const PORTS: Port[] = [
       Default: "parity/poi-result-card.parity.spec.ts",
       SDKNumberedFeatured: "parity/poi-result-card.parity.spec.ts",
       SDKAlternative: "parity/poi-result-card.parity.spec.ts",
+      LogoAndNumber: "parity/poi-result-card.parity.spec.ts",
       LegacyMigration: "parity/poi-result-card.parity.spec.ts",
       StaffLanguageNotListed: "parity/poi-result-card.parity.spec.ts",
       FeaturedSelected: "parity/poi-result-card.parity.spec.ts",
