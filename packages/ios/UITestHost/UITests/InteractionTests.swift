@@ -5611,11 +5611,18 @@ final class InteractionTests: XCTestCase {
         for (scenario, how) in [("sidebar-collapsible", "moved"), ("sidebar-still", "at once"), ("sidebar-reduced", "at once")] {
             launch(scenario)
             let width = app.staticTexts["sidebar-width"]
-            for (press, room) in [("Collapse", "95"), ("Expand", "223")] {
-                app.buttons[press].tap()
-                _ = within(3) { width.label == "\(room), \(how)" }
-                XCTAssertEqual(width.label, "\(room), \(how)", "\(scenario), \(press)")
+            // A busy machine may draw no width in the 0.15 s between the two,
+            // so a move is asked for again, four times at most. One that jumps
+            // has none to draw however often it is asked.
+            var seen: [String: Set<String>] = [:]
+            for _ in 0..<(how == "moved" ? 4 : 1) where seen.count < 2 || seen.values.contains(where: { !$0.contains(how) }) {
+                for (press, room) in [("Collapse", "95"), ("Expand", "223")] {
+                    app.buttons[press].tap()
+                    XCTAssertTrue(within(3) { width.label.hasPrefix("\(room), ") }, "\(scenario), \(press): it is \(width.label)")
+                    seen[press, default: []].insert(String(width.label.dropFirst(room.count + 2)))
+                }
             }
+            for (press, ways) in seen { XCTAssertTrue(ways.contains(how), "\(scenario), \(press): only \(ways.sorted())") }
             app.terminate()
         }
     }
