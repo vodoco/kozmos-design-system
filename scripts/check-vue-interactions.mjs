@@ -9903,15 +9903,7 @@ const INTERACTIONS = {
    * is a stop that takes the journey back to its first step.
    */
   async guidance(page) {
-    // On a desktop the steps are in the panel, and the turn has nothing to
-    // press (decision 338).
-    const opens =
-      (await controls(page, ".kozmos-manoeuvre-card button").count()) > 0;
-    const did = [
-      opens
-        ? await INTERACTIONS["manoeuvre-card"](page)
-        : "the turn has nothing to press",
-    ];
+    const did = [await INTERACTIONS["manoeuvre-card"](page)];
     const summary = controls(page, "[data-navigation-summary]");
     const words = () =>
       controls(page, ".kozmos-manoeuvre-instruction").textContent();
@@ -9924,21 +9916,17 @@ const INTERACTIONS = {
     await settle(page);
     const second = await words();
     assert.notEqual(second, first, "Next step changes the instruction");
-    if (opens) {
-      await press(controls(page, ".kozmos-manoeuvre-row"), {
-        position: { x: 16, y: 6 },
-      });
-      await settle(page);
-    }
+    await press(controls(page, ".kozmos-manoeuvre-row"), {
+      position: { x: 16, y: 6 },
+    });
+    await settle(page);
     assert.equal(
       (await controls(page, '[aria-current="step"]').textContent()).trim(),
       second.trim(),
       "the itinerary's current step is the card's",
     );
-    if (opens) {
-      await press(controls(page, ".kozmos-manoeuvre-disclosure"));
-      await settle(page);
-    }
+    await press(controls(page, ".kozmos-manoeuvre-disclosure"));
+    await settle(page);
     did.push(`on to "${second.trim()}"`);
     const at = await position();
     const left = await summary.textContent();
@@ -10081,8 +10069,8 @@ const INTERACTIONS = {
       0,
       "there is no turn",
     );
-    const steps = controls(page, "aside [role=region] li");
-    assert((await steps.count()) > 1, "the steps are in the panel");
+    const steps = controls(page, "aside section ol > li");
+    assert((await steps.count()) > 3, "the steps are in the panel");
     assert.equal(
       await controls(page, "aside [aria-current]").count(),
       0,
@@ -10110,7 +10098,7 @@ const INTERACTIONS = {
       `the panel starts with the destination, its close in the corner (${JSON.stringify(at)})`,
     );
     const did = [];
-    const changes = controls(page, "aside [role=region] li button");
+    const changes = controls(page, "aside section li button");
     assert.equal(await changes.count(), 2, "From and To have a Change each");
     for (const [name, button] of [
       ["the close", close],

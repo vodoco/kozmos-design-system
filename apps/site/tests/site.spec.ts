@@ -4190,7 +4190,9 @@ test.describe("wayfinding example", () => {
     await nobody("the route");
     await expect(stepFree).toBeVisible();
     await expect(panel.getByText("Head towards the atrium")).toBeVisible();
-    await expect(panel.getByText("Turn left for the lifts")).toBeVisible();
+    await expect(
+      panel.getByText("Turn right for the escalators"),
+    ).toBeVisible();
     await expect(panel.locator("[aria-current]")).toHaveCount(0);
     expect(await axeViolations(page)).toEqual([]);
     // Change, beside To, is the way to another place.
