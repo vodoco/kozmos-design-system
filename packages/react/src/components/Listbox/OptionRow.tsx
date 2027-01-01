@@ -1,4 +1,4 @@
-import { useId, type HTMLAttributes } from "react";
+import { useEffect, useId, useRef, type HTMLAttributes } from "react";
 import { Check } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import {
@@ -12,6 +12,7 @@ import {
   OPTION_TRAILING_CLASS,
   optionInitials,
   optionTrailingId,
+  watchOptionWords,
 } from "../../recipes/option";
 import { Avatar, AvatarFallback, AvatarImage } from "../Avatar/Avatar";
 import type { ComboboxOption } from "../Combobox";
@@ -37,6 +38,8 @@ export function OptionRow({
   // The trailing words are the option's description, not its name: drawn
   // after the label, they would run into it ("NameText").
   const trailingId = optionTrailingId(id ?? ownId);
+  const name = useRef<HTMLSpanElement>(null);
+  useEffect(() => watchOptionWords(name.current!), [option.label]);
   return (
     <div
       {...props}
@@ -58,7 +61,9 @@ export function OptionRow({
         </Avatar>
       )}
       <span className={OPTION_CONTENT_CLASS}>
-        <span className={OPTION_LABEL_CLASS}>{option.label}</span>
+        <span ref={name} className={OPTION_LABEL_CLASS}>
+          {option.label}
+        </span>
         {option.description && (
           <span className={OPTION_DESCRIPTION_CLASS}>{option.description}</span>
         )}

@@ -150,3 +150,25 @@ export function nextEnabledIndex(
 
   return -1;
 }
+
+/**
+ * Follows an option's name for a word wider than its line, "Internatio…" at
+ * twice the text size in a narrow list (decision 352), and marks the name
+ * while it has one, for the stylesheet to end that word in an ellipsis. A
+ * name of more lines than it may have is left to the ellipsis at its end: it
+ * cannot have both. The name is as tall marked as not, so the mark never
+ * moves what it measures. Returns what stops it.
+ */
+export function watchOptionWords(name: HTMLElement): () => void {
+  if (typeof ResizeObserver === "undefined") return () => {};
+  const observer = new ResizeObserver(() => {
+    name.toggleAttribute(
+      "data-long-word",
+      name.scrollWidth > name.clientWidth &&
+        // Each is rounded on its own, so a fraction of a line is not a line.
+        name.scrollHeight <= name.clientHeight + 1,
+    );
+  });
+  observer.observe(name);
+  return () => observer.disconnect();
+}
