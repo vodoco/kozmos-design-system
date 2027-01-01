@@ -694,8 +694,9 @@ export const AttributionWithSheet: Story = {
   render: hostingLanguage(attributedSheet),
 };
 
+/** As wide as a desktop: a narrower map, a tablet's, has the sheet instead. */
 export const AttributionBesidePanel: Story = {
-  args: { ...sized(1000, 600), defaultPanelDetent: "collapsed" },
+  args: sized(1100, 600),
   render: hostingLanguage(attributedSheet),
 };
 
@@ -816,7 +817,7 @@ const withExit = (exit: () => Nodes | null, info = true) => {
  * goes to the top end, above the map's information.
  */
 export const StatusAndTopCornersBesidePanel: Story = {
-  args: { ...sized(1000, 600), panelDetents: ["collapsed"] },
+  args: sized(1100, 600),
   render: (args) => ({
     setup() {
       const { onLayoutChange, controlsTopEnd } = withExit(exitMainMall);

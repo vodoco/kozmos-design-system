@@ -657,11 +657,13 @@ export const AttributionWithSheet: Story = {
   },
 };
 
+/** As wide as a desktop: a narrower map, a tablet's, has the sheet instead. */
 export const AttributionBesidePanel: Story = {
   render: RegisteredAttribution.render,
   args: {
     ...AttributionWithSheet.args,
-    style: { width: 1000, height: 600, maxWidth: "100%" },
+    defaultPanelDetent: undefined,
+    style: { width: 1100, height: 600, maxWidth: "100%" },
   },
 };
 
@@ -810,7 +812,8 @@ export const StatusAndTopCornersBesidePanel: Story = {
   render: (args) => <MapWithExit {...args} exit={exitMainMall} />,
   args: {
     ...StatusAndTopCorners.args,
-    style: { width: 1000, height: 600, maxWidth: "100%" },
+    panelDetents: undefined,
+    style: { width: 1100, height: 600, maxWidth: "100%" },
     panelHeader: <div className="px-4">{searchPlaces}</div>,
     status: <MapStatusPill tone="success">Route updated</MapStatusPill>,
   },
