@@ -29,6 +29,7 @@ import {
   resolveAdaptiveMapLayout,
   MAP_PHONE_WIDTH,
   resolveMapCard,
+  resolveMapCardCap,
   resolveMapInsets,
   resolveMapScreen,
   resolveSheetAcross,
@@ -932,7 +933,7 @@ export function resolveMapShell(input: MapShellInput) {
     // finger, the keyboard's keys, never moves as what is over them does. It
     // stands over the corners and the logo between them, or between the corners
     // with the logo over it, and never covers a top corner it has no room
-    // beside.
+    // beside. A long list scrolls in it, and the map over it stays a map.
     const row = card.low
       ? 0
       : Math.max(measured.bottomControlsHeight, reservedAttributionHeight);
@@ -947,7 +948,10 @@ export function resolveMapShell(input: MapShellInput) {
       card.low ? reservedAttributionHeight : 0,
     ].reduce((sum, height) => sum + (height && height + 16), 0);
     const foot = layout.panelBounds.y + layout.panelBounds.height;
-    panelCap = Math.max(0, layout.panelBounds.height - clear);
+    panelCap = Math.min(
+      Math.max(0, layout.panelBounds.height - clear),
+      resolveMapCardCap(whole.height),
+    );
     layout.panelBounds.y = foot - (row && row + 16);
   }
   if (panelCap !== undefined && layout.panelBounds) {

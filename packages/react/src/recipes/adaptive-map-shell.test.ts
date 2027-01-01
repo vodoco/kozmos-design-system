@@ -317,8 +317,8 @@ describe("the map shell on a kiosk (decisions 339 and 353)", () => {
       width: 760,
       bottom: 16,
       height: "auto",
-      // All of the map but its edges and the logo's row.
-      maxHeight: 600 - 32 - 24 - 16,
+      // Three fifths of the map at the most, or a search and its keyboard.
+      maxHeight: 376,
     });
     expect(panel(shell).top).toBeUndefined();
     expect(shell.panel.className).toContain("rounded-panel");
@@ -326,9 +326,9 @@ describe("the map shell on a kiosk (decisions 339 and 353)", () => {
     const edges = { left: 16, width: 1067 - 32 };
     expect(shell.topControls.style).toMatchObject({ ...edges, top: 16 });
     expect(shell.bottomControls.style).toMatchObject({ ...edges, bottom: 16 });
-    // Over a card 400 tall, as the status is.
-    expect(shell.attribution.style.bottom).toBe(16 + 400 + 16);
-    expect(shell.status.style).toMatchObject({ ...edges, bottom: 432 });
+    // Over a card as tall as it may be, as the status is.
+    expect(shell.attribution.style.bottom).toBe(16 + 376 + 16);
+    expect(shell.status.style).toMatchObject({ ...edges, bottom: 408 });
   });
   it("stands it a phone wide over the corners upright, the logo between them", () => {
     const shell = kiosk(...UPRIGHT);
@@ -336,7 +336,7 @@ describe("the map shell on a kiosk (decisions 339 and 353)", () => {
       left: 99,
       width: 402,
       bottom: 16 + 48 + 16,
-      maxHeight: 1067 - 32 - 64,
+      maxHeight: 1067 * 0.6,
     });
     expect(shell.bottomControls.style.bottom).toBe(16);
     expect(shell.attribution.style.bottom).toBe(16);
@@ -362,16 +362,28 @@ describe("the map shell on a kiosk (decisions 339 and 353)", () => {
     expect(shell.panelContent.style.overflowY).toBe("auto");
     expect(shell.panelContent.className).toContain("flex-auto");
   });
+  it("keeps the map in view over a long list", () => {
+    for (const [width, height] of [WIDE, UPRIGHT]) {
+      const shell = kiosk(width, height, { measured: { panelHeight: 2000 } });
+      const { panelBounds } = JSON.parse(shell.snapshot);
+      expect(panelBounds.height).toBe(Math.max(376, height * 0.6));
+      // What the product is told to keep its places clear of.
+      expect(height - shell.insets.bottom).toBeGreaterThan(height * 0.25);
+    }
+    // Not where there is less room than that: its edges and the logo's row.
+    const low = kiosk(1067, 400, { measured: { panelHeight: 2000 } });
+    expect(panel(low).maxHeight).toBe(400 - 32 - 24 - 16);
+  });
   it("takes all of its room for a part that fills its panel", () => {
     const shell = kiosk(...WIDE, { panelFills: true });
-    expect(panel(shell).height).toBe(528);
+    expect(panel(shell).height).toBe(376);
   });
   it("leaves the detents to screens that have a grip", () => {
     const shell = kiosk(...WIDE, {
       panelDetents: ["collapsed", "large"],
       detent: "collapsed",
     });
-    expect(panel(shell)).toMatchObject({ height: "auto", maxHeight: 528 });
+    expect(panel(shell)).toMatchObject({ height: "auto", maxHeight: 376 });
     expect(shell.activeDetent).toBe("content");
     expect(shell.handle).toBeFalsy();
   });

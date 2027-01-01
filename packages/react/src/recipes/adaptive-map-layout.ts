@@ -159,6 +159,14 @@ export const resolveMapCard = (map: LayoutRect, cornerWidth = 0) => {
   return { low, width, x: map.x + (map.width - width) / 2 };
 };
 
+/**
+ * The tallest a kiosk's card is: three fifths of the map, whose rest is where
+ * its places and its route are seen, or the 376 that a search, a row of matches
+ * and the keyboard under them take.
+ */
+export const resolveMapCardCap = (mapHeight: number) =>
+  Math.max(376, mapHeight * 0.6);
+
 /** React policy for the shared contract; geometry never owns product state. */
 export function resolveAdaptiveMapLayout(
   input: AdaptiveMapLayoutInput,
