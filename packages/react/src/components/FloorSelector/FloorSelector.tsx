@@ -49,6 +49,7 @@ import {
   markedResultCount,
   USER_LEVEL_DOT_CLASS,
 } from "../../recipes/floor-selector";
+import { ownBox } from "../../recipes/kiosk";
 
 export type FloorSelectorOption = FloorPresentation | string;
 
@@ -373,8 +374,8 @@ const CollapsibleFloorSelector = React.forwardRef<
         if (!current || content.clientHeight <= 0 || !overflows) return;
         // Positioning supplies the scroll viewport after autofocus. Scroll
         // this list only; never move the embedding page to reveal the floor.
-        const item = current.getBoundingClientRect();
-        const viewport = content.getBoundingClientRect();
+        const item = ownBox(current);
+        const viewport = ownBox(content);
         if (item.top < viewport.top || item.bottom > viewport.bottom) {
           content.scrollTop +=
             item.top -

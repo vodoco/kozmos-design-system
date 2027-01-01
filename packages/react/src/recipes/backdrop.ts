@@ -6,6 +6,7 @@
  * filled later is lit; it writes only when the cut-out moves.
  */
 
+import { ownBox, zoomOf } from "./kiosk";
 import { standardMotion } from "./standard-motion";
 
 /** A box in the viewport's coordinates, as `getBoundingClientRect()` gives one. */
@@ -250,7 +251,7 @@ export function createCutout() {
       return;
     }
     const r = Math.max(0, Math.min(hole.r, hole.w / 2, hole.h / 2));
-    const origin = root.getBoundingClientRect();
+    const origin = ownBox(root);
     scrim.style.setProperty(
       "clip-path",
       clipPath(origin.width, origin.height, { ...hole, r }),
@@ -320,11 +321,12 @@ export function createCutout() {
       return;
     }
     const origin = root.getBoundingClientRect();
+    const zoom = zoomOf(root);
     const hole: Hole = {
-      x: lit.l - origin.left - padding,
-      y: lit.t - origin.top - padding,
-      w: lit.r - lit.l + 2 * padding,
-      h: lit.b - lit.t + 2 * padding,
+      x: (lit.l - origin.left) / zoom - padding,
+      y: (lit.t - origin.top) / zoom - padding,
+      w: (lit.r - lit.l) / zoom + 2 * padding,
+      h: (lit.b - lit.t) / zoom + 2 * padding,
       r: radius,
     };
     if (moved && drawn && frames - shown > 1) {

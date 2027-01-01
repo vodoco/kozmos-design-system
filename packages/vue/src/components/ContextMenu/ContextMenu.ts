@@ -40,6 +40,7 @@ import {
   menuHeadedRowsClass,
   openContextMenuAt,
   opensContextMenuFromKeyboard,
+  densityPlacement,
 } from "#kozmos-recipes";
 import {
   composed,
@@ -432,7 +433,10 @@ export const KozmosContextMenuContent = defineComponent({
             RekaContent,
             mergeProps(
               {
-                ...given(props, Object.keys(POINT_POPPER_PROPS)),
+                ...densityPlacement(
+                  given(props, Object.keys(POINT_POPPER_PROPS)),
+                  panel.portal.density.value,
+                ),
                 asChild: headed || props.asChild,
                 forceMount: props.forceMount,
                 loop: props.loop,

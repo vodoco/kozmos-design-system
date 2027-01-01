@@ -6,6 +6,8 @@
  * (`recipes.framework-free.test.ts`).
  */
 
+import { zoomOf } from "./kiosk";
+
 /**
  * The handle: the panel's edge, a line 1 wide, pressed 13 wide. Owned, so a
  * host without @scope resizes too.
@@ -112,7 +114,7 @@ export const createResizeHandle = (read: () => ResizeHandleReading) => {
     },
     pointerMove(event: HandlePointer) {
       if (pressed?.id !== event.pointerId) return;
-      const moved = event.clientX - pressed.x;
+      const moved = (event.clientX - pressed.x) / zoomOf(event.currentTarget);
       if (!dragged) {
         if (Math.abs(moved) < DRAG_THRESHOLD) return;
         dragged = true;

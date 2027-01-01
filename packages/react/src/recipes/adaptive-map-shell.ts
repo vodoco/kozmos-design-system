@@ -13,6 +13,7 @@
  * as React names them (`className`, `tabIndex`, a style's numbers in
  * pixels), so the two frameworks cannot place one differently.
  */
+import { ownBox, zoomOf } from "./kiosk";
 import type {
   AdaptiveMapLayoutSnapshot,
   MapCollisionInsets,
@@ -151,7 +152,7 @@ function measurePeekBottom(
 ): number {
   const sheet = content?.parentElement ?? header?.parentElement;
   if (!sheet) return 0;
-  const top = sheet.getBoundingClientRect().top;
+  const top = ownBox(sheet).top;
   const inHeader = header?.querySelector<HTMLElement>(
     "[data-kozmos-peek-anchor]",
   );
@@ -160,9 +161,9 @@ function measurePeekBottom(
   );
   // An anchor in the content means there is content: it was found in it.
   const bottom = inHeader
-    ? inHeader.getBoundingClientRect().bottom - top
+    ? ownBox(inHeader).bottom - top
     : inContent
-      ? inContent.getBoundingClientRect().bottom - top + content!.scrollTop
+      ? ownBox(inContent).bottom - top + content!.scrollTop
       : 0;
   return positive(bottom);
 }
@@ -178,10 +179,7 @@ function measureHeaderBottom(header: HTMLElement | null): number {
   // Padding belongs to layout, not to the header's visible content. In
   // particular an empty slot must not raise the collapsed detent.
   if (header!.offsetHeight <= topPadding + bottomPadding) return 0;
-  const bottom =
-    header!.getBoundingClientRect().bottom -
-    bottomPadding -
-    sheet.getBoundingClientRect().top;
+  const bottom = ownBox(header!).bottom - bottomPadding - ownBox(sheet).top;
   return positive(bottom);
 }
 
@@ -601,9 +599,10 @@ export function observeMapShellKeyboard(
         ? Math.max(
             0,
             Math.round(
-              Math.min(root()!.getBoundingClientRect().bottom, innerHeight) -
+              (Math.min(root()!.getBoundingClientRect().bottom, innerHeight) -
                 viewport.offsetTop -
-                viewport.height,
+                viewport.height) /
+                zoomOf(root()),
             ),
           )
         : 0,
@@ -1551,6 +1550,8 @@ type SheetPointer = Pick<
  */
 export function createPanelDrag() {
   let drag: {
+    /** How many of the page's pixels one of the sheet's is. */
+    zoom: number;
     pointerId: number;
     startX: number;
     startY: number;
@@ -1588,22 +1589,26 @@ export function createPanelDrag() {
         )
           startScrollTop = node.scrollTop;
       }
+      // All of it in the sheet's own pixels (the kiosk density).
+      const zoom = zoomOf(event.currentTarget);
       drag = {
+        zoom,
         pointerId: event.pointerId,
-        startX: event.clientX,
-        startY: event.clientY,
+        startX: event.clientX / zoom,
+        startY: event.clientY / zoom,
         startHeight: settledHeight,
         startScrollTop,
         kind: null,
         leans: null,
-        samples: [[event.timeStamp, event.clientY]],
+        samples: [[event.timeStamp, event.clientY / zoom]],
       };
     },
     /** The sheet's height under the finger, once the drag is the sheet's. */
     move(event: SheetPointer, atLargestDetent: boolean): number | undefined {
       if (!drag || drag.pointerId !== event.pointerId) return;
-      const dx = event.clientX - drag.startX;
-      const dy = event.clientY - drag.startY;
+      const dx = event.clientX / drag.zoom - drag.startX;
+      const y = event.clientY / drag.zoom;
+      const dy = y - drag.startY;
       if (drag.kind === null) {
         if (!dx && !dy) return;
         drag.leans = decidePanelDrag({
@@ -1622,7 +1627,7 @@ export function createPanelDrag() {
         }
       }
       if (drag.kind !== "sheet") return;
-      drag.samples.push([event.timeStamp, event.clientY]);
+      drag.samples.push([event.timeStamp, y]);
       return drag.startHeight - dy;
     },
     /**
@@ -1642,7 +1647,8 @@ export function createPanelDrag() {
       drag = null;
       if (current.kind !== "sheet") return;
       suppressClick = true;
-      const dy = event.clientY - current.startY;
+      const y = event.clientY / current.zoom;
+      const dy = y - current.startY;
       // The flick's velocity over its last 100 ms, projected 120 ms on, so a
       // fast short drag still lands on the detent it was aiming for.
       const recent = current.samples.filter(
@@ -1650,7 +1656,7 @@ export function createPanelDrag() {
       );
       const first = recent[0] ?? current.samples[current.samples.length - 1]!;
       const elapsed = event.timeStamp - first[0];
-      const velocity = elapsed > 0 ? (event.clientY - first[1]) / elapsed : 0;
+      const velocity = elapsed > 0 ? (y - first[1]) / elapsed : 0;
       return current.startHeight - dy - velocity * 120;
     },
     // A tap that ends a drag must not open what the finger stopped on.

@@ -1,3 +1,4 @@
+import { zoomOf } from "./kiosk";
 import { safeHref } from "./safe-href";
 
 /**
@@ -67,7 +68,7 @@ export const mapInfoPresentation = (wide: boolean): "side" | "full-screen" =>
  * 24rem and scales with text, so enlarged text must also get more room.
  */
 export const mapInfoIsWide = (host: HTMLElement): boolean =>
-  Math.min(host.clientWidth, window.innerWidth) >=
+  Math.min(host.clientWidth, window.innerWidth / zoomOf(host)) >=
   720 + 24 * parseFloat(getComputedStyle(document.documentElement).fontSize);
 
 /**

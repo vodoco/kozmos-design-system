@@ -12,7 +12,7 @@ export const DIALOG_OVERLAY_CLASS =
 
 /** The panel, centred in the window, at either size. */
 export const DIALOG_CONTENT_CLASS =
-  "kozmos-dialog-content fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto -translate-x-1/2 -translate-y-1/2 gap-6 border bg-background p-4 shadow-overlay transition-none duration-300 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] rounded-panel";
+  "kozmos-dialog-content fixed left-1/2 top-1/2 z-50 grid w-[calc(100%-2rem)] max-h-[calc(100dvh/var(--kozmos-zoom,1)-2rem)] overflow-y-auto -translate-x-1/2 -translate-y-1/2 gap-6 border bg-background p-4 shadow-overlay transition-none duration-300 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] rounded-panel";
 
 /**
  * `default`: at most 512 wide. `full`: the window less 16 on each side
@@ -21,7 +21,7 @@ export const DIALOG_CONTENT_CLASS =
  */
 export const DIALOG_CONTENT_SIZE_CLASSES = {
   default: "max-w-lg",
-  full: "max-w-none h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)]",
+  full: "max-w-none h-[calc(100dvh/var(--kozmos-zoom,1)-2rem)] grid-rows-[auto_minmax(0,1fr)]",
 } as const;
 
 /** The panel's size classes: `full` for `full`, the default's otherwise. */

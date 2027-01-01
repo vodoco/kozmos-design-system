@@ -8,6 +8,7 @@ import {
   InfoCircle,
   XClose,
 } from "@kozmos-ds/icons";
+import { DensityContext } from "../../theme/density-context";
 import { ThemeProviderContext } from "../../theme/theme-context";
 import { useKozmosAnalytics } from "../../utils/analytics";
 import type { ToastTone } from "./toast-store";
@@ -76,6 +77,9 @@ const ToastViewport = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <ToastPrimitive.Viewport
     ref={ref}
+    // The density it is asked for at, wherever it is drawn: a kiosk's list is
+    // larger in the portal too.
+    data-kozmos-density={React.useContext(DensityContext)}
     className={cn(TOAST_VIEWPORT_CLASS, className)}
     {...props}
   />

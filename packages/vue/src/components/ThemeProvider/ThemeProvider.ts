@@ -14,6 +14,7 @@ import {
   type VNode,
 } from "vue";
 import { ConfigProvider, injectConfigProviderContext } from "reka-ui";
+import { densityWithin } from "#kozmos-recipes";
 import {
   DensityKey,
   MotionKey,
@@ -103,8 +104,11 @@ export const KozmosThemeProvider = defineComponent({
     const dir = computed<"ltr" | "rtl">(
       () => props.dir ?? parent?.dir.value ?? "ltr",
     );
-    const density = computed<KozmosDensity>(
-      () => props.density ?? inheritedDensity?.value ?? "touch",
+    const density = computed<KozmosDensity>(() =>
+      densityWithin(
+        inheritedDensity?.value,
+        props.density ?? inheritedDensity?.value ?? "touch",
+      ),
     );
     // Both themes' sets are inherited, so a nested provider that resolves to
     // the other theme applies that theme's set, not this one's.

@@ -1,3 +1,31 @@
+/* The kiosk density (decision 279): touch's sizes, which it shares, all drawn
+   1.8 times as large. `zoom` scales what the lengths are, so text, controls,
+   spaces, corners and edges stay in proportion and text stays sharp. The
+   outermost mark zooms and those inside it do not again. A provider's portal
+   does not: a popup is placed in it in the page's own pixels, and carries the
+   mark itself. `--kozmos-zoom` is for a length that is already the page's: a
+   part of the window, and what a popper measures. recipes/kiosk.ts has the
+   same number for scripts. */
+@kozmos-owned {
+  [data-kozmos-density="kiosk"]:not([data-kozmos-portal]) {
+    --kozmos-zoom: 1.8;
+    zoom: 1.8;
+  }
+  [data-kozmos-density="kiosk"]:not([data-kozmos-portal])
+    [data-kozmos-density="kiosk"] {
+    zoom: 1;
+  }
+  /* A popup's arrow: a popper measures it, and puts it along the popup's edge,
+     in the page's pixels. Fixed, it reads that edge from its own box round the
+     popup, which is what both are placed in, and not from the popup. */
+  [data-kozmos-density="kiosk"] > span[style*="absolute"]:has(> svg) {
+    position: fixed !important;
+    zoom: calc(1 / var(--kozmos-zoom));
+  }
+  [data-kozmos-density="kiosk"] > span[style*="absolute"] > svg {
+    zoom: var(--kozmos-zoom);
+  }
+}
 /* OnScreenKeyboard (decisions 353 and 354). A letter is one of `--kz-keys`
    across the row, which is as many as its widest row has, so every letter is
    as wide as every other. The keys at both ends are `--kz-side` letters wide,

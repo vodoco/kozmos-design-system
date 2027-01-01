@@ -22,11 +22,11 @@ export const DRAWER_OVERLAY_INLINE_CLASS =
  */
 export const DRAWER_SIDE_CLASSES: Record<DrawerSideName, string> = {
   bottom:
-    "kozmos-drawer-bottom inset-x-0 bottom-0 max-h-[80vh] rounded-t-panel border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+    "kozmos-drawer-bottom inset-x-0 bottom-0 max-h-[calc(80vh/var(--kozmos-zoom,1))] rounded-t-panel border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
   left: "kozmos-drawer-left inset-y-0 left-0 h-full w-96 rounded-r-panel border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left",
   right:
     "kozmos-drawer-right inset-y-0 right-0 h-full w-96 rounded-l-panel border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
-  top: "kozmos-drawer-top inset-x-0 top-0 max-h-[80vh] rounded-b-panel border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
+  top: "kozmos-drawer-top inset-x-0 top-0 max-h-[calc(80vh/var(--kozmos-zoom,1))] rounded-b-panel border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
 };
 
 /**
@@ -56,7 +56,7 @@ export const DRAWER_CONTENT_SURFACE_CLASS =
 export const DRAWER_CONTENT_BORDER_CLASS = "border-border";
 /** At its edge, inline, the region is a limit too: past it is the header. */
 export const DRAWER_CONTENT_INLINE_EDGE_CLASS =
-  "kozmos-drawer-inline-edge max-h-[min(100%,80vh)]";
+  "kozmos-drawer-inline-edge max-h-[min(100%,80vh/var(--kozmos-zoom,1))]";
 
 /**
  * The drawer's panel classes, in the order React's `cn` joins them, before

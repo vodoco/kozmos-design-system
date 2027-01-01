@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import type { ThemeDensity } from "../components/ThemeProvider/ThemeProvider";
+import { densityWithin } from "../recipes/kiosk";
 import { DensityContext } from "./density-context";
 
 export interface DensityScopeProps {
@@ -23,13 +24,15 @@ export interface DensityScopeProps {
  * and the design configuration around it carry on unchanged. Every SDK part's
  * root is a touch scope, so it keeps the SDK's geometry on a compact page
  * (decision 89), the assistant's too unless a product asks it for the page's
- * (GAP-500).
+ * (GAP-500). All of a kiosk scope is a kiosk's, a scope inside it at another
+ * density included.
  */
 export function DensityScope({
-  density,
+  density: asked,
   asChild = false,
   children,
 }: DensityScopeProps) {
+  const density = densityWithin(React.useContext(DensityContext), asked);
   // One attribute needs no Slot: the child keeps its own props and its ref.
   return (
     <DensityContext.Provider value={density}>

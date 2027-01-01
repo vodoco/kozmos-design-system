@@ -7,6 +7,7 @@
  * alone.
  */
 
+import { ownBox } from "./kiosk";
 import { motionReduced } from "./reduced-motion";
 
 /**
@@ -53,12 +54,12 @@ const ACTIVE_TAB = '[role="tab"][data-state="active"]';
 export function revealTab(list: HTMLElement, tab: Element, animate: boolean) {
   if (list.scrollWidth <= list.clientWidth) return;
   const style = getComputedStyle(list);
-  const frame = list.getBoundingClientRect();
+  const frame = ownBox(list);
   const start = frame.left + list.clientLeft;
   const left = start + (parseFloat(style.scrollPaddingLeft) || 0);
   const right =
     start + list.clientWidth - (parseFloat(style.scrollPaddingRight) || 0);
-  const box = tab.getBoundingClientRect();
+  const box = ownBox(tab);
   // Past the start edge, the start goes to it; past the end edge, the end,
   // unless that would push the start out: a tab wider than the track shows
   // its start.

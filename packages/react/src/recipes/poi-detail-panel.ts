@@ -1,3 +1,4 @@
+import { ownBox } from "./kiosk";
 import type {
   POIAction,
   POIDetailsPresentation,
@@ -272,8 +273,8 @@ export function revealInPOIActions(event: {
 }) {
   if (event.target === event.currentTarget) return;
   const strip = event.currentTarget as HTMLElement;
-  const target = (event.target as Element).getBoundingClientRect();
-  const viewport = strip.getBoundingClientRect();
+  const target = ownBox(event.target as Element);
+  const viewport = ownBox(strip);
   const delta =
     target.left < viewport.left
       ? target.left - viewport.left - 4

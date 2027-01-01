@@ -69,6 +69,7 @@ import {
   SELECT_VIEWPORT_POPPER_CLASS,
   selectCountText,
   selectItemNaming,
+  densityPlacement,
 } from "#kozmos-recipes";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
 import { KozmosCounter } from "../Counter/Counter";
@@ -880,13 +881,18 @@ export const KozmosSelectContent = defineComponent({
             asChild: ownPanel ? true : props.asChild,
             forceMount: props.forceMount,
             side: props.side,
-            sideOffset: props.sideOffset,
             align: props.align,
-            alignOffset: props.alignOffset,
-            arrowPadding: props.arrowPadding,
+            ...densityPlacement(
+              {
+                sideOffset: props.sideOffset,
+                alignOffset: props.alignOffset,
+                arrowPadding: props.arrowPadding,
+                collisionPadding: props.collisionPadding,
+              },
+              density?.value,
+            ),
             avoidCollisions: props.avoidCollisions,
             collisionBoundary: props.collisionBoundary,
-            collisionPadding: props.collisionPadding,
             sticky: props.sticky,
             hideWhenDetached: props.hideWhenDetached,
             updatePositionStrategy: props.updatePositionStrategy,

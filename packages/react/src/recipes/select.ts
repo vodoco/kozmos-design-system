@@ -47,10 +47,10 @@ export const SELECT_CONTENT_CLASS = `relative z-50 max-h-96 min-w-32 overflow-hi
  * It replaces the content's own 384 cap (cn keeps the later max-height).
  */
 export const SELECT_CONTENT_POPPER_CLASS =
-  "max-h-[min(24rem,var(--radix-select-content-available-height))] data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1";
+  "max-h-[min(24rem,var(--radix-select-content-available-height)/var(--kozmos-zoom,1))] data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1";
 export const SELECT_VIEWPORT_CLASS = "p-3";
 export const SELECT_VIEWPORT_POPPER_CLASS =
-  "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]";
+  "h-[calc(var(--radix-select-trigger-height)/var(--kozmos-zoom,1))] w-full min-w-[calc(var(--radix-select-trigger-width)/var(--kozmos-zoom,1))]";
 
 export const SELECT_LABEL_CLASS = "px-3 py-1.5 text-sm font-semibold";
 

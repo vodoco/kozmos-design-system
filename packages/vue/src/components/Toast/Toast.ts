@@ -41,7 +41,7 @@ import {
   TOAST_WITH_ICON_CLASS,
   toastTone,
 } from "#kozmos-recipes";
-import { ThemeKey } from "../../theme/injection";
+import { ThemeKey, useKozmosDensity } from "../../theme/injection";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
 import { useControllable } from "../shared/controllable";
 import { useLayerBranch } from "../shared/layers";
@@ -267,6 +267,7 @@ export const KozmosToastViewport = defineComponent({
   slots: Object as SlotsType<{ default?: () => VNode[] }>,
   setup(props, { attrs, slots }) {
     const context = useProvider("ToastViewport");
+    const density = useKozmosDensity();
     const wrapper = shallowRef<HTMLElement | null>(null);
     const head = shallowRef<HTMLElement | null>(null);
     const tail = shallowRef<HTMLElement | null>(null);
@@ -392,6 +393,8 @@ export const KozmosToastViewport = defineComponent({
               as: "ol",
               asChild: props.asChild,
               tabindex: -1,
+              // The density it is asked for at, wherever it is drawn.
+              "data-kozmos-density": density?.value,
               ...rest,
               class: cn(TOAST_VIEWPORT_CLASS, normalizeClass(className)),
               ref: setViewport,

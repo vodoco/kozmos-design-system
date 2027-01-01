@@ -6,6 +6,7 @@
  * listens for a press on a point. Framework-free
  * (`recipes.framework-free.test.ts`).
  */
+import { zoomOf } from "./kiosk";
 import { cn } from "../utils";
 import { nextEnabledIndex } from "./option";
 import { surfaceClass, type SurfaceVariant } from "./surface";
@@ -324,7 +325,10 @@ export function createRouteMove(
       const { from, handle, list, rows } = held;
       // The list may scroll under the finger.
       let by =
-        event.clientY - held.y - (list.getBoundingClientRect().top - held.top);
+        (event.clientY -
+          held.y -
+          (list.getBoundingClientRect().top - held.top)) /
+        zoomOf(list);
       if (!dragged) {
         if (Math.abs(by) < MOVE_THRESHOLD) return;
         dragged = true;

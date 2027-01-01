@@ -50,7 +50,7 @@ export const FIELD_CHEVRON_OPEN_CLASS = "rotate-180";
  * Inline, outside the popper, the variable is unset and 16rem holds.
  */
 export const FIELD_POPUP_MAX_HEIGHT =
-  "min(16rem, var(--radix-popper-available-height, 16rem))";
+  "min(16rem, var(--radix-popper-available-height, 16rem * var(--kozmos-zoom, 1)) / var(--kozmos-zoom, 1))";
 /** The popper's box in the theme's portal, under the field. */
 export const FIELD_POPUP_CONTENT_CLASS = "kozmos-reset z-50";
 /** Where the popper places it: under the field, from its start, 6 below, as the date and time fields' panels are, 8 from the window's edge. */

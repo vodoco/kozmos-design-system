@@ -71,7 +71,9 @@ export const KozmosOnScreenKeyboard = defineComponent({
      *  one, the key is not drawn. English when you give none. */
     layouts: {
       type: Array as PropType<readonly KozmosOnScreenKeyboardLayout[]>,
-      default: () => [ON_SCREEN_KEYBOARD_ENGLISH],
+      default: (): readonly KozmosOnScreenKeyboardLayout[] => [
+        ON_SCREEN_KEYBOARD_ENGLISH,
+      ],
     },
     /** The alphabet shown, by its `id`, when you keep it yourself:
      *  `v-model:layout`. */

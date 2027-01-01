@@ -72,6 +72,7 @@ export * from "./instruction";
 export * from "./itinerary";
 export * from "./kbd";
 export * from "./keyboard-scroll";
+export * from "./kiosk";
 export * from "./label";
 export * from "./language-switcher";
 export * from "./link";

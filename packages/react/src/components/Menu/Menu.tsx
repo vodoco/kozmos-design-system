@@ -20,6 +20,8 @@ import {
   menuSubTriggerClass,
   type MenuItemExternalProps,
 } from "./menu-parts";
+import { densityPlacement } from "../../recipes/kiosk";
+import { DensityContext } from "../../theme/density-context";
 
 // Whether the menu is modal, as Radix's `modal` says (true unless set false).
 // False outside Kozmos's Menu: a MenuContent under some other root makes
@@ -72,7 +74,7 @@ const MenuSubContent = React.forwardRef<
   <DropdownMenuPrimitive.SubContent
     ref={ref}
     className={cn(menuContentClass, className)}
-    {...props}
+    {...densityPlacement(props, React.useContext(DensityContext))}
   />
 ));
 MenuSubContent.displayName = DropdownMenuPrimitive.SubContent.displayName;
@@ -86,6 +88,7 @@ const MenuContent = React.forwardRef<
   }
 >(({ className, sideOffset = 4, portalContainer, ...props }, ref) => {
   const modal = React.useContext(MenuModalContext);
+  const density = React.useContext(DensityContext);
   const release = React.useRef<(() => void) | undefined>();
   const contentRef = React.useCallback(
     (node: HTMLDivElement | null) => {
@@ -115,9 +118,8 @@ const MenuContent = React.forwardRef<
     <MenuPortal container={portalContainer}>
       <DropdownMenuPrimitive.Content
         ref={touchRef}
-        sideOffset={sideOffset}
         className={cn(menuContentClass, className)}
-        {...props}
+        {...densityPlacement({ sideOffset, ...props }, density)}
       />
     </MenuPortal>
   );
