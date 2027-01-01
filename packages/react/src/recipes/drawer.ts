@@ -105,8 +105,9 @@ export const DRAWER_FOOTER_CLASS =
 /** Its first line is level with the close, and starts there with none. */
 export const DRAWER_TITLE_CLASS =
   "kozmos-corner-title text-lg font-semibold leading-6 text-foreground";
+/** `m-0`: a page's own spacing for its paragraphs is not the drawer's. */
 export const DRAWER_DESCRIPTION_CLASS =
-  "text-sm leading-5 text-muted-foreground";
+  "m-0 text-sm leading-5 text-muted-foreground";
 
 /** What an inline panel with no title says in development. */
 export const DRAWER_UNNAMED_PANEL_WARNING =

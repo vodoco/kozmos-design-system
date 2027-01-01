@@ -576,6 +576,13 @@
       ]
     },
     {
+      "file": "packages/react/src/components/InactivityPrompt/InactivityPrompt.stories.tsx",
+      "id": "core-overlays-inactivityprompt",
+      "title": "Core/Overlays/InactivityPrompt",
+      "component": "InactivityPrompt",
+      "exports": ["Default", "OnARoute"]
+    },
+    {
       "file": "packages/react/src/components/Input/Input.stories.tsx",
       "id": "components-input",
       "title": "Core/Inputs/Input",

@@ -7338,6 +7338,73 @@ const INTERACTIONS = {
    * closes it; with none (the welcome card), Escape leaves it open.
    */
   /**
+   * InactivityPrompt (decision 354): left alone for three seconds it asks,
+   * with the focus on the button that keeps the screen; the seconds go down
+   * under words that stay where they are; and the button, Escape and "Start
+   * over" each close it and say why.
+   */
+  async "inactivity-prompt"(page) {
+    const start = page.locator("#storybook-root button");
+    const said = page.locator("#storybook-root [role=status]");
+    const asks = page.getByRole("dialog", { name: "Still there?" });
+    const ask = async () => {
+      await press(start);
+      await settle(page);
+      assert.equal(await asks.count(), 0, "it waits before it asks");
+      await asks.waitFor({ timeout: 6000 });
+      await settle(page);
+      assert.equal(
+        await asks
+          .getByRole("button", { name: "Continue" })
+          .evaluate((button) => button === document.activeElement),
+        true,
+        `the focus is on the button that keeps the screen, not on ${await focused(page)}`,
+      );
+    };
+    await ask();
+    const words = asks.getByText("Starting over in");
+    const before = [await words.textContent(), await words.boundingBox()];
+    await page.waitForFunction(
+      (text) =>
+        !document.querySelector("[role=dialog]")?.textContent.includes(text),
+      before[0],
+    );
+    const after = [await words.textContent(), await words.boundingBox()];
+    assert.equal(after[1].height, before[1].height, "its words stay one line");
+    await press(asks.getByRole("button", { name: "Continue" }));
+    await settle(page);
+    assert.equal(await asks.count(), 0, "its button closes it");
+    assert.equal(await said.textContent(), "Someone is still there.");
+    await ask();
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await asks.count(), 0, "Escape closes it");
+    assert.equal(await said.textContent(), "Someone is still there.");
+    await ask();
+    await press(asks.getByRole("button", { name: "Start over" }));
+    await settle(page);
+    assert.equal(await asks.count(), 0, "so does Start over");
+    assert.equal(await said.textContent(), "Started over: they asked to.");
+    return `asked three times after three seconds, "${before[0]}" then "${after[0]}"; kept by its button and by Escape, started over by the other`;
+  },
+  /** On a route: open from the start, in its own words. */
+  async "inactivity-prompt-on-a-route"(page) {
+    const asks = page.getByRole("dialog", { name: "Still there?" });
+    await asks.waitFor();
+    await settle(page);
+    const text = await asks.innerText();
+    assert.match(text, /This route closes in 5 minutes\./);
+    await press(asks.getByRole("button", { name: "Keep this route" }));
+    await settle(page);
+    assert.equal(await asks.count(), 0, "its button closes it");
+    assert.equal(
+      await page.locator("#storybook-root [role=status]").textContent(),
+      "Someone is still there.",
+    );
+    return "asks from the start, in the route's words; its button keeps it";
+  },
+
+  /**
    * OnScreenKeyboard (decision 354): a tap types at the caret of the field,
    * which keeps the focus, in every alphabet the story has; Delete takes the
    * character back; the keys turn to signs and back with Delete where it was;

@@ -15928,10 +15928,10 @@
   },
   "components": {
     "summary": {
-      "total": 142,
-      "stories": 142,
-      "tests": 142,
-      "exported": 142,
+      "total": 143,
+      "stories": 143,
+      "tests": 143,
+      "exported": 143,
       "codeConnectFiles": 126,
       "codeConnectScaffolds": 0,
       "codeConnectLinked": 126
@@ -18268,6 +18268,34 @@
           "zoomInLabel",
           "zoomLabel",
           "zoomOutLabel"
+        ],
+        "variants": {}
+      },
+      {
+        "name": "InactivityPrompt",
+        "source": "packages/react/src/components/InactivityPrompt/InactivityPrompt.tsx",
+        "story": "packages/react/src/components/InactivityPrompt/InactivityPrompt.stories.tsx",
+        "test": "packages/react/src/components/InactivityPrompt/InactivityPrompt.test.tsx",
+        "exported": true,
+        "codeConnect": {
+          "file": null,
+          "linked": false,
+          "figmaUrl": null,
+          "needsNodeId": false,
+          "status": "missing",
+          "issues": [],
+          "connectedComponents": [],
+          "mappedProps": [],
+          "unmappedProps": []
+        },
+        "props": [
+          "after",
+          "countdown",
+          "description",
+          "enabled",
+          "keepLabel",
+          "startOverLabel",
+          "title"
         ],
         "variants": {}
       },

@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as OnScreenKeyboardStories from "./OnScreenKeyboard.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -11,9 +11,7 @@ A keyboard drawn on the screen, for a screen that has none of its own, such as a
 into the field you give it. A phone or a tablet brings its own keyboard, with the person's own
 settings: leave it to them, so this part is on the web only.
 
-<Canvas>
-  <Story of={OnScreenKeyboardStories.Default} />
-</Canvas>
+<Canvas of={OnScreenKeyboardStories.Default} />
 
 <Controls />
 
@@ -40,9 +38,7 @@ without regard to case, and it is not for a password.
 isn't drawn. Kozmos has seven: `ON_SCREEN_KEYBOARD_ENGLISH`, `_GERMAN`, `_FRENCH`, `_SPANISH`,
 `_TURKISH`, `_RUSSIAN` and `_ARABIC`. An app carries only those it names.
 
-<Canvas>
-  <Story of={OnScreenKeyboardStories.OneAlphabet} />
-</Canvas>
+<Canvas of={OnScreenKeyboardStories.OneAlphabet} />
 
 Your own is three rows of letters with a space between them:
 
@@ -62,9 +58,7 @@ const GREEK = {
 
 Its keys stand where a real keyboard has them, so they don't turn round on a right-to-left page.
 
-<Canvas>
-  <Story of={OnScreenKeyboardStories.RightToLeft} />
-</Canvas>
+<Canvas of={OnScreenKeyboardStories.RightToLeft} />
 
 ## Size
 

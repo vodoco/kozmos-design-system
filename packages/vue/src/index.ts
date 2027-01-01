@@ -280,6 +280,8 @@ export { KozmosTourStep } from "./components/TourStep/TourStep";
 export { KozmosTreeSelect } from "./components/TreeSelect/TreeSelect";
 export { KozmosHotspot } from "./components/Hotspot/Hotspot";
 export type { KozmosHotspotTarget } from "./components/Hotspot/types";
+export { KozmosInactivityPrompt } from "./components/InactivityPrompt/InactivityPrompt";
+export type { KozmosInactivityReason } from "./components/InactivityPrompt/types";
 export { KozmosOnScreenKeyboard } from "./components/OnScreenKeyboard/OnScreenKeyboard";
 export {
   ON_SCREEN_KEYBOARD_ARABIC,

@@ -104,8 +104,11 @@ export const RightToLeft: Story = {
     label: "النتائج",
     countLabel: (count: number) => `النتائج: ${count}`,
   },
-  render: (args) => (
-    <ThemeProvider dir="rtl">
+  render: (args, { globals }) => (
+    <ThemeProvider
+      dir="rtl"
+      theme={globals.theme === "dark" ? "dark" : "light"}
+    >
       <SearchMatchList {...args} lang="ar" />
     </ThemeProvider>
   ),

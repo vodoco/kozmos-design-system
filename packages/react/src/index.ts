@@ -18,6 +18,7 @@ export * from "./components/DescriptionList/DescriptionList";
 export * from "./components/CodeBlock/CodeBlock";
 export * from "./components/Badge/Badge";
 export * from "./components/Label/Label";
+export * from "./components/InactivityPrompt";
 export * from "./components/Input/Input";
 export * from "./components/PasswordInput/PasswordInput";
 export * from "./components/NumberInput/NumberInput";

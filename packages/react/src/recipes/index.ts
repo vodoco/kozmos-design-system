@@ -65,6 +65,7 @@ export * from "./heading";
 export * from "./icon";
 export * from "./icon-button";
 export * from "./image-cropper";
+export * from "./inactivity-prompt";
 export * from "./input";
 export * from "./input-modality";
 export * from "./instruction";

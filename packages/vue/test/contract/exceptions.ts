@@ -166,6 +166,9 @@ export const EXCEPTIONS: Record<string, string> = {
     "React's default is searchMatchesCountLabel, recipes/search-match-list.ts's, and Vue's is the same function: search-match-list.parity.spec.ts draws both with none given",
   "KozmosSearchMatchList.noMatchLabel:default":
     "React's default is searchMatchesNoneLabel, recipes/search-match-list.ts's, and Vue's is the same function: search-match-list.parity.spec.ts draws both with none given",
+  // InactivityPrompt's words with the seconds in them.
+  "KozmosInactivityPrompt.description:default":
+    "React's default is inactivityDescription, recipes/inactivity-prompt.ts's, and Vue's is the same function: inactivity-prompt.parity.spec.ts draws both with none given",
   // OnScreenKeyboard's target is a ref to the field in React (decision 354).
   "KozmosOnScreenKeyboard.layouts:default":
     "React's default is `ENGLISH`, a list of ON_SCREEN_KEYBOARD_ENGLISH alone, and Vue's is the same list: on-screen-keyboard.parity.spec.ts draws both with no layouts given",

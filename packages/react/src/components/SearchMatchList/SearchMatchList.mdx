@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import { PlatformSnippets } from "../PlatformSnippets";
 import * as SearchMatchListStories from "./SearchMatchList.stories";
@@ -16,9 +16,7 @@ It is made for a kiosk, between its search and its
 [OnScreenKeyboard](?path=/docs/core-inputs-onscreenkeyboard--docs), and is on the web only, in React
 and Vue.
 
-<Canvas>
-  <Story of={SearchMatchListStories.WithTheKeyboard} />
-</Canvas>
+<Canvas of={SearchMatchListStories.WithTheKeyboard} />
 
 ## The matches
 
@@ -29,9 +27,7 @@ what it found.
 - When nothing matches, give an empty array. The list says so and offers a way on.
 - It draws the first `max`, three unless you say otherwise.
 
-<Canvas>
-  <Story of={SearchMatchListStories.NothingFound} />
-</Canvas>
+<Canvas of={SearchMatchListStories.NothingFound} />
 
 It always keeps room for `max` matches, so what stands under it stays where it is as they come and
 go. A name of two or three lines takes more. Stand the card on the foot of the screen, so that it
@@ -40,9 +36,7 @@ grows upwards and the keys don't move.
 A place with `available: false` takes no press, and its `unavailableReason` stands in place of its
 floor.
 
-<Canvas>
-  <Story of={SearchMatchListStories.Unavailable} />
-</Canvas>
+<Canvas of={SearchMatchListStories.Unavailable} />
 
 ## The typed letters
 
@@ -55,9 +49,7 @@ search found another way, by its category for example, has nothing marked.
 With `columns`, two or three stand side by side in a wide card. Each needs 176 of width, so a
 narrower card, or larger text, takes fewer.
 
-<Canvas>
-  <Story of={SearchMatchListStories.SideBySide} />
-</Canvas>
+<Canvas of={SearchMatchListStories.SideBySide} />
 
 ## Accessibility
 
@@ -67,16 +59,12 @@ these words in the page's language.
 
 A name is read in its own language when its item carries `nameLanguage`, and keeps its own direction.
 
-<Canvas>
-  <Story of={SearchMatchListStories.RightToLeft} />
-</Canvas>
+<Canvas of={SearchMatchListStories.RightToLeft} />
 
 A press reports `poi_result_selected`, as a POIResultCard's does, with `SearchMatchList` as the
 component. It doesn't carry what was typed.
 
-<Canvas>
-  <Story of={SearchMatchListStories.Default} />
-</Canvas>
+<Canvas of={SearchMatchListStories.Default} />
 
 <Controls of={SearchMatchListStories.Default} />
 

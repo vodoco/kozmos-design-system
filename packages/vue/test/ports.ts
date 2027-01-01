@@ -2017,6 +2017,21 @@ export const PORTS: Port[] = [
     sample: { target: { top: 0, left: 0, width: 0, height: 0 } },
   },
   {
+    vue: "KozmosInactivityPrompt",
+    react: "InactivityPrompt",
+    stories: "components/InactivityPrompt/InactivityPrompt.stories.tsx",
+    elsewhere: {
+      Default: "parity/inactivity-prompt.parity.spec.ts",
+      OnARoute: "parity/inactivity-prompt.parity.spec.ts",
+    },
+    drawnIn: "parity/inactivity-prompt.parity.spec.ts",
+    sample: { after: 0 },
+    events: {
+      startOver: "parity/inactivity-prompt.parity.spec.ts",
+      keep: "parity/inactivity-prompt.parity.spec.ts",
+    },
+  },
+  {
     vue: "KozmosOnScreenKeyboard",
     react: "OnScreenKeyboard",
     stories: "components/OnScreenKeyboard/OnScreenKeyboard.stories.tsx",

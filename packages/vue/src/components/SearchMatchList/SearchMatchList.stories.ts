@@ -112,10 +112,16 @@ export const RightToLeft: Story = {
     label: "النتائج",
     countLabel: (count: number) => `النتائج: ${count}`,
   },
-  render: (args) => ({
+  render: (args, { globals }: { globals?: Record<string, unknown> } = {}) => ({
     setup: () => () =>
-      h(KozmosThemeProvider, { dir: "rtl" }, () =>
-        h(KozmosSearchMatchList, { ...args, lang: "ar" } as never),
+      h(
+        KozmosThemeProvider,
+        {
+          dir: "rtl",
+          theme: globals?.theme === "dark" ? "dark" : "light",
+          density: globals?.density === "compact" ? "compact" : "touch",
+        },
+        () => h(KozmosSearchMatchList, { ...args, lang: "ar" } as never),
       ),
   }),
 };

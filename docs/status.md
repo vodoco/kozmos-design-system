@@ -22,7 +22,7 @@ This report does **not** prove visual fidelity, accessibility conformance, behav
 
 | Lane                   | Components | Web   | Web Tests | Web CCL | iOS   | iOS CCL | Android | Android CCL |
 | ---------------------- | ---------- | ----- | --------- | ------- | ----- | ------- | ------- | ----------- |
-| Core                   | 92         | 92/92 | 92/92     | 83/92   | 90/92 | 83/92   | 90/92   | 83/92       |
+| Core                   | 93         | 93/93 | 93/93     | 83/93   | 90/93 | 83/93   | 90/93   | 83/93       |
 | Code-Only / Utility    | 4          | 4/4   | 4/4       | —       | 4/4   | —       | 4/4     | —           |
 | Product / SDK          | 44         | 44/44 | 44/44     | 41/43   | 43/44 | 41/43   | 43/44   | 41/43       |
 | Platform / Form-Factor | 2          | 2/2   | 2/2       | 2/2     | 2/2   | 2/2     | 2/2     | 2/2         |
@@ -73,6 +73,7 @@ Domain-neutral design-system components expected to reach Figma, Code Connect, a
 | Icon                 | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | IconButton           | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | ImageCropper         | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
+| InactivityPrompt     | ✅         | ✅          | ✅         | ❌                      | ❌                        | ✅           | ✅           | ❌         | ❌                      | ❌                        | ❌             | ❌                          | ❌                            |
 | Input                | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Kbd                  | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Link                 | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
@@ -239,18 +240,18 @@ Vue has BarChart, DonutChart, LineChart, MapChartLegend, each with a component a
 
 ## Summary
 
-- Web components: 154/154
-- Web stories: 154/154
-- Web tests: 154/154
-- Web Code Connect files: 134/149
-- Web Code Connect scaffolds: 0/149
-- Web Code Connect linked: 134/149
-- iOS components: 143/154
-- iOS Code Connect files: 126/149
-- iOS Code Connect scaffolds: 0/149
-- iOS Code Connect linked: 126/149
-- Android components: 143/154
-- Android Code Connect files: 126/149
-- Android Code Connect scaffolds: 0/149
-- Android Code Connect linked: 126/149
-- Code Connect not applicable: 5/154
+- Web components: 155/155
+- Web stories: 155/155
+- Web tests: 155/155
+- Web Code Connect files: 134/150
+- Web Code Connect scaffolds: 0/150
+- Web Code Connect linked: 134/150
+- iOS components: 143/155
+- iOS Code Connect files: 126/150
+- iOS Code Connect scaffolds: 0/150
+- iOS Code Connect linked: 126/150
+- Android components: 143/155
+- Android Code Connect files: 126/150
+- Android Code Connect scaffolds: 0/150
+- Android Code Connect linked: 126/150
+- Code Connect not applicable: 5/155

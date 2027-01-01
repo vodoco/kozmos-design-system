@@ -1055,6 +1055,12 @@ export const VUE_STORIES = {
   "vue-core-overlays-hotspot--default": { interaction: "hotspot" },
   "vue-core-overlays-hotspot--in-a-tour": { interaction: "tour-step" },
   "vue-core-overlays-hotspot--right-to-left": { interaction: "hotspot" },
+  "vue-core-overlays-inactivityprompt--default": {
+    interaction: "inactivity-prompt",
+  },
+  "vue-core-overlays-inactivityprompt--on-a-route": {
+    interaction: "inactivity-prompt-on-a-route",
+  },
   "vue-core-inputs-onscreenkeyboard--default": {
     interaction: "on-screen-keyboard",
   },

@@ -33,17 +33,17 @@ token was declined, so this is not a gap to close.
 
 | Measure                                   | Result |
 | ----------------------------------------- | ------ |
-| Components scanned                        | 142    |
+| Components scanned                        | 143    |
 | Declaring at least one React variant axis | 78     |
-| Variations that are compositional only    | 64     |
+| Variations that are compositional only    | 65     |
 | Components with variant gaps — iOS        | 8/78   |
 | Components with variant gaps — Android    | 9/78   |
 | Components with variant gaps — Figma      | 27/78  |
 | Components with variant gaps — Vue        | 0/78   |
-| Components absent entirely — iOS          | 3/142  |
-| Components absent entirely — Android      | 3/142  |
-| Components absent entirely — Figma        | 11/142 |
-| Components absent entirely — Vue          | 0/142  |
+| Components absent entirely — iOS          | 4/143  |
+| Components absent entirely — Android      | 4/143  |
+| Components absent entirely — Figma        | 12/143 |
+| Components absent entirely — Vue          | 0/143  |
 
 <!-- /generated:headline -->
 
@@ -205,19 +205,19 @@ The design-system contract here is the **spacing token**, not the container.
 
 <!-- generated:absent -->
 
-### iOS — 3 of 142
+### iOS — 4 of 143
 
-OnScreenKeyboard, ResizeHandle, SearchMatchList.
+InactivityPrompt, OnScreenKeyboard, ResizeHandle, SearchMatchList.
 
-### Android — 3 of 142
+### Android — 4 of 143
 
-OnScreenKeyboard, ResizeHandle, SearchMatchList.
+InactivityPrompt, OnScreenKeyboard, ResizeHandle, SearchMatchList.
 
-### Figma — 11 of 142
+### Figma — 12 of 143
 
-CameraViewfinder, CompletionBurst, FieldWrapper, Icon, MapHeaderScrim, NavigationAnnouncer, OnScreenKeyboard, ScannerViewfinder, SearchMatchList, SignalMeter, ThemeProvider.
+CameraViewfinder, CompletionBurst, FieldWrapper, Icon, InactivityPrompt, MapHeaderScrim, NavigationAnnouncer, OnScreenKeyboard, ScannerViewfinder, SearchMatchList, SignalMeter, ThemeProvider.
 
-### Vue — 0 of 142
+### Vue — 0 of 143
 
 None.
 
