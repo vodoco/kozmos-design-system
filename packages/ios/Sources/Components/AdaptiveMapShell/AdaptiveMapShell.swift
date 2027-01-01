@@ -659,7 +659,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     private func stops(in shellHeight: CGFloat) -> KozmosSheetStops<KozmosMapPanelDetent> {
         // Of two as tall as the content it is the content's own, which lays the
         // content out at its height whatever that becomes.
-        KozmosSheetStops(hugsContent ? [.content] + panelDetents.filter { $0 != .content } : panelDetents) {
+        KozmosSheetStops(panelDetents, keeping: hugsContent ? .content : nil) {
             detentHeight($0, in: shellHeight)
         }
     }

@@ -137,6 +137,23 @@ final class KozmosMapShellSheetStandsTests: XCTestCase {
         }
     }
 
+    /// Two heights are one to the point, whichever is less: a tablet's fifth is
+    /// 238.8, and a content read at 239 lost its own stop to it, which stretched
+    /// what the sheet holds. In whichever order an app gives them.
+    func testOfTwoHeightsAlikeTheContentsOwnIsKept() {
+        func stops(_ content: CGFloat) -> [[KozmosMapPanelDetent]] {
+            [[.content, .collapsed], [.collapsed, .content]].map { (detents: [KozmosMapPanelDetent]) in
+                KozmosSheetStops(detents, keeping: .content) { $0 == .content ? content : $0.height(in: 1194) }.detents
+            }
+        }
+        for content in [238.6, 238.8, 239, 239.4] as [CGFloat] { XCTAssertEqual(stops(content), [[.content], [.content]], "\(content)") }
+        XCTAssertEqual(stops(241), [[.collapsed, .content], [.collapsed, .content]])
+        // With none to keep, the lower.
+        for detents in [[.height(300.4), .height(299.6)], [.height(299.6), .height(300.4)]] as [[KozmosMapPanelDetent]] {
+            XCTAssertEqual(KozmosSheetStops(detents) { $0.height(in: 1194) }.detents, [.height(299.6)])
+        }
+    }
+
     /// A header an app gives only some of its pages is no header on the others,
     /// as React's undefined one is: the page's own top is under the grip.
     @MainActor func testAHeaderThatIsNotThereIsNoHeader() {
