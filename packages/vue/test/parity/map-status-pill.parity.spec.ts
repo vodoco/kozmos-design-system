@@ -26,7 +26,8 @@ import { element, slotted } from "./slotted";
 /**
  * What the stories parity check cannot draw from its args, drawn in both:
  * React's WalkingImprovesAccuracy and NoBluetooth give a JSX mark (Vue's
- * `icon` slot), its RightToLeft and OnTheMap draw the pill by hand. Then
+ * `icon` slot), its LongNoticeIsCut, RightToLeft and OnTheMap draw the pill
+ * by hand. Then
  * what React's tests cover (MapStatusPill.test.tsx): every tone's own mark,
  * the product's mark and none (React's `icon={null}`, an `icon` slot that
  * draws nothing), each `live`, an app's role winning, and nothing drawn
@@ -100,6 +101,19 @@ describe("KozmosMapStatusPill draws what React's MapStatusPill draws", () => {
     const { react, vue } = await both(
       pill({ tone: "danger" }, ["No Bluetooth"], [mark("BluetoothOff")]),
     );
+    expect(vue).toBe(react);
+  });
+
+  it("LongNoticeIsCut: draws what React's story draws", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { react, vue } = await both(
+      element("div", { style: { width: "160px" } }, [
+        pill({ tone: "info" }, [
+          "The availability of Phone Pod 2.14 can no longer be confirmed. You can keep going.",
+        ]),
+      ]),
+    );
+    warn.mockRestore();
     expect(vue).toBe(react);
   });
 

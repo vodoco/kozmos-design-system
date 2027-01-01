@@ -3019,6 +3019,7 @@ export const PORTS: Port[] = [
     react: "MapStatusPill",
     stories: "components/MapStatusPill/MapStatusPill.stories.tsx",
     elsewhere: {
+      LongNoticeIsCut: "parity/map-status-pill.parity.spec.ts",
       RightToLeft: "parity/map-status-pill.parity.spec.ts",
       OnTheMap: "parity/map-status-pill.parity.spec.ts",
       WalkingImprovesAccuracy: "parity/map-status-pill.parity.spec.ts",
@@ -3216,6 +3217,8 @@ export const PORTS: Port[] = [
       GriplessFittedPanel: "parity/adaptive-map-shell.parity.spec.ts",
       SheetWithBrowseCategories: "parity/adaptive-map-shell.parity.spec.ts",
       SheetWithRoutePreview: "parity/adaptive-map-shell.parity.spec.ts",
+      RoutePreviewOnASmallPhoneOnItsSide:
+        "parity/adaptive-map-shell.parity.spec.ts",
       GlassSheetWithBrowseCategories:
         "parity/adaptive-map-shell.parity.spec.ts",
       GlassSheetWithRoutePreview: "parity/adaptive-map-shell.parity.spec.ts",
@@ -3231,6 +3234,15 @@ export const PORTS: Port[] = [
       RouteNoticeTooLong: "parity/adaptive-map-shell.parity.spec.ts",
       StatusAndTopCornersBesidePanel:
         "parity/adaptive-map-shell.parity.spec.ts",
+      OnAPhone: "parity/adaptive-map-shell.parity.spec.ts",
+      OnAPhoneOnItsSide: "parity/adaptive-map-shell.parity.spec.ts",
+      OnASmallPhoneOnItsSide: "parity/adaptive-map-shell.parity.spec.ts",
+      OnAFoldingPhoneUpright: "parity/adaptive-map-shell.parity.spec.ts",
+      OnATabletUpright: "parity/adaptive-map-shell.parity.spec.ts",
+      OnATabletOnItsSide: "parity/adaptive-map-shell.parity.spec.ts",
+      InformationUnderExitBuilding: "parity/map-info.parity.spec.ts",
+      InformationOverATabletsMap: "parity/map-info.parity.spec.ts",
+      InformationOnAPhoneOnItsSide: "parity/map-info.parity.spec.ts",
     },
     drawnIn: "parity/adaptive-map-shell.parity.spec.ts",
     sample: { mapLabel: "Level one map" },
@@ -3617,6 +3629,7 @@ export const PORTS: Port[] = [
     },
     events: {
       endRoute: "parity/route-summary.parity.spec.ts",
+      close: "parity/route-summary.parity.spec.ts",
       startNavigation: "parity/route-summary.parity.spec.ts",
     },
   },

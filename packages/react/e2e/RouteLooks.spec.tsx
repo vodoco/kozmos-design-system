@@ -544,9 +544,9 @@ const WHERE: Record<string, (state: string) => Where> = {
     },
   }),
   "RouteSetupPanel Continue": () => ({
-    box: `${setup} > button`,
-    words: `${setup} > button`,
-    measures: foot(setup, `${setup} > button`, `${setup} > div`),
+    box: `${setup} > :last-child > button`,
+    words: `${setup} > :last-child > button`,
+    measures: foot(setup, `${setup} > :last-child > button`, `${setup} > div`),
   }),
 
   ArrivalPanel: () => ({

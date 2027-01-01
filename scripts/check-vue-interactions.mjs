@@ -9415,7 +9415,7 @@ const INTERACTIONS = {
 
   /**
    * MapInfo (SDK S5), as check-map-info.mjs works React's. With room, its
-   * information stands beside the map and is not modal: the map gives it
+   * information stands over the map's end and is not modal: the map keeps
    * its width, a press on the map's search and an Escape there leave it
    * open, and an Escape in it closes it. Narrowed while it is open, it is a
    * modal over the whole window that keeps the open question and holds
@@ -9435,8 +9435,8 @@ const INTERACTIONS = {
       control.evaluate((el) => el === document.activeElement);
     const map = () => host.locator(".kozmos-map-info-map").boundingBox();
     const viewport = page.viewportSize();
-    const wideRoom = !PHONE && (await host.boundingBox()).width >= 1104;
-    assert(PHONE || wideRoom, "a desktop's story has room beside the map");
+    const wideRoom = !PHONE && (await host.boundingBox()).width >= 704;
+    assert(PHONE || wideRoom, "a desktop's story has map left beside it");
     await search.fill("Harbour");
     const across = (await map()).width;
     await trigger.focus();
@@ -9479,22 +9479,24 @@ const INTERACTIONS = {
     if (wideRoom) {
       const box = await dialog.boundingBox();
       assert.equal(await dialog.getAttribute("aria-modal"), null);
+      const under = await map();
       assert(
         Math.abs(box.width - 384) <= 1 &&
-          Math.abs(across - (await map()).width - box.width) <= 1,
-        `the map gives it its width (${JSON.stringify(box)}, the map ${across} then ${(await map()).width})`,
+          Math.abs(under.x + under.width - box.x - box.width) <= 1 &&
+          under.width === across,
+        `it is over the map's end, and the map keeps its width (${JSON.stringify(box)}, the map ${across} then ${JSON.stringify(under)})`,
       );
       await press(search);
       await page.keyboard.press("Escape");
       await settle(page);
       assert.equal(await dialog.count(), 1, "the map's Escape leaves it open");
       assert(await has(search), "and focus in the search");
-      did.push("beside the map, which keeps working");
+      did.push("over the map's end, and the rest keeps working");
       await page.setViewportSize({ width: 390, height: viewport.height });
       await settle(page);
       assert.equal(await faq.getAttribute("aria-expanded"), "true");
       await covers();
-      did.push("over it once narrowed, its question still open");
+      did.push("over all of it once narrowed, its question still open");
       await page.setViewportSize(viewport);
       await settle(page);
       assert.equal(await dialog.getAttribute("aria-modal"), null);
@@ -10222,18 +10224,28 @@ const INTERACTIONS = {
   },
 
   /**
-   * A guidance screen on a 390 phone, in the visitor's language (SDK S7):
-   * the card, a notice over the map, the corners and the sheet stand clear of
-   * one another as they are drawn (GAP-338); then the card, as
-   * manoeuvre-card, and End, a stop pressed and hovered.
+   * A guidance screen, in the visitor's language (SDK S7): the card, a notice
+   * over the map, the corners and the sheet stand clear of one another as they
+   * are drawn (GAP-338). Then the card, as manoeuvre-card where it opens into
+   * the steps; on a phone on its side it pulls the sheet up over itself
+   * (decision 336). Then End, a stop pressed and hovered.
    */
   async "guidance-phone"(page) {
-    // As drawn, before a press scrolls anything into view.
+    // As drawn, before a press scrolls anything into view. What the shell has
+    // no room for it takes out of view, still in its place, as in the box of
+    // a phone on its side that a phone's page narrows: the corners are hidden
+    // and a notice, which is still announced, is clipped to nothing.
     const parts = await controls(
       page,
       ":is(.kozmos-manoeuvre-card, .kozmos-map-status-pill, [aria-label='Map corner controls'] button, aside)",
     ).evaluateAll((all) =>
       all
+        .filter((el) => {
+          if (getComputedStyle(el).visibility !== "visible") return false;
+          for (let box = el; box; box = box.parentElement)
+            if (getComputedStyle(box).clipPath === "inset(50%)") return false;
+          return true;
+        })
         .map((el) => {
           const { left, top, right, bottom } = el.getBoundingClientRect();
           return {
@@ -10246,7 +10258,14 @@ const INTERACTIONS = {
         })
         .filter((box) => box.right > box.left && box.bottom > box.top),
     );
-    assert(parts.length >= 2, "the screen draws a card and a sheet");
+    const onItsSide = await controls(page, "[data-map-screen]").evaluate(
+      (el) =>
+        el.dataset.mapScreen === "phone" && el.clientWidth > el.clientHeight,
+    );
+    assert(
+      parts.length >= (onItsSide ? 1 : 2),
+      "the screen draws a card and a sheet",
+    );
     for (const [index, a] of parts.entries())
       for (const b of parts.slice(index + 1))
         assert(
@@ -10256,11 +10275,114 @@ const INTERACTIONS = {
             b.bottom <= a.top + 0.5,
           `nothing stands on another (${JSON.stringify([a, b])})`,
         );
-    const did = [await INTERACTIONS["manoeuvre-card"](page)];
+    const did = [];
+    const card = controls(page, ".kozmos-manoeuvre-card");
+    if (!onItsSide) did.push(await INTERACTIONS["manoeuvre-card"](page));
+    else {
+      const grip = controls(page, "aside [role=slider]");
+      const has = (control) =>
+        control.evaluate((el) => el === document.activeElement);
+      if ((await grip.getAttribute("aria-valuenow")) !== "0") {
+        await grip.focus();
+        await page.keyboard.press("Home");
+        await card.waitFor();
+        await settle(page);
+      }
+      const row = card.locator(".kozmos-manoeuvre-row");
+      // A page that narrows its box leaves no column beside the map: the
+      // sheet then comes up under the turn, and not over it.
+      const covers = await controls(page, "[data-map-screen]").evaluate(
+        (el) => el.clientWidth >= 560,
+      );
+      await tabTo(page, row, "the turn");
+      await page.keyboard.press("Enter");
+      await card.waitFor({ state: covers ? "hidden" : "visible" });
+      await settle(page);
+      assert(
+        await has(covers ? grip : row),
+        "covered, the turn gives its focus to the grip, and keeps it in view",
+      );
+      assert.equal(
+        await grip.getAttribute("aria-valuenow"),
+        await grip.getAttribute("aria-valuemax"),
+        "the turn pulls the sheet up",
+      );
+      await grip.focus();
+      await page.keyboard.press("Home");
+      await card.waitFor();
+      await settle(page);
+      assert(await has(grip), "put down, the sheet keeps the focus");
+      did.push(
+        `Enter pulled the steps up ${covers ? "over" : "under"} the turn, and Home put them down`,
+      );
+    }
     const end = controls(page, "[data-navigation-summary] h2 ~ button");
     await tabTo(page, end, "End");
     did.push(await pressButton(page, end, { tabbed: true }));
     return `${did.join("; ")} pressed and hovered; ${parts.length} parts clear of one another`;
+  },
+
+  /**
+   * The navigation screen with no live position, a desktop's (decisions 338 and
+   * 351): no turn and nothing in its place, so the panel starts 16 down with the
+   * destination, whose close, 8 from the panel's top and its side, is pressed
+   * and hovered. Every step is under it, and none is the current one. From and
+   * To each have a Change, and step-free keeps its corner.
+   */
+  async "guidance-not-located"(page) {
+    assert.equal(
+      await controls(page, ".kozmos-manoeuvre-card").count(),
+      0,
+      "there is no turn",
+    );
+    const steps = controls(page, "aside section ol > li");
+    assert((await steps.count()) > 3, "the steps are in the panel");
+    assert.equal(
+      await controls(page, "aside [aria-current]").count(),
+      0,
+      "and none is the current one",
+    );
+    const close = controls(page, "[data-navigation-summary] h2 ~ button");
+    const at = await close.evaluate((el) => {
+      const panel = el.closest("aside");
+      const [own, box, name] = [
+        el,
+        panel,
+        el.closest("[data-navigation-summary]"),
+      ].map((each) => each.getBoundingClientRect());
+      const line = panel.clientTop;
+      return {
+        over: own.top - box.top - line,
+        side: box.right - own.right - line,
+        name: name.top - box.top - line,
+      };
+    });
+    assert(
+      Math.abs(at.over - 8) <= 1 &&
+        Math.abs(at.side - 8) <= 1 &&
+        Math.abs(at.name - 16) <= 1,
+      `the panel starts with the destination, its close in the corner (${JSON.stringify(at)})`,
+    );
+    const did = [];
+    const changes = controls(page, "aside section li button");
+    assert.equal(await changes.count(), 2, "From and To have a Change each");
+    for (const [name, button] of [
+      ["the close", close],
+      ["step-free", controls(page, "button[aria-label^='Step-free']")],
+      ["From's Change", changes.first()],
+      ["To's Change", changes.last()],
+    ]) {
+      // On a phone's width the steps are in the sheet, which is pulled up.
+      const grip = controls(page, "aside [role=slider]");
+      if (name === "From's Change" && (await grip.count())) {
+        await grip.focus();
+        await page.keyboard.press("End");
+        await settle(page);
+      }
+      await tabTo(page, button, name);
+      did.push(await pressButton(page, button, { tabbed: true }));
+    }
+    return `${did.join(", ")} pressed and hovered; the close is ${at.over} from the panel's top and ${at.side} from its side`;
   },
 
   /**
@@ -10486,9 +10608,14 @@ const INTERACTIONS = {
           popup.boundingBox(),
           controls(page, "[data-panel-presentation]").boundingBox(),
         ]);
+        // MapInfo's, over the whole window where the map has no room beside it.
+        const covers = await popup.evaluate(
+          (el) => el.dataset.presentation === "full-screen",
+        );
         assert(
-          inside.y >= map.y - 0.5 &&
-            inside.y + inside.height <= map.y + map.height + 0.5,
+          covers ||
+            (inside.y >= map.y - 0.5 &&
+              inside.y + inside.height <= map.y + map.height + 0.5),
           `what ${name} opens stays in the shell (${inside.y} to ${inside.y + inside.height} in ${map.y} to ${map.y + map.height})`,
         );
         await page.keyboard.press("Escape");
@@ -10553,6 +10680,32 @@ const INTERACTIONS = {
       });
       did.push(
         `the logo and credits in one place in ${drawn} of ${read} layouts`,
+      );
+    }
+    // Tab brings a row into the list of a sheet put away, which scrolls by
+    // no more than the row is short of: by one pixel where the shell is 669
+    // by 951, and target-size then finds the sheet's handle a pixel too near
+    // the search field, whose top the scroller clips. As for the list whose
+    // cards a press brings in, it is scanned here, scrolled, by every rule
+    // but that one, and goes back to its start for the scan after the
+    // interaction, which holds target-size.
+    const scrolledLists = page.locator("[data-kozmos-scroller]");
+    const left = await scrolledLists.evaluateAll((lists) =>
+      Math.max(0, ...lists.map((list) => list.scrollTop)),
+    );
+    if (left > 0) {
+      await away(page);
+      const scrolled = await axeFinds(page, ["target-size"]);
+      assert(
+        !scrolled.length,
+        `axe finds ${scrolled.join("; ")} with the panel's list scrolled`,
+      );
+      await scrolledLists.evaluateAll((lists) =>
+        lists.forEach((list) => list.scrollTo({ top: 0, behavior: "instant" })),
+      );
+      await settle(page);
+      did.push(
+        `the panel's list scanned ${Math.round(left)} down, and put back`,
       );
     }
     return `${all.length} stop(s), Tab after Tab in reading order: ${did.join("; ")}`;

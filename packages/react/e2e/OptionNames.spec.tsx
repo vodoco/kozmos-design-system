@@ -1,12 +1,24 @@
 import { test, expect } from "@playwright/experimental-ct-react";
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import React from "react";
-import { OptionNames } from "./OptionNames.fixture";
+import { OptionNames, OptionNamesPopup } from "./OptionNames.fixture";
 
 // A name in a list goes on under itself for up to three lines and then ends
 // in "…", with the detail where it was, at the row's end (decision 352,
 // GAP-669). A word wider than its line cannot go on under itself: it ends in
 // "…" on its own line, and the words after it follow.
+
+/** What the page is told of: a ResizeObserver's loop is an error there. */
+async function pageErrors(page: Page) {
+  const errors: string[] = [];
+  await page.exposeFunction("told", (message: string) => errors.push(message));
+  await page.evaluate(() =>
+    window.addEventListener("error", (event) =>
+      (window as unknown as { told: (m: string) => void }).told(event.message),
+    ),
+  );
+  return errors;
+}
 
 const read = (rows: Locator) =>
   rows.evaluateAll((options) =>
@@ -77,13 +89,7 @@ test("a word wider than its line ends in an ellipsis, and the rest follows", asy
   mount,
   page,
 }) => {
-  const errors: string[] = [];
-  await page.exposeFunction("told", (message: string) => errors.push(message));
-  await page.evaluate(() =>
-    window.addEventListener("error", (event) =>
-      (window as unknown as { told: (m: string) => void }).told(event.message),
-    ),
-  );
+  const errors = await pageErrors(page);
   const names = ["Otorhinolaryngology department", "Gate 4"];
   const list = await mount(<OptionNames width={220} names={names} />);
   const rows = list.getByRole("option");
@@ -121,5 +127,38 @@ test("a word wider than its line ends in an ellipsis, and the rest follows", asy
   await expect
     .poll(async () => (await read(rows)).map(({ ellipsis }) => ellipsis))
     .toEqual([false, "ellipsis"]);
+  expect(errors, "the page is told of no error").toEqual([]);
+});
+
+test("a list as wide as its field is read again as the field resizes", async ({
+  mount,
+  page,
+}) => {
+  const errors = await pageErrors(page);
+  const field = await mount(<OptionNamesPopup width={320} />);
+  await field.getByRole("combobox").click();
+  const names = page.locator("[role=option] .kozmos-option-label");
+  await expect(names).toHaveCount(2);
+  const marked = () =>
+    names.evaluateAll((all) =>
+      all.map((name) => name.hasAttribute("data-long-word")),
+    );
+  // The popup is resized from the field's own observer, in one delivery.
+  for (const [width, long] of [
+    [320, false],
+    [180, true],
+    [150, true],
+    [320, false],
+  ] as const) {
+    await field.update(<OptionNamesPopup width={width} />);
+    await expect
+      .poll(async () =>
+        names
+          .first()
+          .evaluate((name) => name.closest("[role=listbox]")!.clientWidth),
+      )
+      .toBeLessThanOrEqual(width);
+    await expect.poll(marked).toEqual([long, false]);
+  }
   expect(errors, "the page is told of no error").toEqual([]);
 });

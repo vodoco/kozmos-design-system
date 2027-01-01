@@ -33,18 +33,18 @@ const languages = [
   { id: "ar", label: "العربية", direction: "rtl" as const },
 ];
 const root = createRoot(document.getElementById("root")!);
-/** Draws the switcher by the layout the shell reports, as the examples do. */
+/** Draws the switcher by the screen the shell reports, as the examples do. */
 function Shell({
   wideOnly,
   controlsBottomStart,
   ...props
 }: React.ComponentProps<typeof AdaptiveMapShell> & { wideOnly: boolean }) {
-  const [presentation, setPresentation] = React.useState<string>();
-  const wide = presentation !== undefined && presentation !== "bottom";
+  const [screen, setScreen] = React.useState<string>();
+  const wide = screen !== undefined && screen !== "phone";
   return (
     <AdaptiveMapShell
       {...props}
-      onLayoutChange={(layout) => setPresentation(layout.presentation)}
+      onLayoutChange={(layout) => setScreen(layout.screen)}
       controlsBottomStart={!wideOnly || wide ? controlsBottomStart : undefined}
     />
   );

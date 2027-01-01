@@ -27,7 +27,7 @@ function assertAbove(menu, trigger, dir, label) {
 }
 try {
   const page = await browser.newPage({
-    viewport: { width: 900, height: 900 },
+    viewport: { width: 1200, height: 900 },
     reducedMotion: "reduce",
   });
   await page.setContent('<div id="root" style="margin:80px"></div>');
@@ -262,7 +262,7 @@ try {
         ({ dir, panelHeight }) =>
           window.renderLanguage({
             dir,
-            width: 820,
+            width: 1030,
             height: 600,
             panelHeight,
             locale: "en-x-20",

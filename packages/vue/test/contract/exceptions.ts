@@ -443,10 +443,12 @@ export const EXCEPTIONS: Record<string, string> = {
   "KozmosItinerary.editDestinationLabel:default":
     "React's default is `<changeLabel> <destinationLabel>`, two other props; Vue's is unset and made of the same two as it draws (itinerary.parity.spec.ts names both actions in both, translated words among them)",
   // React's RouteSummary draws its navigation layout with a part of its own,
-  // RouteSummaryNavigation, whose parameter list defaults endLabel to "End";
-  // the contract reads RouteSummary's alone.
+  // RouteSummaryNavigation, whose parameter list defaults endLabel to "End"
+  // and closeLabel to "Close directions"; the contract reads RouteSummary's alone.
   "KozmosRouteSummary.endLabel:default":
     "React's default is \"End\" too, in RouteSummaryNavigation's parameter list, which RouteSummary draws and the contract does not read; route-summary.parity.spec.ts draws End without a label in both",
+  "KozmosRouteSummary.closeLabel:default":
+    'React\'s default is "Close directions" too, in the same list; route-summary.parity.spec.ts draws the close without a label in both',
   // Vue Dashboard D1. The editors' first values are objects, and four of their
   // labels are functions: none is a literal the contract can compare.
   "KozmosRatingEditor.defaultValue:default":

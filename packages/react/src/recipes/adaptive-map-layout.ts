@@ -3,20 +3,26 @@ import type {
   MapCollisionInsets,
   MapLayoutRect,
   MapPanelPresentation,
+  MapScreen,
 } from "@kozmos-ds/product-contracts";
 type LayoutRect = MapLayoutRect;
 type LayoutInsets = MapCollisionInsets;
 export interface AdaptiveMapLayoutInput {
   width: number;
   height: number;
+  /** Whether the screen's main pointer is a finger (`TOUCH_SCREEN`). */
+  finger?: boolean;
   hasPanel: boolean;
   direction?: "ltr" | "rtl";
   /** The side a side panel stands at: the start when unset (decision 297). */
   panelPlacement?: "start" | "end";
   panelPresentation?: MapPanelPresentation;
   panelFraction?: number;
-  /** Space required by measured map chrome before allocating bottom-panel height. */
-  minimumMapHeight?: number;
+  /**
+   * Space required by measured map chrome before allocating bottom-panel
+   * height: a number, or one for each way a sheet stands.
+   */
+  minimumMapHeight?: number | ((stand: MapSheetStand) => number);
   /** Exclusions the map and the panel both keep out of, e.g. a keyboard. */
   safeAreaInsets?: Partial<LayoutInsets>;
   /**
@@ -49,6 +55,77 @@ export function intersectRect(a: LayoutRect, b: LayoutRect): LayoutRect {
     height: Math.max(0, Math.min(a.y + a.height, b.y + b.height) - y),
   };
 }
+
+/** What a browser says of a screen whose main pointer is a finger. */
+export const TOUCH_SCREEN = "(hover: none) and (pointer: coarse)";
+
+/**
+ * The kind of screen a shell's box is, by the rule `MapScreen` writes down.
+ * A box under 480 tall is a phone on its side only while it is narrower than
+ * a desktop: a short map across a wide page keeps its credits. A tablet on its
+ * side is as wide as a small desktop, and its main pointer is a finger.
+ * Unmeasured it is a phone, as its panel is a sheet.
+ */
+export const resolveMapScreen = (
+  width: number,
+  height: number,
+  finger = false,
+): MapScreen =>
+  width < 600 || (height < 480 && width < 1024)
+    ? "phone"
+    : width < (finger ? 1600 : 1024)
+      ? "tablet"
+      : "desktop";
+
+/**
+ * How a sheet stands across the map. On an upright phone it is as wide as the
+ * map (`edge`). On a phone on its side it stands at its side of the map, 48 in
+ * and 353 wide, and the map keeps the rest (`column`, decision 336); on a
+ * tablet it is a phone's own width, in the middle (`centre`, decision 337). A
+ * map under 560 wide gives the sheet all of its width.
+ */
+export type MapSheetStand = "edge" | "column" | "centre";
+const SHEET_COLUMN_INSET = 48;
+const SHEET_COLUMN_WIDTH = 353;
+/** A phone's width: the sheet's on a tablet, and the turn's over it. */
+export const MAP_PHONE_WIDTH = 402;
+export const resolveSheetStand = (
+  screen: MapScreen,
+  height: number,
+  mapWidth: number,
+): MapSheetStand =>
+  mapWidth < 560 || screen === "desktop"
+    ? "edge"
+    : screen === "tablet"
+      ? "centre"
+      : height < 480
+        ? "column"
+        : "edge";
+
+/** Where such a sheet is across the map, and the turn over it. */
+export const resolveSheetAcross = (
+  stand: MapSheetStand,
+  map: LayoutRect,
+  onRight: boolean,
+) => {
+  const width =
+    stand === "edge"
+      ? map.width
+      : stand === "column"
+        ? SHEET_COLUMN_WIDTH
+        : MAP_PHONE_WIDTH;
+  const beside = map.width - width;
+  return {
+    width,
+    x:
+      map.x +
+      (stand !== "column"
+        ? beside / 2
+        : onRight
+          ? beside - SHEET_COLUMN_INSET
+          : SHEET_COLUMN_INSET),
+  };
+};
 
 /** React policy for the shared contract; geometry never owns product state. */
 export function resolveAdaptiveMapLayout(
@@ -114,10 +191,14 @@ export function resolveAdaptiveMapLayout(
       presentation: "separated",
     };
   }
-  // Leave at least 128px of panel height after the two 16px gutters.
+  // Beside the map on a desktop (decision 338), with at least 128px of panel
+  // height left after the two 16px gutters. Anywhere smaller it is a sheet. A
+  // tablet's map with no panel has none over its foot, and says so.
+  const screen = resolveMapScreen(width, height, input.finger);
   const side =
     input.panelPresentation === "side" ||
     (input.panelPresentation !== "bottom" &&
+      (screen === "desktop" || (screen === "tablet" && !input.hasPanel)) &&
       mapBounds.width >= 720 &&
       mapBounds.height >= 160);
   const presentation = side ? "side" : "bottom";
@@ -162,18 +243,27 @@ export function resolveAdaptiveMapLayout(
   const fraction = Number.isFinite(input.panelFraction)
     ? Math.min(0.94, Math.max(0.12, input.panelFraction!))
     : 0.54;
+  const stand = resolveSheetStand(screen, height, mapBounds.width);
+  const { minimumMapHeight } = input;
   const panelHeight = Math.min(
     mapBounds.height * fraction,
-    Math.max(0, mapBounds.height - positive(input.minimumMapHeight)),
+    Math.max(
+      0,
+      mapBounds.height -
+        positive(
+          typeof minimumMapHeight === "function"
+            ? minimumMapHeight(stand)
+            : minimumMapHeight,
+        ),
+    ),
   );
   if (!panelHeight) return { mapBounds, presentation, panelBounds: null };
   return {
     mapBounds,
     presentation,
     panelBounds: {
-      x: mapBounds.x,
+      ...resolveSheetAcross(stand, mapBounds, onRight),
       y: mapBounds.y + mapBounds.height - panelHeight,
-      width: mapBounds.width,
       height: panelHeight,
     },
   };

@@ -36,12 +36,18 @@ export function RoutePreviewInDirection({ dir }: { dir: "ltr" | "rtl" }) {
   );
 }
 
-/** Four ways there, more than the panel's width shows at once. */
-export function RoutePreviewWithOptions({ dir }: { dir: "ltr" | "rtl" }) {
+/** Four ways there, more than the panel's width shows at once, unless given. */
+export function RoutePreviewWithOptions({
+  dir,
+  width = 360,
+}: {
+  dir: "ltr" | "rtl";
+  width?: number;
+}) {
   const [chosen, setChosen] = useState("way-1");
   return (
     <ThemeProvider theme="light">
-      <div dir={dir} data-testid="turned" style={{ width: 360 }}>
+      <div dir={dir} data-testid="turned" style={{ width }}>
         <RoutePreviewPanel
           backLabel="Back"
           continueLabel="Continue"

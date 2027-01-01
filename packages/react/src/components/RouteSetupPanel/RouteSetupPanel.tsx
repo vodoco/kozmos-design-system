@@ -12,6 +12,7 @@ import {
   ROUTE_SETUP_CONTINUE_CLASS,
   ROUTE_SETUP_DESCRIPTION_CLASS,
   routeSetupHeaderClass,
+  routeSetupActionsClass,
   routeSetupPanelClass,
   routeSetupTitleClass,
 } from "../../recipes/route-setup-panel";
@@ -89,17 +90,19 @@ export const RouteSetupPanel = React.forwardRef<
           )}
           {children}
           {onContinue && (
-            <Button
-              type="button"
-              className={ROUTE_SETUP_CONTINUE_CLASS}
-              disabled={!ready || pending}
-              aria-busy={pending || undefined}
-              onClick={() => {
-                if (ready && !pending) onContinue();
-              }}
-            >
-              {continueLabel}
-            </Button>
+            <div className={routeSetupActionsClass(standalone)}>
+              <Button
+                type="button"
+                className={ROUTE_SETUP_CONTINUE_CLASS}
+                disabled={!ready || pending}
+                aria-busy={pending || undefined}
+                onClick={() => {
+                  if (ready && !pending) onContinue();
+                }}
+              >
+                {continueLabel}
+              </Button>
+            </div>
           )}
         </section>
       </DensityScope>

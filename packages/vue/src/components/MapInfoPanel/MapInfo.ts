@@ -45,6 +45,7 @@ import {
   useModalRefocus,
   useOverlayPortal,
 } from "../shared/layers";
+import { provideMapInfoTrigger } from "../shared/mapShell";
 import { MapInfoDialogTitleKey } from "./mapInfoTitle";
 import { KozmosMapInfoPanel } from "./MapInfoPanel";
 import type { KozmosMapInfoContent } from "./types";
@@ -76,10 +77,10 @@ const elementOf = (instance: unknown): HTMLElement | null => {
  * (`recipes/map-info-panel.ts`), under a touch KozmosDensityScope (decision
  * 89), the map in the default slot and the dialog included.
  *
- * Where the host has room, the information stands beside the map, at its
- * logical end, and is not modal: the map keeps working, and an Escape typed
- * in the map's search or controls, or a press on it, leaves the information
- * open. Where it has not, it is a modal over the whole window. The map stays
+ * Where the host has room, the information opens over the map, at its
+ * logical end, and is not modal: the map keeps its size and its work, and an
+ * Escape typed in the map's search or controls, or a press on it, leaves the
+ * information open, unless the information covers that control. Where it has not, it is a modal over the whole window. The map stays
  * mounted as it opens, closes and changes from one to the other, and so do
  * the question it had open.
  *
@@ -98,6 +99,16 @@ export const KozmosMapInfo = defineComponent({
     /** Whether the information is open: `v-model:open`. */
     open: { type: Boolean, required: true, default: undefined },
     triggerLabel: { type: String, default: "Information" },
+    /**
+     * Where the button that opens the information stands: `overlay`, over the
+     * top end corner of whatever map is inside, or `shell`, in the top end
+     * corner of the KozmosAdaptiveMapShell inside, under what its
+     * `controlsTopEnd` slot holds, so that neither covers the other.
+     */
+    triggerPlacement: {
+      type: String as PropType<"overlay" | "shell">,
+      default: "overlay",
+    },
     /** Hide the capability without hiding map content. */
     available: { type: Boolean, default: true },
     content: {
@@ -138,7 +149,8 @@ export const KozmosMapInfo = defineComponent({
     });
     onBeforeUnmount(() => unwatch?.());
 
-    // Beside the map it is drawn in the host; over it, in the theme's portal.
+    // At the map's end it is drawn in the host; over the page, in the theme's
+    // portal.
     const { to: portal } = useOverlayPortal(() =>
       wide.value ? root.value : undefined,
     );
@@ -227,6 +239,41 @@ export const KozmosMapInfo = defineComponent({
       ]);
     };
 
+    // In the shell it keeps its place while the information is open, so that
+    // what stands round it does not move and focus can come back.
+    const inShell = () => props.triggerPlacement === "shell";
+    const opener = () =>
+      props.available
+        ? h(
+            "div",
+            inShell()
+              ? { style: { visibility: shown.value ? "hidden" : undefined } }
+              : { class: MAP_INFO_TRIGGER_CLASS, hidden: shown.value },
+            [
+              h(KozmosDialogTrigger, { asChild: true }, () =>
+                h(
+                  KozmosMapControlButton,
+                  {
+                    ref: (instance: unknown) => {
+                      trigger.value = elementOf(instance);
+                    },
+                    label: props.triggerLabel,
+                  },
+                  { icon: () => h(InfoCircle) },
+                ),
+              ),
+            ],
+          )
+        : null;
+    const drawn = () => {
+      const node = opener();
+      return node ? [node] : [];
+    };
+    const handed = computed(() =>
+      inShell() && props.available ? drawn : null,
+    );
+    provideMapInfoTrigger(handed);
+
     return () => {
       const { class: className, style, ...rest } = attrs;
       return h(KozmosDensityScope, { density: "touch", asChild: true }, () => [
@@ -251,26 +298,7 @@ export const KozmosMapInfo = defineComponent({
             },
             () => [
               h("div", { class: MAP_INFO_MAP_CLASS }, slots.default?.()),
-              props.available
-                ? h(
-                    "div",
-                    { class: MAP_INFO_TRIGGER_CLASS, hidden: shown.value },
-                    [
-                      h(KozmosDialogTrigger, { asChild: true }, () =>
-                        h(
-                          KozmosMapControlButton,
-                          {
-                            ref: (instance: unknown) => {
-                              trigger.value = elementOf(instance);
-                            },
-                            label: props.triggerLabel,
-                          },
-                          { icon: () => h(InfoCircle) },
-                        ),
-                      ),
-                    ],
-                  )
-                : null,
+              inShell() ? null : opener(),
               dialog(rest),
             ],
           ),

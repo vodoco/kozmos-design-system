@@ -35,6 +35,7 @@ import { FloorSelector } from "../FloorSelector";
 import { MapControlsGroup } from "../MapControlsGroup";
 import { SearchBar } from "../SearchBar";
 import { MapAttribution } from "../MapAttribution";
+import { MapInfo } from "../MapInfoPanel";
 import { MapStatusPill } from "../MapStatusPill";
 import { LanguageSwitcher } from "../LanguageSwitcher";
 
@@ -313,6 +314,44 @@ export const SheetWithBrowseCategories: Story = {
   },
 };
 
+const routePreview = (alert?: string) => (
+  <RoutePreviewPanel
+    alert={alert}
+    backLabel="Back"
+    continueLabel="Start"
+    destinationName="Harbour Coffee Co."
+    onBack={() => undefined}
+    onContinue={() => undefined}
+    onOptionSelect={() => undefined}
+    options={[
+      {
+        id: "quickest",
+        label: "Quickest",
+        durationSeconds: 240,
+        durationLabel: "4 min",
+        distanceMetres: 150,
+        distanceLabel: "150 m",
+        preference: "quickest",
+        selected: true,
+        available: true,
+      },
+      {
+        id: "step-free",
+        label: "Step-free",
+        durationSeconds: 360,
+        durationLabel: "6 min",
+        distanceMetres: 173,
+        distanceLabel: "173 m",
+        preference: "step-free",
+        selected: false,
+        available: true,
+      },
+    ]}
+    optionsCountLabel="2 route options"
+    status="ready"
+  />
+);
+
 /**
  * A route preview hosted in the sheet, as a product shows one after Go: its
  * destination row is the top of the sheet, so the row tops its padding up to
@@ -325,42 +364,23 @@ export const SheetWithRoutePreview: Story = {
     className: "h-[42rem] max-w-[402px]",
     panelPresentation: "bottom",
     panelLabel: "Directions",
-    panel: (
-      <RoutePreviewPanel
-        backLabel="Back"
-        continueLabel="Start"
-        destinationName="Harbour Coffee Co."
-        onBack={() => undefined}
-        onContinue={() => undefined}
-        onOptionSelect={() => undefined}
-        options={[
-          {
-            id: "quickest",
-            label: "Quickest",
-            durationSeconds: 240,
-            durationLabel: "4 min",
-            distanceMetres: 150,
-            distanceLabel: "150 m",
-            preference: "quickest",
-            selected: true,
-            available: true,
-          },
-          {
-            id: "step-free",
-            label: "Step-free",
-            durationSeconds: 360,
-            durationLabel: "6 min",
-            distanceMetres: 173,
-            distanceLabel: "173 m",
-            preference: "step-free",
-            selected: false,
-            available: true,
-          },
-        ]}
-        optionsCountLabel="2 route options"
-        status="ready"
-      />
-    ),
+    panel: routePreview(),
+  },
+};
+
+/**
+ * The same preview on a small phone on its side, 667 by 375, where all of it
+ * is taller than the panel: Back and Start stay at the panel's edge, in view
+ * with no drag, and the options scroll under them.
+ */
+export const RoutePreviewOnASmallPhoneOnItsSide: Story = {
+  args: {
+    ...SheetWithRoutePreview.args,
+    className: undefined,
+    style: { width: 667, height: 375, maxWidth: "100%" },
+    panelPresentation: "auto",
+    panelSizing: "content",
+    panel: routePreview("Busy area near the food court."),
   },
 };
 
@@ -563,18 +583,25 @@ export const RegisteredBottomCorners: Story = {
 };
 
 /**
+ * Whether the map may hold what a phone's never does: a language switcher and
+ * Exit building (decisions 236 and 298). The shell's `screen` says a phone is
+ * one however it is held, and a tablet's sheet leaves both sides of its map.
+ */
+const beyondAPhone = (layout: AdaptiveMapLayoutSnapshot) =>
+  layout.screen !== "phone";
+
+/**
  * The language switcher in the bottom start corner of a wide map, and nothing
  * there on a phone, which follows its own language: the shell reports which
- * layout it draws, and showing the switcher is the product's choice.
+ * layout it draws and on what screen, and showing the switcher is the
+ * product's choice.
  */
 function MapWithLanguage(args: ComponentProps<typeof AdaptiveMapShell>) {
-  const [presentation, setPresentation] =
-    useState<AdaptiveMapLayoutSnapshot["presentation"]>();
-  const wide = presentation !== undefined && presentation !== "bottom";
+  const [wide, setWide] = useState(false);
   return (
     <AdaptiveMapShell
       {...args}
-      onLayoutChange={(layout) => setPresentation(layout.presentation)}
+      onLayoutChange={(layout) => setWide(beyondAPhone(layout))}
       controlsBottomStart={
         wide && (
           <LanguageSwitcher
@@ -752,20 +779,18 @@ export const RouteNoticeTooLong: Story = {
 /**
  * The top end corner of a wide map: Exit building above the map's information,
  * across from the panel. A phone's has the information alone (decision 298):
- * the shell reports which layout it draws, and showing the exit is the
- * product's choice.
+ * the shell reports which layout it draws and on what screen, and showing the
+ * exit is the product's choice.
  */
 function MapWithExit({
   exit,
   ...args
 }: ComponentProps<typeof AdaptiveMapShell> & { exit: ReactNode }) {
-  const [presentation, setPresentation] =
-    useState<AdaptiveMapLayoutSnapshot["presentation"]>();
-  const wide = presentation !== undefined && presentation !== "bottom";
+  const [wide, setWide] = useState(false);
   return (
     <AdaptiveMapShell
       {...args}
-      onLayoutChange={(layout) => setPresentation(layout.presentation)}
+      onLayoutChange={(layout) => setWide(beyondAPhone(layout))}
       controlsTopEnd={
         <div className="flex flex-col items-end gap-4">
           {wide && exit}
@@ -849,4 +874,216 @@ export const ExitBuilding: Story = {
       />
     );
   },
+};
+
+/**
+ * A venue's map, whole: the search and the categories in the panel, the map's
+ * information at the top end, the visitor's location at the bottom start and
+ * the levels at the bottom end, with the logo under them. It asks the shell
+ * what screen it is on, and beyond a phone it adds what a phone's map never
+ * holds: Exit building, the languages and the zoom buttons. MapAttribution
+ * writes the credits under the logo by the same rule. The stories below are
+ * this one map on a screen of each kind.
+ */
+function WholeMap({
+  information = mapInformation,
+  ...args
+}: ComponentProps<typeof AdaptiveMapShell> & { information?: ReactNode }) {
+  const [wide, setWide] = useState(false);
+  return (
+    <AdaptiveMapShell
+      {...args}
+      onLayoutChange={(layout) => setWide(beyondAPhone(layout))}
+      controls={undefined}
+      controlsTopEnd={
+        <div className="flex flex-col items-end gap-4">
+          {wide && exitMainMall}
+          {information}
+        </div>
+      }
+      controlsBottomStart={
+        <div className="flex flex-col items-start gap-4">
+          <MapControlsGroup
+            label="Your location"
+            onMyLocation={() => undefined}
+            locationState="off"
+          />
+          {wide && (
+            <LanguageSwitcher
+              languages={[
+                { id: "en", label: "English" },
+                { id: "de", label: "Deutsch" },
+              ]}
+              selectedLocale="en"
+              onLocaleRequest={() => undefined}
+            />
+          )}
+        </div>
+      }
+      controlsBottomEnd={
+        <div className="flex flex-col items-end gap-4">
+          <FloorSelector
+            floors={["2", "1", "G"]}
+            selectedFloor="1"
+            variant="collapsible"
+            onFloorSelect={() => undefined}
+          />
+          {wide && (
+            <MapControlsGroup
+              onZoomIn={() => undefined}
+              onZoomOut={() => undefined}
+            />
+          )}
+        </div>
+      }
+      attribution={
+        <MapAttribution
+          credits={[
+            { id: "owner", label: "© Example indoor data" },
+            {
+              id: "outdoor",
+              label: "Outdoor map contributors",
+              href: "https://example.com/credits",
+            },
+          ]}
+        />
+      }
+      panelLabel="Places"
+      panel={
+        <BrowseCategoriesPanel
+          categories={[
+            { id: "dining", label: "Food & drink", selected: false },
+            { id: "shopping", label: "Shopping", selected: false },
+            { id: "information", label: "Information", selected: false },
+            { id: "accessible", label: "Accessibility", selected: false },
+          ]}
+          onSelect={() => undefined}
+          renderIcon={(category) =>
+            browseIcons[category.id as keyof typeof browseIcons]
+          }
+          search={<SearchBar aria-label="Search places" placeholder="Search" />}
+        />
+      }
+    />
+  );
+}
+// Its panel holds no more than the search and the categories: beyond an
+// upright phone the sheet is fitted to them.
+const wholeMapOn = (
+  width: number,
+  height: number,
+  panelSizing: "fraction" | "content" = "content",
+): Story => ({
+  render: (args) => <WholeMap {...args} />,
+  args: {
+    className: undefined,
+    panelSizing,
+    style: { width, height, maxWidth: "100%" },
+  },
+});
+
+/** A phone, upright: the panel is a sheet, and the logo stands alone. */
+export const OnAPhone: Story = wholeMapOn(390, 760, "fraction");
+
+/**
+ * The same phone on its side (decision 336): the sheet stands at the map's
+ * start, and the map keeps the rest. It is still a phone's map: no Exit
+ * building, languages or written credits.
+ */
+export const OnAPhoneOnItsSide: Story = wholeMapOn(874, 402);
+
+/** The smallest phone in use, on its side. */
+export const OnASmallPhoneOnItsSide: Story = wholeMapOn(667, 375);
+
+/**
+ * A phone that folds open, held upright: a tablet by its size, so its sheet is
+ * a phone's width, in the middle.
+ */
+export const OnAFoldingPhoneUpright: Story = wholeMapOn(669, 951);
+
+/**
+ * A tablet, upright (decision 337): the same sheet, and everything a wide map
+ * holds at both its sides.
+ */
+export const OnATabletUpright: Story = wholeMapOn(834, 1210);
+
+/**
+ * The same tablet on its side (decision 337): a tablet still, because the
+ * screen's main pointer is a finger. The story gives that answer for the
+ * browser while it is shown, so that one with a mouse draws it too.
+ */
+export const OnATabletOnItsSide: Story = {
+  ...wholeMapOn(1210, 834),
+  beforeEach: () => {
+    const asked = window.matchMedia;
+    window.matchMedia = (query) =>
+      asked.call(
+        window,
+        query === "(hover: none) and (pointer: coarse)" ? "all" : query,
+      );
+    return () => {
+      window.matchMedia = asked;
+    };
+  },
+};
+
+/**
+ * The same map inside MapInfo, which hands its button to the shell
+ * (`triggerPlacement`): it stands in the top end corner, under Exit building,
+ * and opens what the map says about itself.
+ */
+function WholeMapWithInformation({
+  opens = false,
+  style,
+  ...args
+}: ComponentProps<typeof AdaptiveMapShell> & { opens?: boolean }) {
+  const [open, setOpen] = useState(opens);
+  return (
+    <MapInfo
+      open={open}
+      onOpenChange={setOpen}
+      triggerPlacement="shell"
+      style={style}
+      content={{
+        title: "About this map",
+        introduction:
+          "Explore the venue and find the places and services you need.",
+        credits: [{ id: "owner", label: "Indoor map data © Example venue" }],
+        links: [
+          {
+            id: "privacy",
+            label: "Privacy",
+            href: "https://example.com/privacy",
+          },
+        ],
+        versions: [{ id: "app", label: "App version", value: "Example" }],
+      }}
+    >
+      <WholeMap {...args} information={null} />
+    </MapInfo>
+  );
+}
+
+/** Exit building above the map's information, neither covering the other. */
+export const InformationUnderExitBuilding: Story = {
+  ...wholeMapOn(1210, 834),
+  render: (args) => <WholeMapWithInformation {...args} />,
+};
+
+/**
+ * The information open over an upright tablet's map, from its end edge. The map
+ * under it stays as it is.
+ */
+export const InformationOverATabletsMap: Story = {
+  ...wholeMapOn(834, 1210),
+  render: (args) => <WholeMapWithInformation {...args} opens />,
+};
+
+/**
+ * And on a phone on its side: over the map, with the sheet, the way back, still
+ * beside it.
+ */
+export const InformationOnAPhoneOnItsSide: Story = {
+  ...wholeMapOn(874, 402),
+  render: (args) => <WholeMapWithInformation {...args} opens />,
 };

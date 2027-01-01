@@ -86,6 +86,13 @@ It forwards its ref to `HTMLDivElement`. Its props are `MapInfoProps`, which ext
   The existing map shell. Kept mounted when Info opens, closes or changes presentation.
 
 - `triggerLabel`: `string`, optional, default `"Information"`.
+- `triggerPlacement`: `"overlay" | "shell"`, optional, default `"overlay"`.
+
+  Where the button that opens the information stands: `overlay`, over the
+  top end corner of whatever map is inside, or `shell`, in the top end
+  corner of the AdaptiveMapShell inside, under what its `controlsTopEnd`
+  holds, so that neither covers the other.
+
 - `available`: `boolean`, optional, default `true`.
 
   Hide the capability without hiding map content.

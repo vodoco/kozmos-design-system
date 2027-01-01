@@ -474,6 +474,52 @@ describe("RouteSummary", () => {
       ).toEqual(["Go", "Details"]);
     });
 
+    it("has a close in End's place for a route there is no walk to end (decision 338)", () => {
+      for (const presentation of ["hosted", "standalone"] as const) {
+        const onClose = vi.fn();
+        const { rerender, unmount } = render(
+          <RouteSummary
+            destination="Gate 3"
+            presentation={presentation}
+            onClose={onClose}
+          />,
+        );
+        const close = screen.getByRole("button", { name: "Close directions" });
+        expect(close.parentElement!.lastElementChild).toBe(close);
+        expect(close).toHaveClass("kozmos-corner-end");
+        // Black in the pale edge, as a place's close (decision 303); End, in
+        // the danger outline, keeps its own.
+        expect(close.closest(".kozmos-place-actions")).not.toBeNull();
+        fireEvent.click(close);
+        expect(onClose).toHaveBeenCalledTimes(1);
+        rerender(
+          <RouteSummary
+            destination="Gate 3"
+            presentation={presentation}
+            onClose={onClose}
+            closeLabel="Wegbeschreibung schließen"
+          />,
+        );
+        screen.getByRole("button", { name: "Wegbeschreibung schließen" });
+        // A walk is ended, not closed.
+        rerender(
+          <RouteSummary
+            destination="Gate 3"
+            presentation={presentation}
+            onClose={onClose}
+            onEndRoute={() => {}}
+          />,
+        );
+        expect(
+          screen.getAllByRole("button").map((button) => button.textContent),
+        ).toEqual(["End"]);
+        expect(
+          screen.getByRole("button").closest(".kozmos-place-actions"),
+        ).toBeNull();
+        unmount();
+      }
+    });
+
     it("keeps End for every existing navigation caller", () => {
       for (const presentation of [undefined, "hosted", "standalone"] as const)
         for (const progress of [undefined, <div key="rail" />]) {

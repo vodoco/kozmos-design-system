@@ -145,12 +145,12 @@ export function EmotionsTile() {
 
 export function AdaptiveTile() {
   const [width, setWidth] = useState(720);
-  const [presentation, setPresentation] = useState<string>("side");
+  const [across, setAcross] = useState(false);
   return (
     <Tile
       span={8}
       title="A map layout that fits its container"
-      description="AdaptiveMapShell puts its panel beside the map or below it from the space it has, not the viewport, and tells the map engine what it can use. Resize the host."
+      description="AdaptiveMapShell puts its panel in part of the map or across its foot from the space it has, not the viewport, and tells the map engine what it can use. Resize the host."
     >
       <Slider
         label="Host width"
@@ -185,14 +185,20 @@ export function AdaptiveTile() {
               <Button size="sm">Directions</Button>
             </Box>
           }
-          onLayoutChange={(layout) => setPresentation(layout.presentation)}
+          onLayoutChange={({ mapBounds, panelBounds }) =>
+            setAcross(
+              panelBounds !== null && panelBounds.width >= mapBounds.width,
+            )
+          }
         />
       </Box>
       <Stack direction="row" align="center" gap={2}>
         <Text as="span" size="sm" color="muted">
-          Panel presentation
+          The panel is
         </Text>
-        <Tag variant="secondary">{presentation}</Tag>
+        <Tag variant="secondary">
+          {across ? "across the map's foot" : "in part of the map"}
+        </Tag>
       </Stack>
     </Tile>
   );

@@ -3,7 +3,7 @@ import { safeHref } from "./safe-href";
 
 /**
  * MapInfoPanel's and MapInfo's recipe: their classes and words, the width
- * from which the information sits beside the map, and who keeps the focus
+ * from which the information opens at the map's end, and who keeps the focus
  * and the Escape, for every framework that draws them. React's `MapInfoPanel`
  * and `MapInfo` and Vue's `KozmosMapInfoPanel` and `KozmosMapInfo` draw from
  * it. Framework-free (`recipes.framework-free.test.ts`): it reads the host's
@@ -58,18 +58,19 @@ export const MAP_INFO_MAP_CLASS = "kozmos-map-info-map";
 export const MAP_INFO_TRIGGER_CLASS = "kozmos-map-info-trigger";
 export const MAP_INFO_BACKDROP_CLASS = "kozmos-map-info-backdrop";
 export const MAP_INFO_DIALOG_CLASS = "kozmos-map-info-dialog";
-/** Beside the map where there is room, over all of it where there is not. */
+/** Over the map's end where there is room, over all of it where there is not. */
 export const mapInfoPresentation = (wide: boolean): "side" | "full-screen" =>
   wide ? "side" : "full-screen";
 
 /**
- * Whether the host has room for the information beside the map. The nested
- * shell stays above its own 720px side-panel threshold; the information is
- * 24rem and scales with text, so enlarged text must also get more room.
+ * Whether the host has room for the information at the map's end, over it: its
+ * 24rem, which scales with text, so enlarged text must also get more room, and
+ * 216 or more of the screen it opened from, so that there is a way back to it.
+ * That is every screen but an upright phone. The map under it stays as it is.
  */
 export const mapInfoIsWide = (host: HTMLElement): boolean =>
   Math.min(host.clientWidth, window.innerWidth / zoomOf(host)) >=
-  720 + 24 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+  216 + 24 * parseFloat(getComputedStyle(document.documentElement).fontSize);
 
 /**
  * Tells `measured` whether the host is wide, now and at each change of its
@@ -102,16 +103,20 @@ export function mapInfoFocusIsElsewhere(): boolean {
 }
 
 /**
- * Whether an Escape is the map's. Beside the map the information is not
+ * Whether an Escape is the map's. Over the map's end the information is not
  * modal: an Escape typed in the map's search or controls is theirs, not a
- * request to close it.
+ * request to close it. But for a control that the information covers: there an
+ * Escape takes the information away, and shows where the focus is.
  */
 export function mapInfoEscapeIsTheMaps(
   wide: boolean,
   pane: Element | null | undefined,
 ): boolean {
   const active = document.activeElement;
-  return Boolean(
-    wide && active && active !== document.body && !pane?.contains(active),
-  );
+  if (!wide || !active || active === document.body || pane?.contains(active))
+    return false;
+  const at = active.getBoundingClientRect();
+  const over = pane?.getBoundingClientRect();
+  const middle = (at.left + at.right) / 2;
+  return !over || middle <= over.left || middle >= over.right;
 }

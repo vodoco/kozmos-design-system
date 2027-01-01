@@ -1049,6 +1049,24 @@
   .kozmos-map-sheet {
     touch-action: none;
   }
+  /* What ends a part in the shell's panel and must be pressed: a route
+     preview's Back and Start, its setup's Continue. While the part is taller
+     than the panel (data-holds-actions, the shell's), they stay at its edge,
+     over a fill that hides what scrolls under them, also over the device's
+     own edge below; and what the keyboard reaches scrolls clear of them. A
+     browser holds them inside the panel's padding, whose 16 they give back. */
+  [data-holds-actions] .kozmos-panel-actions {
+    position: sticky;
+    bottom: calc(-1 * var(--kozmos-panel-inset-bottom));
+    z-index: 1;
+    border-top: 1px solid var(--semantics-border-subtle);
+    background-color: var(--primitives-colors-background-0);
+    box-shadow: 0 var(--kozmos-panel-safe-bottom)
+      var(--primitives-colors-background-0);
+  }
+  [data-holds-actions]:has(.kozmos-panel-actions) {
+    scroll-padding-bottom: 6rem;
+  }
   @media (prefers-reduced-motion: no-preference) {
     /* Keep footer credits and corner controls on the sheet's moving edge. */
     .kozmos-map-footer[data-settling] {
@@ -3938,10 +3956,6 @@
   .kozmos-map-info-map {
     height: 100%;
     min-width: 0;
-  }
-  .kozmos-map-info-host[data-info-open="true"][data-info-presentation="side"]
-    .kozmos-map-info-map {
-    margin-inline-end: 24rem;
   }
   .kozmos-map-info-trigger {
     position: absolute;

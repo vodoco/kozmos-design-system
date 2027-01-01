@@ -16,6 +16,10 @@ import {
   DIRECTION_SYMBOL_CLASS,
   LIVE_STATUS_CLASS,
   liveStatusText,
+  ROUTE_SETUP_CLOSE_CLASS,
+  ROUTE_SETUP_CLOSE_EMOTION,
+  ROUTE_SETUP_CLOSE_ICON_SIZE,
+  ROUTE_SETUP_CLOSE_VARIANT,
   ROUTE_SUMMARY_ACTIONS_CLASS,
   ROUTE_SUMMARY_ARRIVAL_CLASS,
   ROUTE_SUMMARY_BAR_END_CLASS,
@@ -41,6 +45,7 @@ import { KozmosButton } from "../Button/Button";
 import { KozmosDensityScope } from "../DensityScope/DensityScope";
 import { drawn } from "../drawn";
 import { useListens } from "../FieldWrapper/fieldModel";
+import { KozmosIconButton } from "../IconButton/IconButton";
 import { KozmosDestinationImage } from "../shared/destinationImage";
 import { injectMapShellPanel } from "../shared/mapShell";
 import type { KozmosSurfaceVariant } from "../Surface/types";
@@ -58,7 +63,8 @@ import type { KozmosSurfaceVariant } from "../Surface/types";
  * preview, while something listens for `start-navigation`.
  *
  * With `destination`, the navigation layout: the destination's name with End
- * beside it, its live status (decision 241) and its place under it, the time,
+ * beside it, or a close while something listens for `close` and nothing for
+ * `end-route` (decision 338), its live status (decision 241) and its place under it, the time,
  * distance and arrival on one row, the product's `#progress` below, a
  * KozmosRouteProgressRail in the products, and the journey's `#actions` after
  * it, in equal columns. In the map shell's panel it is hosted, with no
@@ -121,10 +127,18 @@ export const KozmosRouteSummary = defineComponent({
     },
     arrivalText: { type: String, default: undefined },
     endLabel: { type: String, default: "End" },
+    /** Names the navigation layout's close. */
+    closeLabel: { type: String, default: "Close directions" },
   },
   emits: {
     /** React's onEndRoute: End. Listened for, it is drawn; the route preview leaves it out. */
     endRoute: () => true,
+    /**
+     * React's onClose: a close in End's place, for a route shown where there
+     * is no live position, so no walk to end (decision 338). Listened for, it
+     * is drawn, unless End is.
+     */
+    close: () => true,
     /** React's onStartNavigation: the preview's Start. Listened for, it is drawn. */
     startNavigation: () => true,
   },
@@ -150,61 +164,96 @@ export const KozmosRouteSummary = defineComponent({
   setup(props, { attrs, emit, slots }) {
     const inShellPanel = injectMapShellPanel();
     const listensForEnd = useListens("onEndRoute");
+    const listensForClose = useListens("onClose");
     const listensForStart = useListens("onStartNavigation");
     const end = () => emit("endRoute");
 
     /** The destination's name with what stands under it, and End. */
-    const head = (destination: string, hosted: boolean, ends: boolean) => {
+    const head = (
+      destination: string,
+      hosted: boolean,
+      ends: boolean,
+      closes: boolean,
+    ) => {
       const { destinationImage, locationText } = props;
       const status = liveStatusText(props.destinationStatus);
       // A line under the name: the destination's live status, its place, or both.
       const underName = Boolean(locationText || status);
-      const corner = ends && !hosted;
+      const corner = (ends || closes) && !hosted;
       const heading = h(
         "h2",
         { class: routeSummaryTitleClass(corner, !underName) },
         destination,
       );
-      return h("div", { class: routeSummaryHeadClass(hosted, corner) }, [
-        destinationImage
-          ? h(KozmosDestinationImage, {
-              key: destinationImage,
-              src: destinationImage,
-            })
-          : null,
-        underName
-          ? h("div", { class: ROUTE_SUMMARY_NAME_ROOM_CLASS }, [
-              heading,
-              status
-                ? h(
-                    "p",
-                    {
-                      class: cn(LIVE_STATUS_CLASS, ROUTE_SUMMARY_STATUS_CLASS),
-                      "data-tone": status.tone,
-                    },
-                    status.text,
-                  )
-                : null,
-              locationText
-                ? h("p", { class: ROUTE_SUMMARY_LOCATION_CLASS }, locationText)
-                : null,
-            ])
-          : heading,
-        ends
-          ? h(
-              KozmosButton,
-              {
-                type: "button",
-                variant: "outline",
-                emotion: "danger",
-                size: "sm",
-                class: ROUTE_SUMMARY_END_CLASS,
-                onClick: end,
-              },
-              () => props.endLabel,
-            )
-          : null,
-      ]);
+      return h(
+        "div",
+        { class: routeSummaryHeadClass(hosted, corner, closes) },
+        [
+          destinationImage
+            ? h(KozmosDestinationImage, {
+                key: destinationImage,
+                src: destinationImage,
+              })
+            : null,
+          underName
+            ? h("div", { class: ROUTE_SUMMARY_NAME_ROOM_CLASS }, [
+                heading,
+                status
+                  ? h(
+                      "p",
+                      {
+                        class: cn(
+                          LIVE_STATUS_CLASS,
+                          ROUTE_SUMMARY_STATUS_CLASS,
+                        ),
+                        "data-tone": status.tone,
+                      },
+                      status.text,
+                    )
+                  : null,
+                locationText
+                  ? h(
+                      "p",
+                      { class: ROUTE_SUMMARY_LOCATION_CLASS },
+                      locationText,
+                    )
+                  : null,
+              ])
+            : heading,
+          ends
+            ? h(
+                KozmosButton,
+                {
+                  type: "button",
+                  variant: "outline",
+                  emotion: "danger",
+                  size: "sm",
+                  class: ROUTE_SUMMARY_END_CLASS,
+                  onClick: end,
+                },
+                () => props.endLabel,
+              )
+            : null,
+          closes
+            ? h(
+                KozmosIconButton,
+                {
+                  type: "button",
+                  class: ROUTE_SETUP_CLOSE_CLASS,
+                  variant: ROUTE_SETUP_CLOSE_VARIANT,
+                  emotion: ROUTE_SETUP_CLOSE_EMOTION,
+                  "aria-label": props.closeLabel,
+                  onClick: () => emit("close"),
+                },
+                () =>
+                  h(XClose, {
+                    "aria-hidden": "true",
+                    size: ROUTE_SETUP_CLOSE_ICON_SIZE,
+                  }),
+              )
+            : null,
+        ],
+      );
     };
 
     const navigation = (destination: string) => {
@@ -214,19 +263,20 @@ export const KozmosRouteSummary = defineComponent({
         props.presentation ?? (inShellPanel.value ? "hosted" : "standalone");
       const hosted = presentation === "hosted";
       const ends = listensForEnd();
+      const closes = !ends && listensForClose();
       const actions = drawn(slots.actions?.());
       return h(
         "div",
         {
           class: cn(
-            routeSummaryNavigationClass(props.surface, hosted, ends),
+            routeSummaryNavigationClass(props.surface, hosted, ends || closes),
             normalizeClass(className),
           ),
           ...rest,
           "data-presentation": presentation,
         },
         [
-          head(destination, hosted, ends),
+          head(destination, hosted, ends, closes),
           durationText || distanceText || arrivalText
             ? h("p", { class: ROUTE_SUMMARY_STATS_CLASS }, [
                 durationText

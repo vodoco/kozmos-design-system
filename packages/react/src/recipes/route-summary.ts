@@ -68,12 +68,17 @@ export const routeSummaryNavigationClass = (
     hosted && ends && "kozmos-corner-sheet",
     "gap-3",
   );
-/** The name and End. Wrapped under a long name, End keeps the row's 12 under it. */
+/**
+ * The name and End, or the close: black in the pale edge, as a place's
+ * (decision 303). Wrapped under a long name, End keeps the row's 12 under it.
+ */
 export const routeSummaryHeadClass = (
   hosted: boolean,
   corner: boolean,
+  closes: boolean,
 ): string =>
   cn(
+    closes && "kozmos-place-actions",
     "flex flex-wrap justify-between gap-3",
     corner ? "kozmos-corner-row items-start gap-y-5" : "items-center",
     hosted && "kozmos-route-summary-head",

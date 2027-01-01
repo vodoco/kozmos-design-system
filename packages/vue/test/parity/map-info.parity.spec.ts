@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as KozmosReact from "@kozmos-ds/react";
 import { h, type VNode } from "vue";
-import { KozmosMapInfo } from "../../src/index";
+import { KozmosAdaptiveMapShell, KozmosMapInfo } from "../../src/index";
 import {
   body,
   button,
@@ -17,6 +17,7 @@ import {
   useOverlayPage,
 } from "./overlays";
 import { content, type Props } from "./map-info";
+import { FakeResizeObserver } from "./map-shell";
 import { run, shared, type Listen, type Step } from "./poi-results";
 
 /**
@@ -69,6 +70,8 @@ Object.defineProperty(HTMLElement.prototype, "clientWidth", {
   get: () => room,
 });
 const WIDE = 1200;
+/** An upright tablet, where the map beside it keeps 450. */
+const TABLET = 834;
 const NARROW = 390;
 
 /**
@@ -114,6 +117,109 @@ const pressOn = (name: string) => () => press(button(name)!);
 const escape = () => {
   key(document.activeElement ?? document.body, "Escape");
 };
+
+describe("KozmosMapInfo hands its button to the shell inside it", () => {
+  beforeEach(() => void vi.stubGlobal("ResizeObserver", FakeResizeObserver));
+  /** Round a shell, with Exit building in its top end corner or none. */
+  const reactShell = ({ exit, ...props }: Props) =>
+    e(
+      KozmosReact.MapInfo,
+      {
+        ...(props as unknown as KozmosReact.MapInfoProps),
+        triggerPlacement: "shell",
+      },
+      e(KozmosReact.AdaptiveMapShell, {
+        map: e("div"),
+        controlsTopEnd: exit
+          ? e("button", { type: "button" }, "Exit Main Mall")
+          : undefined,
+      }),
+    );
+  const vueShell = ({ exit, onOpenChange, ...props }: Props): VNode =>
+    h(
+      KozmosMapInfo,
+      {
+        ...(props as { open: boolean; content: typeof content }),
+        triggerPlacement: "shell",
+        "onUpdate:open": onOpenChange as (open: boolean) => void,
+      },
+      () =>
+        h(
+          KozmosAdaptiveMapShell,
+          {},
+          {
+            map: () => [h("div")],
+            ...(exit
+              ? {
+                  controlsTopEnd: () => [
+                    h("button", { type: "button" }, "Exit Main Mall"),
+                  ],
+                }
+              : {}),
+          },
+        ),
+    );
+  const corner = () =>
+    [
+      ...document.querySelectorAll<HTMLElement>(
+        '[aria-label="Map top corner controls"] button',
+      ),
+    ].map((each) => each.getAttribute("aria-label") ?? each.textContent);
+
+  it.each([true, false])(
+    "last in its top end corner, with Exit building there: %s",
+    async (exit) => {
+      const app = shared<Props>({ open: false, available: true, exit });
+      const seen: unknown[][] = [];
+      const read = () =>
+        void seen
+          .at(-1)!
+          .push([
+            corner(),
+            document.querySelector(".kozmos-map-info-trigger") === null,
+            focused(),
+          ]);
+      const ask = (on: Listen) => (open: boolean) => {
+        on("update:open")(open);
+        app.set({ open });
+      };
+      const { react, vue } = await run(
+        {
+          react: (on) => () =>
+            reactShell({ content, ...app.useReact(), onOpenChange: ask(on) }),
+          vue: (on) => () =>
+            vueShell({ content, ...app.vue(), onOpenChange: ask(on) }),
+        },
+        [
+          read,
+          open,
+          read,
+          pressOn("Close information"),
+          read,
+          () => app.set({ available: false }),
+          read,
+        ],
+        () => {
+          roomFor(WIDE);
+          app.reset();
+          seen.push([]);
+        },
+      );
+      const there = exit ? ["Exit Main Mall"] : [];
+      expect(seen[0]!.map((each) => (each as unknown[])[0])).toEqual([
+        [...there, "Information"],
+        [...there, "Information"],
+        [...there, "Information"],
+        there,
+      ]);
+      expect((seen[0]![2] as unknown[])[2]).toBe("Information");
+      expect(seen[1]).toEqual(seen[0]);
+      expect(vue.calls).toEqual(react.calls);
+      expect(vue.pages).toEqual(react.pages);
+    },
+    STEPS_TIMEOUT,
+  );
+});
 
 describe("KozmosMapInfo draws what React's MapInfo draws", () => {
   const drawings: Record<string, Props> = {
@@ -173,6 +279,7 @@ describe("KozmosMapInfo does what React's does", () => {
   for (const [where, width] of [
     ["over the map", NARROW],
     ["beside the map", WIDE],
+    ["beside an upright tablet's map", TABLET],
   ] as const) {
     it(
       `${where}: opens from its control onto its close button, and gives focus back: update:open fires as React's onOpenChange`,
@@ -192,7 +299,7 @@ describe("KozmosMapInfo does what React's does", () => {
           ["update:open", false],
         ]);
         expect(drawn[0]).toContain(
-          `data-presentation="${width === WIDE ? "side" : "full-screen"}"`,
+          `data-presentation="${width === NARROW ? "full-screen" : "side"}"`,
         );
         expect(drawn[0].includes('aria-modal="true"')).toBe(width === NARROW);
         expect(drawn[0]).toContain("Northfield");

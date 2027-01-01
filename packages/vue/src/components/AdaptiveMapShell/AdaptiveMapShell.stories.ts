@@ -1,3 +1,4 @@
+import type { AdaptiveMapLayoutSnapshot } from "@kozmos-ds/product-contracts";
 import type { Meta, StoryObj } from "@storybook/vue3";
 import { h, ref } from "vue";
 import {
@@ -19,6 +20,7 @@ import {
   KozmosMapAttribution,
   KozmosMapControlButton,
   KozmosMapControlsGroup,
+  KozmosMapInfo,
   KozmosMapStatusPill,
   KozmosPOIDetailPanel,
   KozmosPOIResultList,
@@ -351,43 +353,47 @@ export const SheetWithBrowseCategories: Story = {
 };
 
 /** The ways to a place, as the shell's stories host them. */
-const routePreview: Slots = {
+const routePreview = (alert?: string): Slots => ({
   panel: () =>
-    h(KozmosRoutePreviewPanel, {
-      backLabel: "Back",
-      continueLabel: "Start",
-      destinationName: "Harbour Coffee Co.",
-      onBack: () => {},
-      onContinue: () => {},
-      onOptionSelect: () => {},
-      options: [
-        {
-          id: "quickest",
-          label: "Quickest",
-          durationSeconds: 240,
-          durationLabel: "4 min",
-          distanceMetres: 150,
-          distanceLabel: "150 m",
-          preference: "quickest",
-          selected: true,
-          available: true,
-        },
-        {
-          id: "step-free",
-          label: "Step-free",
-          durationSeconds: 360,
-          durationLabel: "6 min",
-          distanceMetres: 173,
-          distanceLabel: "173 m",
-          preference: "step-free",
-          selected: false,
-          available: true,
-        },
-      ],
-      optionsCountLabel: "2 route options",
-      status: "ready",
-    }),
-};
+    h(
+      KozmosRoutePreviewPanel,
+      {
+        backLabel: "Back",
+        continueLabel: "Start",
+        destinationName: "Harbour Coffee Co.",
+        onBack: () => {},
+        onContinue: () => {},
+        onOptionSelect: () => {},
+        options: [
+          {
+            id: "quickest",
+            label: "Quickest",
+            durationSeconds: 240,
+            durationLabel: "4 min",
+            distanceMetres: 150,
+            distanceLabel: "150 m",
+            preference: "quickest",
+            selected: true,
+            available: true,
+          },
+          {
+            id: "step-free",
+            label: "Step-free",
+            durationSeconds: 360,
+            durationLabel: "6 min",
+            distanceMetres: 173,
+            distanceLabel: "173 m",
+            preference: "step-free",
+            selected: false,
+            available: true,
+          },
+        ],
+        optionsCountLabel: "2 route options",
+        status: "ready",
+      },
+      alert ? { alert: () => alert } : {},
+    ),
+});
 
 /**
  * A route preview hosted in the sheet, as a product shows one after Go: its
@@ -398,7 +404,21 @@ const routePreview: Slots = {
  */
 export const SheetWithRoutePreview: Story = {
   args: { ...phone, panelLabel: "Directions" },
-  render: hosting(routePreview),
+  render: hosting(routePreview()),
+};
+
+/**
+ * The same preview on a small phone on its side, 667 by 375, where all of it
+ * is taller than the panel: Back and Start stay at the panel's edge, in view
+ * with no drag, and the options scroll under them.
+ */
+export const RoutePreviewOnASmallPhoneOnItsSide: Story = {
+  args: {
+    ...sized(667, 375),
+    panelLabel: "Directions",
+    panelSizing: "content",
+  },
+  render: hosting(routePreview("Busy area near the food court.")),
 };
 
 /**
@@ -447,7 +467,7 @@ export const GlassSheetWithBrowseCategories: Story = {
 /** The route preview on a glass sheet, with no fill of its own (decision 43). */
 export const GlassSheetWithRoutePreview: Story = {
   args: { ...SheetWithRoutePreview.args, panelSurface: "glass" },
-  render: hosting({ ...routePreview, map: mapUnderGlass }),
+  render: hosting({ ...routePreview(), map: mapUnderGlass }),
 };
 
 /**
@@ -584,10 +604,21 @@ export const RegisteredBottomCorners: Story = {
   render: hosting(corners),
 };
 
+/** What the shell reports of its layout, as these stories read it. */
+type Layout = Pick<AdaptiveMapLayoutSnapshot, "screen">;
+
+/**
+ * Whether the map may hold what a phone's never does: a language switcher and
+ * Exit building (decisions 236 and 298). The shell's `screen` says a phone is
+ * one however it is held, and a tablet's sheet leaves both sides of its map.
+ */
+const beyondAPhone = (layout: Layout) => layout.screen !== "phone";
+
 /**
  * The language switcher in the bottom start corner of a wide map, and nothing
  * there on a phone, which follows its own language: the shell reports which
- * layout it draws, and showing the switcher is the product's choice.
+ * layout it draws and on what screen, and showing the switcher is the
+ * product's choice.
  */
 const hostingLanguage =
   (slots: Slots): Story["render"] =>
@@ -610,8 +641,8 @@ const hostingLanguage =
           KozmosAdaptiveMapShell,
           {
             ...args,
-            onLayoutChange: (layout: { presentation: string }) => {
-              wide.value = layout.presentation !== "bottom";
+            onLayoutChange: (layout: Layout) => {
+              wide.value = beyondAPhone(layout);
             },
           },
           Object.fromEntries(
@@ -761,19 +792,20 @@ export const RouteNoticeTooLong: Story = {
 /**
  * The top end corner of a wide map: Exit building above the map's information,
  * across from the panel. A phone's has the information alone (decision 298):
- * the shell reports which layout it draws, and showing the exit is the
- * product's choice.
+ * the shell reports which layout it draws and on what screen, and showing the
+ * exit is the product's choice.
  */
-const withExit = (exit: () => Nodes | null) => {
+const withExit = (exit: () => Nodes | null, info = true) => {
   const wide = ref(false);
   return {
-    onLayoutChange: (layout: { presentation: string }) => {
-      wide.value = layout.presentation !== "bottom";
+    wide,
+    onLayoutChange: (layout: Layout) => {
+      wide.value = beyondAPhone(layout);
     },
     controlsTopEnd: () =>
       h("div", { class: "flex flex-col items-end gap-4" }, [
         wide.value ? exit() : null,
-        information(),
+        info ? information() : null,
       ]),
   };
 };
@@ -876,3 +908,225 @@ export const ExitBuilding: Story = {
     },
   }),
 };
+
+/**
+ * A venue's map, whole: the search and the categories in the panel, the map's
+ * information at the top end, the visitor's location at the bottom start and
+ * the levels at the bottom end, with the logo under them. It asks the shell
+ * what screen it is on, and beyond a phone it adds what a phone's map never
+ * holds: Exit building, the languages and the zoom buttons. MapAttribution
+ * writes the credits under the logo by the same rule. The stories below are
+ * this one map on a screen of each kind.
+ */
+const wholeMap = (info = true) => {
+  const { wide, onLayoutChange, controlsTopEnd } = withExit(exitMainMall, info);
+  return (attrs: Args) =>
+    h(
+      KozmosAdaptiveMapShell,
+      { ...attrs, panelLabel: "Places", onLayoutChange },
+      {
+        map: mapSlot,
+        controlsTopEnd,
+        controlsBottomStart: () =>
+          h("div", { class: "flex flex-col items-start gap-4" }, [
+            h(KozmosMapControlsGroup, {
+              label: "Your location",
+              onMyLocation: () => {},
+              locationState: "off",
+            }),
+            wide.value
+              ? h(KozmosLanguageSwitcher, {
+                  languages: [
+                    { id: "en", label: "English" },
+                    { id: "de", label: "Deutsch" },
+                  ],
+                  selectedLocale: "en",
+                  onLocaleRequest: () => {},
+                })
+              : null,
+          ]),
+        controlsBottomEnd: () =>
+          h("div", { class: "flex flex-col items-end gap-4" }, [
+            h(KozmosFloorSelector, {
+              floors: ["2", "1", "G"],
+              selectedFloor: "1",
+              variant: "collapsible",
+              onFloorSelect: () => {},
+            }),
+            wide.value
+              ? h(KozmosMapControlsGroup, {
+                  onZoomIn: () => {},
+                  onZoomOut: () => {},
+                })
+              : null,
+          ]),
+        attribution: attributed.attribution!,
+        panel: () =>
+          h(
+            KozmosBrowseCategoriesPanel,
+            {
+              categories: [
+                { id: "dining", label: "Food & drink", selected: false },
+                { id: "shopping", label: "Shopping", selected: false },
+                {
+                  id: "information",
+                  label: "Information",
+                  selected: false,
+                },
+                {
+                  id: "accessible",
+                  label: "Accessibility",
+                  selected: false,
+                },
+              ],
+              onSelect: () => {},
+            },
+            {
+              renderIcon: ({ category }: { category: { id: string } }) =>
+                h(browseIcons[category.id as keyof typeof browseIcons], {
+                  class: "h-8 w-8",
+                }),
+              search: () =>
+                h(KozmosSearchBar, {
+                  "aria-label": "Search places",
+                  placeholder: "Search",
+                }),
+            },
+          ),
+      } as never,
+    );
+};
+// Its panel holds no more than the search and the categories: beyond an
+// upright phone the sheet is fitted to them.
+const wholeMapOn = (
+  width: number,
+  height: number,
+  panelSizing: "fraction" | "content" = "content",
+): Story => ({
+  args: { ...sized(width, height), panelSizing },
+  render: (args) => ({
+    setup() {
+      const map = wholeMap();
+      return () => map(args);
+    },
+  }),
+});
+
+/** A phone, upright: the panel is a sheet, and the logo stands alone. */
+export const OnAPhone: Story = wholeMapOn(390, 760, "fraction");
+
+/**
+ * The same phone on its side (decision 336): the sheet stands at the map's
+ * start, and the map keeps the rest. It is still a phone's map: no Exit
+ * building, languages or written credits.
+ */
+export const OnAPhoneOnItsSide: Story = wholeMapOn(874, 402);
+
+/** The smallest phone in use, on its side. */
+export const OnASmallPhoneOnItsSide: Story = wholeMapOn(667, 375);
+
+/**
+ * A phone that folds open, held upright: a tablet by its size, so its sheet is
+ * a phone's width, in the middle.
+ */
+export const OnAFoldingPhoneUpright: Story = wholeMapOn(669, 951);
+
+/**
+ * A tablet, upright (decision 337): the same sheet, and everything a wide map
+ * holds at both its sides.
+ */
+export const OnATabletUpright: Story = wholeMapOn(834, 1210);
+
+/**
+ * The same tablet on its side (decision 337): a tablet still, because the
+ * screen's main pointer is a finger. The story gives that answer for the
+ * browser while it is shown, so that one with a mouse draws it too.
+ */
+export const OnATabletOnItsSide: Story = {
+  ...wholeMapOn(1210, 834),
+  beforeEach: () => {
+    const asked = window.matchMedia;
+    window.matchMedia = (query) =>
+      asked.call(
+        window,
+        query === "(hover: none) and (pointer: coarse)" ? "all" : query,
+      );
+    return () => {
+      window.matchMedia = asked;
+    };
+  },
+};
+
+/**
+ * The same map inside KozmosMapInfo, which hands its button to the shell
+ * (`triggerPlacement`): it stands in the top end corner, under Exit building,
+ * and opens what the map says about itself.
+ */
+const wholeMapWithInformation = (
+  width: number,
+  height: number,
+  opens = false,
+): Story => ({
+  args: { ...sized(width, height), panelSizing: "content" },
+  render: ({ style, ...args }) => ({
+    setup() {
+      const open = ref(opens);
+      const map = wholeMap(false);
+      return () =>
+        h(
+          KozmosMapInfo,
+          {
+            open: open.value,
+            "onUpdate:open": (next: boolean) => {
+              open.value = next;
+            },
+            triggerPlacement: "shell",
+            style: style as string,
+            content: {
+              title: "About this map",
+              introduction:
+                "Explore the venue and find the places and services you need.",
+              credits: [
+                { id: "owner", label: "Indoor map data © Example venue" },
+              ],
+              links: [
+                {
+                  id: "privacy",
+                  label: "Privacy",
+                  href: "https://example.com/privacy",
+                },
+              ],
+              versions: [{ id: "app", label: "App version", value: "Example" }],
+            },
+          },
+          () => map(args),
+        );
+    },
+  }),
+});
+
+/** Exit building above the map's information, neither covering the other. */
+export const InformationUnderExitBuilding: Story = wholeMapWithInformation(
+  1210,
+  834,
+);
+
+/**
+ * The information open over an upright tablet's map, from its end edge. The map
+ * under it stays as it is.
+ */
+export const InformationOverATabletsMap: Story = wholeMapWithInformation(
+  834,
+  1210,
+  true,
+);
+
+/**
+ * And on a phone on its side: over the map, with the sheet, the way back, still
+ * beside it.
+ */
+export const InformationOnAPhoneOnItsSide: Story = wholeMapWithInformation(
+  874,
+  402,
+  true,
+);

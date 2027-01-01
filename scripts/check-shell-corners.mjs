@@ -17,7 +17,7 @@ const overlaps = (a, b) =>
   b.y < a.y + a.height;
 try {
   const context = await browser.newContext({
-    viewport: { width: 900, height: 900 },
+    viewport: { width: 1200, height: 900 },
   });
   const page = await context.newPage();
   const errors = [];
@@ -30,11 +30,16 @@ try {
     { dir: "rtl", width: 360, height: 420 },
     { dir: "ltr", width: 360, height: 420 },
     { dir: "rtl", width: 700, height: 420 },
+    { dir: "rtl", width: 1030, height: 420, panel: true },
+    { dir: "ltr", width: 1030, height: 420, panel: true },
+    { dir: "ltr", width: 1030, height: 420, panel: true, contentHeight: 1200 },
+    { dir: "rtl", width: 1030, height: 420, panel: true, contentHeight: 1200 },
+    { dir: "ltr", width: 1030, height: 420, panel: true },
+    // A phone on its side and a tablet: beside the sheet (decisions 336, 337).
+    { dir: "ltr", width: 820, height: 420, panel: true },
     { dir: "rtl", width: 820, height: 420, panel: true },
-    { dir: "ltr", width: 820, height: 420, panel: true },
-    { dir: "ltr", width: 820, height: 420, panel: true, contentHeight: 1200 },
-    { dir: "rtl", width: 820, height: 420, panel: true, contentHeight: 1200 },
-    { dir: "ltr", width: 820, height: 420, panel: true },
+    { dir: "ltr", width: 1000, height: 700, panel: true },
+    { dir: "rtl", width: 1000, height: 700, panel: true },
     {
       dir: "ltr",
       width: 360,
@@ -102,7 +107,16 @@ try {
         .getByRole("complementary", { name: "Map details" })
         .boundingBox();
       assert.ok(!overlaps(zoom, panel), "zoom stays clear of the panel");
-      if (config.width >= 720) {
+      if (config.width === 820 || config.width === 1000) {
+        for (const control of [start, zoom, up])
+          assert.ok(!overlaps(control, panel), "the corners clear the sheet");
+        for (const control of [start, zoom])
+          assert.ok(
+            Math.abs(map.y + map.height - control.y - control.height - 16) <= 1,
+            `the corners stand at the map's foot, beside the sheet: ${JSON.stringify({ config, control, map })}`,
+          );
+      }
+      if (config.width >= 1024) {
         if (!config.contentHeight)
           assert.ok(panel.height <= 140, "short side panel hugs content");
         assert.ok(

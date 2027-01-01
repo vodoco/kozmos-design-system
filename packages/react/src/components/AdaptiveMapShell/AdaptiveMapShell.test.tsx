@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { createPortal } from "react-dom";
 import {
   afterEach,
@@ -13,6 +19,7 @@ import {
   AdaptiveMapShell,
   type AdaptiveMapLayoutSnapshot,
 } from "./AdaptiveMapShell";
+import { MapAttribution } from "../MapAttribution";
 
 describe("AdaptiveMapShell", () => {
   beforeEach(() => {
@@ -136,7 +143,7 @@ describe("AdaptiveMapShell", () => {
       props: Partial<React.ComponentProps<typeof AdaptiveMapShell>> = {},
     ) => {
       vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(
-        1000,
+        1024,
       );
       render(
         <AdaptiveMapShell
@@ -156,10 +163,10 @@ describe("AdaptiveMapShell", () => {
       expect(place("ltr")).toEqual(["16px", "416px"]);
     });
     it("is the start in a right-to-left page too: the right", () => {
-      expect(place("rtl")).toEqual(["568px", "416px"]);
+      expect(place("rtl")).toEqual(["592px", "416px"]);
     });
     it("is the end when asked for: the right, and the left in a right-to-left page", () => {
-      expect(place("ltr", { panelPlacement: "end" })[0]).toBe("568px");
+      expect(place("ltr", { panelPlacement: "end" })[0]).toBe("592px");
       cleanup();
       expect(place("rtl", { panelPlacement: "end" })[0]).toBe("16px");
     });
@@ -510,6 +517,37 @@ describe("AdaptiveMapShell sheet detents", () => {
     });
   });
 
+  it("holds a part's buttons at its edge while the part is taller than it, and not once put away", () => {
+    // 600 tall: 324 at medium, 564 at large.
+    const height = vi
+      .spyOn(HTMLElement.prototype, "scrollHeight", "get")
+      .mockReturnValue(400);
+    const held = (
+      props: Partial<React.ComponentProps<typeof AdaptiveMapShell>>,
+    ) => {
+      const content = sheet(props).querySelector("p")!.parentElement!;
+      const said = [
+        content.hasAttribute("data-holds-actions"),
+        content.style.getPropertyValue("--kozmos-panel-safe-bottom"),
+      ];
+      cleanup();
+      return said;
+    };
+    try {
+      expect(held({ panelDetent: "medium" })).toEqual([true, "0px"]);
+      // Over the device's own edge, which the buttons keep clear of.
+      expect(
+        held({ panelDetent: "medium", deviceSafeAreaInsets: { bottom: 34 } }),
+      ).toEqual([true, "34px"]);
+      expect(held({ panelDetent: "large" })).toEqual([false, ""]);
+      expect(held({ panelDetent: "collapsed" })).toEqual([false, ""]);
+      height.mockReturnValue(300);
+      expect(held({ panelDetent: "medium" })).toEqual([false, ""]);
+    } finally {
+      height.mockRestore();
+    }
+  });
+
   it("frees the content's scroll at the largest detent", () => {
     const aside = sheet({ panelDetent: "large" });
     const scroller = aside.querySelector<HTMLElement>("p")!.parentElement!;
@@ -522,6 +560,111 @@ describe("AdaptiveMapShell sheet detents", () => {
 // The status and the top corners (GAP-123, SDK-UI-002). jsdom lays nothing
 // out: each slot's content says its size in data-w and data-h, and the shell
 // reads it through its wrapper's offset size, as it does live.
+describe("what kind of screen the shell is on", () => {
+  const spies: MockInstance[] = [];
+  afterEach(() => {
+    spies.splice(0).forEach((spy) => spy.mockRestore());
+    vi.unstubAllGlobals();
+  });
+  /** A browser whose main pointer is a finger, or a mouse, and can change. */
+  const pointer = (finger: boolean) => {
+    const query = Object.assign(new EventTarget(), { matches: finger });
+    const asked: string[] = [];
+    vi.stubGlobal("matchMedia", (media: string) => {
+      asked.push(media);
+      return query;
+    });
+    return {
+      asked,
+      becomes: (next: boolean) => {
+        query.matches = next;
+        query.dispatchEvent(new Event("change"));
+      },
+    };
+  };
+  it("hears the main pointer change: a mouse joined to a tablet, and taken away", () => {
+    spies.push(
+      vi
+        .spyOn(HTMLElement.prototype, "clientWidth", "get")
+        .mockReturnValue(1210),
+      vi
+        .spyOn(HTMLElement.prototype, "clientHeight", "get")
+        .mockReturnValue(834),
+    );
+    const { asked, becomes } = pointer(true);
+    const { unmount } = render(
+      <AdaptiveMapShell
+        map={<div />}
+        panel={<p>Places</p>}
+        data-testid="shell"
+      />,
+    );
+    expect(new Set(asked)).toEqual(
+      new Set(["(hover: none) and (pointer: coarse)"]),
+    );
+    const shell = screen.getByTestId("shell");
+    const said = () => [
+      shell.dataset.mapScreen,
+      shell.dataset.panelPresentation,
+    ];
+    expect(said()).toEqual(["tablet", "bottom"]);
+    act(() => becomes(false));
+    expect(said()).toEqual(["desktop", "side"]);
+    act(() => becomes(true));
+    expect(said()).toEqual(["tablet", "bottom"]);
+    unmount();
+    // Nothing is left listening.
+    expect(() => becomes(false)).not.toThrow();
+  });
+  it.each([
+    [874, 402, undefined, "phone", "bottom"],
+    [390, 844, true, "phone", "bottom"],
+    [669, 951, undefined, "tablet", "bottom"],
+    [834, 1210, true, "tablet", "bottom"],
+    [1210, 834, true, "tablet", "bottom"],
+    [1210, 834, false, "desktop", "side"],
+    // A browser with no matchMedia has no finger.
+    [1210, 834, undefined, "desktop", "side"],
+    [1600, 900, true, "desktop", "side"],
+    [1200, 400, false, "desktop", "side"],
+  ])(
+    "tells %s by %s, by finger %s, as a %s, its panel at the %s",
+    (width, height, finger, kind, presentation) => {
+      if (finger !== undefined) pointer(finger);
+      spies.push(
+        vi
+          .spyOn(HTMLElement.prototype, "clientWidth", "get")
+          .mockReturnValue(width),
+        vi
+          .spyOn(HTMLElement.prototype, "clientHeight", "get")
+          .mockReturnValue(height),
+      );
+      let layout: AdaptiveMapLayoutSnapshot | undefined;
+      render(
+        <AdaptiveMapShell
+          map={<div />}
+          panel={<p>Places</p>}
+          data-testid="shell"
+          onLayoutChange={(next) => (layout = next)}
+          attribution={
+            <MapAttribution credits={[{ id: "owner", label: "© Example" }]} />
+          }
+        />,
+      );
+      expect(layout).toMatchObject({ screen: kind, presentation });
+      expect(screen.getByTestId("shell")).toHaveAttribute(
+        "data-map-screen",
+        kind,
+      );
+      // A phone's credits are behind its Information button, however it is
+      // held, and a sheet's too.
+      expect(screen.queryAllByText("© Example")).toHaveLength(
+        kind === "phone" || presentation === "bottom" ? 0 : 1,
+      );
+    },
+  );
+});
+
 describe("AdaptiveMapShell status and top corners", () => {
   const spies: MockInstance[] = [];
   const sized = (node: HTMLElement, axis: "w" | "h") => {

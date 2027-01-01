@@ -166,9 +166,9 @@ export const NavigationSteps: Story = {
 };
 
 /**
- * The same steps hosted in the map shell's glass sheet: the panel's surface
- * is the one surface (decision 43), and the sheet fits the summary, the rail
- * and the actions.
+ * The same steps hosted in the map shell's glass panel, beside a wide map and
+ * a sheet on a phone: the panel's surface is the one surface (decision 43),
+ * and it fits the summary, the rail and the actions.
  */
 export const HostedSteps: Story = {
   args: {
@@ -191,7 +191,6 @@ export const HostedSteps: Story = {
           class: "h-[720px]",
           mapLabel: "Example map",
           panelLabel: "Directions",
-          panelPresentation: "bottom",
           panelSizing: "content",
           panelSurface: "glass",
         },
