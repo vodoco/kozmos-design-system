@@ -110,6 +110,35 @@ describe("RoutingInputGroup with each point a place (decision 345)", () => {
     expect(screen.queryByRole("button", { name: /Swap/ })).toBeNull();
   });
 
+  it("starts each search with no place picked, whatever the last one had", async () => {
+    const asked = vi.fn();
+    render(<App start={heldRoute()} asked={asked} />);
+    const search = (name: string) => screen.getByRole("combobox", { name });
+    // Another point's search, and then the same point's again.
+    await userEvent.click(button("Add a stop"));
+    await userEvent.keyboard("{ArrowDown}{Escape}");
+    for (const [open, name] of [
+      ["Add a stop", "Stop"],
+      [/^From/, "From"],
+      [/^From/, "From"],
+    ] as const) {
+      await userEvent.click(button(open));
+      expect(search(name)).not.toHaveAttribute("aria-activedescendant");
+      await userEvent.keyboard("{Enter}");
+      expect(asked).not.toHaveBeenCalledWith(
+        "choose",
+        expect.anything(),
+        expect.anything(),
+      );
+      await userEvent.keyboard("{ArrowDown}");
+      expect(search(name)).toHaveAttribute("aria-activedescendant");
+      // Words typed and taken out again are a search of their own too.
+      await userEvent.keyboard("zz{Backspace}{Backspace}");
+      expect(search(name)).not.toHaveAttribute("aria-activedescendant");
+      await userEvent.keyboard("{ArrowDown}{Escape}");
+    }
+  });
+
   it("adds a stop as a field being typed in, offering what is on the way", async () => {
     const asked = vi.fn();
     render(<App start={heldRoute()} asked={asked} />);

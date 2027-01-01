@@ -331,11 +331,12 @@ public struct KozmosMultiSelect: View {
 
     /// The options listed; at the limit, those not chosen disabled.
     var listedOptions: [KozmosListboxOption] {
-        guard limit.isReached else { return filteredOptions }
-        return filteredOptions.map { option in
+        let listed = KozmosListboxOption.byGroup(filteredOptions, all: options)
+        guard limit.isReached else { return listed }
+        return listed.map { option in
             guard !shownValues.contains(option.value) else { return option }
             return KozmosListboxOption(value: option.value, label: option.label, description: option.description, disabled: true,
-                                       media: option.media, trailing: option.trailing)
+                                       media: option.media, trailing: option.trailing, group: option.group)
         }
     }
 

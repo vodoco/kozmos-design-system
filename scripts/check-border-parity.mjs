@@ -345,6 +345,10 @@ const NATIVE_MARKS_ALLOWED = {
     primitive: "primitivesColorsForeground0",
     why: "the featured tile's 3pt rim, the SDK's featured sprite drawn (decision 79): a mark, not a container's edge",
   },
+  "RoutePoints.swift": {
+    primitive: "primitivesColorsForeground400",
+    why: "a stop's ring is its glyph, in React's muted foreground, as the same ring on the map",
+  },
   "RoutingInputGroup.swift": {
     primitive: "primitivesColorsForeground400",
     why: "a later waypoint's ring is its glyph, in React's muted foreground (border-current text-muted-foreground)",

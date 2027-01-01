@@ -43,6 +43,7 @@ import com.kozmos.components.fieldwrapper.kozmosUnsaidWhen
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.listbox.KozmosListboxOption
 import com.kozmos.components.listbox.KozmosOptionList
+import com.kozmos.components.listbox.orderedByGroup
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.icon.KozmosPointrIcons
@@ -154,7 +155,7 @@ fun KozmosMultiSelect(
             option.label.lowercase().contains(query) ||
             option.value.lowercase().contains(query) ||
             (option.description?.lowercase()?.contains(query) == true)
-    }.map { if (atLimit && it.value !in shownValues) it.copy(disabled = true) else it }
+    }.orderedByGroup(all = options).map { if (atLimit && it.value !in shownValues) it.copy(disabled = true) else it }
 
     Box(modifier.fillMaxWidth()) {
         Column(

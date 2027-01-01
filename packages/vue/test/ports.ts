@@ -2710,6 +2710,7 @@ export const PORTS: Port[] = [
       Featured: "parity/location-pin.parity.spec.ts",
       Status: "parity/location-pin.parity.spec.ts",
       StatusSelected: "parity/location-pin.parity.spec.ts",
+      Route: "parity/location-pin.parity.spec.ts",
       Moved: "parity/location-pin.parity.spec.ts",
       OnAMap: "parity/location-pin.parity.spec.ts",
       RightToLeft: "parity/location-pin.parity.spec.ts",

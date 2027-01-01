@@ -930,6 +930,7 @@ export const VUE_STORIES = {
   "vue-core-inputs-listbox--single": { interaction: "listbox" },
   "vue-core-inputs-listbox--multiple": { interaction: "listbox" },
   "vue-core-inputs-listbox--grouped": { interaction: "listbox" },
+  "vue-core-inputs-listbox--long-names": { interaction: "option-names" },
   "vue-core-inputs-select--default": { interaction: "select" },
   "vue-core-inputs-select--with-scroll": { interaction: "select" },
   "vue-core-inputs-select--disabled": { interaction: "select-disabled" },
@@ -1283,6 +1284,7 @@ export const VUE_STORIES = {
   "vue-sdk-map-controls-locationpin--status-selected": {
     interaction: "location-pin",
   },
+  "vue-sdk-map-controls-locationpin--route": { interaction: "location-pin" },
   "vue-sdk-map-controls-locationpin--moved": { interaction: "location-pin" },
   "vue-sdk-map-controls-locationpin--on-a-map": { interaction: "location-pin" },
   "vue-sdk-map-controls-locationpin--right-to-left": {

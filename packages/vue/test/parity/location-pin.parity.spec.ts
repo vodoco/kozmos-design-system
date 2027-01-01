@@ -192,6 +192,23 @@ describe("KozmosLocationPin draws what React's LocationPin draws", () => {
     expect(vue).toBe(react);
   });
 
+  it("Route: draws what React's story draws", async () => {
+    const { react, vue } = await both(
+      onTheMap([
+        { label: "Start, Door 6", route: "start", externalLabel: "Door 6" },
+        { label: "Stop 1, Florist", route: "stop", externalLabel: "Florist" },
+        {
+          label: "End, Dining Hall",
+          route: "end",
+          externalLabel: "Dining Hall",
+        },
+      ]),
+    );
+    expect(react.match(/data-kind="route"/g)).toHaveLength(3);
+    expect(react).toContain("translate(-50%, calc(-100% + 2.37px))");
+    expect(vue).toBe(react);
+  });
+
   it("Moved: draws what React's story draws", async () => {
     const { react, vue } = await both(
       element("div", { style: { position: "relative" } }, [
@@ -293,6 +310,28 @@ describe("KozmosLocationPin draws what React's LocationPin draws", () => {
     [
       "a place, over a state",
       { status: "success", place: true, label: "Beacon 18" },
+    ],
+    [
+      "a route's point, over a state and featured, with the app's own style",
+      {
+        route: "stop",
+        status: "alert",
+        featured: true,
+        label: "Stop 1, Florist",
+        style: { zIndex: "3" },
+      },
+    ],
+    [
+      "a route's end, disabled",
+      { route: "end", disabled: true, onClick: noop, label: "End, Gate B12" },
+    ],
+    [
+      "a route's point, chosen",
+      { route: "stop", selected: true, label: "Stop 1, Florist" },
+    ],
+    [
+      "a place, over a route's point",
+      { route: "end", place: true, label: "End, Dining Hall" },
     ],
     ["a place to open", { place: true, onClick: noop, onOpen: noop }],
     // The words stay at the side asked for, physically, in either direction.
@@ -667,7 +706,7 @@ describe("KozmosLocationPin does what React's LocationPin does", () => {
     );
   });
 
-  it("a state with no label warns where Vue's types can't refuse it", async () => {
+  it("a state or a route's point with no label warns where Vue's types can't refuse it", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       const warned = () =>
@@ -684,19 +723,22 @@ describe("KozmosLocationPin does what React's LocationPin does", () => {
       expect(warned()).toBe(0);
       await mountVue(() => h(KozmosLocationPin, { status: "success" }), []);
       expect(warned()).toBe(1);
+      await mountVue(() => h(KozmosLocationPin, { route: "start" }), []);
+      expect(warned()).toBe(2);
     } finally {
       warn.mockRestore();
     }
   });
 
   it(
-    "featured, place and state pins report their kind",
+    "featured, place, state and route pins report their kind",
     { timeout: STEPS_TIMEOUT },
     async () => {
       for (const props of [
         { featured: true },
         { place: true },
         { status: "success" },
+        { route: "stop" },
       ]) {
         const { react, vue } = await run(
           { label: "Harbour Coffee Co.", ...props },

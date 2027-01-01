@@ -56,6 +56,10 @@ public struct KozmosListboxOption: Identifiable, Hashable {
     /// What the option shows at its end, before the check (GAP-260): a
     /// property's type. Muted, and said as the option's hint.
     public let trailing: String?
+    /// The heading the option is listed under (GAP-192), in every list that
+    /// takes these: options with none come first, then each group in the order
+    /// it first appears. A blank one is no group.
+    public let group: String?
 
     public init(
         value: String,
@@ -63,7 +67,8 @@ public struct KozmosListboxOption: Identifiable, Hashable {
         description: String? = nil,
         disabled: Bool = false,
         media: KozmosOptionMedia? = nil,
-        trailing: String? = nil
+        trailing: String? = nil,
+        group: String? = nil
     ) {
         self.id = value
         self.value = value
@@ -72,6 +77,49 @@ public struct KozmosListboxOption: Identifiable, Hashable {
         self.disabled = disabled
         self.media = media
         self.trailing = trailing
+        self.group = group
+    }
+}
+
+extension KozmosListboxOption {
+    /// The group's name as it is drawn, or nil for none.
+    private var heading: String? {
+        let name = group?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return name.isEmpty ? nil : name
+    }
+
+    /// Options as they are drawn, React's `orderByGroup`: those with no group
+    /// first, then each group's together, in the order the groups first appear
+    /// in `all`, so filtering never reorders them.
+    static func byGroup(_ options: [KozmosListboxOption], all: [KozmosListboxOption]? = nil) -> [KozmosListboxOption] {
+        var groups: [String] = []
+        for name in (all ?? options).compactMap(\.heading) where !groups.contains(name) { groups.append(name) }
+        guard !groups.isEmpty else { return options }
+        let held = Dictionary(grouping: options, by: \.heading)
+        return (held[nil] ?? []) + groups.flatMap { held[$0] ?? [] }
+    }
+
+    /// A list's rows: an option, or the heading over a group of them.
+    enum Row: Identifiable {
+        case heading(String)
+        case option(KozmosListboxOption)
+
+        var id: String {
+            switch self {
+            case .heading(let name): return "group:\(name)"
+            case .option(let option): return option.id
+            }
+        }
+    }
+
+    static func rows(_ options: [KozmosListboxOption]) -> [Row] {
+        var rows: [Row] = [], under: String?
+        for option in byGroup(options) {
+            if let heading = option.heading, heading != under { rows.append(.heading(heading)) }
+            under = option.heading
+            rows.append(.option(option))
+        }
+        return rows
     }
 }
 
@@ -163,69 +211,11 @@ public struct KozmosListbox: View {
                         .foregroundColor(KozmosColors.primitivesColorsForeground400)
                         .padding(KozmosDimensions.primitivesLayoutSpacing150)
                 }
-                ForEach(options) { option in
-                    Button(action: { commit(option) }) {
-                        // The row's parts sit on its middle line, beside one
-                        // line of words or two. An Avatar is the sm one, 24
-                        // (decision 221), so the row keeps its height.
-                        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                            if let media = option.media {
-                                KozmosAvatar(imageURL: media.imageURL, fallbackText: media.initials ?? KozmosOptionMedia.initials(of: option.label), size: .sm)
-                                    .accessibilityHidden(true)
-                            }
-                            VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
-                                Text(option.label)
-                                    .kozmosFont(.small)
-                                    .foregroundColor(words(option))
-                                    .kozmosLines()
-
-                                if let description = option.description, !description.isEmpty {
-                                    // Muted; on a disabled option, the disabled
-                                    // label's colour, never darker than it.
-                                    Text(description)
-                                        .kozmosFont(.caption)
-                                        .foregroundColor(muted(option))
-                                        .kozmosLines()
-                                }
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-
-                            if let trailing = option.trailing, !trailing.isEmpty {
-                                Text(trailing)
-                                    .kozmosFont(.caption)
-                                    .foregroundColor(muted(option))
-                                    .lineLimit(1)
-                                    .fixedSize()
-                            }
-
-                            if selectedValues.contains(option.value) {
-                                // An icon on the row: theme 600 (decision 59);
-                                // on a disabled option, its label's colour.
-                                KozmosPartMark("check", size: 16, growsWith: .subheadline)
-                                    .foregroundColor(drawsDisabled || option.disabled ? KozmosDisabledLook.ink : KozmosColors.primitivesColorsTheme600)
-                                    .frame(minWidth: 20, minHeight: 20)
-                            }
-                        }
-                        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
-                        .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100)
-                        // 44pt tall at least, as React's rows are (decision 115),
-                        // and all of the row takes a tap: on its clear fill an
-                        // unselected row took one only on its words.
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .background(rowBackground(for: option))
-                        .clipShape(KozmosOptionPanel.row)
-                        .contentShape(KozmosOptionPanel.row)
+                ForEach(KozmosListboxOption.rows(options)) { row in
+                    switch row {
+                    case .heading(let name): heading(name)
+                    case .option(let option): self.row(option)
                     }
-                    // A disabled option, or any in a disabled list, is drawn
-                    // in the disabled colours: the plain style drew them at
-                    // half again.
-                    .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: KozmosOptionPanel.row))
-                    .disabled(disabled || option.disabled)
-                    .accessibilityLabel(Self.accessibilityLabel(for: option))
-                    .accessibilityAddTraits(selectedValues.contains(option.value) ? .isSelected : [])
-                    // The trailing words describe the option, as React's
-                    // aria-describedby: its name stays the label.
-                    .accessibilityHint(Self.accessibilityHint(for: option))
                 }
                 let commands = validPickerActions(actions)
                 ForEach(commands) { command($0, isFirst: $0.id == commands.first?.id).id($0.rowKey) }
@@ -246,6 +236,87 @@ public struct KozmosListbox: View {
                 .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: edgeWidth)
         )
         .kozmosElevation(embedded ? KozmosShadowToken(color: .clear, radius: 0, x: 0, y: 0) : KozmosShadows.semanticsElevationOverlay)
+    }
+
+    /// A group's name over its options, as the web's: 14 on 20 semibold, 6
+    /// over and under and 12 at the sides.
+    private func heading(_ name: String) -> some View {
+        Text(name)
+            .kozmosFont(.small, weight: .semibold)
+            .foregroundColor(KozmosInk.default)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    /// An option's row.
+    private func row(_ option: KozmosListboxOption) -> some View {
+        Button(action: { commit(option) }) {
+            // The row's parts sit on its middle line, beside one
+            // line of words or two. An Avatar is the sm one, 24
+            // (decision 221), so the row keeps its height.
+            HStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                if let media = option.media {
+                    KozmosAvatar(imageURL: media.imageURL, fallbackText: media.initials ?? KozmosOptionMedia.initials(of: option.label), size: .sm)
+                        .accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
+                    // Three lines, and the trailing words stay at the
+                    // row's end (decision 352).
+                    Text(option.label)
+                        .kozmosFont(.small)
+                        .foregroundColor(words(option))
+                        .kozmosLines(3)
+
+                    if let description = option.description, !description.isEmpty {
+                        // Muted; on a disabled option, the disabled
+                        // label's colour, never darker than it.
+                        Text(description)
+                            .kozmosFont(.caption)
+                            .foregroundColor(muted(option))
+                            .kozmosLines()
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                if let trailing = option.trailing, !trailing.isEmpty {
+                    Text(trailing)
+                        .kozmosFont(.caption)
+                        .foregroundColor(muted(option))
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+
+                if selectedValues.contains(option.value) {
+                    // An icon on the row: theme 600 (decision 59);
+                    // on a disabled option, its label's colour.
+                    KozmosPartMark("check", size: 16, growsWith: .subheadline)
+                        .foregroundColor(drawsDisabled || option.disabled ? KozmosDisabledLook.ink : KozmosColors.primitivesColorsTheme600)
+                        .frame(minWidth: 20, minHeight: 20)
+                }
+            }
+            .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing150)
+            .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing100)
+            // 44pt tall at least, as React's rows are (decision 115),
+            // and all of the row takes a tap: on its clear fill an
+            // unselected row took one only on its words.
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .background(rowBackground(for: option))
+            .clipShape(KozmosOptionPanel.row)
+            .contentShape(KozmosOptionPanel.row)
+        }
+        // A disabled option, or any in a disabled list, is drawn
+        // in the disabled colours: the plain style drew them at
+        // half again.
+        .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: KozmosOptionPanel.row))
+        .disabled(disabled || option.disabled)
+        .accessibilityLabel(Self.accessibilityLabel(for: option))
+        .accessibilityAddTraits(selectedValues.contains(option.value) ? .isSelected : [])
+        // The trailing words describe the option, as React's
+        // aria-describedby: its name stays the label.
+        .accessibilityHint(Self.accessibilityHint(for: option))
     }
 
     /// A command's row, drawn as an option's is, the first under a line.

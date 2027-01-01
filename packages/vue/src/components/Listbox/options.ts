@@ -26,6 +26,7 @@ import {
   optionTrailingId,
   readInputModality,
   subscribeInputModality,
+  watchOptionWords,
 } from "#kozmos-recipes";
 import { Check } from "@kozmos-ds/icons/vue";
 import {
@@ -70,6 +71,27 @@ function trailingChild(trailing: KozmosComboboxOption["trailing"]): VNodeChild {
     return String(trailing);
   return null;
 }
+
+/** What stops following each drawn name (`watchOptionWords`). */
+const followed = new WeakMap<object, () => void>();
+
+/**
+ * An option's name, followed while it is drawn for a word wider than its
+ * line, as React's OptionRow follows its own. Keyed by its words, so another
+ * name is another element, read again.
+ */
+const drawOptionName = (label: string) =>
+  h(
+    "span",
+    {
+      key: label,
+      class: OPTION_LABEL_CLASS,
+      onVnodeMounted: ({ el }: VNode) =>
+        followed.set(el!, watchOptionWords(el as HTMLElement)),
+      onVnodeBeforeUnmount: ({ el }: VNode) => followed.get(el!)?.(),
+    },
+    label,
+  );
 
 /**
  * One option's row, the `<div role="option">` React's OptionRow draws, from
@@ -127,7 +149,7 @@ export function drawOptionRow({
           )
         : null,
       h("span", { class: OPTION_CONTENT_CLASS }, [
-        h("span", { class: OPTION_LABEL_CLASS }, option.label),
+        drawOptionName(option.label),
         option.description
           ? h("span", { class: OPTION_DESCRIPTION_CLASS }, option.description)
           : null,

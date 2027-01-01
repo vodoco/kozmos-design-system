@@ -48,6 +48,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import com.kozmos.components.listbox.KozmosOptionList
+import com.kozmos.components.listbox.orderedByGroup
 import com.kozmos.components.listbox.KozmosPickerAction
 import com.kozmos.components.listbox.rowKey
 import com.kozmos.components.listbox.validPickerActions
@@ -364,7 +365,7 @@ fun KozmosCombobox(
     var keptName by remember(chosen) { mutableStateOf(chosenLabel) }
     if (chosenLabel != null && chosenLabel != keptName) SideEffect { keptName = chosenLabel }
     val showsName = comboboxShowsName(inputValue, chosen, chosenLabel ?: keptName, typed)
-    val filteredOptions = filteredComboboxOptions(options, if (showsName) "" else inputValue, filterLocally)
+    val filteredOptions = filteredComboboxOptions(options, if (showsName) "" else inputValue, filterLocally).orderedByGroup(all = options)
     val colors = selectionFieldColors(effectiveStatus, enabled, readOnly)
     val fieldShape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
 

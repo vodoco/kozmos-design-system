@@ -705,7 +705,13 @@
       "id": "components-listbox",
       "title": "Core/Inputs/Listbox",
       "component": "Listbox",
-      "exports": ["Single", "Multiple", "Grouped", "GroupedAndUngrouped"]
+      "exports": [
+        "Single",
+        "Multiple",
+        "Grouped",
+        "GroupedAndUngrouped",
+        "LongNames"
+      ]
     },
     {
       "file": "packages/react/src/components/LocationPin/LocationPin.stories.tsx",
@@ -718,6 +724,7 @@
         "Selected",
         "Status",
         "StatusSelected",
+        "Route",
         "Moved",
         "Featured",
         "Place",

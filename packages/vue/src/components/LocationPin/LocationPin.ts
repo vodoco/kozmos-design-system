@@ -9,6 +9,7 @@ import {
   watch,
   type PropType,
   type SlotsType,
+  type StyleValue,
   type VNode,
 } from "vue";
 import {
@@ -27,11 +28,12 @@ import {
   LOCATION_PIN_MOVE_LINE_BOX,
   LOCATION_PIN_POINTER,
   LOCATION_PIN_TEARDROP,
-  LOCATION_PIN_UNNAMED_STATUS_WARNING,
+  LOCATION_PIN_UNNAMED_WARNING,
   locationPinDescribedBy,
   locationPinKind,
   locationPinMoveLine,
   locationPinMoveRing,
+  locationPinRouteMark,
   locationPinState,
   locationPinStatusColors,
 } from "#kozmos-recipes";
@@ -42,6 +44,7 @@ import { callAll } from "../shared/listeners";
 import type {
   KozmosLocationPinLabelPlacement,
   KozmosLocationPinPoint,
+  KozmosLocationPinRoute,
   KozmosLocationPinStatus,
 } from "./types";
 
@@ -61,7 +64,9 @@ const STATUS_GLYPHS = {
  * `featured`, and `featured` over a number. With a `status` it is a thing
  * with a state (GAP-240): a disc in the state's tone with a glyph (the `icon`
  * slot's in its place), centred on its point, and the numbered pin once
- * `selected`; its `label` says the state. It draws the elements React's
+ * `selected`; its `label` says the state. With a `route` it is a point of a
+ * route (decision 350), in the mark its list of points gives it: a ring where
+ * it starts, a smaller one at a stop, a pin where it ends. It draws the elements React's
  * draws from the same recipe (`recipes/location-pin.ts`), under a touch
  * KozmosDensityScope (decision 89); owned CSS draws the markers, anchors
  * them and keeps a 44 target round a pressable one.
@@ -117,6 +122,15 @@ export const KozmosLocationPin = defineComponent({
       type: String as PropType<KozmosLocationPinStatus>,
       default: undefined,
     },
+    /**
+     * A point of a route: where it starts, a stop on its way or its end, in
+     * the mark its list of points gives it; `label` must say which in words.
+     * Chosen, the map's chosen pin.
+     */
+    route: {
+      type: String as PropType<KozmosLocationPinRoute>,
+      default: undefined,
+    },
     disabled: { type: Boolean, default: false },
     externalLabel: { type: String, default: undefined },
     labelPlacement: {
@@ -168,10 +182,10 @@ export const KozmosLocationPin = defineComponent({
       // in no name.
       if (
         process.env.NODE_ENV !== "production" &&
-        props.status &&
+        (props.status || props.route) &&
         props.label === "Location"
       )
-        console.warn(LOCATION_PIN_UNNAMED_STATUS_WARNING);
+        console.warn(LOCATION_PIN_UNNAMED_WARNING);
       holdSecondTap(state().keepsSecondTap);
       watch(() => state().keepsSecondTap, holdSecondTap);
     });
@@ -238,7 +252,24 @@ export const KozmosLocationPin = defineComponent({
       const pinKind = kind();
       const { isInteractive, opensOnEnter, takesPointers } = state();
       const selected = props.selected;
+      const mark =
+        props.route &&
+        pinKind === "route" &&
+        locationPinRouteMark(props.route, props.disabled);
       const children: (VNode | null)[] = [];
+      if (mark)
+        children.push(
+          h(
+            "span",
+            { "aria-hidden": "true", class: "kozmos-location-pin-body" },
+            [
+              h("svg", mark.svg, [
+                h("path", mark.path),
+                h("circle", mark.hole),
+              ]),
+            ],
+          ),
+        );
       if (pinKind === "result")
         children.push(
           h(
@@ -383,6 +414,7 @@ export const KozmosLocationPin = defineComponent({
                 role: isInteractive ? "button" : "img",
                 tabindex: isInteractive && !props.disabled ? 0 : undefined,
                 ...rest,
+                ...(mark && { style: [mark.pin, rest.style as StyleValue] }),
                 "aria-describedby": locationPinDescribedBy(
                   describedBy == null ? undefined : String(describedBy),
                   opensOnEnter ? hintId : null,

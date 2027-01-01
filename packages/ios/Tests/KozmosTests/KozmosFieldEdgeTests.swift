@@ -55,6 +55,10 @@ final class KozmosFieldEdgeTests: XCTestCase {
         Field(file: "AIInputBar/AIInputBar.swift") {
             AnyView(KozmosAIInputBar(text: .constant($0), onSubmit: { _ in }, placeholder: $1))
         },
+        Field(file: "RoutingInputGroup/RoutePoints.swift") {
+            AnyView(KozmosRoutingInputGroup(points: [KozmosRoutePoint(id: "stop", value: "", placeholder: $1)], editingPointId: "stop", query: $0,
+                                            onPointChange: { _, _ in }, onEditPoint: { _ in }))
+        },
         Field(file: "WayfindingCard/WayfindingCard.swift") {
             AnyView(KozmosWayfindingInputRow(originValue: .constant($0), destinationValue: .constant($0),
                                           originPlaceholder: $1, destinationPlaceholder: $1, onSwap: {}))

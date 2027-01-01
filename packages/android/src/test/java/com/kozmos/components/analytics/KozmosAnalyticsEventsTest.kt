@@ -600,6 +600,13 @@ class KozmosAnalyticsEventsTest {
         part("RoutingInputGroup", "Swap route points" to own("RoutingInputGroup", "points_swapped")) {
             KozmosRoutingInputGroup(points = listOf(KozmosRoutePoint("a", "Main entrance"), KozmosRoutePoint("c", "Gate 7")), onPointChange = { _: String, _: String -> }, onSwap = {})
         }
+        // The points as places (decision 345): a handle's press only gives its steps, and a place's only opens its search.
+        part(
+            "RoutingInputGroup", "Add a stop" to own("RoutingInputGroup", "point_added"), "Remove Café" to own("RoutingInputGroup", "point_removed", "pointId" to "b"),
+            "From, Main entrance" to emptyList(), "Move Gate 7" to emptyList(), "Move up" to own("RoutingInputGroup", "point_moved", "pointId" to "c")
+        ) {
+            KozmosRoutingInputGroup(points = listOf(KozmosRoutePoint("a", "Main entrance"), KozmosRoutePoint("b", "Café"), KozmosRoutePoint("c", "Gate 7")), onPointChange = { _, _ -> }, onEditPoint = {}, onSwap = {}, onAddPoint = {}, onRemovePoint = {}, onMovePoint = { _, _ -> })
+        }
         part("SaveLocationCard", "Edit location note" to ghost, "Remove Location" to own("SaveLocationCard", "save_toggled", "isSaved" to "false"), "Guide Me" to own("SaveLocationCard", "route_requested")) {
             KozmosSaveLocationCard(isSaved = true, onSaveToggle = {}, onRouteToLocation = {}, onEditNote = {})
         }

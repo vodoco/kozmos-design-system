@@ -18612,6 +18612,7 @@
           "place",
           "resultId",
           "role",
+          "route",
           "selected",
           "status",
           "tabIndex",

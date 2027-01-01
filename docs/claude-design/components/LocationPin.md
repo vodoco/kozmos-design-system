@@ -32,17 +32,21 @@ export function LocationPinExample() {
 
 ## LocationPin
 
-It forwards its ref to `HTMLDivElement`. Its props are `(LocationPinProps | LocationPinStatusProps)`.
+It forwards its ref to `HTMLDivElement`. Its props are `(LocationPinProps | LocationPinStatusProps | LocationPinRouteProps)`.
 
 - `label`: `string`, optional, default `"Location"`.
 
-  **Required** in `LocationPinStatusProps`; optional in `LocationPinProps`.
+  **Required** in `LocationPinStatusProps` and `LocationPinRouteProps`; optional in `LocationPinProps`.
 
   In `LocationPinProps`: The marker's accessible name.
 
   In `LocationPinStatusProps`: The marker's accessible name, which must say its state in words
   ("Beacon 12, installed"): a colour and a glyph say it to nobody who
   can't see them. Required with `status`.
+
+  In `LocationPinRouteProps`: The marker's accessible name, which must say which point it is and where
+  ("Start, Door 6"): a ring says it to nobody who can't see it. Required
+  with `route`.
 
 - `number`: `number`, optional.
 
@@ -91,6 +95,19 @@ It forwards its ref to `HTMLDivElement`. Its props are `(LocationPinProps | Loca
   Read after the label while Enter opens the pin, so a screen-reader user
   knows. Default "Press Enter to open details"; pass it translated.
 
+- `route`: `LocationPinRoute`, optional.
+
+  Only in `LocationPinStatusProps` and `LocationPinRouteProps`; **required** in `LocationPinRouteProps`.
+
+  In `LocationPinStatusProps`: A point of a route, which wins over its state
+  (`LocationPinRouteProps`).
+
+  In `LocationPinRouteProps`: Where the route `start`s, a `stop` on its way, or its `end`: a ring of
+  20 in the theme's colour, a grey one of 16, each with its centre on the
+  point, and a pin of 32 in the theme's colour with its tip on it. When
+  `selected` it is the map's chosen pin. It wins over `status` and
+  `featured`.
+
 - `status`: `LocationPinStatus`, optional.
 
   Only in `LocationPinStatusProps`, where it is **required**.
@@ -137,6 +154,18 @@ It forwards its ref to `HTMLDivElement`. Its props are `LocationPinMoveProps`, w
 It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).
 
 ## Types these props take
+
+### LocationPinRoute
+
+From `@kozmos-ds/react`.
+
+```ts
+/**
+ * A point of a route (decision 350): where it starts, where it stops on the
+ * way, and where it ends. Its label says which in words.
+ */
+type LocationPinRoute = "start" | "stop" | "end";
+```
 
 ### LocationPinStatus
 
@@ -208,6 +237,7 @@ interface LocationPinPoint {
     /** Read after the label while Enter opens the pin, so a screen-reader user
      *  knows. Default "Press Enter to open details"; pass it translated. */
     openHint?: string;
+    route?: undefined;
     status?: undefined;
     icon?: undefined;
   }
@@ -222,7 +252,7 @@ interface LocationPinPoint {
    */
   interface LocationPinStatusProps extends Omit<
     LocationPinProps,
-    "label" | "status" | "icon"
+    "label" | "route" | "status" | "icon"
   > {
     /** The state's tone, drawn as a disc of 28 with a glyph, its centre on the
      *  point: `success` a check, `alert` a cloud struck through, `danger` a
@@ -236,5 +266,33 @@ interface LocationPinPoint {
     /** Drawn in place of the tone's glyph, at 16, for a state the four don't
      *  tell apart. */
     icon?: React.ReactNode;
+    /** A point of a route, which wins over its state
+     *  (`LocationPinRouteProps`). */
+    route?: LocationPinRoute;
+  }
+  ```
+
+- `LocationPinRouteProps` (interface). A point of a route on the map, in the mark its list of points gives it (RoutingInputGroup): a ring, a smaller one, or a pin.
+
+  ```ts
+  /**
+   * A point of a route on the map, in the mark its list of points gives it
+   * (RoutingInputGroup): a ring, a smaller one, or a pin. No letter and no
+   * number: an alphabet isn't Latin everywhere.
+   */
+  interface LocationPinRouteProps extends Omit<
+    LocationPinProps,
+    "label" | "route"
+  > {
+    /** Where the route `start`s, a `stop` on its way, or its `end`: a ring of
+     *  20 in the theme's colour, a grey one of 16, each with its centre on the
+     *  point, and a pin of 32 in the theme's colour with its tip on it. When
+     *  `selected` it is the map's chosen pin. It wins over `status` and
+     *  `featured`. */
+    route: LocationPinRoute;
+    /** The marker's accessible name, which must say which point it is and where
+     *  ("Start, Door 6"): a ring says it to nobody who can't see it. Required
+     *  with `route`. */
+    label: string;
   }
   ```

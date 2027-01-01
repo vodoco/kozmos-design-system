@@ -279,6 +279,34 @@ describe(
       ]);
     });
 
+    it("each search starts with no place picked, whatever the last one had", async () => {
+      const picked: (string | null)[] = [];
+      const pick = () =>
+        picked.push(active().getAttribute("aria-activedescendant"));
+      const { heard } = await run(heldRoute(), [
+        () => press(button("Add a stop")!),
+        () => key(active(), "ArrowDown"),
+        () => key(active(), "Escape"),
+        // Another point's, and then the same point's again.
+        () => press(button("From, Door 6, Ground floor")!),
+        pick,
+        () => key(active(), "Enter"),
+        () => key(active(), "ArrowDown"),
+        () => key(active(), "Escape"),
+        () => press(button("From, Door 6, Ground floor")!),
+        pick,
+        () => key(active(), "Enter"),
+        // Words typed and taken out again are a search of their own too.
+        () => key(active(), "ArrowDown"),
+        () => typeInto(field(), "zz"),
+        () => typeInto(field(), ""),
+        pick,
+        () => key(active(), "Enter"),
+      ]);
+      expect(picked).toEqual(Array(6).fill(null));
+      expect(heard.filter((one) => one.startsWith('["choose"'))).toEqual([]);
+    });
+
     it("a point is moved by its handle's arrows and its steps, then taken out", async () => {
       const { heard, events, drawn, last } = await run(
         heldRoute("coffee", "library"),

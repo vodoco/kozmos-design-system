@@ -473,6 +473,118 @@ describe("LocationPin", () => {
     );
   });
 
+  // A point of a route (decision 350), in the marks its list of points has.
+  const ROUTE_POINTS = [
+    ["start", "Start, Door 6"],
+    ["stop", "Stop 1, Florist"],
+    ["end", "End, Dining Hall"],
+  ] as const;
+
+  it("route: draws a mark of its own for each point, with no letter or number, and its label is its whole name", () => {
+    const drawn = ROUTE_POINTS.map(([route, label]) => {
+      const { container, unmount } = render(
+        <LocationPin label={label} number={3} route={route} />,
+      );
+      const pin = screen.getByRole("img", { name: label });
+      expect(pin).toHaveAttribute("data-kind", "route");
+      expect(pin).toHaveTextContent("");
+      expect(pin).not.toHaveAttribute("aria-current");
+      const [shape] = glyphs(container);
+      unmount();
+      return shape;
+    });
+    expect(drawn.every(Boolean)).toBe(true);
+    expect(new Set(drawn).size).toBe(3);
+  });
+
+  it("route: a ring's centre is on the point and a pin's tip is, whatever style the app adds", () => {
+    const transforms = ROUTE_POINTS.map(([route, label]) => {
+      const { unmount } = render(
+        <LocationPin label={label} route={route} style={{ zIndex: 3 }} />,
+      );
+      const { transform, zIndex } = screen.getByRole("img").style;
+      unmount();
+      return [transform, zIndex];
+    });
+    expect(transforms).toEqual([
+      ["translate(-50%, -50%)", "3"],
+      ["translate(-50%, -50%)", "3"],
+      ["translate(-50%, calc(-100% + 2.37px))", "3"],
+    ]);
+  });
+
+  it("route: both ends are the theme's colour and a stop is grey; disabled, none keeps it", () => {
+    const fill = (route: "start" | "stop" | "end", disabled: boolean) => {
+      const { container, unmount } = render(
+        <LocationPin disabled={disabled} label="A point" route={route} />,
+      );
+      const style = container.querySelector("path")?.getAttribute("style");
+      unmount();
+      return /fill: var\((--[\w-]+)\)/.exec(style ?? "")?.[1];
+    };
+    expect(ROUTE_POINTS.map(([route]) => fill(route, false))).toEqual([
+      "--primitives-colors-theme-500",
+      "--primitives-colors-foreground-400",
+      "--primitives-colors-theme-500",
+    ]);
+    expect(ROUTE_POINTS.map(([route]) => fill(route, true))).toEqual(
+      Array(3).fill("--semantics-border-subtle"),
+    );
+  });
+
+  it("route: wins over a state and featured; chosen it is the map's chosen pin, and a place on its own wins over it", () => {
+    const { rerender } = render(
+      <LocationPin
+        featured
+        label="Start, Door 6"
+        route="start"
+        status="success"
+      />,
+    );
+    const pin = () => screen.getByRole("img", { name: "Start, Door 6" });
+    expect(pin()).toHaveAttribute("data-kind", "route");
+    rerender(<LocationPin label="Start, Door 6" route="start" selected />);
+    expect(pin()).toHaveAttribute("data-kind", "result");
+    expect(pin()).toHaveAttribute("aria-current", "location");
+    // The numbered pin stands on its pointer's tip, as owned CSS puts it.
+    expect(pin().style.transform).toBe("");
+    rerender(<LocationPin label="Start, Door 6" place route="start" />);
+    expect(pin()).toHaveAttribute("data-kind", "place");
+  });
+
+  it("route: presses and opens as every pin does, and reports its kind", () => {
+    const onDispatch = vi.fn();
+    const onOpen = vi.fn();
+    const { unmount } = render(
+      <AnalyticsProvider onDispatch={onDispatch}>
+        <LocationPin
+          label="Stop 1, Florist"
+          onClick={() => {}}
+          onOpen={onOpen}
+          route="stop"
+        />
+      </AnalyticsProvider>,
+    );
+    const pin = screen.getByRole("button", { name: "Stop 1, Florist" });
+    fireEvent(pin, pressAt(1, 1000));
+    fireEvent(pin, pressAt(2, 1200));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    unmount();
+    const events = onDispatch.mock.calls.flatMap(([batch]) => batch);
+    expect(
+      events.map(({ eventName, properties }) => [eventName, properties.kind]),
+    ).toEqual([
+      ["location_pin_clicked", "route"],
+      ["location_pin_opened", "route"],
+    ]);
+  });
+
+  it("route: the type refuses one without a label", () => {
+    // @ts-expect-error which point it is is said in the marker's name
+    const pin = <LocationPin route="start" />;
+    expect(pin).toBeTruthy();
+  });
+
   it("status: the type refuses one without a label, and an icon without one", () => {
     const pins = [
       // @ts-expect-error a state is said in the marker's name, so it needs one

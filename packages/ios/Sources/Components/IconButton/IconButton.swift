@@ -100,9 +100,10 @@ public struct KozmosIconButton: View {
         variant: KozmosIconButtonVariant = .ghost,
         size: KozmosIconButtonSize = .default,
         isDisabled: Bool = false,
+        emotion: KozmosButtonEmotion? = nil,
         action: @escaping () -> Void
     ) {
-        self.init(iconName: "", variant: variant, size: size, isDisabled: isDisabled, action: action)
+        self.init(iconName: "", variant: variant, size: size, isDisabled: isDisabled, emotion: emotion, action: action)
         self.mark = mark
     }
     

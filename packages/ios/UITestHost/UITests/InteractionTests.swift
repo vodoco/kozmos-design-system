@@ -2971,6 +2971,223 @@ final class InteractionTests: XCTestCase {
         XCTAssertEqual([colourState("told"), colourState("changes")], [2, changes], "a grey")
     }
 
+    // MARK: A route's points as places (decision 345)
+
+    private func routePlace(_ said: String) -> XCUIElement { app.buttons[said].firstMatch }
+
+    /// The ids the app holds, in their order, once they are `ids`.
+    private func routeIs(_ ids: String, _ what: String = "", file: StaticString = #filePath, line: UInt = #line) {
+        let order = app.staticTexts["route-order"]
+        XCTAssertTrue(within(3) { order.label == ids }, "\(what): \(order.label), not \(ids)", file: file, line: line)
+    }
+
+    /// The dots of `grip` taken and carried `by` down the list.
+    private func carry(_ grip: XCUIElement, by: CGFloat, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(grip.waitForExistence(timeout: 3), "no grip", file: file, line: line)
+        let dots = grip.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        dots.press(forDuration: 0.05, thenDragTo: dots.withOffset(CGVector(dx: 0, dy: by)), withVelocity: .slow, thenHoldForDuration: 0.1)
+    }
+
+    /// A point pressed is looked for in a field that has the keyboard, with the
+    /// app's places under it; one of them chosen is the point's.
+    func testARoutesPointIsPressedAndItsPlaceLookedFor() {
+        launch("route-points")
+        XCTAssertTrue(app.buttons["Show route"].exists)
+        routePlace("To, Dining Hall, Level 2").tap()
+        let field = app.textFields["To"]
+        XCTAssertTrue(field.waitForExistence(timeout: 3), app.debugDescription)
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3), "the field has no keyboard")
+        XCTAssertTrue(app.staticTexts["On your way"].exists, "no heading over the places")
+        XCTAssertTrue(app.buttons["Coffee, Ground floor"].exists)
+        for gone in ["Show route", "Add a stop", "Swap route points"] { XCTAssertFalse(app.buttons[gone].exists, gone) }
+        app.typeText("libr")
+        XCTAssertTrue(app.buttons["Coffee, Ground floor"].waitForNonExistence(timeout: 3))
+        app.buttons["Library, Level 2"].tap()
+        XCTAssertTrue(routePlace("To, Library, Level 2").waitForExistence(timeout: 3), app.debugDescription)
+        received("edit to|choose library")
+        XCTAssertTrue(app.buttons["Show route"].exists)
+        app.buttons["Swap route points"].tap()
+        routeIs("to from", "swapped")
+        XCTAssertTrue(routePlace("From, Library, Level 2").exists, "it is not named by where it stands")
+    }
+
+    /// A stop added opens as the field typed in; given up, it goes again. One
+    /// chosen is a stop, with the X that takes it out.
+    func testAStopIsAddedGivenUpAndTakenOut() {
+        launch("route-points")
+        app.buttons["Add a stop"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3), "the field has no keyboard")
+        XCTAssertTrue(app.textFields["Stop"].exists)
+        app.buttons["Cancel Stop"].tap()
+        routeIs("from to", "given up")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3))
+        app.buttons["Add a stop"].tap()
+        XCTAssertTrue(app.buttons["Pharmacy, Ground floor"].waitForExistence(timeout: 3))
+        app.buttons["Pharmacy, Ground floor"].tap()
+        routeIs("from new to")
+        XCTAssertTrue(routePlace("Stop, Pharmacy, Ground floor").waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Remove Door 6"].exists || app.buttons["Remove Dining Hall"].exists, "the ends stay")
+        app.buttons["Remove Pharmacy"].tap()
+        routeIs("from to", "taken out")
+        received("add|cancel new|add|choose pharmacy|remove new")
+    }
+
+    /// Another point pressed while one is looked for gives that one up first.
+    func testAnotherPointPressedGivesUpTheSearch() {
+        launch("route-points")
+        app.buttons["Add a stop"].tap()
+        XCTAssertTrue(app.textFields["Stop"].waitForExistence(timeout: 3))
+        routePlace("From, Door 6, Ground floor").tap()
+        XCTAssertTrue(app.textFields["From"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
+        routeIs("from to")
+        received("add|cancel new|edit from")
+    }
+
+    /// Return chooses nothing until something is typed or moved to, then the
+    /// first place or that one; Escape gives the search up.
+    func testAKeyboardChoosesARoutesPlace() {
+        launch("route-points")
+        routePlace("To, Dining Hall, Level 2").tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
+        // The first key may be spent on the switch to a hardware keyboard.
+        app.typeKey(.end, modifierFlags: [])
+        app.typeKey(.downArrow, modifierFlags: [])
+        app.typeKey(.downArrow, modifierFlags: [])
+        app.typeText("\n")
+        XCTAssertTrue(routePlace("To, Pharmacy, Ground floor").waitForExistence(timeout: 3), "the arrows' place")
+        routePlace("To, Pharmacy, Ground floor").tap()
+        XCTAssertTrue(app.textFields["To"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
+        app.typeText("do")
+        XCTAssertTrue(within(3) { app.buttons["Door 6, Ground floor"].exists })
+        app.typeText("\n")
+        XCTAssertTrue(routePlace("To, Door 6, Ground floor").waitForExistence(timeout: 3), "the first of what was typed for")
+        routePlace("To, Door 6, Ground floor").tap()
+        XCTAssertTrue(app.textFields["To"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
+        app.typeText("\n")
+        XCTAssertTrue(app.textFields["To"].exists, "nothing typed, and something chosen")
+        app.textFields["To"].tap()
+        escape()
+        XCTAssertTrue(app.textFields["To"].waitForNonExistence(timeout: 3))
+        received("edit to|choose pharmacy|edit to|choose door|edit to|cancel to")
+    }
+
+    /// A search that is open as the page appears takes no focus from it.
+    func testASearchOpenFromTheStartTakesNoFocus() {
+        launch("route-points-open")
+        XCTAssertTrue(app.textFields["From"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.keyboards.firstMatch.waitForExistence(timeout: 2), "it took the keyboard")
+        app.textFields["From"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3))
+    }
+
+    /// A point goes where its dots are let go, in one move, in either reading
+    /// direction; what it passes makes room, and the page does not scroll.
+    func testAPointIsCarriedByItsDots() {
+        for scenario in ["route-points-stops", "route-points-stops-rtl", "route-points-stops-page"] {
+            launch(scenario)
+            if scenario.hasSuffix("page") { app.swipeUp(velocity: .slow) }
+            let coffee = app.buttons["Move Coffee"], library = routePlace("Stop 2, Library, Level 2")
+            XCTAssertTrue(library.waitForExistence(timeout: 3) && library.isHittable, scenario)
+            var top = CGFloat.nan
+            XCTAssertTrue(within(3) { defer { top = library.frame.minY }; return library.frame.minY == top })
+            carry(coffee, by: 70)
+            routeIs("from library coffee to", scenario)
+            XCTAssertEqual(routePlace("Stop 1, Library, Level 2").frame.minY, top - 64, accuracy: 1, "\(scenario): the page moved")
+            // Back over the first, which the last can be too.
+            carry(app.buttons["Move Dining Hall"], by: -400)
+            routeIs("to from library coffee", scenario)
+            received("move coffee 2|move to 0")
+            app.terminate()
+        }
+    }
+
+    /// An app that does not move it has its list as it was.
+    func testAPointTheAppDoesNotMoveGoesBack() {
+        launch("route-points-stops-fixed")
+        let coffee = routePlace("Stop 1, Coffee, Ground floor"), frame = coffee.frame
+        carry(app.buttons["Move Coffee"], by: 70)
+        received("move coffee 2")
+        routeIs("from coffee library to")
+        XCTAssertTrue(within(3) { coffee.frame == frame }, "\(coffee.frame), not \(frame)")
+    }
+
+    /// The dots pressed give Move up and Move down in the place of the row's
+    /// buttons, as many times as they are wanted, until something else is
+    /// pressed.
+    func testADotsPressGivesMoveUpAndMoveDown() {
+        launch("route-points-stops")
+        let up = app.buttons["Move up"], down = app.buttons["Move down"], dots = app.buttons["Move Coffee"]
+        let place = dots.frame
+        dots.tap()
+        XCTAssertTrue(up.waitForExistence(timeout: 3) && down.exists, app.debugDescription)
+        XCTAssertFalse(app.buttons["Remove Coffee"].exists, "its own buttons are there too")
+        XCTAssertEqual(down.frame, place, "not where the dots were")
+        down.tap()
+        routeIs("from library coffee to")
+        XCTAssertTrue(up.exists && down.exists, "they went after one")
+        down.tap()
+        routeIs("from library to coffee")
+        XCTAssertTrue(within(3) { !down.exists }, "down from the last")
+        up.tap()
+        routeIs("from library coffee to")
+        app.staticTexts["Directions"].tap()
+        XCTAssertTrue(up.waitForNonExistence(timeout: 3), "a press elsewhere left them")
+        XCTAssertTrue(app.buttons["Move Coffee"].exists && app.buttons["Remove Coffee"].exists)
+        // The first goes down only, and another's dots take them over.
+        app.buttons["Move Door 6"].tap()
+        XCTAssertTrue(down.waitForExistence(timeout: 3))
+        XCTAssertFalse(up.exists)
+        app.buttons["Move Dining Hall"].tap()
+        XCTAssertTrue(up.waitForExistence(timeout: 3))
+        XCTAssertTrue(within(3) { !down.exists })
+        received("move coffee 2|move coffee 3|move coffee 2")
+    }
+
+    /// A hardware keyboard's arrows move the point whose dots were pressed last,
+    /// no further than the ends, and Escape gives it its buttons again.
+    func testAKeyboardMovesARoutesPoint() {
+        launch("route-points-stops")
+        app.buttons["Move Coffee"].tap()
+        XCTAssertTrue(app.buttons["Move up"].waitForExistence(timeout: 3))
+        app.typeKey(.downArrow, modifierFlags: [])
+        routeIs("from library coffee to")
+        escape()
+        XCTAssertTrue(app.buttons["Move up"].waitForNonExistence(timeout: 3), "Escape left the steps")
+        for order in ["from coffee library to", "coffee from library to", "coffee from library to"] {
+            app.typeKey(.upArrow, modifierFlags: [])
+            routeIs(order)
+        }
+        received("move coffee 2|move coffee 1|move coffee 0")
+    }
+
+    /// Every button is 44 or more to a press and in a phone 320 wide, at the
+    /// largest text too, and none is over another.
+    func testARoutesPointsFitASmallPhoneAtTheLargestText() {
+        for scenario in ["route-points-small", "route-points-stops-small", "route-points-stops-small-rtl", "route-points-large", "route-points-stop-large"] {
+            launch(scenario)
+            let stage = app.staticTexts["Directions"]
+            XCTAssertTrue(stage.waitForExistence(timeout: 3))
+            let middle = app.frame.midX, edges = (middle - 160)...(middle + 160)
+            let buttons = app.buttons.allElementsBoundByIndex.map { ($0.label, $0.frame) }
+            XCTAssertGreaterThanOrEqual(buttons.count, 6, scenario)
+            for (name, frame) in buttons {
+                XCTAssertGreaterThanOrEqual(frame.width, 43.9, "\(scenario): \(name)")
+                XCTAssertGreaterThanOrEqual(frame.height, 43.9, "\(scenario): \(name)")
+                XCTAssertTrue(edges.contains(frame.minX) && edges.contains(frame.maxX), "\(scenario): \(name) at \(frame)")
+            }
+            for (index, one) in buttons.enumerated() {
+                for other in buttons[(index + 1)...] {
+                    let shared = one.1.intersection(other.1)
+                    XCTAssertTrue(shared.isNull || shared.width < 1 || shared.height < 1, "\(scenario): \(one.0) is over \(other.0)")
+                }
+            }
+            app.terminate()
+        }
+    }
+
     // MARK: Typed fields and the keyboard (GAP-624)
 
     /// All of a field's box is 8 over the keyboard while it is typed in, and
@@ -5188,11 +5405,11 @@ final class InteractionTests: XCTestCase {
 
     /// From one height of the screen to another, straight, at the screen's
     /// middle or `x` from its start, held before the finger lifts unless flung.
-    private func pull(from start: CGFloat, to end: CGFloat, x: CGFloat? = nil, flung: Bool = false) {
+    private func pull(from start: CGFloat, to end: CGFloat, x: CGFloat? = nil, speed: CGFloat = 600, flung: Bool = false) {
         let screen = app.coordinate(withNormalizedOffset: .zero), x = x ?? app.windows.firstMatch.frame.midX - 80
         screen.withOffset(CGVector(dx: x, dy: start)).press(
             forDuration: 0.05, thenDragTo: screen.withOffset(CGVector(dx: x, dy: end)),
-            withVelocity: flung ? 2500 : 600, thenHoldForDuration: flung ? 0 : 0.3)
+            withVelocity: XCUIGestureVelocity(flung ? 2500 : speed), thenHoldForDuration: flung ? 0 : 0.3)
     }
 
     /// It stands from edge to edge on the screen's foot, over the app's tab bar
@@ -5223,6 +5440,9 @@ final class InteractionTests: XCTestCase {
         let top = sheetTop
         pull(from: top + 30, to: top - 60)
         XCTAssertEqual(settled(), mediumTop, accuracy: 1, "a short drag did not go back")
+        // A fast one too, where the finger stops before it lifts.
+        pull(from: top + 30, to: top - 90, speed: 2500)
+        XCTAssertEqual(settled(), mediumTop, accuracy: 1, "a fast drag that stopped was taken for a fling")
         pull(from: top + 30, to: top - 260)
         XCTAssertEqual(settled(), largeTop, accuracy: 1, "a long drag did not take it to the top")
         pull(from: largeTop + 30, to: largeTop + 320)
@@ -5391,11 +5611,18 @@ final class InteractionTests: XCTestCase {
         for (scenario, how) in [("sidebar-collapsible", "moved"), ("sidebar-still", "at once"), ("sidebar-reduced", "at once")] {
             launch(scenario)
             let width = app.staticTexts["sidebar-width"]
-            for (press, room) in [("Collapse", "95"), ("Expand", "223")] {
-                app.buttons[press].tap()
-                _ = within(3) { width.label == "\(room), \(how)" }
-                XCTAssertEqual(width.label, "\(room), \(how)", "\(scenario), \(press)")
+            // A busy machine may draw no width in the 0.15 s between the two,
+            // so a move is asked for again, four times at most. One that jumps
+            // has none to draw however often it is asked.
+            var seen: [String: Set<String>] = [:]
+            for _ in 0..<(how == "moved" ? 4 : 1) where seen.count < 2 || seen.values.contains(where: { !$0.contains(how) }) {
+                for (press, room) in [("Collapse", "95"), ("Expand", "223")] {
+                    app.buttons[press].tap()
+                    XCTAssertTrue(within(3) { width.label.hasPrefix("\(room), ") }, "\(scenario), \(press): it is \(width.label)")
+                    seen[press, default: []].insert(String(width.label.dropFirst(room.count + 2)))
+                }
             }
+            for (press, ways) in seen { XCTAssertTrue(ways.contains(how), "\(scenario), \(press): only \(ways.sorted())") }
             app.terminate()
         }
     }
@@ -5752,10 +5979,10 @@ final class InteractionTests: XCTestCase {
 
     /// From a place on `part` as far as `by`, held before the finger lifts
     /// unless flung.
-    private func dragToast(from part: XCUIElement, by: CGVector, flung: Bool = false) {
+    private func dragToast(from part: XCUIElement, by: CGVector, speed: CGFloat = 400, flung: Bool = false) {
         let frame = part.frame
         let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY))
-        start.press(forDuration: 0.05, thenDragTo: start.withOffset(by), withVelocity: flung ? 2000 : 400, thenHoldForDuration: flung ? 0 : 0.3)
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(by), withVelocity: XCUIGestureVelocity(flung ? 2000 : speed), thenHoldForDuration: flung ? 0 : 0.3)
     }
 
     /// The width of the screen less 16 on each side.
@@ -5861,6 +6088,10 @@ final class InteractionTests: XCTestCase {
         dragToast(from: undo, by: CGVector(dx: 60, dy: 0))
         // The finger's 60, less what it goes before a drag is one.
         XCTAssertTrue(within(3) { (40...61).contains(self.toastMoved.right) }, "it went \(toastMoved)")
+        received("shown|undo")
+        // As fast as a fling, but the finger stops before it lifts.
+        dragToast(from: undo, by: CGVector(dx: 90, dy: 0), speed: 2000)
+        XCTAssertTrue(toastWords.exists, "a fast drag that stopped was taken for a fling")
         received("shown|undo")
         dragToast(from: undo, by: CGVector(dx: 90, dy: 0), flung: true)
         XCTAssertTrue(toastWords.waitForNonExistence(timeout: 3), "flung from its button it is still there")

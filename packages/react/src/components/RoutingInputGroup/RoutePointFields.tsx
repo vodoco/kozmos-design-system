@@ -138,16 +138,22 @@ export const RoutePointFields = React.forwardRef<
 
     // In the order the list draws them, which the arrows follow.
     const places = React.useMemo(() => orderByGroup(options), [options]);
+    // The next search starts with none picked, though its words be the same.
+    const search = JSON.stringify([editingPointId, query]);
     const [movedTo, setMovedTo] = React.useState<{
-      place: string | null;
-      query: string;
-    }>({ place: null, query });
+      place: string;
+      search: string;
+    } | null>(null);
+    // Forgotten in an effect, as React 18 loses a store's change in a part
+    // that sets its own state while it draws (`useInputModality`, above).
+    React.useEffect(() => setMovedTo(null), [search]);
     const active = routeActivePlace(
       places,
-      movedTo.query === query ? movedTo.place : null,
+      movedTo?.search === search ? movedTo.place : null,
       query,
     );
-    const moveTo = (place: string | null) => setMovedTo({ place, query });
+    const moveTo = (place: string | null) =>
+      setMovedTo(place === null ? null : { place, search });
 
     const now = React.useRef({ edited, movedPointLabel, points });
     now.current = { edited, movedPointLabel, points };

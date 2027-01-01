@@ -153,19 +153,17 @@ export const RoutePointFields = defineComponent({
       );
     // In the order the list draws them, which the arrows follow.
     const places = () => orderByGroup(props.group.options ?? []);
-    const movedTo = ref<{ place: string | null; query: string }>({
-      place: null,
-      query: "",
-    });
+    const movedTo = ref<string | null>(null);
     const active = () =>
-      routeActivePlace(
-        places(),
-        movedTo.value.query === props.group.query ? movedTo.value.place : null,
-        props.group.query,
-      );
+      routeActivePlace(places(), movedTo.value, props.group.query);
     const moveTo = (place: string | null) => {
-      movedTo.value = { place, query: props.group.query };
+      movedTo.value = place;
     };
+    // The next search starts with none picked, though its words be the same.
+    watch(
+      () => [props.group.editingPointId, props.group.query],
+      () => moveTo(null),
+    );
 
     // What the focus goes back to, once the app has drawn what it was asked.
     let back: { id: string; index: number } | null = null;

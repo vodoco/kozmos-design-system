@@ -17,6 +17,9 @@ export interface KozmosLocationPinPoint {
   y: number;
 }
 
+/** A point of a route: where it starts, a stop on its way, or its end. */
+export type KozmosLocationPinRoute = "start" | "stop" | "end";
+
 /** The state of a marker that isn't a search result: its tone and its glyph. */
 export type KozmosLocationPinStatus =
   | "neutral"

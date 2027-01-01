@@ -417,7 +417,12 @@ public struct KozmosCombobox: View {
         Self.isName(inputValue, of: choice.value, called: choiceName, typedByVisitor: typedByVisitor, typedSinceOpen: typedSinceOpen)
     }
 
+    /// In the order the list draws them, which the arrows follow.
     var filteredOptions: [KozmosListboxOption] {
+        KozmosListboxOption.byGroup(matchingOptions, all: options)
+    }
+
+    private var matchingOptions: [KozmosListboxOption] {
         guard filterLocally, !showsName else { return options }
         let query = inputValue.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !query.isEmpty else { return options }
@@ -631,10 +636,12 @@ public struct KozmosCombobox: View {
     }
 }
 
-private enum KozmosComboboxKey { case down, up, escape, `return` }
+enum KozmosComboboxKey { case down, up, escape, `return` }
 
-/// The keys of a hardware keyboard, heard before the field has them, from iOS 17.
-private struct KozmosComboboxKeys: ViewModifier {
+/// The keys of a hardware keyboard, heard before the field has them, from iOS
+/// 17: an overlaid list's field's, and those of the field a route's point is
+/// looked for in.
+struct KozmosComboboxKeys: ViewModifier {
     let isOn: Bool
     let press: (KozmosComboboxKey) -> Bool
 
