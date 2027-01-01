@@ -609,22 +609,12 @@ struct ChartBarShape: Shape {
     func path(in rect: CGRect) -> Path {
         let corner = end.corner(of: rect.size)
         guard corner > 0 else { return Path(rect) }
-        // The corners, clockwise from the start of the round side.
-        let (a, b) = (CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.minY))
-        let (c, d) = (CGPoint(x: rect.maxX, y: rect.maxY), CGPoint(x: rect.minX, y: rect.maxY))
-        let round: [CGPoint]
+        // Smooth, as every corner is.
         switch end {
-        case .top: round = [d, a, b, c]
-        case .right: round = [a, b, c, d]
-        case .bottom: round = [b, c, d, a]
-        default: round = [c, d, a, b]
+        case .top: return Path(smooth: rect, topLeft: corner, topRight: corner)
+        case .right: return Path(smooth: rect, topRight: corner, bottomRight: corner)
+        case .bottom: return Path(smooth: rect, bottomLeft: corner, bottomRight: corner)
+        default: return Path(smooth: rect, topLeft: corner, bottomLeft: corner)
         }
-        var path = Path()
-        path.move(to: round[0])
-        path.addArc(tangent1End: round[1], tangent2End: round[2], radius: corner)
-        path.addArc(tangent1End: round[2], tangent2End: round[3], radius: corner)
-        path.addLine(to: round[3])
-        path.closeSubpath()
-        return path
     }
 }
