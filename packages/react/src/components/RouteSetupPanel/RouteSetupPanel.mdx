@@ -20,7 +20,7 @@ Hosted presentation adds no second surface, padding, safe-area or keyboard offse
 
 ## A route with stops
 
-Put one [RoutingInputGroup](?path=/docs/map-routinginputgroup--docs) in the content slot, `presentation="hosted"`, for a route whose points are places and which can have stops. A step that ends by itself has no Continue: leave `onContinue` out (in Vue, do not listen for `continue`) while a place is being looked for, and say what the step is in `title`.
+Put one [RoutingInputGroup](?path=/docs/map-routinginputgroup--docs) in the content slot, `presentation="hosted"`, for a route whose points are places and which can have stops. A step that ends by itself has no Continue: leave `onContinue` out (in Vue, do not listen for `continue`; in SwiftUI, pass `nil`) while a place is being looked for, and say what the step is in `title`.
 
 <Canvas of={Stories.Stops} />
 
