@@ -36,6 +36,7 @@ export function PlaceCardCorners({
   width = 360,
   appearance = "card",
   presentationStyle = "sdk",
+  summary,
 }: {
   of: CaseName;
   dir?: "ltr" | "rtl";
@@ -43,9 +44,13 @@ export function PlaceCardCorners({
   width?: number;
   appearance?: "card" | "row";
   presentationStyle?: "sdk" | "legacy";
+  /** In place of the case's own. */
+  summary?: string;
 }) {
   const given: Case = CASES[of];
-  const { poi, result } = place(given);
+  const { poi, result } = place(
+    summary ? { ...given, result: { ...given.result, summary } } : given,
+  );
   return (
     <ThemeProvider theme={theme} dir={dir}>
       <div style={{ width }}>

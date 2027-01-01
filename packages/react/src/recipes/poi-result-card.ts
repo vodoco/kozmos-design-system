@@ -324,7 +324,7 @@ export const POI_RESULT_CURRENT_FLOOR_DOT_CLASS =
   "kozmos-poi-result-dot h-1.5 w-1.5 shrink-0 rounded-pill bg-primary";
 export const POI_RESULT_TRUNCATE_CLASS = "truncate";
 export const POI_RESULT_SUMMARY_CLASS =
-  "kozmos-poi-result-summary mt-1 line-clamp-2 block text-sm text-muted-foreground";
+  "kozmos-poi-result-summary mt-1 line-clamp-2 text-sm text-muted-foreground";
 export const POI_RESULT_ATTRIBUTES_CLASS =
   "mt-1.5 flex list-none flex-wrap gap-1 p-0";
 

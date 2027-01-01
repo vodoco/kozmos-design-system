@@ -257,3 +257,29 @@ test("the older look keeps its places", async ({ mount, page }) => {
   const last = at.lines[at.lines.length - 1].bottom;
   near(first - 24, last - 12, "the words are in the middle");
 });
+
+test("a summary stops at two lines, its rest said and not drawn", async ({
+  mount,
+  page,
+}) => {
+  const long =
+    "The calmest of the three lounges, before security, with showers, a quiet room, a children's corner and a view of both runways.";
+  for (const presentationStyle of ["sdk", "legacy"] as const) {
+    const heights: number[] = [];
+    for (const summary of [long, `${long} ${long}`]) {
+      const component = await mount(
+        <PlaceCardCorners
+          of="a number and a logo"
+          presentationStyle={presentationStyle}
+          summary={summary}
+        />,
+      );
+      const line = page.getByText(summary, { exact: true });
+      await expect(line).toBeVisible();
+      heights.push((await line.boundingBox())!.height);
+      await component.unmount();
+    }
+    // 14 on 20.
+    expect(heights, presentationStyle).toEqual([40, 40]);
+  }
+});
