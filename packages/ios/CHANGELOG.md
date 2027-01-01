@@ -222,7 +222,8 @@ building")`, new: until the reply's first word is here the bubble holds those wo
   each turn an id of its own in your `ForEach`, not its place in the list, for the thread to know it by.
 - **Fixed: a reader's scroll in one step is never undone by the thread** (GAP-522). A scroll made as a streaming reply
   grew, as VoiceOver's three-finger scroll is, could be taken back to the end by a follow asked for just before it. The
-  thread scrolls at once now, in the update that draws the growth.
+  thread scrolls at once now, in the update that draws the growth. A scroll made in the very instant of the growth stays
+  where the reader put it too; it was moved down by the line that came.
 - **A tap in the rounded corners of a lit target's hole is the dim's** (GAP-383). `KozmosBackdrop` and `KozmosTourStep`
   let a tap between the hole's rounded corners and its box through to what is under the dim, unreported. It is outside
   now, as on the web: `onTap` or `onInteractOutside` hears it, and what is under the dim does not.
