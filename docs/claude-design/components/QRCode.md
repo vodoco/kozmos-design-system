@@ -6,7 +6,7 @@ A text, usually a web address, as a code to scan: a route to take along on a pho
 
 - **Import:** `import { QRCode } from "@kozmos-ds/react";`
 - **Group:** Core
-- **Platforms:** React and Compose; not linked to Figma yet.
+- **Platforms:** React, SwiftUI and Compose; not linked to Figma yet.
 - **Storybook:** <https://vodoco.github.io/kozmos-design-system/storybook/?path=/docs/core-media-qrcode--docs>
 
 ## Example

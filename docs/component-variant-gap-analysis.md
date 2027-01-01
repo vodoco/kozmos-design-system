@@ -36,7 +36,7 @@ token was declined, so this is not a gap to close.
 | Components scanned                        | 142    |
 | Declaring at least one React variant axis | 80     |
 | Variations that are compositional only    | 62     |
-| Components with variant gaps — iOS        | 10/80  |
+| Components with variant gaps — iOS        | 9/80   |
 | Components with variant gaps — Android    | 10/80  |
 | Components with variant gaps — Figma      | 29/80  |
 | Components with variant gaps — Vue        | 0/80   |
@@ -113,7 +113,6 @@ Notice
 POIResultCard
   - figma missing axes -> presentationStyle (legacy, sdk)
 QRCode
-  - ios missing axes -> errorCorrection (low, medium, quartile, high)
   - figma: component/set absent
 ResizeHandle
   - ios: component/set absent

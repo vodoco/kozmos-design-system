@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as ScanCardStories from "./ScanCard.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -11,9 +11,7 @@ A code to scan with the words that say what it opens, on a pale grey card for a 
 card or panel. A kiosk shows one at the foot of a route, so a person can take it along. It is for
 screens other people's phones scan, so it is on the web alone.
 
-<Canvas>
-  <Story of={ScanCardStories.Default} />
-</Canvas>
+<Canvas of={ScanCardStories.Default} />
 
 <Controls />
 
@@ -23,9 +21,7 @@ screens other people's phones scan, so it is on the web alone.
   than 8rem beside it, on a narrow card or in large text, they go under it.
 - **Over the words**, `orientation="vertical"`, all of it centred. Leave the QRCode at 132.
 
-<Canvas>
-  <Story of={ScanCardStories.Vertical} />
-</Canvas>
+<Canvas of={ScanCardStories.Vertical} />
 
 It has no edge and no shadow: it lies in a card, not over the map. Its corner is 24 and its padding
 16, and the code's tile has the corner that runs parallel to it.

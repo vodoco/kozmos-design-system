@@ -3,11 +3,21 @@ import Foundation
 
 /// How much of a code can be covered or dirty and still be read: about 7, 15,
 /// 25 and 30 %. More of it makes a denser code.
-enum KozmosQRErrorCorrection: String, CaseIterable {
-    case low = "L"
-    case medium = "M"
-    case quartile = "Q"
-    case high = "H"
+public enum KozmosQRErrorCorrection: CaseIterable, Sendable {
+    case low
+    case medium
+    case quartile
+    case high
+
+    /// Its name to Core Image.
+    fileprivate var letter: String {
+        switch self {
+        case .low: return "L"
+        case .medium: return "M"
+        case .quartile: return "Q"
+        case .high: return "H"
+        }
+    }
 }
 
 /// A QR code's squares, from its text, as Core Image draws them (decision 276).
@@ -23,7 +33,7 @@ struct QRCodeSquares: Equatable {
     init?(_ text: String, level: KozmosQRErrorCorrection = .medium) {
         guard let filter = CIFilter(name: "CIQRCodeGenerator") else { return nil }
         filter.setValue(Data(text.utf8), forKey: "inputMessage")
-        filter.setValue(level.rawValue, forKey: "inputCorrectionLevel")
+        filter.setValue(level.letter, forKey: "inputCorrectionLevel")
         guard let image = filter.outputImage else { return nil }
         // One pixel a square, inside one light pixel all round.
         let squares = image.extent.insetBy(dx: 1, dy: 1)

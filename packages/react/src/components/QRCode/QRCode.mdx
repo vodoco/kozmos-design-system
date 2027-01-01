@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as QRCodeStories from "./QRCode.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -10,9 +10,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 A text, usually a web address, as a code to scan: a route to take along on a phone, a map to open.
 With the words that say what it opens beside it, use ScanCard.
 
-<Canvas>
-  <Story of={QRCodeStories.Default} />
-</Canvas>
+<Canvas of={QRCodeStories.Default} />
 
 <Controls />
 
@@ -33,9 +31,7 @@ The tile's corner is 8: the inner corner of a card whose corner is 24 and whose 
 `size` is the whole tile, 132 unless you say. Give it a tenth of the distance a person scans from,
 at the least: 96 for a screen in the hand or on a desk, more on a wall.
 
-<Canvas>
-  <Story of={QRCodeStories.Sizes} />
-</Canvas>
+<Canvas of={QRCodeStories.Sizes} />
 
 Keep the address short. A longer one makes more squares in the same tile, and each is smaller: an
 address of 27 letters is 29 squares across, and one of 100 is 41.
@@ -46,9 +42,7 @@ address of 27 letters is 29 squares across, and one of 100 is 41.
 (`low`), 15 % (`medium`, unless you say), 25 % (`quartile`) or 30 % (`high`). On a screen `medium` is
 enough. Take a higher level for a code that is printed.
 
-<Canvas>
-  <Story of={QRCodeStories.ErrorCorrection} />
-</Canvas>
+<Canvas of={QRCodeStories.ErrorCorrection} />
 
 ## When there is no code
 
@@ -91,6 +85,20 @@ import { KozmosQRCode } from "@kozmos-ds/vue"
     :size="132"
   />
 </template>
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+struct RouteCode: View {
+    var body: some View {
+        KozmosQRCode(
+            value: "https://example.com/r/4x9k2",
+            label: "Opens the route on your phone",
+            size: 132
+        )
+    }
+}
     `}
     kotlin={`
 import androidx.compose.runtime.Composable
