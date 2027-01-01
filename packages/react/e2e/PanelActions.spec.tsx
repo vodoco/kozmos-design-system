@@ -103,3 +103,33 @@ test("a sheet put away shows where the route goes, not its buttons", async ({
     ),
   ).toBe(false);
 });
+
+for (const [screen, width, height] of [
+  ["a small phone on its side", 667, 375],
+  ["a tablet", 834, 1194],
+] as const) {
+  test(`a sheet fitted to choosing the way is put away by its grip, and comes back, on ${screen}`, async ({
+    mount,
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const component = await mount(
+      <RouteOnAMap
+        width={width}
+        height={height}
+        part="preview"
+        sizing="content"
+      />,
+    );
+    const start = component.getByRole("button", { name: "Start", exact: true });
+    const name = component.getByRole("heading", { name: "Gallery" });
+    await expect.poll(() => isOnTop(start)).toBe(true);
+    const grip = component.getByRole("slider", { name: "Panel height" });
+    await grip.focus();
+    await page.keyboard.press("Home");
+    await expect.poll(() => isOnTop(start)).toBe(false);
+    await expect.poll(() => isOnTop(name)).toBe(true);
+    await page.keyboard.press("End");
+    await expect.poll(() => isOnTop(start)).toBe(true);
+  });
+}

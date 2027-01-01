@@ -40,7 +40,7 @@ export interface PanelDetentMeasures {
    * `panelDetentHeight`.
    */
   headerBottom?: number;
-  /** The content detent is the content's own height, however short it is. */
+  /** Put away or fitted, the sheet is never taller than its content. */
   hugs?: boolean;
 }
 
@@ -67,6 +67,11 @@ export function panelDetentHeight(
 ): number {
   const rules = PANEL_DETENT_RULES;
   const largest = shellHeight * rules.large;
+  if (detent === "collapsed" && measures.hugs && measures.contentHeight)
+    return Math.min(
+      measures.contentHeight,
+      panelDetentHeight(detent, shellHeight, { ...measures, hugs: false }),
+    );
   if (detent === "collapsed") {
     if (measures.peekBottom && measures.peekBottom > 0)
       return anchoredCollapsedHeight(measures.peekBottom, shellHeight);

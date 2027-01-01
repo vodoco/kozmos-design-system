@@ -173,6 +173,33 @@ describe("the map shell on a tablet (decision 337)", () => {
   });
 });
 
+describe("a sheet fitted to its content", () => {
+  const fitted = (width: number, height: number, panelContentHeight = 250) =>
+    on(width, height, {
+      panelDetents: undefined,
+      panelSizing: "content",
+      measured: { panelContentHeight, handleHeight: 20 },
+    });
+  it.each([
+    [874, 402],
+    [834, 1194],
+  ])("has its grip on %s by %s, and rests fitted", (width, height) => {
+    const shell = fitted(width, height);
+    expect(shell.handle).toBeTruthy();
+    expect(panel(shell).height).toBe(270);
+  });
+  it("has none on an upright phone, as before", () => {
+    const shell = fitted(390, 844);
+    expect(shell.handle).toBeFalsy();
+    expect(panel(shell).height).toBe(250);
+  });
+  it("has none where it holds no more than it shows put away", () => {
+    const shell = fitted(834, 1194, 150);
+    expect(shell.handle).toBeFalsy();
+    expect(panel(shell).height).toBe(150);
+  });
+});
+
 describe("the map shell on a desktop (decision 338)", () => {
   it("makes the turn the top of the panel", () => {
     const shell = on(1440, 860);

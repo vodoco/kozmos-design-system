@@ -29,12 +29,14 @@ export function RouteOnAMap({
   part,
   presentation,
   detent,
+  sizing,
 }: {
   width: number;
   height: number;
   part: "preview" | "setup";
   presentation?: "bottom";
   detent?: "collapsed" | "large";
+  sizing?: "content";
 }) {
   return (
     <ThemeProvider theme="light">
@@ -44,6 +46,7 @@ export function RouteOnAMap({
         panelLabel="Route"
         panelPresentation={presentation}
         defaultPanelDetent={detent}
+        panelSizing={sizing}
         panel={
           part === "preview" ? (
             <RoutePreviewPanel

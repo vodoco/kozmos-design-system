@@ -60,6 +60,20 @@ describe("panel detents", () => {
     );
   });
 
+  it("is never taller than what it holds where the sheet hugs it, put away too", () => {
+    const hugs = (contentHeight: number, peekBottom = 0) =>
+      (["collapsed", "content"] as const).map((detent) =>
+        panelDetentHeight(detent, 1194, {
+          contentHeight,
+          peekBottom,
+          hugs: true,
+        }),
+      );
+    expect(hugs(168)).toEqual([168, 168]);
+    expect(hugs(168, 200)).toEqual([168, 168]);
+    expect(hugs(330)).toEqual([expect.closeTo(238.8), 330]);
+  });
+
   it("clamps a fraction to the usable range and a height to the shell", () => {
     expect(panelDetentHeight({ fraction: 0.05 }, 800)).toBe(96);
     expect(panelDetentHeight({ fraction: 0.99 }, 800)).toBe(752);

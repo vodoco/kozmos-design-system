@@ -206,7 +206,10 @@ export const KozmosAdaptiveMapShell = defineComponent({
     },
     /** A single-detent shorthand: the sheet rests at this fraction (0.12–0.94) and offers no other. */
     panelFraction: { type: Number, default: undefined },
-    /** A single-detent shorthand: `content` fits the sheet to what it holds, between collapsed and large. */
+    /**
+     * A single-detent shorthand: `content` fits the sheet to what it holds, between collapsed and large.
+     * On a phone on its side and on a tablet it goes down to collapsed by its grip too.
+     */
     panelSizing: {
       type: String as PropType<"fraction" | "content">,
       default: "fraction",

@@ -742,10 +742,15 @@ export function resolveMapShell(input: MapShellInput) {
   // its safe areas, as the layout resolves it. The content detent and the
   // peek anchor are measured a render late, as the chrome is.
   const sheetHeight = Math.max(0, measured.height - safe.top - safe.bottom);
+  const sheetStand = resolveSheetStand(measured.width, measured.height);
   const detents: readonly PanelDetent[] =
     input.panelDetents ??
     (input.panelSizing === "content"
-      ? ["content"]
+      ? // Beside or under more map than an upright phone has, a fitted sheet
+        // can be put away by its grip (decisions 336, 337).
+        sheetStand === "edge"
+        ? ["content"]
+        : ["collapsed", "content"]
       : panelFraction !== undefined && Number.isFinite(panelFraction)
         ? [{ fraction: panelFraction }]
         : DEFAULT_PANEL_DETENTS);
@@ -776,7 +781,7 @@ export function resolveMapShell(input: MapShellInput) {
     peekBottom: measured.peekBottom,
     headerBottom: measured.headerBottom,
     // A fifth of a tablet is more than a phone's sheet needs at rest.
-    hugs: resolveSheetStand(measured.width, measured.height) === "centre",
+    hugs: sheetStand === "centre",
   };
   const ordered = orderPanelDetents(detents, sheetHeight, measures);
   const activeDetent: PanelDetent =

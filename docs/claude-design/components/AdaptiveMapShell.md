@@ -177,7 +177,8 @@ It forwards its ref to `HTMLDivElement`. Its props are `AdaptiveMapShellProps`, 
 
   A single-detent shorthand: fitted to its content — as tall as what it
   holds, between collapsed and large — for a sheet that holds a summary and
-  a row of buttons and nothing to scroll. A part that fills its panel
+  a row of buttons and nothing to scroll. On a phone on its side and on a
+  tablet such a sheet goes down to collapsed by its grip too. A part that fills its panel
   (AICompanionPanel) is measured as it lays out unstretched, its header,
   whole conversation and input, and then fills the sheet.
 
@@ -432,7 +433,7 @@ interface MapOcclusion {
      * `panelDetentHeight`.
      */
     headerBottom?: number;
-    /** The content detent is the content's own height, however short it is. */
+    /** Put away or fitted, the sheet is never taller than its content. */
     hugs?: boolean;
   }
   ```
