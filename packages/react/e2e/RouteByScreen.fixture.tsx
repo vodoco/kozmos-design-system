@@ -2,6 +2,8 @@ import React from "react";
 import { AdaptiveMapShell } from "../src/components/AdaptiveMapShell/AdaptiveMapShell";
 import { Itinerary } from "../src/components/Itinerary/Itinerary";
 import { ManoeuvreCard } from "../src/components/ManoeuvreCard/ManoeuvreCard";
+import { MapAttribution } from "../src/components/MapAttribution/MapAttribution";
+import { MapControlButton } from "../src/components/MapControlButton/MapControlButton";
 import { RouteSummary } from "../src/components/RouteSummary/RouteSummary";
 import { ThemeProvider } from "../src/components/ThemeProvider/ThemeProvider";
 
@@ -18,12 +20,15 @@ export function WalkedRoute({
   height,
   dir = "ltr",
   opens = true,
+  corners = false,
 }: {
   width: number;
   height: number;
   dir?: "ltr" | "rtl";
   /** Whether the turn can be pressed. */
   opens?: boolean;
+  /** Draws the logo, and a button in each corner of the foot. */
+  corners?: boolean;
 }) {
   const [detent, setDetent] = React.useState<"collapsed" | "large">(
     "collapsed",
@@ -33,6 +38,13 @@ export function WalkedRoute({
       <div dir={dir} style={{ width, height }}>
         <AdaptiveMapShell
           map={<div />}
+          attribution={corners && <MapAttribution credits={[]} />}
+          controlsBottomStart={
+            corners && <MapControlButton icon={<i />} label="Step-free" />
+          }
+          controlsBottomEnd={
+            corners && <MapControlButton icon={<i />} label="Location" />
+          }
           panelLabel="Directions"
           topBar={
             <ManoeuvreCard

@@ -47,6 +47,42 @@ for (const dir of ["ltr", "rtl"] as const) {
     await expect(turn).toBeVisible();
   });
 
+  for (const [width, height] of [
+    [874, 402],
+    [667, 375],
+  ] as const)
+    test(`a phone on its side, ${width} by ${height}: the logo is in the middle of the map beside the sheet, clear of the buttons (decision 349), ${dir}`, async ({
+      mount,
+      page,
+    }) => {
+      await page.setViewportSize({ width: 900, height: 420 });
+      const shell = await mount(
+        <WalkedRoute width={width} height={height} dir={dir} corners />,
+      );
+      const logo = shell.getByRole("img", { name: "Pointr" });
+      await expect(logo).toBeVisible();
+      const [map, sheet, rests] = [
+        await box(page.locator("[data-map-screen]")),
+        await box(panelOf(shell)),
+        await box(logo),
+      ];
+      const [from, to] =
+        dir === "ltr" ? [sheet.right, map.right] : [map.left, sheet.left];
+      expect((rests.left + rests.right) / 2).toBeCloseTo((from + to) / 2, 0);
+      for (const name of ["Step-free", "Location"]) {
+        const button = await box(shell.getByRole("button", { name }));
+        expect(
+          Math.max(rests.left - button.right, button.left - rests.right),
+          `between the logo and ${name}`,
+        ).toBeGreaterThan(0);
+      }
+      // Pulled up, the sheet leaves it where it is.
+      await turnOf(shell).getByRole("button", { name: "Turn right" }).focus();
+      await page.keyboard.press("Enter");
+      await expect(turnOf(shell)).toBeHidden();
+      expect(await box(logo)).toEqual(rests);
+    });
+
   test(`a tablet: the turn and the sheet 402 wide, in the middle (decision 337), ${dir}`, async ({
     mount,
     page,

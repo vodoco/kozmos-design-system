@@ -603,11 +603,12 @@ or the same gap above a bottom sheet. In RTL the logical corners mirror.
 
 The attribution never moves (decision 296). It is centered across the full map, independent of a
 desktop search/POI panel, 16 above the map's bottom, or above a phone's or a tablet's sheet, and moves with it.
-The sheet beside the map of a phone on its side stands over what it reaches. Its box
+On a phone on its side it is centered on the map beside the sheet (decision 349), pulled up or not, so a button in
+a bottom corner does not cover it. Its box
 is the same with and without controls and messages. Every control keeps its own place too, as if
 there were no logo: with no room for both, the control covers the logo and the credits, is on top
 and takes the press. A keyboard still reaches a credit's link under one: while its focus is in the
-credits they are drawn in front, in the same place. The credits have the map's whole width, so
+credits they are drawn in front, in the same place. The credits have the whole width of that map, so
 controls never cut or scroll them; the line scrolls only when it is wider than the map. Tall side
 panels leave a clear footer band instead of covering the credits. With too little room under an
 opened top bar, MapAttribution's brand gives way and the credits never clip (decision 58): the

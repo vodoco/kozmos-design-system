@@ -1,8 +1,9 @@
 /**
  * The map's logo and credits, held by their drawn boxes (decision 296): they
  * keep one place, centred 16 above the map's bottom or the edge of a sheet
- * across the map or in its middle, whatever else is drawn. A sheet at one side,
- * a phone's on its side, stands over what it reaches of them. The
+ * across the map or in its middle, whatever else is drawn. Where the sheet is at
+ * one side, a phone's on its side, they are centred on the map beside it
+ * (decision 349). The
  * controls keep theirs too, as if there were no logo, and where the two meet
  * the control is on top and takes the press. The logo is clear of the credits,
  * both are clear of the panel and of the words a story's stand-in map draws,
@@ -111,8 +112,13 @@ const readCredits = (GAP) => {
     isSheet &&
     Math.abs(panelBox.left + panelBox.right - map.left - map.right) <= 2;
   const sheet = centred ? panelBox : null;
-  /** The sheet at one side of the map, which may cover them. */
-  const sideSheet = isSheet && !centred ? panelBox : null;
+  /** The map they are centred on: beside a sheet that is at one side of it. */
+  const rests = { left: map.left, right: map.right };
+  if (isSheet && !centred) {
+    if (panelBox.left - map.left < map.right - panelBox.right)
+      rests.left = panelBox.right;
+    else rests.right = panelBox.left;
+  }
   const edge = sheet ? sheet.top : map.bottom;
   const controls = [
     ...shell.querySelectorAll("button, input, a[href], [role=slider]"),
@@ -151,7 +157,9 @@ const readCredits = (GAP) => {
       ["the credits", line],
     ]) {
       if (!part) continue;
-      const off = round((part.left + part.right - map.left - map.right) / 2);
+      const off = round(
+        (part.left + part.right - rests.left - rests.right) / 2,
+      );
       if (Math.abs(off) > 1)
         problems.push(`${name} is ${off} off the map's middle`);
       // Where a control meets it, the control is on top and takes the press.
@@ -178,12 +186,7 @@ const readCredits = (GAP) => {
             `${name} takes the press on ${named(control)}, which it meets at ${round(x)}, ${round(y)}`,
           );
       }
-      if (sideSheet && apart(part, sideSheet) < 0) {
-        const x = Math.max(part.left, sideSheet.left) + 1;
-        const y = Math.max(part.top, sideSheet.top) + 1;
-        if (!takes(panel, x, y))
-          problems.push(`${name} is drawn over the sheet`);
-      } else if (panelBox && !sideSheet && apart(part, panelBox) < GAP - 1)
+      if (panelBox && apart(part, panelBox) < GAP - 1)
         problems.push(`${name} is ${apart(part, panelBox)} from the panel`);
       // The words a story draws for its map: part of no product, but over them
       // the logo and credits read as a mistake.
@@ -209,7 +212,7 @@ const readCredits = (GAP) => {
     if (logo && line && apart(logo, line) < 0)
       problems.push(`the logo overlaps the credits by ${-apart(logo, line)}`);
     const needs = items && round(items.right - items.left + 20);
-    const room = map.right - map.left - 2 * GAP;
+    const room = rests.right - rests.left - 2 * GAP;
     if (
       line &&
       needs <= room &&

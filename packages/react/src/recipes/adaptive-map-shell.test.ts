@@ -104,12 +104,20 @@ describe("the map shell on a phone on its side (decision 336)", () => {
     // The camera's clear map starts beside the sheet, over the buttons.
     expect(shell.insets).toMatchObject({ left: 401, right: 0, bottom: 64 });
   });
-  it("leaves the logo and the credits where they are with no sheet", () => {
-    const middle = { left: 16, width: 874 - 32, bottom: 16 };
-    expect(on(874, 402).attribution.style).toMatchObject(middle);
-    expect(on(874, 402, { panel: false }).attribution.style).toMatchObject(
-      middle,
-    );
+  it("stands the logo in the middle of the map beside them, clear of the corners (decision 349)", () => {
+    const beside = { left: 417, width: 874 - 401 - 32, bottom: 16 };
+    for (const sheet of [{}, { detent: "large" as const }, { panel: false }])
+      expect(on(874, 402, sheet).attribution.style).toMatchObject(beside);
+    expect(
+      on(874, 402, { measured: { direction: "rtl" } }).attribution.style,
+    ).toMatchObject({ ...beside, left: 16 });
+    // A small phone: the logo, 98 wide, between two 48 buttons.
+    const { left, width } = on(667, 375).attribution.style as {
+      left: number;
+      width: number;
+    };
+    expect(left + width / 2 - 49).toBeGreaterThan(417 + 48);
+    expect(left + width / 2 + 49).toBeLessThan(667 - 16 - 48);
   });
   it("mirrors right to left", () => {
     const shell = on(874, 402, { measured: { direction: "rtl" } });

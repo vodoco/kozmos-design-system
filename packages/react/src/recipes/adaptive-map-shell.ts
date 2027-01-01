@@ -922,17 +922,21 @@ export function resolveMapShell(input: MapShellInput) {
     width: Math.max(0, layout.mapBounds.width - chrome.left - chrome.right),
     height: Math.max(0, layout.mapBounds.height - chrome.top - chrome.bottom),
   };
+  /** The map at the far side of a panel, or of its column. */
+  const beside = (panel: { x: number; width: number }) => {
+    const x = onRight ? whole.x : panel.x + panel.width;
+    return {
+      ...whole,
+      x,
+      width: (onRight ? panel.x : whole.x + whole.width) - x,
+    };
+  };
   // Beside a panel at one side of the map, and above a sheet across it.
   const available = { ...whole };
   const footerAvailable = { ...whole };
   if (layout.panelBounds && (stand === null || stand === "column")) {
-    if (layout.presentation !== "separated") {
-      if (onRight) available.width = layout.panelBounds.x - available.x;
-      else {
-        available.x = layout.panelBounds.x + layout.panelBounds.width;
-        available.width = whole.x + whole.width - available.x;
-      }
-    }
+    if (layout.presentation !== "separated")
+      Object.assign(available, beside(layout.panelBounds));
     // A side panel ends above a row that spans the map; a sheet stands on it.
     if (stand) Object.assign(footerAvailable, available);
   } else if (layout.panelBounds) {
@@ -1079,11 +1083,11 @@ export function resolveMapShell(input: MapShellInput) {
             : 0),
       ) && corners.width > 2 * edgeGap;
   // The logo and its credits: in the middle of the map, at its foot or on the
-  // sheet across it or in its middle (decision 296). A sheet at one side, a
-  // phone's on its side, covers what of them it stands on and never moves them.
-  const credits = stand === "column" ? whole : footerAvailable;
-  const creditsGap = credits === whole ? gapIn(whole) : gap;
-  const creditsBottom = credits.y + credits.height - creditsGap;
+  // sheet across it or in its middle (decision 296). On a phone on its side, in
+  // the middle of the map beside the sheet's column, a sheet there or not, so
+  // the corners stand clear of them (decision 349).
+  const credits = stand === "column" ? beside(across!) : footerAvailable;
+  const creditsBottom = credits.y + credits.height - gap;
   // Decision 58: under a top bar with no room for the whole attribution, as an
   // opened direction card is, the logo gives way to the credits. On a phone
   // (decision 246) it never does: MapAttribution marks the whole of it, which
@@ -1130,12 +1134,12 @@ export function resolveMapShell(input: MapShellInput) {
     layout.panelBounds !== null &&
     cornersBottom - (layout.panelBounds.y + layout.panelBounds.height + gap) >=
       bottomControlsHeight + 160;
-  // The credits have the whole row, centred on the map; the status, what the
-  // corners leave between them.
+  // The credits have the whole row, in its middle; the status, what the corners
+  // leave between them.
   const attributionBounds = {
-    x: credits.x + creditsGap,
+    x: credits.x + gap,
     y: creditsBottom - attributionHeight,
-    width: Math.max(0, credits.width - 2 * creditsGap),
+    width: Math.max(0, credits.width - 2 * gap),
     height: attributionHeight,
   };
   const besideCorners =
