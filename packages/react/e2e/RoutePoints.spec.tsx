@@ -220,6 +220,9 @@ test.describe("with a finger", () => {
       });
     await send("touchStart", y);
     for (let by = 10; by <= 70; by += 10) await send("touchMove", y + by);
+    // At rest before it lifts: Chromium on Linux takes a lift on the move for a
+    // fling, and the next tap only stops it.
+    await page.waitForTimeout(200);
     await send("touchEnd");
     await expect
       .poll(() => order(page))
@@ -256,7 +259,8 @@ const read = async (page: Page) => {
     );
     return {
       sheet: sheet.getBoundingClientRect().height,
-      // Words past their own box, and boxes past the sheet.
+      // Words past their own box, and boxes past the sheet. A suggestion too
+      // long for its row ends in "…", as an option of every Kozmos list does.
       cut: [...sheet.querySelectorAll<HTMLElement>("*")]
         .filter((one) => !one.closest(".sr-only, svg"))
         .filter((one) => {
@@ -268,7 +272,13 @@ const read = async (page: Page) => {
           return (
             box.left < room.left + 19.5 ||
             box.right > room.right - 19.5 ||
-            (words && one.scrollWidth > one.clientWidth + 1 && one.clientWidth)
+            (words &&
+              !(
+                one.closest(".kozmos-option") &&
+                getComputedStyle(one).textOverflow === "ellipsis"
+              ) &&
+              one.scrollWidth > one.clientWidth + 1 &&
+              one.clientWidth)
           );
         })
         .map((one) => one.outerHTML.slice(0, 120)),
