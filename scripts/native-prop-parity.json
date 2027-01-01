@@ -249,10 +249,6 @@
       "BottomSheetClose": "React's closer, Radix's wrapper round the caller's own control: KozmosBottomSheet closes when the caller stops composing it, from its own control or `onDismissRequest`",
       "BottomSheetTrigger": "React's opener, Radix's wrapper round the caller's own control: Compose's sheet is open while the caller composes it (`if (open) KozmosBottomSheet(…)`), which the caller's own control decides, with its own `enabled`",
       "BrandLoader": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
-      "CameraViewfinder": {
-        "why": "what is drawn over a camera while a person takes a photo: React and Vue build it first, and the phones' is to come",
-        "row": "GAP-246"
-      },
       "ContextMenuPortal": "Radix's portal, which renders its content into another DOM node (`container`); a native presents its own window or overlay",
       "DensityScope": "decision 82: density is the web's alone, and SwiftUI and Compose stay touch; DensityScope sets it for one region",
       "DialogClose": "React's closer, Radix's wrapper round the caller's own control: KozmosDialog closes from `onDismissRequest` (the caller stops composing it), which the caller's own control sets (its built-in close is `showCloseButton`)",
@@ -730,6 +726,14 @@
       "kind": "idiom",
       "binding": "selection",
       "why": "SwiftUI's takes the chosen day as `selection`, a Binding<Date?> (or Binding<Date>) the caller both sets and hears, and a range as `range`."
+    },
+    {
+      "part": "CameraViewfinder",
+      "prop": "titleLevel",
+      "platform": "android",
+      "kind": "decided",
+      "decision": 263,
+      "why": "Decision 263, the owner's ruling of 19 Dec: on the natives this is the platform's own behaviour. Compose's headings are `semantics { heading() }`, with no rank, so the title is a heading and React's `titleLevel` is not taken. SwiftUI's takes it as React's does."
     },
     {
       "part": "CardTitle",

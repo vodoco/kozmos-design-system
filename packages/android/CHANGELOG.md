@@ -31,6 +31,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     `action`. With `detected` the square's edge is green, with a tick. It opens no camera and reads no code: both are your app's.
     The square stays where it is when the hint changes, gives way in a low box or to large text, and then it all scrolls. TalkBack
     hears a new hint where the reader is.
+  - **`KozmosCameraViewfinder(title, closeLabel, onClose, hint, shutterLabel, onShutter) { feed }`** (GAP-246): the same over a
+    camera while a person takes a photo, with a clear square 326 wide and a shutter of 72 under the card. With `busy` an arc turns
+    on the shutter and a second press does nothing; it keeps focus, and the close button still works. Your app opens the camera and
+    takes the picture.
 - **More of what product teams asked for, as React has it.** Every option is new and off until you pass it: a call that
   compiled before draws and says what it did, unless the line says "for every app".
   - **`KozmosEmptyState`** (GAP-326): `titleLevel`, a `KozmosHeadingLevel`, makes the title a heading, for a page's main
