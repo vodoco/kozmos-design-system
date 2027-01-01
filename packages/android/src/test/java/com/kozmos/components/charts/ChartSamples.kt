@@ -19,6 +19,8 @@ internal object ChartSamples {
         KozmosDonutPart("tag", "Asset tags", 185)
     )
     val visits = listOf(KozmosChartSeries("visits", "Visits"))
+    /** Its highest bar ends just under a gridline, which its number stands on. */
+    val close = steps("Mon,Tue,Wed,Thu,Fri", "visits" to listOf(820, 940, 1400, 980, 410))
     val week = steps("Mon,Tue,Wed,Thu,Fri,Sat,Sun", "visits" to listOf(820, 940, 1010, 980, 1260, 640, 410))
     val people = listOf(
         KozmosChartSeries("visitors", "Visitors"),

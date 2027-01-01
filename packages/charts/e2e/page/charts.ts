@@ -131,6 +131,16 @@ export const charts = (colours: MapChartColours): Shown[] => [
     },
   },
   {
+    id: "close",
+    kind: "bar",
+    props: {
+      label: "Visits this week",
+      data: sample.close,
+      series: sample.visits,
+      stepLabel: "Day",
+    },
+  },
+  {
     id: "under-along",
     kind: "bar",
     props: {

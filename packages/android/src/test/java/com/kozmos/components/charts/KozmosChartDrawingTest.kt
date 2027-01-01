@@ -128,6 +128,17 @@ class KozmosChartDrawingTest {
         near("to the chart's end", 300, zero.right)
     }
 
+    /** 1,400 stands on the line of 1,500, at the top of the plot. */
+    @Test fun aGridlineStopsBesideABarsNumber() {
+        for (way in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {
+            val drawn = draw(way, { KozmosBarChart(samples.close, samples.visits, "Visits") })
+            val number = drawn.box(Color.Black, Rect(60f, 12f, 240f, 29f))
+            fun clear(x: Float) = drawn.at(x, 22f) == Color.White.toArgb()
+            assertTrue("$way: clear on both sides of $number", clear(number.left - 2) && clear(number.right + 2))
+            assertTrue("$way: and there again past that", !clear(number.left - 8) && !clear(number.right + 8))
+        }
+    }
+
     @Test fun aLyingBarStartsAtTheLineAndEndsAtItsNumber() {
         val drawn = draw(chart = { KozmosBarChart(samples.week, samples.visits, "Visits", direction = KozmosBarDirection.Along) })
         val first = drawn.box(drawn.tokens.theme, Rect(0f, 0f, 300f, 34f))

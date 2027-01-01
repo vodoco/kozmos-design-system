@@ -145,6 +145,26 @@ func chartPlacedNames(widths: [Double], centres: [Double], length: Double, gap: 
     return [placed(0)]
 }
 
+/// Where a standing bar's number goes: `gap` off the bar's end, over its middle.
+/// As with a name under the axis, one at an end is moved in until it is inside.
+func chartStandingNumber(
+    centre: Double, end: Double, under: Bool, size: CGSize, length: Double, gap: Double = 4, before: Double = 0
+) -> CGRect {
+    let half = min(size.width, length + before) / 2
+    let middle = max(half - before, min(length - half, centre))
+    return CGRect(origin: CGPoint(x: middle - size.width / 2, y: under ? end + gap : end - gap - size.height), size: size)
+}
+
+/// The runs a gridline is drawn in, from the plot's start: one, or what is left
+/// of it `clear` of a bar's number it would go through. `number` is where that
+/// stands.
+func chartLineRuns(at: Double, length: Double, number: CGRect?, clear: Double = 4) -> [ClosedRange<Double>] {
+    guard let number, at > number.minY, at < number.maxY else { return [0...length] }
+    let before = number.minX - clear
+    let after = number.maxX + clear
+    return (before > 0 ? [0...before] : []) + (after < length ? [after...length] : [])
+}
+
 /// The data colours, in the order several series take them: every neighbour can
 /// be told apart by a colour-blind reader.
 enum ChartColour: Int, CaseIterable {

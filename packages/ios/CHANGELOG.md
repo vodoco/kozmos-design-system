@@ -11,6 +11,7 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - A chart takes its `data` as `KozmosChartPoint`s, one a step, and its `series` as `KozmosChartSeries`; a donut takes
     `KozmosDonutPart`s, six at most (`KozmosDonutPart.foldSmall` folds the rest). Bars stand or lie (`direction`), as the
     parts of one bar or beside one another (`layout`); a line breaks where nothing was measured, and `area` fills under it.
+  - A standing bar's number keeps clear of the gridlines: a line stops 4 before it and goes on 4 after it (GAP-666).
   - A series keeps its colour by its place in the list. One with a `tone` takes that state's colour, and always its sign and
     its name, so no state is told by colour alone.
   - A finger, a pointer, or from iOS 17 the arrows, read one step at a time; Escape ends it. A drag that goes up or down

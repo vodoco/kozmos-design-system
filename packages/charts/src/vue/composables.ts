@@ -11,9 +11,8 @@ import {
   endsReading,
   pageLocale,
   readerEvents,
-  sameWidths,
+  sameSizes,
   watchSize,
-  widthsOf,
   type Reading,
 } from "../draw";
 
@@ -52,21 +51,22 @@ export function useWidth(part: ShallowRef<HTMLElement | null>) {
   return width;
 }
 
-/** The names' widths, measured again when `names` change and their row does not. */
-export function useNameWidths(
+/** What `read` measures of an element. `again` measures it again when its own size does not change. */
+export function useSizes(
   part: ShallowRef<HTMLElement | null>,
-  names: () => string,
+  read: (element: HTMLElement) => readonly number[],
+  again?: () => string,
 ) {
-  const widths = shallowRef<readonly number[]>([]);
+  const sizes = shallowRef<readonly number[]>([]);
   whileThere(
     part,
-    (row) => {
-      const next = widthsOf(row);
-      if (!sameWidths(widths.value, next)) widths.value = next;
+    (element) => {
+      const next = read(element);
+      if (!sameSizes(sizes.value, next)) sizes.value = next;
     },
-    names,
+    again,
   );
-  return widths;
+  return sizes;
 }
 
 /** The locale numbers are written in: the app's, or the page's own language. */

@@ -19,7 +19,13 @@ export function watchSize(
 export const widthsOf = (row: HTMLElement) =>
   Array.from(row.children, (name) => (name as HTMLElement).offsetWidth + 1);
 
-export const sameWidths = (one: readonly number[], other: readonly number[]) =>
+/** An element's own width and height. */
+export const boxOf = (element: HTMLElement) => [
+  element.offsetWidth,
+  element.offsetHeight,
+];
+
+export const sameSizes = (one: readonly number[], other: readonly number[]) =>
   one.length === other.length && one.every((width, at) => width === other[at]);
 
 /** The page's own language, for the numbers of a chart that is given none. */

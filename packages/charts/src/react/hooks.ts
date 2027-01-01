@@ -4,9 +4,8 @@ import {
   endsReading,
   pageLocale,
   readerEvents,
-  sameWidths,
+  sameSizes,
   watchSize,
-  widthsOf,
   type Reading,
 } from "../draw";
 
@@ -28,21 +27,24 @@ export function useWidth() {
   return [width, ref] as const;
 }
 
-/** The names' widths. `names` measures them again when they change and their row does not. */
-export function useNameWidths(names: string) {
+/** What `read` measures of an element. `again` measures it again when its own size does not change. */
+export function useSizes(
+  read: (element: HTMLElement) => readonly number[],
+  again?: string,
+) {
   const [element, ref] = React.useState<HTMLElement | null>(null);
-  const [widths, setWidths] = React.useState<readonly number[]>([]);
+  const [sizes, setSizes] = React.useState<readonly number[]>([]);
   useLayout(
     () =>
       element
         ? watchSize(element, (now) => {
-            const next = widthsOf(now);
-            setWidths((last) => (sameWidths(last, next) ? last : next));
+            const next = read(now);
+            setSizes((last) => (sameSizes(last, next) ? last : next));
           })
         : undefined,
-    [element, names],
+    [element, read, again],
   );
-  return [widths, ref] as const;
+  return [sizes, ref] as const;
 }
 
 /** The locale numbers are written in: the app's, or the page's own language. */

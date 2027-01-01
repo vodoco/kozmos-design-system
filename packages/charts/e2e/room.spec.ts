@@ -49,9 +49,41 @@ const faults = (page: Page) =>
     return found;
   });
 
+/** Each standing bar's number: the lines through it, and those that stop beside it. */
+const lines = (page: Page) =>
+  page.evaluate(() => {
+    const through: string[] = [];
+    const beside: string[] = [];
+    for (const number of document.querySelectorAll(
+      ".kozmos-chart-grid[data-kind=up] .kozmos-chart-total",
+    )) {
+      const box = number.getBoundingClientRect();
+      const card = number.closest<HTMLElement>("section")!.dataset.testid!;
+      for (const line of number.parentElement!.querySelectorAll(
+        ".kozmos-chart-gridline",
+      )) {
+        const { left, right, top } = line.getBoundingClientRect();
+        if (top <= box.top + 0.5 || top >= box.bottom - 0.5) continue;
+        const clear = Math.max(box.left - right, left - box.right);
+        (clear < 3.5 ? through : beside).push(card);
+      }
+    }
+    return { through, beside: [...new Set(beside)] };
+  });
+
 for (const framework of FRAMEWORKS)
   for (const dir of ["ltr", "rtl"])
     test.describe(`${framework} ${dir}`, () => {
+      test("a gridline stops short of a bar's number", async ({ page }) => {
+        for (const width of [320, 768]) {
+          await page.setViewportSize({ width, height: 900 });
+          await open(page, framework, { dir });
+          const { through, beside } = await lines(page);
+          expect(through, `${width} wide`).toEqual([]);
+          expect(beside.length, "a line that meets one").toBeGreaterThan(0);
+        }
+      });
+
       for (const width of [320, 768, 1280])
         test(`at ${width} wide everything stays in its card`, async ({
           page,
