@@ -245,6 +245,7 @@ function PhoneNavigation({
   route: phone,
   initiallyExpanded = false,
   notice,
+  located = true,
   width = 390,
   height = 844,
 }: {
@@ -252,6 +253,8 @@ function PhoneNavigation({
   initiallyExpanded?: boolean;
   /** A route notice in the status slot, between the corners (GAP-338). */
   notice?: string;
+  /** Whether the app knows where the visitor is, and so which turn is next. */
+  located?: boolean;
   /** The screen's size. */
   width?: number;
   height?: number;
@@ -264,7 +267,7 @@ function PhoneNavigation({
       origin={phone.origin}
       steps={phone.steps.map((s, i) => ({
         ...s,
-        current: i === phone.current,
+        current: located && i === phone.current,
       }))}
       destination={phone.destination}
       originLabel={labels.from}
@@ -303,18 +306,20 @@ function PhoneNavigation({
         panelLabel={labels.panel}
         panelSurface="glass"
         topBar={
-          <ManoeuvreCard
-            type={step.type}
-            instruction={step.instruction}
-            detail={phone.detail}
-            manoeuvreLabel={labels.manoeuvre}
-            expandLabel={labels.showItinerary}
-            collapseLabel={labels.hideItinerary}
-            itineraryLabel={labels.itinerary}
-            {...layout.turn}
-          >
-            {itinerary}
-          </ManoeuvreCard>
+          located && (
+            <ManoeuvreCard
+              type={step.type}
+              instruction={step.instruction}
+              detail={phone.detail}
+              manoeuvreLabel={labels.manoeuvre}
+              expandLabel={labels.showItinerary}
+              collapseLabel={labels.hideItinerary}
+              itineraryLabel={labels.itinerary}
+              {...layout.turn}
+            >
+              {itinerary}
+            </ManoeuvreCard>
+          )
         }
         {...layout.shell(
           <RouteSummary
@@ -322,36 +327,42 @@ function PhoneNavigation({
             destination={phone.destination}
             durationText={phone.duration}
             distanceText={phone.distance}
-            arrivalText={phone.arrival}
-            endLabel={labels.end}
-            onEndRoute={() => layout.setOpen(false)}
+            {...(located
+              ? {
+                  arrivalText: phone.arrival,
+                  endLabel: labels.end,
+                  onEndRoute: () => layout.setOpen(false),
+                }
+              : { onClose: () => undefined })}
             progress={
-              <RouteProgressRail
-                progress={phone.travelledMetres / phone.routeMetres}
-                motion="directional"
-                activeLeg={{
-                  start: phone.legMetres.start / phone.routeMetres,
-                  end: phone.legMetres.end / phone.routeMetres,
-                }}
-                activeWaypointId={step.id}
-                appearance="gradient"
-                waypoints={[
-                  {
-                    id: step.id,
-                    position: phone.legMetres.end / phone.routeMetres,
-                    type: step.type,
-                    label: step.instruction,
-                  },
-                  {
-                    id: "destination",
-                    position: 1,
-                    type: "destination",
-                    label: phone.destination,
-                  },
-                ]}
-                type={step.type}
-                label={phone.progress}
-              />
+              located && (
+                <RouteProgressRail
+                  progress={phone.travelledMetres / phone.routeMetres}
+                  motion="directional"
+                  activeLeg={{
+                    start: phone.legMetres.start / phone.routeMetres,
+                    end: phone.legMetres.end / phone.routeMetres,
+                  }}
+                  activeWaypointId={step.id}
+                  appearance="gradient"
+                  waypoints={[
+                    {
+                      id: step.id,
+                      position: phone.legMetres.end / phone.routeMetres,
+                      type: step.type,
+                      label: step.instruction,
+                    },
+                    {
+                      id: "destination",
+                      position: 1,
+                      type: "destination",
+                      label: phone.destination,
+                    },
+                  ]}
+                  type={step.type}
+                  label={phone.progress}
+                />
+              )
             }
           />,
           itinerary,
@@ -377,11 +388,11 @@ const meta = {
       expect(summary).not.toBeNull();
       const top = panel!.getBoundingClientRect().top + panel!.clientTop;
       const turn = canvasElement
-        .querySelector(".kozmos-manoeuvre-card")!
-        .getBoundingClientRect();
+        .querySelector(".kozmos-manoeuvre-card")
+        ?.getBoundingClientRect();
       const gap =
         summary!.getBoundingClientRect().top -
-        (turn.top < top + 1 && turn.bottom > top ? turn.bottom : top);
+        (turn && turn.top < top + 1 && turn.bottom > top ? turn.bottom : top);
       expect(Math.abs(gap - 16)).toBeLessThanOrEqual(1);
     });
   },
@@ -465,6 +476,22 @@ export const OnADesktop: Story = {
     <PhoneNavigation
       route={english}
       notice={notice}
+      width={1280}
+      height={720}
+    />
+  ),
+};
+
+/**
+ * A desktop that does not know where it is: there is no turn to say and no walk
+ * to end, so the panel starts with the destination and its close.
+ */
+export const OnADesktopNotLocated: Story = {
+  name: "Desktop: no live position",
+  render: () => (
+    <PhoneNavigation
+      route={english}
+      located={false}
       width={1280}
       height={720}
     />

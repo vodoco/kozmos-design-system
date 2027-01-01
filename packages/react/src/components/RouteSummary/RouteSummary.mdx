@@ -263,6 +263,8 @@ Hosted in the map shell's sheet, the panel's surface is the one surface (decisio
 
 Without `onEndRoute` the navigation layout draws no End: it is the route preview, the destination's card before the journey starts. `locationText` adds the place's line under the destination, muted, and on glass the foreground colour (decision 48). Go and Details sit in `actions`, Go first. Details shows the route's directions in the same panel, which the host composes: a Back button, a heading, the `Itinerary` and Go. The estimate layout's `onEndRoute` is optional too (decision 314).
 
+Where there is no live position, as on a desktop, a route is read and there is no walk to end. On the web pass `onClose` in place of `onEndRoute` (in Vue, listen to `close`): a close stands where End does, in the panel's corner, and `closeLabel` names it, "Close directions" by default. SwiftUI's and Compose's summaries have no close. [Examples / Navigation, No live position](?path=/story/examples-navigation--on-a-desktop-not-located) draws it over the steps, with no turn above it.
+
 On SwiftUI the preview passes `progress: { EmptyView() }`, because the progress stays the initializer's trailing closure. On Compose `actions` comes before `progress`, so a trailing lambda is still the progress, and the original overload keeps its positional parameters.
 
 <Canvas of={RouteSummaryStories.RoutePreview} />

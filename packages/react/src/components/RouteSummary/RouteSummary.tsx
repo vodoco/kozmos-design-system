@@ -25,8 +25,15 @@ import {
   routeSummaryTitleClass,
   routeSummaryWordsClass,
 } from "../../recipes/route-summary";
+import {
+  ROUTE_SETUP_CLOSE_CLASS,
+  ROUTE_SETUP_CLOSE_EMOTION,
+  ROUTE_SETUP_CLOSE_ICON_SIZE,
+  ROUTE_SETUP_CLOSE_VARIANT,
+} from "../../recipes/route-setup-panel";
 import type { SurfaceVariant } from "../../recipes/surface";
 import { Button } from "../Button";
+import { IconButton } from "../IconButton";
 import { DestinationImage } from "../../utils/navigation-presentation";
 import { MapShellPanelContext } from "../AdaptiveMapShell/map-shell-panel";
 import { XClose, NavigationPointer01 as Navigation } from "@kozmos-ds/icons";
@@ -65,7 +72,8 @@ export interface RouteSummaryEstimateProps extends RouteSummaryBaseProps {
  * danger outline; the time, distance and arrival on one row; the caller's
  * progress — a `RouteProgressRail`, in the products — below, and the
  * journey's actions after it. Without `onEndRoute` it is the route preview:
- * no End, and Go and Details in `actions`.
+ * no End, and Go and Details in `actions`, or, with `onClose`, directions to
+ * read, with a close.
  */
 export interface RouteSummaryNavigationProps extends RouteSummaryBaseProps {
   destination: string;
@@ -94,6 +102,14 @@ export interface RouteSummaryNavigationProps extends RouteSummaryBaseProps {
   endLabel?: string;
   /** Ends the route. End is drawn only when it is passed; the route preview leaves it out. */
   onEndRoute?: () => void;
+  /**
+   * Closes the directions: a close in End's place, for a route shown where
+   * there is no live position, so no walk to end (decision 338). Not drawn
+   * with `onEndRoute`.
+   */
+  onClose?: () => void;
+  /** Names the close. */
+  closeLabel?: string;
   progress?: React.ReactNode;
   /**
    * After the progress: the journey's actions — Previous and Next in static
@@ -130,6 +146,8 @@ const RouteSummaryNavigation = React.forwardRef<
       actions,
       surface = "solid",
       onEndRoute,
+      onClose,
+      closeLabel = "Close directions",
       ...props
     },
     ref,
@@ -143,7 +161,8 @@ const RouteSummaryNavigation = React.forwardRef<
     // the name (decision 313); at the top of the map shell's panel, in that
     // panel's (decision 316, .kozmos-corner-sheet).
     const hosted = presentation === "hosted";
-    const corner = Boolean(onEndRoute) && !hosted;
+    const hasButton = Boolean(onEndRoute || onClose);
+    const corner = hasButton && !hosted;
     const heading = (
       <h2 className={routeSummaryTitleClass(corner, !underName)}>
         {destination}
@@ -155,7 +174,7 @@ const RouteSummaryNavigation = React.forwardRef<
         <div
           ref={ref}
           className={cn(
-            routeSummaryNavigationClass(surface, hosted, Boolean(onEndRoute)),
+            routeSummaryNavigationClass(surface, hosted, hasButton),
             className,
           )}
           {...props}
@@ -191,6 +210,18 @@ const RouteSummaryNavigation = React.forwardRef<
               >
                 {endLabel}
               </Button>
+            )}
+            {onClose && !onEndRoute && (
+              <IconButton
+                type="button"
+                className={ROUTE_SETUP_CLOSE_CLASS}
+                variant={ROUTE_SETUP_CLOSE_VARIANT}
+                emotion={ROUTE_SETUP_CLOSE_EMOTION}
+                aria-label={closeLabel}
+                onClick={onClose}
+              >
+                <XClose aria-hidden="true" size={ROUTE_SETUP_CLOSE_ICON_SIZE} />
+              </IconButton>
             )}
           </div>
           {(durationText || distanceText || arrivalText) && (

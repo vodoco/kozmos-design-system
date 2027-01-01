@@ -761,7 +761,8 @@
         "OnAPhoneOnItsSide",
         "OnAPhoneOnItsSideSteps",
         "OnATabletUpright",
-        "OnADesktop"
+        "OnADesktop",
+        "OnADesktopNotLocated"
       ]
     },
     {

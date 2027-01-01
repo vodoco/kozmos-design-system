@@ -9878,6 +9878,42 @@ const INTERACTIONS = {
   },
 
   /**
+   * The navigation screen with no live position (decision 338): no turn and
+   * nothing in its place, so the panel starts 16 down with the destination,
+   * whose close, 8 from the panel's top and its side, is pressed and hovered.
+   */
+  async "guidance-not-located"(page) {
+    assert.equal(
+      await controls(page, ".kozmos-manoeuvre-card").count(),
+      0,
+      "there is no turn",
+    );
+    const close = controls(page, "[data-navigation-summary] h2 ~ button");
+    const at = await close.evaluate((el) => {
+      const panel = el.closest("aside");
+      const [own, box, name] = [
+        el,
+        panel,
+        el.closest("[data-navigation-summary]"),
+      ].map((each) => each.getBoundingClientRect());
+      const line = panel.clientTop;
+      return {
+        over: own.top - box.top - line,
+        side: box.right - own.right - line,
+        name: name.top - box.top - line,
+      };
+    });
+    assert(
+      Math.abs(at.over - 8) <= 1 &&
+        Math.abs(at.side - 8) <= 1 &&
+        Math.abs(at.name - 16) <= 1,
+      `the panel starts with the destination, its close in the corner (${JSON.stringify(at)})`,
+    );
+    await tabTo(page, close, "the close");
+    return `${await pressButton(page, close, { tabbed: true })} pressed and hovered, ${at.over} from the panel's top and ${at.side} from its side`;
+  },
+
+  /**
    * RouteSummary (SDK S7): each button, Tab after Tab in reading order,
    * pressed and hovered. One that is unavailable (`aria-disabled`) is a stop
    * that keeps its focus and draws nothing for the pointer. On a card of its

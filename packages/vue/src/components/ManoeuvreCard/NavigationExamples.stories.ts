@@ -288,6 +288,8 @@ const PhoneNavigation = defineComponent({
     initiallyExpanded: { type: Boolean, default: false },
     /** A route notice in the status slot, between the corners (GAP-338). */
     notice: { type: String, default: undefined },
+    /** Whether the app knows where the visitor is, and so which turn is next. */
+    located: { type: Boolean, default: true },
     /** The screen's size. */
     width: { type: Number, default: 390 },
     height: { type: Number, default: 844 },
@@ -302,7 +304,7 @@ const PhoneNavigation = defineComponent({
         origin: phone.origin,
         steps: phone.steps.map((each, i) => ({
           ...each,
-          current: i === phone.current,
+          current: props.located && i === phone.current,
         })),
         destination: phone.destination,
         originLabel: labels.from,
@@ -359,11 +361,15 @@ const PhoneNavigation = defineComponent({
           destination: phone.destination,
           durationText: phone.duration,
           distanceText: phone.distance,
-          arrivalText: phone.arrival,
-          endLabel: labels.end,
-          onEndRoute: () => (layout.open.value = false),
+          ...(props.located
+            ? {
+                arrivalText: phone.arrival,
+                endLabel: labels.end,
+                onEndRoute: () => (layout.open.value = false),
+              }
+            : { onClose: () => undefined }),
         },
-        { progress: () => [rail()] },
+        props.located ? { progress: () => [rail()] } : {},
       );
     // While navigating the bottom-start corner is step-free alone, and the
     // end the floors (decision 233's screen).
@@ -401,7 +407,7 @@ const PhoneNavigation = defineComponent({
           {
             ...(props.notice ? corners : {}),
             map: () => h("div", { class: "h-full w-full bg-muted/40" }),
-            topBar: card,
+            ...(props.located ? { topBar: card } : {}),
             ...layout.slots(summary, itinerary),
           } as never,
         ),
@@ -484,6 +490,16 @@ export const OnATabletUpright: Story = {
 export const OnADesktop: Story = {
   name: "Desktop: the whole route in one panel",
   render: () => phone({ route: english, notice, width: 1280, height: 720 }),
+};
+
+/**
+ * A desktop that does not know where it is: there is no turn to say and no walk
+ * to end, so the panel starts with the destination and its close.
+ */
+export const OnADesktopNotLocated: Story = {
+  name: "Desktop: no live position",
+  render: () =>
+    phone({ route: english, located: false, width: 1280, height: 720 }),
 };
 
 /** US1-DE-Turn on a 390 phone: the turn, "rechts ab", is on the card. */

@@ -3576,6 +3576,7 @@ export const PORTS: Port[] = [
     },
     events: {
       endRoute: "parity/route-summary.parity.spec.ts",
+      close: "parity/route-summary.parity.spec.ts",
       startNavigation: "parity/route-summary.parity.spec.ts",
     },
   },
