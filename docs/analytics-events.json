@@ -38,7 +38,7 @@
       "compose": "sent"
     },
     "compass_reset": {
-      "components": ["MapControls", "MapControlsGroup"],
+      "components": ["MapControls"],
       "react": "sent",
       "swiftui": "sent",
       "compose": "sent"
@@ -146,7 +146,7 @@
       "compose": "sent"
     },
     "my_location_triggered": {
-      "components": ["MapControls", "MapControlsGroup"],
+      "components": ["MapControls"],
       "react": "sent",
       "swiftui": "sent",
       "compose": "sent"
@@ -296,7 +296,7 @@
       "compose": "sent"
     },
     "step_free_toggled": {
-      "components": ["MapControls", "MapControlsGroup"],
+      "components": ["MapControls"],
       "react": "sent",
       "swiftui": "sent",
       "compose": "sent"
@@ -350,13 +350,13 @@
       "compose": "sent"
     },
     "zoom_in": {
-      "components": ["MapControls", "MapControlsGroup"],
+      "components": ["MapControls"],
       "react": "sent",
       "swiftui": "sent",
       "compose": "sent"
     },
     "zoom_out": {
-      "components": ["MapControls", "MapControlsGroup"],
+      "components": ["MapControls"],
       "react": "sent",
       "swiftui": "sent",
       "compose": "sent"

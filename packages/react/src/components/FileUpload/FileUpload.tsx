@@ -334,7 +334,6 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
         updateFiles(nextFiles);
         trackEvent("FileUpload", "files_selected", {
           count: nextFiles.length,
-          names: nextFiles.map((file) => file.name),
         });
       },
       [
@@ -364,7 +363,7 @@ const FileUpload = React.forwardRef<HTMLDivElement, FileUploadProps>(
         ? "dropzone"
         : files.indexOf(fileToRemove);
       updateFiles(nextFiles);
-      trackEvent("FileUpload", "file_removed", { name: fileToRemove.name });
+      trackEvent("FileUpload", "file_removed");
       clearInput();
     };
 

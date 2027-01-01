@@ -216,7 +216,7 @@ public struct KozmosMapControlsGroup: View {
                     trackEvent(
                         KozmosAnalyticsEvent(
                             eventName: control.eventName,
-                            component: "MapControlsGroup",
+                            component: "MapControls",
                             properties: control.eventProperties
                         )
                     )
@@ -276,7 +276,7 @@ public struct KozmosMapControlsGroup: View {
     ) -> some View {
         Button {
             tellClick("ghost")
-            trackEvent(KozmosAnalyticsEvent(eventName: eventName, component: "MapControlsGroup"))
+            trackEvent(KozmosAnalyticsEvent(eventName: eventName, component: "MapControls"))
             action?()
         } label: {
             KozmosPartMark(mark, size: Self.glyphSize)

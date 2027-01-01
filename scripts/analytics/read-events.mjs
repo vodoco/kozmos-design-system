@@ -92,14 +92,33 @@ export function readReact(root) {
   );
 }
 
-/** Each `eventName` literal, with the `component` literal written beside it. */
+/** The call that holds `at`, from its opening parenthesis to its closing one. */
+function callAround(text, at) {
+  let depth = 0;
+  let from = at;
+  while (from > 0 && (depth > 0 || text[from] !== "(")) {
+    if (text[from] === ")") depth += 1;
+    else if (text[from] === "(") depth -= 1;
+    from -= 1;
+  }
+  let to = at;
+  for (depth = 0; to < text.length; to += 1) {
+    if (text[to] === "(") depth += 1;
+    else if (text[to] === ")" && depth-- === 0) break;
+  }
+  return text.slice(from, to);
+}
+
+/** Each `eventName` literal, with the `component` literal in the same call. */
 function byEventName(text, separator) {
   const found = [];
   const name = new RegExp(`eventName\\s*${separator}\\s*"([a-z0-9_]+)"`, "g");
   const component = new RegExp(`component\\s*${separator}\\s*"([A-Za-z0-9]+)"`);
   for (const m of text.matchAll(name)) {
-    const around = text.slice(Math.max(0, m.index - 200), m.index + 200);
-    found.push({ component: around.match(component)?.[1], name: m[1] });
+    found.push({
+      component: callAround(text, m.index).match(component)?.[1],
+      name: m[1],
+    });
   }
   return found;
 }

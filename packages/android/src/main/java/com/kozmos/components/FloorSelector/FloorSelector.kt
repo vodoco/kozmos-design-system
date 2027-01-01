@@ -73,7 +73,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
-import com.kozmos.components.button.KozmosWithoutGenericClick
 import com.kozmos.components.mapcontrolbutton.KozmosMapControlButton
 import com.kozmos.components.mapcontrolbutton.KozmosMapControlSize
 import com.kozmos.components.surface.KozmosCorner
@@ -569,40 +568,38 @@ internal fun KozmosFloorSwitcher(
         modifier = modifier.hoverable(hoverSource)
     ) {
         Box(modifier = Modifier.semantics { contentDescription = label }) {
-            KozmosWithoutGenericClick {
-                KozmosMapControlButton(
-                    label = tileLabel,
-                    onClick = { if (expanded) close() else if (available) onExpandedChange(true) },
-                    modifier = Modifier
-                        .height(KozmosMapControlSize + added)
-                        .onGloballyPositioned { coordinates ->
-                            val b = coordinates.boundsInWindow()
-                            anchorBounds = IntRect(b.left.roundToInt(), b.top.roundToInt(), b.right.roundToInt(), b.bottom.roundToInt())
-                        }
-                        .onSizeChanged { size -> tileSize = with(density) { DpSize(size.width.toDp(), size.height.toDp()) } }
-                        .focusRequester(tileFocus)
-                        .onFocusChanged { focused = it.isFocused }
-                        .semantics {
-                            if (expanded) {
-                                collapse { close(); true }
-                            } else {
-                                if (available) expand { onExpandedChange(true); true }
-                            }
-                            liveRegion = LiveRegionMode.Polite
-                        },
-                    icon = {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            FloorDirectionCue(up = true, visible = availability.above)
-                            Text(
-                                text = shown.shortLabel,
-                                style = levelStyle,
-                                maxLines = 1
-                            )
-                            FloorDirectionCue(up = false, visible = availability.below)
-                        }
+            KozmosMapControlButton(
+                label = tileLabel,
+                onClick = { if (expanded) close() else if (available) onExpandedChange(true) },
+                modifier = Modifier
+                    .height(KozmosMapControlSize + added)
+                    .onGloballyPositioned { coordinates ->
+                        val b = coordinates.boundsInWindow()
+                        anchorBounds = IntRect(b.left.roundToInt(), b.top.roundToInt(), b.right.roundToInt(), b.bottom.roundToInt())
                     }
-                )
-            }
+                    .onSizeChanged { size -> tileSize = with(density) { DpSize(size.width.toDp(), size.height.toDp()) } }
+                    .focusRequester(tileFocus)
+                    .onFocusChanged { focused = it.isFocused }
+                    .semantics {
+                        if (expanded) {
+                            collapse { close(); true }
+                        } else {
+                            if (available) expand { onExpandedChange(true); true }
+                        }
+                        liveRegion = LiveRegionMode.Polite
+                    },
+                icon = {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        FloorDirectionCue(up = true, visible = availability.above)
+                        Text(
+                            text = shown.shortLabel,
+                            style = levelStyle,
+                            maxLines = 1
+                        )
+                        FloorDirectionCue(up = false, visible = availability.below)
+                    }
+                }
+            )
             // The tile marks the visitor's level only while it shows it, and no
             // result count: it is the level already in view.
             if (tileShowsUserFloor) {
