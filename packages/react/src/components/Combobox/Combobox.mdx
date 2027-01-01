@@ -93,8 +93,11 @@ Each group is a `role="group"` named by its label (`aria-labelledby`); the label
 an option, so a screen reader is told the group as it enters it, and the arrow keys, Home
 and End move through the options in the order they are drawn and never stop on a label.
 Filtering, the first match made active and `aria-activedescendant` are unchanged. Listbox
-and MultiSelect take the same `group`. SwiftUI and Compose do not group yet: they list
-the options in the order given.
+and MultiSelect take the same `group`.
+
+Compose groups them the same way, by `KozmosListboxOption`'s `group`, and TalkBack finds
+each label as a heading. SwiftUI does not group yet: it lists the options in the order
+given.
 
 <PlatformSnippets
     react={`
