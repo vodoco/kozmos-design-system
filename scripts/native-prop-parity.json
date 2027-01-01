@@ -275,10 +275,6 @@
       "PropertyPicker": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "RatingEditor": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "ResizeHandle": "a panel's edge dragged on a wide screen: React and Vue build it first, and whether an iPad's or a tablet's side panel takes one is GAP-530's to say",
-      "ScannerViewfinder": {
-        "why": "what is drawn over a camera while a person scans a code: React and Vue build it first, and the phones' is to come",
-        "row": "GAP-241"
-      },
       "TooltipTrigger": "React's anchor, Radix's wrapper round the caller's own control: KozmosTooltip's `content` is the anchor itself, the caller's own, with its own `enabled`"
     }
   },
@@ -4304,6 +4300,14 @@
       "kind": "idiom",
       "alias": "labels",
       "why": "Compose's `labels`, a KozmosRoutingInputLabels, holds `swap` with the group's other words."
+    },
+    {
+      "part": "ScannerViewfinder",
+      "prop": "titleLevel",
+      "platform": "android",
+      "kind": "decided",
+      "decision": 263,
+      "why": "Decision 263, the owner's ruling of 19 Dec: on the natives this is the platform's own behaviour. Compose's headings are `semantics { heading() }`, with no rank, so the title is a heading and React's `titleLevel` is not taken. SwiftUI's takes it as React's does."
     },
     {
       "part": "ScrollArea",

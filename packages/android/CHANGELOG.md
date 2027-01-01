@@ -26,6 +26,11 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosCompletionBurst()`** (GAP-244): the moment a long piece of work is done. A mark of 96 in the success colours, with a tick
     or an `icon` of yours, and sparks that fly out from it once, in 0.46 s, and stay. It is still from the start with the phone's
     animations off, and a screen that turns doesn't play it again. TalkBack never meets it: say what is done in your own words.
+  - **`KozmosScannerViewfinder(title, closeLabel, onClose, hint) { feed }`** (GAP-241): what is drawn over a camera while a person
+    scans a code. Your picture, dimmed but for a clear square 250 wide; a close button and a title; and a card with the hint and one
+    `action`. With `detected` the square's edge is green, with a tick. It opens no camera and reads no code: both are your app's.
+    The square stays where it is when the hint changes, gives way in a low box or to large text, and then it all scrolls. TalkBack
+    hears a new hint where the reader is.
 - **More of what product teams asked for, as React has it.** Every option is new and off until you pass it: a call that
   compiled before draws and says what it did, unless the line says "for every app".
   - **`KozmosEmptyState`** (GAP-326): `titleLevel`, a `KozmosHeadingLevel`, makes the title a heading, for a page's main
