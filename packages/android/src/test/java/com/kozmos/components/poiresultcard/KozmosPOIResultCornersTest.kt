@@ -68,7 +68,8 @@ class KozmosPOIResultCornersTest {
         val label get() = badge ?: if (featured) "Featured" else if (number) "7" else null
     }
 
-    private val longLabel = "Mit Sicherheitskontrolle und barrierefreiem Zugang"
+    /** An app is told one or two words; more than that wraps all the same. */
+    private val longLabel = "Far longer than the words in a corner should ever be"
     private val cases = listOf(
         Case("a number and a logo"),
         Case("a number, its category and a logo", category = "Café"),
@@ -81,6 +82,7 @@ class KozmosPOIResultCornersTest {
         Case("a logo and what its time includes", includes = "Includes security (about 8 min)"),
         Case("a long time", logo = false, band = KozmosTravelTimeBand.MoreThanTenMinutes),
         Case("two lines", logo = false, number = false),
+        Case("a label and a logo", badge = "Barrierefrei"),
         Case("a long label and a logo", badge = longLabel),
         Case("a long label and a time", logo = false, badge = longLabel),
         Case("a long label alone", logo = false, badge = longLabel, time = null)

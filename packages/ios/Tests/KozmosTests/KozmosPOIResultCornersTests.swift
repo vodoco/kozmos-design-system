@@ -36,7 +36,8 @@ final class KozmosPOIResultCornersTests: XCTestCase {
         var tabbed: Bool { number || featured || badge != nil }
     }
 
-    private static let label = "Mit Sicherheitskontrolle und barrierefreiem Zugang"
+    /// An app is told one or two words; more than that wraps all the same.
+    private static let tooLong = "Far longer than the words in a corner should ever be"
     private static let cases: [Case] = [
         Case(named: "a number and a logo"),
         Case(named: "a number, its category and a logo", category: "Café"),
@@ -50,9 +51,10 @@ final class KozmosPOIResultCornersTests: XCTestCase {
         Case(named: "a logo and what its time includes", includes: "Includes security (about 8 min)"),
         Case(named: "a long time", logo: false, band: .moreThanTenMinutes),
         Case(named: "two lines", logo: false, number: false),
-        Case(named: "a long label and a logo", badge: label),
-        Case(named: "a long label and a time", logo: false, badge: label),
-        Case(named: "a long label alone", logo: false, badge: label, time: nil),
+        Case(named: "a label and a logo", badge: "Barrierefrei"),
+        Case(named: "a long label and a logo", badge: tooLong),
+        Case(named: "a long label and a time", logo: false, badge: tooLong),
+        Case(named: "a long label alone", logo: false, badge: tooLong, time: nil),
     ]
 
     private static func item(_ given: Case) -> KozmosPOIResultListItem {

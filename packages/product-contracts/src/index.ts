@@ -373,7 +373,8 @@ export function travelTimeTone(band: TravelTimeBand): TravelTimeTone {
 
 /**
  * A short, already-localized tab above a result: "Alternative", "Similar",
- * "Close by".
+ * "Step-free", in German "Barrierefrei". One or two words, never a phrase: it
+ * is a label in a card's corner, and a longer one wraps there.
  *
  * Deliberately NOT how `featured` is expressed. Featured is a property of the
  * POI in the CMS and is read by more than this card — the map marker draws a
@@ -382,7 +383,7 @@ export function travelTimeTone(band: TravelTimeBand): TravelTimeTone {
  * the one with consequences elsewhere.
  */
 export interface POIResultBadgePresentation {
-  /** Already localized. Keep it to a word or two; it sits in a 24px tab. */
+  /** Already localized, one or two words in every language; it sits in a 24px tab. */
   label: string;
 }
 

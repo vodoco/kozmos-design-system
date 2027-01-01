@@ -184,14 +184,14 @@ const MAX_BUTTON_GZIP_KB = 2;
 // is 23.28 KB with its dependencies, from 15.75.
 // A route's start, stops and end on the map (LocationPin's `route`, decision 350): 151.98 KB,
 // which is 151.43 on a Mac and 0.55. 0.47 over the route's points, so 152.48.
-// Directions on larger screens (the map's layout for a desktop, a tablet both ways up and a
-// phone on its side, decisions 336 to 338 and 351): 154.17 KB, which is 153.62 on a Mac and
-// 0.55. 2.19 over the route's marks, so 154.67.
-// A kiosk and a code to scan (the `kiosk` density, OnScreenKeyboard, SearchMatchList,
-// InactivityPrompt, ScanCard and QRCode with its own encoder, decisions 276, 279, 353 and
-// 354), and a place's card in its four corners (decision 359): 163.07 KB, which is 162.52 on
-// a Mac and 0.55. 8.90 over the larger screens, so 163.57.
-const MAX_TOTAL_GZIP_KB = 163.57;
+// A place's card in its four corners (decision 359), long names on three lines (decision 352)
+// and margins a page may set: 152.59 KB, which is 152.04 on a Mac and 0.55. 0.61 over the
+// route's marks, so 153.09.
+// Directions on larger screens (decisions 336 to 338 and 351), a kiosk and a code to scan
+// (the `kiosk` density, OnScreenKeyboard, SearchMatchList, InactivityPrompt, ScanCard and
+// QRCode with its own encoder, decisions 276, 279, 353 and 354): 163.08 KB, which is 162.53
+// on a Mac and 0.55. 10.49 over the card, so 163.58.
+const MAX_TOTAL_GZIP_KB = 163.58;
 // Olcay approved 30.5 KB on 2026-10-02 for the SDK result presentation.
 // The candidate measured 30.12 KB CSS gzip; a lossless selector simplification
 // saved only 14 bytes. JavaScript total/per-export/Button limits stay unchanged.
@@ -210,7 +210,8 @@ const MAX_TOTAL_GZIP_KB = 163.57;
 // 44 KB on 2026-12-29 (decision 317, Olcay's): the text sizes, the corner buttons and the one disabled grey
 // (decisions 300, 301, 310, 311, 313 to 315) took it to 40.20 KB, 0.20 over. A disabled or read-only part now names
 // its fill, edge and words where it was faded as a whole. The room above is for the rest of the visual parity work.
-// 46 KB on 2027-01-01 (decision 358, Olcay's): a kiosk's size and its parts take it to 45.40 KB.
+// 46 KB on 2027-01-01 (decision 358, Olcay's): a place's card takes it to 43.98 KB, and a kiosk's size and its
+// parts to 45.40.
 const MAX_CSS_GZIP_KB = 46;
 const MIN_ESM_MODULES = 50;
 // @kozmos-ds/vue (Vue 3 Phase 0, P0.5), measured as React is: an app's
@@ -300,11 +301,11 @@ const MIN_ESM_MODULES = 50;
 // on a Mac and 0.48. 3.90 over #756's 183.27, so 187.67.
 // The same marks in Vue (decision 350): 187.62 KB, which is 187.14 on a Mac and 0.48. 0.45 over
 // the route's points, so 188.12.
-// The same layouts in Vue (decisions 336 to 338 and 351): 189.78 KB, which is 189.30 on a Mac
-// and 0.48. 2.16 over the route's marks, so 190.28.
-// The same kiosk, code and card in Vue: 199.36 KB, which is 198.88 on a Mac and 0.48. 9.58
-// over the larger screens, so 199.86.
-const MAX_VUE_GZIP_KB = 199.86;
+// The same card, names and margins in Vue: 188.26 KB, which is 187.78 on a Mac and 0.48. 0.64
+// over the route's marks, so 188.76.
+// The same larger screens, kiosk and code in Vue: 199.37 KB, which is 198.89 on a Mac and
+// 0.48. 11.11 over the card, so 199.87.
+const MAX_VUE_GZIP_KB = 199.87;
 // KozmosButton alone, the canary for Vue's per-module output, as Button is
 // React's (MAX_BUTTON_GZIP_KB). While Vue's ES build was one file, with no
 // sideEffects declared and its top-level calls unmarked, every export alone

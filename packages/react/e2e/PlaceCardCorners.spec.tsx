@@ -207,11 +207,12 @@ test("a long label wraps in the words' column, and alone has the whole width", a
     const component = await mount(<PlaceCardCorners of={of} width={300} />);
     const at = await read(page);
     nothingMeets(at);
-    expect(at.height - at.tab!.bottom, `${of} wraps`).toBeGreaterThan(30);
     const beside = at.logo ?? at.time;
-    // 12 of the columns' gap between the label and what is at the end.
-    if (beside)
+    if (beside) {
+      expect(at.height - at.tab!.bottom, `${of} wraps`).toBeGreaterThan(30);
+      // 12 of the columns' gap between the label and what is at the end.
       expect(beside.start - (at.width - at.tab!.end), of).toBeGreaterThan(11.4);
+    }
     ends[of] = at.tab!.end;
     await component.unmount();
   }

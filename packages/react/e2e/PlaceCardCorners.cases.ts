@@ -10,7 +10,8 @@ const logo = {
   alt: "Coffee House logo",
 };
 
-const LABEL = "Mit Sicherheitskontrolle und barrierefreiem Zugang";
+/** An app is told one or two words; more than that wraps all the same. */
+const TOO_LONG = "Far longer than the words in a corner should ever be";
 
 export interface Case {
   poi?: Partial<POIPresentation>;
@@ -85,17 +86,22 @@ export const CASES = {
     numbered: true,
   },
   "two lines": {},
+  "a label and a logo": {
+    poi: { logo },
+    result: { badge: { label: "Barrierefrei" } },
+    numbered: true,
+  },
   "a long label and a logo": {
     poi: { logo },
-    result: { badge: { label: LABEL } },
+    result: { badge: { label: TOO_LONG } },
     numbered: true,
   },
   "a long label and a time": {
-    result: { badge: { label: LABEL } },
+    result: { badge: { label: TOO_LONG } },
     numbered: true,
   },
   "a long label alone": {
-    result: { badge: { label: LABEL }, travelEstimate: undefined },
+    result: { badge: { label: TOO_LONG }, travelEstimate: undefined },
     numbered: true,
   },
 } satisfies Record<string, Case>;

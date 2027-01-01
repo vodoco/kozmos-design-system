@@ -61,7 +61,7 @@ gzipped:
 | -------------------------------------------- | --------- |
 | Any one public export, with its dependencies | 51 KB     |
 | `Button` alone                               | 2 KB      |
-| Every export at once                         | 163.57 KB |
+| Every export at once                         | 163.58 KB |
 | The stylesheet                               | 46 KB     |
 | `./dashboard`, every export at once          | 11.5 KB   |
 | `dashboard.css`                              | 2.5 KB    |
@@ -79,7 +79,7 @@ helpers) left out as the app's own:
 
 | Measure                                                             | Budget    |
 | ------------------------------------------------------------------- | --------- |
-| The main entry, every export at once                                | 199.86 KB |
+| The main entry, every export at once                                | 199.87 KB |
 | `KozmosButton` alone                                                | 2 KB      |
 | `./dashboard`, on its own line (the main entry's parts not counted) | 12.5 KB   |
 | `./react-bridge`, on its own line (React's parts not counted)       | 5.71 KB   |
@@ -409,11 +409,11 @@ The published versions are what `npm view @kozmos-ds/react versions` lists: 0.1.
 | 2027-01-01 | `@kozmos-ds/vue`'s main entry budget went from 183.77 to 187.67 KB (decision 229's rule); the same in Vue (decision 345) comes to 187.17 KB                                                                                                                 |
 | 2027-01-01 | Everything's budget went from 152.01 to 152.48 KB, by decision 229's rule; a route's start, stops and end on the map (LocationPin's `route`, decision 350) come to 151.98 KB                                                                                |
 | 2027-01-01 | `@kozmos-ds/vue`'s main entry budget went from 187.67 to 188.12 KB (decision 229's rule); the same marks in Vue (decision 350) come to 187.62 KB                                                                                                            |
-| 2027-01-01 | Everything's budget went from 152.48 to 154.67 KB, by decision 229's rule; directions on a desktop, a tablet and a phone on its side (decisions 336 to 338 and 351) come to 154.17 KB                                                                       |
-| 2027-01-01 | `@kozmos-ds/vue`'s main entry budget went from 188.12 to 190.28 KB (decision 229's rule); the same layouts in Vue come to 189.78 KB                                                                                                                         |
-| 2027-01-01 | Everything's budget went from 154.67 to 163.57 KB, by decision 229's rule; a kiosk's size and parts, a code to scan and a place's card in its four corners (decisions 276, 279, 353, 354 and 359) come to 163.07 KB                                         |
-| 2027-01-01 | The stylesheet's budget went from 44 to 46 KB (decision 358), for 0.21.0; a kiosk's size and parts measured 45.40 KB on a Mac                                                                                                                               |
-| 2027-01-01 | `@kozmos-ds/vue`'s main entry budget went from 190.28 to 199.86 KB (decision 229's rule); the same in Vue come to 199.36 KB                                                                                                                                 |
+| 2027-01-01 | Everything's budget went from 152.48 to 153.09 KB, by decision 229's rule; a place's card in its four corners, long names and margins a page may set (decisions 352 and 359) come to 152.59 KB                                                              |
+| 2027-01-01 | The stylesheet's budget went from 44 to 46 KB (decision 358), for 0.21.0; a place's card measured 43.98 KB on a Mac                                                                                                                                         |
+| 2027-01-01 | `@kozmos-ds/vue`'s main entry budget went from 188.12 to 188.76 KB (decision 229's rule); the same in Vue come to 188.26 KB                                                                                                                                 |
+| 2027-01-01 | Everything's budget went from 153.09 to 163.58 KB, by decision 229's rule; directions on larger screens, a kiosk and a code to scan (decisions 276, 279, 336 to 338, 351, 353 and 354) come to 163.08 KB                                                    |
+| 2027-01-01 | `@kozmos-ds/vue`'s main entry budget went from 188.76 to 199.87 KB (decision 229's rule); the same in Vue come to 199.37 KB                                                                                                                                 |
 
 No render or Core Web Vitals history is recorded.
 
