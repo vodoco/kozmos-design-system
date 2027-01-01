@@ -115,6 +115,18 @@ async function resolvedTokens() {
 }
 
 /**
+ * How many rem a length is, null for anything else. A corner and a halo are
+ * written as so many times `--kozmos-rem`, the root's own rem, which WebKit
+ * zooms in a kiosk where it forgets a rem (packages/styles/postcss/
+ * zoomed-rem.cjs): `calc(.25*16px)` and `16px` on this page, whose rem is 16.
+ */
+const rems = (value) => {
+  const length =
+    /^(?:(-?[\d.]+)rem|calc\((-?[\d.]+)\s*\*\s*16px\)|(16px))$/.exec(value);
+  return length && (length[3] ? 1 : Number(length[1] ?? length[2]));
+};
+
+/**
  * Text a minifier may respell, spelled one way: `0.25rem` and `.25rem` agree,
  * and so do `150ms` and `.15s`.
  */
@@ -209,7 +221,9 @@ try {
       if (token.alias) counts.aliases += 1;
       const same = token.colour
         ? read.got !== null && read.got === read.want
-        : plain(read.actual) === plain(token.value);
+        : plain(read.actual) === plain(token.value) ||
+          (rems(token.value) !== null &&
+            rems(read.actual) === rems(token.value));
       if (!same)
         failures.push(
           `${root} ${token.name}: computes "${read.actual}", the build wrote "${token.value}"`,
