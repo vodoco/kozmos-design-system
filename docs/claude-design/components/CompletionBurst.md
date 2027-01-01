@@ -6,7 +6,7 @@ The moment a long piece of work is done: a mark in the success colours, with spa
 
 - **Import:** `import { CompletionBurst } from "@kozmos-ds/react";`
 - **Group:** Core
-- **Platforms:** React; not linked to Figma yet.
+- **Platforms:** React and SwiftUI; not linked to Figma yet.
 - **Storybook:** <https://vodoco.github.io/kozmos-design-system/storybook/?path=/docs/core-feedback-completionburst--docs>
 
 ## Example
