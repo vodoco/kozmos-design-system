@@ -13008,7 +13008,14 @@ for (const [part, chevrons] of [
   assertContains(
     swift,
     swiftBar,
-    ".fill(KozmosColors.primitivesColorsTheme600)",
+    "static let themed = KozmosColors.primitivesColorsTheme600",
+    "SwiftUI Progress naming React's primary",
+  );
+  // SignalMeter fills the same bar with its tone; a progress gives none.
+  assertContains(
+    swift,
+    swiftBar,
+    "var fill: Color = KozmosValueBar.themed",
     "SwiftUI Progress drawing React's primary",
   );
   assertContains(
