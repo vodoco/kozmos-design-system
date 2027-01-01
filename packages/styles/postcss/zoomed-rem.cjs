@@ -3,7 +3,8 @@ const valueParser = require("postcss-value-parser");
 
 // WebKit zooms a length in px and forgets one in rem in the properties below:
 // under `zoom: 1.8` a 16 px gap is 28.8 px on the screen and a 1rem one still
-// 16 (Safari 26, and a gap, a grid track and a translate in Safari 27 too). So
+// 16 (Playwright's WebKit 26; a gap, a grid track and a translate in Safari 27.2
+// too). Before 26.4 Safari zoomed no rem at all, and is not a kiosk's. So
 // in a kiosk, which is drawn with zoom (owned-kiosk.css), its parts would be
 // larger and stand no further apart. A registered length is what it computes
 // to, in px, wherever it is read, and WebKit zooms that: these write rem as so

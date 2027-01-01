@@ -5,6 +5,7 @@
 // package.json's `types` names, dist/index.d.ts, and clears the others away.
 // So each entry's are read as it ends, and written once all are built.
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import dts from "unplugin-dts/vite";
@@ -65,9 +66,17 @@ for (const [directory, text] of types) {
 }
 
 const sheet = path.join(root, "src/style.css");
-const { code } = await transformWithEsbuild(
+// A gap in rem grows on a kiosk in Safari too, as in Kozmos's own sheet.
+const styles = createRequire(path.join(root, "../styles/package.json"));
+const zoomedRem = styles("./postcss/zoomed-rem.cjs");
+const { css } = await styles("postcss")([zoomedRem()]).process(
   fs.readFileSync(sheet, "utf8"),
-  sheet,
-  { loader: "css", minify: true, target: TARGET, sourcemap: false },
+  { from: sheet, map: false },
 );
+const { code } = await transformWithEsbuild(css, sheet, {
+  loader: "css",
+  minify: true,
+  target: TARGET,
+  sourcemap: false,
+});
 fs.writeFileSync(path.join(root, "dist/style.css"), code);
