@@ -6,6 +6,37 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **If your app runs on a tablet, its map looks different** (decision 337). `KozmosAdaptiveMapShell`'s panel was beside the map from 600 wide.
+  It is now a sheet on every screen: 402 wide, in the middle, with the turn in `topBar` as wide over it.
+  - **To keep the panel beside the map,** pass `panelPresentation = KozmosMapPanelPresentation.Side`. It is then as it was, and
+    `panelPlacement` picks its side. Without it `panelPlacement` does nothing on a tablet.
+  - The sheet has a grip and rests at `panelDetents`. Yours were never used on a tablet before, so look at them there. Fitted to what it holds
+    (`KozmosMapPanelDetent.Content`), it is never taller than that.
+  - The corners stand at the map's own corners, beside the sheet, while they fit there. One too wide for it puts them all over the sheet.
+  - Any other `topBar` is as wide as before, and `controls` stand at the end of reading.
+  - The logo is on the sheet, and the map's written credits are no longer drawn there: show them in `KozmosMapInfo`, or pass
+    `showCredits = true` to `KozmosMapAttribution`.
+- **A phone on its side has its sheet in a column** (decisions 336 and 349): 353 wide, 48 in from the start, or at the device's own safe area where
+  that is more, on the foot of the map, with its grip. It was a panel beside the map.
+  - The turn, a `KozmosManoeuvreCard` in `topBar`, stands over it in the same column. Pulled up, the sheet covers the turn, which is then not
+    drawn and not read.
+  - The map beside the column has everything else: the corners, the status, any other `topBar`, and the logo, always in the middle of it, with no
+    written credits.
+  - A route's summary in `panelHeader` has the sheet's corner there, and on a tablet: its End is beside the grip.
+- **The shell says what screen it is on.** `KozmosAdaptiveMapLayout` has a `screen`, a `KozmosMapScreen`: `Phone` under 600 wide, or under 480 tall and
+  under 1024 wide, and `Tablet` for anything larger. It is the shell's own box that is measured, not the device. Draw a language switcher, Exit
+  building and written credits unless it is `Phone`. An app that makes this value itself still compiles.
+- **An upright phone is as it was,** and so are a map folded at a hinge, `usableRegions`, `safeAreaInsets` and the keyboard.
+- **`KozmosMapInfo` opens over the map from 600 wide,** a phone on its side too: 384 wide, at the end. It was beside the map from 1104 wide, which
+  made the map narrower, and over the whole screen below that. The map now keeps its size, and what the information doesn't cover is still in use.
+- **`KozmosMapInfo` can put its button in the map shell's own corner** (GAP-557): `triggerPlacement = KozmosMapInfoTriggerPlacement.Shell` stands it
+  under what `controlsTopEnd` holds, so Exit building and the button never cover each other. Without it the button is over the map's corner, as before.
+  Closing the information gives the button the focus back wherever it stands.
+- **A notice on the map is one line where there is room** (`KozmosMapStatusPill`): it wraps at 416 wide, as the web's does, and was 256.
+- **A category's name has its tile's whole width, and 3 past it at each side** (`KozmosCategoryTile`), as on the web. It kept 4 clear at each side, so a
+  long word broke sooner.
+- **A whole example to copy from:** `packages/android/src/debug/java/com/kozmos/example/Wayfinding.kt` is a place, From and To, and a route step by step, on
+  every screen, with previews.
 - **`KozmosRoutePreviewPanel` and `KozmosRouteOptionCard` are marked "Not in the SDK yet"** (decision 357). Use them only when they are
   asked for by name: directions go from From and To (`KozmosRouteSetupPanel`) straight to the route (`KozmosRouteSummary`), and
   step-free is a button on the map (`KozmosMapControlsGroup`). Their names and behaviour are as they were.
