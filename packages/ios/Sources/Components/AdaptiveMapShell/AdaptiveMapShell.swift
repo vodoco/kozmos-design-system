@@ -970,6 +970,8 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         ZStack(alignment: .topLeading) {
             ZStack(alignment: .topLeading) {
                 map
+                    // Where KozmosMapHeaderScrim's height starts.
+                    .environment(\.kozmosMapTopInset, safeArea.top)
                     .frame(width: geometry.size.width, height: geometry.size.height)
                     .clipped()
                     .accessibilityElement(children: .contain)

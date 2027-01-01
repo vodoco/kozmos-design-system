@@ -3817,6 +3817,43 @@ final class InteractionTests: XCTestCase {
         return drawn ? String(format: "#%02X%02X%02X", pixel[0], pixel[1], pixel[2]) : "none"
     }
 
+    // MARK: GAP-243: the blur behind a map's header
+
+    /// How far a line of the map stands out from the rooms beside it, 0 to 255,
+    /// at the edge between the first two rooms of a row.
+    private func edgeContrast(at y: CGFloat) -> Int {
+        let wide = app.frame.width
+        let strip = CGRect(x: wide / 4 - 12, y: y, width: 24, height: 2)
+        let found = Self.brightness(app.screenshot().image, in: strip, pointsWide: wide)
+        return (found.max() ?? 0) - (found.min() ?? 0)
+    }
+
+    /// The system draws the blur only in a running app. The map's lines are
+    /// gone under the status bar and 90 below it, whole again past the foot at
+    /// 180, and a tap on the blur is the map's. In a map shell as well, whose
+    /// map's box starts at the screen's edge.
+    func testTheMapHeadersBlurHidesTheMapsLinesAndLetsItsTapsThrough() {
+        let bare = "map-header-scrim-bare"
+        for (scenario, look) in [(bare, "-light"), ("map-header-scrim", "-light"), ("map-header-scrim", "-dark"), ("map-header-scrim-shell", "-light")] {
+            launch(scenario, arguments: [look])
+            let name = "\(scenario) \(look)", settings = app.buttons["Settings"]
+            XCTAssertTrue(settings.waitForExistence(timeout: 3), name)
+            let safeTop = min(settings.frame.minY, app.staticTexts["scrim-words"].frame.minY) - 16
+            XCTAssertGreaterThan(safeTop, 20, "\(name): no status bar to cover")
+            let covered = [6, safeTop + 90].map(edgeContrast)
+            XCTAssertGreaterThan(edgeContrast(at: safeTop + 184), 90, "\(name): the map is not whole past the foot")
+            if scenario == bare {
+                XCTAssertGreaterThan(covered.min() ?? 0, 90, "\(name): this reads no lines on a bare map")
+            } else {
+                XCTAssertLessThan(covered.max() ?? 255, 24, "\(name): the map's lines show under the words: \(covered)")
+            }
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: app.frame.width * 0.625, dy: safeTop + 90)).tap()
+            received("room \(Int((safeTop + 90) / (app.frame.height / 12)))-2")
+            app.terminate()
+        }
+    }
+
     // MARK: GAP-324: a dot on the control to press
 
     /// Whether the dot is on the corner of the control, by its middle: theme

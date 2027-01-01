@@ -9,8 +9,99 @@ import ObjectiveC
 /// private accessibility switch is needed: XCTest launches this real app.
 @main
 struct InteractionHost: App {
+    private let scenario = ProcessInfo.processInfo.arguments.dropFirst().first ?? "traits"
+
     var body: some Scene {
-        WindowGroup { InteractionFixture() }
+        WindowGroup {
+            if WholeScreenFixture.scenarios.contains(where: scenario.hasPrefix) {
+                WholeScreenFixture(scenario: scenario)
+            } else {
+                InteractionFixture()
+            }
+        }
+    }
+}
+
+/// Parts that reach the screen's edges: the fixture is the whole screen, with
+/// what it was told small at its foot. "-dark" and "-rtl" after any of them.
+private struct WholeScreenFixture: View {
+    static let scenarios = ["map-header-scrim"]
+    let scenario: String
+    @State private var events: [String] = []
+
+    private func asks(_ option: String) -> Bool { ProcessInfo.processInfo.arguments.contains(option) }
+
+    var body: some View {
+        fixture
+            .overlay(alignment: .bottom) {
+                Text(events.isEmpty ? "none" : events.joined(separator: "|"))
+                    .font(.system(size: 4)).lineLimit(1).allowsHitTesting(false)
+                    .accessibilityIdentifier("received-events")
+            }
+            .environment(\.layoutDirection, asks("-rtl") ? .rightToLeft : .leftToRight)
+            .preferredColorScheme(asks("-dark") ? .dark : .light)
+    }
+
+    @ViewBuilder private var fixture: some View {
+        MapHeaderScrimFixture(scenario: scenario) { events.append($0) }
+    }
+}
+
+/// A header's words on a map that runs to the screen's edge: over the scrim,
+/// bare or in a map shell, and "-bare" over none. The map is rooms with edges,
+/// each a button, so a picture shows the blur and a tap what is under it.
+private struct MapHeaderScrimFixture: View {
+    let scenario: String
+    let record: (String) -> Void
+
+    private func room(_ row: Int, _ column: Int) -> some View {
+        let marked = row % 3 == 1 && column == 1
+        return Button { record("room \(row)-\(column)") } label: {
+            (marked ? KozmosColors.semanticsEmotionThemedSurface : KozmosColors.primitivesColorsBackground0)
+                .border(KozmosColors.primitivesColorsForeground400, width: 2)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("room-\(row)-\(column)")
+    }
+
+    private var map: some View {
+        ZStack {
+            VStack(spacing: 0) {
+                ForEach(0..<12, id: \.self) { row in
+                    HStack(spacing: 0) { ForEach(0..<4, id: \.self) { room(row, $0) } }
+                }
+            }
+            .ignoresSafeArea()
+            if scenario != "map-header-scrim-bare" { KozmosMapHeaderScrim() }
+        }
+    }
+
+    private var header: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
+                KozmosText("North building · Level 1", style: .subheadline)
+                KozmosHeading("Installation", level: .h3, rank: .h2)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("scrim-words")
+            Spacer()
+            KozmosMapControlButton(label: "Settings", action: { record("settings") }) { KozmosIcon("settings-01") }
+        }
+    }
+
+    var body: some View {
+        KozmosThemeProvider(initialConfig: KozmosDesignConfig(reduceTransparency: scenario == "map-header-scrim-plain")) {
+            if scenario == "map-header-scrim-shell" {
+                KozmosAdaptiveMapShell(map: { map }, mapStatusContent: { EmptyView() }, controls: { EmptyView() },
+                                       topBar: { header }, panel: { EmptyView() })
+            } else {
+                ZStack(alignment: .top) {
+                    map
+                    header.padding(KozmosDimensions.primitivesLayoutSpacing200)
+                }
+            }
+        }
     }
 }
 

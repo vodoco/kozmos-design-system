@@ -16,6 +16,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosSignalMeter`** (GAP-242) is how strongly a thing is heard now, 0 to 100: a reading in a Tag, a bar in its
     tone and a line of words. VoiceOver reads it as one sentence, when a person comes to it. For a task that gets done,
     `KozmosProgress` stays.
+  - **`KozmosMapHeaderScrim`** (GAP-243) is a blur behind the words at the top of a map, which fades out below them. Put
+    it after the map, in the same `ZStack` or in `KozmosAdaptiveMapShell`'s `map`. It is 180 tall from the status bar
+    down, which it covers as well, and takes no touch. Write on it in the text ink.
 - **The assistant says what it is doing** (GAP-619). `KozmosAIMessage(status: .streaming, activity: "Looking through this
 building")`, new: until the reply's first word is here the bubble holds those words, with a light in the assistant's
   colours passing over them from the reading side. They are plain and still under Reduce Motion, and from the first word
