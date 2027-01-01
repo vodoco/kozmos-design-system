@@ -36,6 +36,15 @@ export function ownBox(
   };
 }
 
+/**
+ * So many of the page's rem, for a gap, a grid's tracks or a translate written
+ * in a style: WebKit does not zoom a rem there, and zooms the length this
+ * names. The stylesheet's own are written so by its build
+ * (`packages/styles/postcss/zoomed-rem.cjs`).
+ */
+export const zoomedRem = (count: number): string =>
+  `calc(${count} * var(--kozmos-rem, 1rem))`;
+
 /** A part's length in the page's pixels, at a density. */
 export const densityDistance = (
   distance: number,
