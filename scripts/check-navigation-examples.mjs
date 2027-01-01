@@ -873,9 +873,9 @@ for (const theme of ["light", "dark"]) {
             ),
             "the sheet is not on the glass surface",
           );
+          // A tablet's has its grip over the content, which takes no room.
           const contentHeight = await sheet
-            .locator("> div")
-            .first()
+            .locator("[data-kozmos-scroller]")
             .evaluate((node) => node.scrollHeight);
           assert.ok(
             Math.abs(sheetBox.height - contentHeight) <= 2,
