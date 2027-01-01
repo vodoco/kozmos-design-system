@@ -14,6 +14,7 @@ import {
   MANOEUVRE_INSTRUCTION_CLASS,
   MANOEUVRE_ITINERARY_CLASS,
   MANOEUVRE_ROW_CLASS,
+  MANOEUVRE_STILL_CLASS,
   MANOEUVRE_WORDS_CLASS,
   manoeuvreAppearance,
   manoeuvreCardClass,
@@ -54,9 +55,14 @@ export interface ManoeuvreCardProps extends Omit<
    * the whole instruction either way.
    */
   instructionLines?: number;
-  /** Open into the itinerary instead of the manoeuvre. */
-  expanded: boolean;
-  onToggle: () => void;
+  /** Open into the itinerary instead of the manoeuvre. Closed by default. */
+  expanded?: boolean;
+  /**
+   * Asks to open into the itinerary, and to close it. Leave it out where the
+   * steps are on the screen already, as in a desktop's panel: the card then
+   * only says the turn, with nothing to press and no grab bar.
+   */
+  onToggle?: () => void;
   expandLabel?: string;
   collapseLabel?: string;
   /**
@@ -106,7 +112,7 @@ const ManoeuvreCard = React.forwardRef<HTMLElement, ManoeuvreCardProps>(
       instruction,
       detail,
       instructionLines,
-      expanded,
+      expanded = false,
       onToggle,
       expandLabel = "Show itinerary",
       collapseLabel = "Hide itinerary",
@@ -157,13 +163,35 @@ const ManoeuvreCard = React.forwardRef<HTMLElement, ManoeuvreCardProps>(
       [change],
     );
 
+    const turn = (
+      <>
+        <span className={MANOEUVRE_GLYPH_CLASS}>
+          <DirectionIcon type={type} />
+        </span>
+        <span className={MANOEUVRE_WORDS_CLASS}>
+          <span
+            className={MANOEUVRE_INSTRUCTION_CLASS}
+            {...manoeuvreLines(instructionLines)}
+          >
+            <InstructionText instruction={instruction} />
+          </span>
+          {detail ? (
+            <span className={MANOEUVRE_DETAIL_CLASS}>{detail}</span>
+          ) : null}
+        </span>
+      </>
+    );
     return (
       // The SDK's touch geometry under any density (decision 89).
       <DensityScope density="touch" asChild>
         <section
           ref={ref}
           aria-label={manoeuvreLabel}
-          className={cn(manoeuvreCardClass(appearance, surface), className)}
+          className={cn(
+            manoeuvreCardClass(appearance, surface),
+            !onToggle && MANOEUVRE_STILL_CLASS,
+            className,
+          )}
           {...props}
           data-appearance={appearance}
         >
@@ -186,6 +214,8 @@ const ManoeuvreCard = React.forwardRef<HTMLElement, ManoeuvreCardProps>(
             >
               {children}
             </div>
+          ) : !onToggle ? (
+            <div className={MANOEUVRE_ROW_CLASS}>{turn}</div>
           ) : (
             // The instruction row is the button: a click anywhere on it opens
             // the itinerary, and assistive technology hears the manoeuvre.
@@ -203,20 +233,7 @@ const ManoeuvreCard = React.forwardRef<HTMLElement, ManoeuvreCardProps>(
                   : undefined
               }
             >
-              <span className={MANOEUVRE_GLYPH_CLASS}>
-                <DirectionIcon type={type} />
-              </span>
-              <span className={MANOEUVRE_WORDS_CLASS}>
-                <span
-                  className={MANOEUVRE_INSTRUCTION_CLASS}
-                  {...manoeuvreLines(instructionLines)}
-                >
-                  <InstructionText instruction={instruction} />
-                </span>
-                {detail ? (
-                  <span className={MANOEUVRE_DETAIL_CLASS}>{detail}</span>
-                ) : null}
-              </span>
+              {turn}
             </button>
           )}
           {/* The grab bar: the sign that the card opens, and the way to close
@@ -226,21 +243,23 @@ const ManoeuvreCard = React.forwardRef<HTMLElement, ManoeuvreCardProps>(
             the way in, so the bar is silent then — and a pointer pressing it
             leaves focus where it was, so focus never rests on something
             assistive technology cannot hear. */}
-          <button
-            ref={barRef}
-            type="button"
-            className={MANOEUVRE_BAR_CLASS}
-            onClick={onToggle}
-            onMouseDown={
-              expanded ? undefined : (event) => event.preventDefault()
-            }
-            aria-label={expanded ? collapseLabel : expandLabel}
-            aria-expanded={expanded}
-            aria-hidden={expanded ? undefined : true}
-            tabIndex={expanded ? 0 : -1}
-          >
-            <span className={MANOEUVRE_GRIP_CLASS} />
-          </button>
+          {onToggle && (
+            <button
+              ref={barRef}
+              type="button"
+              className={MANOEUVRE_BAR_CLASS}
+              onClick={onToggle}
+              onMouseDown={
+                expanded ? undefined : (event) => event.preventDefault()
+              }
+              aria-label={expanded ? collapseLabel : expandLabel}
+              aria-expanded={expanded}
+              aria-hidden={expanded ? undefined : true}
+              tabIndex={expanded ? 0 : -1}
+            >
+              <span className={MANOEUVRE_GRIP_CLASS} />
+            </button>
+          )}
         </section>
       </DensityScope>
     );

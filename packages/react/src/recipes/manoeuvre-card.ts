@@ -29,6 +29,9 @@ export const manoeuvreCardClass = (
 ): string =>
   `kozmos-manoeuvre-card ${appearance === "background" ? surfaceClass(surface) : "kozmos-reset"} kozmos-guidance-text flex w-full flex-col gap-3 rounded-container px-4 pb-1 pt-4 shadow-floating`;
 
+/** With no grab bar, 16 under the words as over them. */
+export const MANOEUVRE_STILL_CLASS = "pb-4";
+
 /** What the open card scrolls: the itinerary. */
 export const MANOEUVRE_ITINERARY_CLASS =
   "kozmos-manoeuvre-itinerary overflow-y-auto";
