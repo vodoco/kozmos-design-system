@@ -49,11 +49,7 @@ public struct KozmosSignalMeter: View {
         valueText ?? description ?? reading ?? fraction.formatted(.percent.precision(.fractionLength(0)))
     }
 
-    /// The bar's way to a new value, as long as the web's Progress takes.
-    static func motion(reduced: Bool) -> Animation? { reduced ? nil : KozmosMotion.quick }
-
     public var body: some View {
-        let motion = Self.motion(reduced: reduceMotion)
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
             if let reading {
                 // Isolated, so that it stays "−58 dBm" where an app has its text
@@ -62,8 +58,7 @@ public struct KozmosSignalMeter: View {
                 KozmosTag("\u{2068}\(reading)\u{2069}", variant: .secondary, emotion: tone)
             }
             KozmosValueBar(placement: .inline, fraction: fraction, fill: tone?.text ?? KozmosValueBar.themed)
-                .animation(motion, value: fraction)
-                .animation(motion, value: tone)
+                .animation(KozmosValueBar.motion(reduced: reduceMotion), value: tone)
             if let description {
                 KozmosText(description, style: .subheadline, tone: .muted)
                     .fixedSize(horizontal: false, vertical: true)

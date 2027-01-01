@@ -142,6 +142,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   every app. It was filtered by the choice's own name, so to change a choice the visitor had to empty the field first. The first
   letter typed starts a search. A choice whose option leaves `options` keeps its name. With
   `KozmosComboboxPopupLayout.Overlay` a keyboard's arrow goes in at the choice. With `filterLocally = false` the list is yours, as before.
+- **Progress's bar moves to a new value** (GAP-668), in 150 ms, as the web's does and as the ring already did. It
+  jumped there. With the phone's animations off it is there at once.
 - **The assistant says what it is doing** (GAP-619). `KozmosAIMessage(activity = "Looking through this building", status = KozmosAIMessageStatus.Streaming)`,
   new: until the reply's first word is here the bubble holds those words, with a light in the assistant's colours passing over them
   from the reading side. They are plain and still with the phone's animations off, and from the first word

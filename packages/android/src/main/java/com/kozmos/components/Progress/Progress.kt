@@ -4,6 +4,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.em
+import com.kozmos.components.motion.kozmosMoving
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.motion.rememberKozmosAnimationsOn
 import com.kozmos.components.KozmosEmotion
@@ -234,6 +236,7 @@ fun KozmosProgress(
         // The top bar: the same colours, from the inline start, 4 tall and
         // square.
         val fraction = if (progress.isFinite()) progress.coerceIn(0f, 1f) else 0f
+        val shown = animateFloatAsState(fraction, kozmosMoving(kozmosProgressBarMotion()), label = "KozmosProgressTop")
         val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         val track = KozmosThemeTokens.primitivesColorsBackground200
         val fill = KozmosThemeTokens.primitivesColorsTheme600
@@ -249,7 +252,7 @@ fun KozmosProgress(
         ) {
             drawRect(track)
             val bounds = this.size
-            val width = bounds.width * fraction
+            val width = bounds.width * shown.value
             drawRect(fill, topLeft = Offset(if (rtl) bounds.width - width else 0f, 0f), size = Size(width, bounds.height))
         }
         return
@@ -261,9 +264,10 @@ fun KozmosProgress(
     // Material's was 240 by 4 and square wherever it was put. One node, a
     // progress bar at its fraction, as Material's is.
     val fraction = if (progress.isFinite()) progress.coerceIn(0f, 1f) else 0f
+    val shown = animateFloatAsState(fraction, kozmosMoving(kozmosProgressBarMotion()), label = "KozmosProgressBar")
     val fill = KozmosThemeTokens.primitivesColorsTheme600
     KozmosProgressBar(
-        fraction = { fraction },
+        fraction = { shown.value },
         fill = { fill },
         modifier = modifier,
         semantics = Modifier.kozmosProgressSemantics(fraction, getValueLabel)
@@ -527,6 +531,10 @@ fun KozmosProgress(
  */
 internal fun kozmosProgressSegmentCorner(placement: KozmosProgressPlacement, height: Float): Float =
     if (placement == KozmosProgressPlacement.Top) 0f else height / 2f
+
+/** A bar's way to a new value, as long as the web's takes. */
+internal fun <T> kozmosProgressBarMotion(): TweenSpec<T> =
+    tween(KozmosMotion.semanticsMotionDurationQuick, easing = KozmosMotion.semanticsMotionEasingStandard)
 
 /** A new value sweeps round over the standard duration; with animations off it is drawn there at once. */
 internal fun kozmosProgressSweep(animationsOn: Boolean): AnimationSpec<Float> =

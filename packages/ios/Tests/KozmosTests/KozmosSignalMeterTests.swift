@@ -111,10 +111,10 @@ final class KozmosSignalMeterTests: XCTestCase {
         }
     }
 
-    /// As long as Progress's on the web, and none where motion is reduced.
+    /// Progress's bar and this one's, as long as the web's, and none where motion is reduced.
     func testTheBarMovesInProgresssTimeAndNotWithMotionReduced() {
-        XCTAssertEqual(KozmosSignalMeter.motion(reduced: false), KozmosMotion.quick)
-        XCTAssertNil(KozmosSignalMeter.motion(reduced: true))
+        XCTAssertEqual(KozmosValueBar.motion(reduced: false), KozmosMotion.quick)
+        XCTAssertNil(KozmosValueBar.motion(reduced: true))
     }
 
     func testItsSentenceIsTheAppsWordsThenTheDescriptionTheReadingOrAPercentage() {
