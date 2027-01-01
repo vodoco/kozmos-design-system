@@ -2073,9 +2073,11 @@
     border-start-start-radius: calc(var(--semantics-radius-control) * 1px);
     border-end-end-radius: calc(var(--semantics-radius-control) * 1px);
   }
+  /* The star, and the number before a label: a long label wraps, and the
+     number beside it stays whole. */
   .kozmos-poi-result-card[data-presentation-style="sdk"]
     .kozmos-poi-result-tab
-    > svg {
+    > :is(svg, span:first-child:not(:last-child)) {
     flex-shrink: 0;
   }
   .kozmos-poi-result-card[data-presentation-style="sdk"]

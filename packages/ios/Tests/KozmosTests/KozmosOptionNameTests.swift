@@ -28,8 +28,10 @@ final class KozmosOptionNameTests: XCTestCase {
     @MainActor private func rows(width: CGFloat, at size: DynamicTypeSize = .large) throws -> [(name: DrawnText, detail: DrawnText)] {
         let texts = drawn(width: width, at: size)
         return try Self.names.enumerated().map { index, name in
-            let start = String(name.prefix(6))
-            return (try XCTUnwrap(texts.first { $0.words.hasPrefix(start) }, "\(name) in \(texts)"),
+            // By its letters: a break may come after the first two of them, as
+            // it does at the largest size in CI.
+            let start = name.filter(\.isLetter).prefix(6)
+            return (try XCTUnwrap(texts.first { $0.words.filter(\.isLetter).hasPrefix(start) }, "\(name) in \(texts)"),
                     try XCTUnwrap(texts.first { $0.words == "+\(index + 2) min" }, "the detail of \(name) in \(texts)"))
         }
     }

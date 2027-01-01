@@ -59,6 +59,10 @@ public func kozmosPOIResultIdentifier(_ poiId: String) -> String {
 ///
 /// Mirrors the React `POIResultCard`. Selection is reported upward only; the
 /// card renders exactly the state described by `poi` and `result`.
+///
+/// What it says keeps to its four corners (decision 359): the name at the top,
+/// the logo in the top end corner, and the lines after the name and the time at
+/// the foot. `KozmosPOIResultPresentationStyle.legacy` has them in the middle.
 public struct KozmosPOIResultCard: View {
     @Environment(\.kozmosAnalytics) private var trackEvent
     @Environment(\.layoutDirection) private var layoutDirection
@@ -492,111 +496,154 @@ public struct KozmosPOIResultCard: View {
         onOpen(poi.id)
     }
 
+    private var name: some View {
+        Text(poi.name)
+            .kozmosFont(.resultName)
+            .foregroundColor(ink(KozmosInk.default))
+            .lineLimit(sdk ? nil : 1)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Everything the result says after its name.
+    private var lines: some View {
+        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
+            if let categoryLabel = poi.categoryLabel {
+                Text(categoryLabel)
+                    .kozmosFont(.small)
+                    .foregroundColor(ink(KozmosColors.primitivesColorsForeground400))
+                    .kozmosLines()
+            }
+
+            HStack(spacing: KozmosDimensions.primitivesLayoutSpacing75) {
+                // A dot before the floor when it is the one the map
+                // shows: a mark on the card, theme 600, as React's.
+                if onCurrentFloor {
+                    Circle()
+                        .fill(ink(KozmosColors.primitivesColorsTheme600))
+                        .frame(width: KozmosDimensions.primitivesLayoutSpacing75, height: KozmosDimensions.primitivesLayoutSpacing75)
+                        .accessibilityHidden(true)
+                }
+                Text(locationText)
+                    .kozmosFont(.small)
+                    .kozmosLines()
+            }
+            .foregroundColor(ink(KozmosColors.primitivesColorsForeground400))
+
+            if let summaryText {
+                // One generated line about this result, as on the
+                // web: two lines at most, since a summary that
+                // grows moves the results below it (GAP-029).
+                Text(summaryText)
+                    .kozmosFont(.small)
+                    .foregroundColor(ink(KozmosColors.primitivesColorsForeground400))
+                    .kozmosLines(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, KozmosDimensions.primitivesLayoutSpacing25)
+            }
+
+            if !attributes.isEmpty {
+                FlowLayout(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
+                    ForEach(attributes) { attributeChip($0) }
+                }
+                // 6 under the line above, with the column's 2.
+                .padding(.top, KozmosDimensions.primitivesLayoutSpacing50)
+            }
+
+            if let availabilityLabel = poi.availabilityLabel {
+                Text(availabilityLabel)
+                    .kozmosFont(.caption, weight: .semibold)
+                    .foregroundColor(availabilityTone)
+                    // 4 under the line above, with the column's 2.
+                    .padding(.top, KozmosDimensions.primitivesLayoutSpacing25)
+            }
+
+            if let liveStatus, liveStatus.text != nil {
+                // In words with its emotion, as React's, under
+                // the opening hours (decision 241).
+                KozmosLiveStatusText(status: liveStatus, step: .caption)
+                    // 4 under the line above, with the column's 2.
+                    .padding(.top, KozmosDimensions.primitivesLayoutSpacing25)
+            }
+        }
+    }
+
+    /// The walk, and what it includes 2 under it.
+    private var time: some View {
+        VStack(alignment: .trailing, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
+            if let travelTimeText {
+                Text(travelTimeText)
+                    .kozmosFont(.small)
+                    .foregroundColor(travelTimeColor)
+                    .multilineTextAlignment(sdk ? .trailing : .leading)
+            }
+
+            if let breakdownText {
+                // Secondary text, as the location line is, kept
+                // narrow so the name keeps the row: longer words
+                // wrap, at the end, as on the web (GAP-047).
+                // As wide as its words up to that: a `maxWidth`
+                // frame took all 128 for any words (GAP-554).
+                KozmosCappedWidthLayout(cap: KozmosDimensions.primitivesLayoutSpacing1000) {
+                    Text(breakdownText)
+                        .kozmosFont(.caption)
+                        .foregroundColor(ink(KozmosColors.primitivesColorsForeground400))
+                        .multilineTextAlignment(.trailing)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    private var hasTime: Bool { travelTimeText != nil || breakdownText != nil }
+
+    /// The SDK's row, what it says in its four corners (decision 359).
+    private var corners: some View {
+        POIResultCorners {
+            if let tab, let paint = tabPaint {
+                tabView(tab, paint)
+                    .allowsHitTesting(false)
+                    .layoutValue(key: POIResultCorners.Part.self, value: .tab)
+            }
+            name.layoutValue(key: POIResultCorners.Part.self, value: .name)
+            lines.layoutValue(key: POIResultCorners.Part.self, value: .lines)
+            if logoURL != nil {
+                logo
+                    .kozmosPicture(disabled: drawsDisabled, at: KozmosDisabledLook.resultPicture)
+                    .layoutValue(key: POIResultCorners.Part.self, value: .logo)
+            }
+            if hasTime {
+                time.layoutValue(key: POIResultCorners.Part.self, value: .time)
+            }
+        }
+    }
+
+    /// The older look's row: its words, and its logo and time in the middle.
+    private var olderRow: some View {
+        HStack(alignment: .center, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
+            VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
+                name
+                lines
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            VStack(alignment: .trailing, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+                logo
+                    .kozmosPicture(disabled: drawsDisabled, at: KozmosDisabledLook.resultPicture)
+                if hasTime { time }
+            }
+        }
+        // 80 tall: the prototype's row.
+        .frame(minHeight: KozmosDimensions.primitivesLayoutSizing1000 - KozmosDimensions.primitivesLayoutSpacing150 * 2)
+        .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
+        .padding(.top, tab == nil ? KozmosDimensions.primitivesLayoutSpacing150 : tabHeight + KozmosDimensions.primitivesLayoutSpacing100)
+        .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing150)
+    }
+
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: handleTap) {
-                VStack(alignment: .leading, spacing: 0) {
-                    if sdk, let tab, let paint = tabPaint {
-                        tabView(tab, paint).allowsHitTesting(false)
-                    }
-                HStack(alignment: .center, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
-                    VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
-                        Text(poi.name)
-                            .kozmosFont(.resultName)
-                            .foregroundColor(ink(KozmosInk.default))
-                            .lineLimit(sdk ? nil : 1)
-                            .fixedSize(horizontal: false, vertical: true)
-
-                        if let categoryLabel = poi.categoryLabel {
-                            Text(categoryLabel)
-                                .kozmosFont(.small)
-                                .foregroundColor(ink(KozmosColors.primitivesColorsForeground400))
-                                .kozmosLines()
-                        }
-
-                        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing75) {
-                            // A dot before the floor when it is the one the map
-                            // shows: a mark on the card, theme 600, as React's.
-                            if onCurrentFloor {
-                                Circle()
-                                    .fill(ink(KozmosColors.primitivesColorsTheme600))
-                                    .frame(width: KozmosDimensions.primitivesLayoutSpacing75, height: KozmosDimensions.primitivesLayoutSpacing75)
-                                    .accessibilityHidden(true)
-                            }
-                            Text(locationText)
-                                .kozmosFont(.small)
-                                .kozmosLines()
-                        }
-                        .foregroundColor(ink(KozmosColors.primitivesColorsForeground400))
-
-                        if let summaryText {
-                            // One generated line about this result, as on the
-                            // web: two lines at most, since a summary that
-                            // grows moves the results below it (GAP-029).
-                            Text(summaryText)
-                                .kozmosFont(.small)
-                                .foregroundColor(ink(KozmosColors.primitivesColorsForeground400))
-                                .kozmosLines(2)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .padding(.top, KozmosDimensions.primitivesLayoutSpacing25)
-                        }
-
-                        if !attributes.isEmpty {
-                            FlowLayout(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
-                                ForEach(attributes) { attributeChip($0) }
-                            }
-                            // 6 under the line above, with the column's 2.
-                            .padding(.top, KozmosDimensions.primitivesLayoutSpacing50)
-                        }
-
-                        if let availabilityLabel = poi.availabilityLabel {
-                            Text(availabilityLabel)
-                                .kozmosFont(.caption, weight: .semibold)
-                                .foregroundColor(availabilityTone)
-                                // 4 under the line above, with the column's 2.
-                                .padding(.top, KozmosDimensions.primitivesLayoutSpacing25)
-                        }
-
-                        if let liveStatus, liveStatus.text != nil {
-                            // In words with its emotion, as React's, under
-                            // the opening hours (decision 241).
-                            KozmosLiveStatusText(status: liveStatus, step: .caption)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                    VStack(alignment: .trailing, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                        logo
-                            .kozmosPicture(disabled: drawsDisabled, at: KozmosDisabledLook.resultPicture)
-
-                        if let travelTimeText {
-                            Text(travelTimeText)
-                                .kozmosFont(.small)
-                                .foregroundColor(travelTimeColor)
-                        }
-
-                        if let breakdownText {
-                            // Secondary text, as the location line is, kept
-                            // narrow so the name keeps the row: longer words
-                            // wrap, at the end, as on the web (GAP-047).
-                            // As wide as its words up to that: a `maxWidth`
-                            // frame took all 128 for any words (GAP-554).
-                            KozmosCappedWidthLayout(cap: KozmosDimensions.primitivesLayoutSpacing1000) {
-                                Text(breakdownText)
-                                    .kozmosFont(.caption)
-                                    .foregroundColor(ink(KozmosColors.primitivesColorsForeground400))
-                                    .multilineTextAlignment(.trailing)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            .padding(.top, -KozmosDimensions.primitivesLayoutSpacing75)
-                        }
-                    }
-                }
-                // 80 tall: the prototype's row.
-                .frame(minHeight: KozmosDimensions.primitivesLayoutSizing1000 - KozmosDimensions.primitivesLayoutSpacing150 * 2)
-                .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
-                .padding(.top, sdk || tab == nil ? KozmosDimensions.primitivesLayoutSpacing150 : tabHeight + KozmosDimensions.primitivesLayoutSpacing100)
-                .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing150)
+                Group {
+                    if sdk { corners } else { olderRow }
                 }
                 // The row has no fill of its own, so without an explicit hit
                 // shape only the text and the logo are tappable and the gaps
@@ -771,10 +818,12 @@ public struct KozmosPOIResultCard: View {
         }
     }
 
+    private var logoURL: URL? { poi.logo.flatMap { URL(string: $0.src) } }
+
     /// The logo when there is one, 48 at radius Control; nothing otherwise.
     @ViewBuilder
     private var logo: some View {
-        if let logo = poi.logo, let url = URL(string: logo.src) {
+        if let logo = poi.logo, let url = logoURL {
             AsyncImage(url: url) { image in
                 image.resizable().aspectRatio(contentMode: .fit)
             } placeholder: {
@@ -789,6 +838,89 @@ public struct KozmosPOIResultCard: View {
                     .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
             )
             .accessibilityLabel(logo.alt)
+        }
+    }
+}
+
+/// The SDK's row: what it says keeps to its four corners (decision 359), as
+/// React's and Compose's do. The name is 4 under the tab, or 12 from the top
+/// with no tab; the logo is 16 from the top and from the end, whatever the
+/// tab; the lines after the name and the time end 12 from the foot. 80 tall at
+/// least, the tab included.
+///
+/// The logo and the time take the width they need, up to half the row, and
+/// the tab and the words have the rest: all of it when there is neither.
+private struct POIResultCorners: Layout {
+    enum Part: LayoutValueKey {
+        case tab, name, lines, logo, time
+        static let defaultValue = Part.lines
+    }
+
+    private let side = KozmosDimensions.primitivesLayoutSpacing200
+    private let edge = KozmosDimensions.primitivesLayoutSpacing150
+
+    private struct Places {
+        var height: CGFloat = 0
+        var parts: [(index: Int, at: CGRect, room: ProposedViewSize)] = []
+    }
+
+    /// Where each part stands in a row `width` wide and, if it is given more,
+    /// `tall`.
+    private func places(_ subviews: Subviews, width: CGFloat, tall: CGFloat = 0) -> Places {
+        func measured(_ part: Part, in width: CGFloat?) -> (index: Int, size: CGSize, room: ProposedViewSize)? {
+            guard let index = subviews.firstIndex(where: { $0[Part.self] == part }) else { return nil }
+            let room = ProposedViewSize(width: width.map { max(0, $0) }, height: nil)
+            return (index, subviews[index].sizeThatFits(room), room)
+        }
+        let logo = measured(.logo, in: nil)
+        let time = measured(.time, in: width / 2 - side)
+        let end = max(logo?.size.width ?? 0, time?.size.width ?? 0)
+        // Up to the gap before the logo and the time, or the row's own end.
+        let column = end > 0 ? width - side - end - edge : width
+        let words = column - side - (end > 0 ? 0 : side)
+        let tab = measured(.tab, in: column)
+        let name = measured(.name, in: words)
+        let lines = measured(.lines, in: words)
+
+        let top = tab.map { $0.size.height + KozmosDimensions.primitivesLayoutSpacing50 } ?? edge
+        let start = top + (name?.size.height ?? 0) + KozmosDimensions.primitivesLayoutSpacing25 + (lines?.size.height ?? 0) + edge
+        let under = logo == nil || time == nil ? 0 : KozmosDimensions.primitivesLayoutSpacing100
+        let ends = side + (logo?.size.height ?? 0) + under + (time?.size.height ?? 0) + edge
+        let height = max(KozmosDimensions.primitivesLayoutSizing1000, start, end > 0 ? ends : 0, tall)
+
+        var places = Places(height: height)
+        func place(_ part: (index: Int, size: CGSize, room: ProposedViewSize)?, _ corner: (CGSize) -> CGPoint) {
+            guard let part else { return }
+            places.parts.append((part.index, CGRect(origin: corner(part.size), size: part.size), part.room))
+        }
+        place(tab) { _ in .zero }
+        place(name) { _ in CGPoint(x: side, y: top) }
+        place(lines) { CGPoint(x: side, y: height - edge - $0.height) }
+        place(logo) { CGPoint(x: width - side - $0.width, y: side) }
+        place(time) { CGPoint(x: width - side - $0.width, y: height - edge - $0.height) }
+        return places
+    }
+
+    /// As wide as it is given, or as its parts on one line each.
+    private func width(_ proposal: ProposedViewSize, _ subviews: Subviews) -> CGFloat {
+        if let width = proposal.width { return width }
+        func ideal(_ parts: Part...) -> CGFloat {
+            subviews.filter { parts.contains($0[Part.self]) }.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        }
+        let end = ideal(.logo, .time), column = max(ideal(.tab), side + ideal(.name, .lines))
+        guard end > 0 else { return max(ideal(.tab), side + ideal(.name, .lines) + side) }
+        return max(column + edge + end + side, 2 * (end + side))
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = width(proposal, subviews)
+        return CGSize(width: width, height: places(subviews, width: width).height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for part in places(subviews, width: bounds.width, tall: bounds.height).parts {
+            subviews[part.index].place(
+                at: CGPoint(x: bounds.minX + part.at.minX, y: bounds.minY + part.at.minY), anchor: .topLeading, proposal: part.room)
         }
     }
 }

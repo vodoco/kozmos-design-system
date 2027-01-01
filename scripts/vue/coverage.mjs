@@ -1435,6 +1435,9 @@ export const VUE_STORIES = {
   "vue-sdk-search-and-browse-poiresultcard--sdk-alternative": {
     interaction: "poi-result-cards",
   },
+  "vue-sdk-search-and-browse-poiresultcard--logo-and-number": {
+    interaction: "poi-result-cards",
+  },
   "vue-sdk-search-and-browse-poiresultcard--legacy-migration": {
     interaction: "poi-result-cards",
   },
