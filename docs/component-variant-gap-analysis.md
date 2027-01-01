@@ -37,7 +37,7 @@ token was declined, so this is not a gap to close.
 | Declaring at least one React variant axis | 78     |
 | Variations that are compositional only    | 62     |
 | Components with variant gaps — iOS        | 9/78   |
-| Components with variant gaps — Android    | 10/78  |
+| Components with variant gaps — Android    | 9/78   |
 | Components with variant gaps — Figma      | 27/78  |
 | Components with variant gaps — Vue        | 0/78   |
 | Components absent entirely — iOS          | 1/140  |
@@ -121,7 +121,6 @@ RouteSetupPanel
   - figma missing axes -> surface (solid, glass)
 RoutingInputGroup
   - ios missing axes -> presentation (hosted, standalone)
-  - android missing axes -> presentation (hosted, standalone)
   - figma missing axes -> surface (solid, glass); presentation (hosted, standalone)
 SaveLocationCard
   - figma missing axes -> surface (solid, glass)
