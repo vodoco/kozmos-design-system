@@ -5,6 +5,7 @@ package com.kozmos.docsnippets
 
 import androidx.compose.runtime.Composable
 import com.kozmos.components.locationpin.KozmosLocationPin
+import com.kozmos.components.locationpin.KozmosLocationPinStatus
 
 // A result's marker, numbered as its card's tab and filled when the result is
 // selected; a second tap opens its details. Only results on the level in view
@@ -23,5 +24,23 @@ fun ResultPin(
         selected = isSelected,
         onClick = onSelect,
         onOpen = onOpen
+    )
+}
+
+// A thing with a state, such as a beacon: its label says the state in words.
+// Chosen, it is the numbered pin.
+@Composable
+fun BeaconPin(
+    number: Int,
+    isInstalled: Boolean,
+    isSelected: Boolean,
+    onSelect: () -> Unit
+) {
+    KozmosLocationPin(
+        label = if (isInstalled) "Beacon $number, installed" else "Beacon $number, skipped",
+        status = if (isInstalled) KozmosLocationPinStatus.Success else KozmosLocationPinStatus.Neutral,
+        number = number,
+        selected = isSelected,
+        onClick = onSelect
     )
 }

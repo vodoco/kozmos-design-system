@@ -2771,7 +2771,7 @@
     {
       "part": "LocationPin",
       "prop": "icon",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-240",
       "why": "React's `icon` stands in for a state's glyph. The phones' pins draw no state yet: `icon` comes with `status`."
@@ -2795,7 +2795,7 @@
     {
       "part": "LocationPin",
       "prop": "status",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "gap",
       "row": "GAP-240",
       "why": "React's and Vue's `status` draws a thing with a state, such as a beacon, as a disc in its tone (GAP-240). The web is first: the phones' is to come."

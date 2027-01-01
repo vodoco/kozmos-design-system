@@ -6,6 +6,12 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **The parts of an app that installs beacons, as React has them.** All are new: nothing you have changes.
+  - **`KozmosLocationPin(label, status)`** (GAP-240): a pin that isn't a search result but a thing with a state, a
+    `KozmosLocationPinStatus`. It is a disc of 28 in the state's tone with a ring of 2 round it, its centre on the point:
+    `Success` a check, `Alert` a cloud struck through, `Danger` a struck circle, `Neutral` a skip. `icon` stands in for the
+    glyph, at 16. Chosen, it is the numbered pin. The label says the state in words, so the form that takes one doesn't compile
+    without the other.
 - **More of what product teams asked for, as React has it.** Every option is new and off until you pass it: a call that
   compiled before draws and says what it did, unless the line says "for every app".
   - **`KozmosEmptyState`** (GAP-326): `titleLevel`, a `KozmosHeadingLevel`, makes the title a heading, for a page's main
