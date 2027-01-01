@@ -1639,6 +1639,149 @@ final class InteractionTests: XCTestCase {
         XCTAssertEqual(Set(told().map { $0.split(separator: " ")[0] }), ["bottom"], "asked for a sheet at every width")
     }
 
+    private func launchWayfinding(_ arguments: String...) {
+        app = XCUIApplication()
+        app.launchArguments = ["wayfinding"] + arguments
+        app.launch()
+        // On every page.
+        let floors = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Floor selector'")).firstMatch
+        XCTAssertTrue(floors.waitForExistence(timeout: 10))
+    }
+    private var panelGrip: XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Panel height'")).firstMatch
+    }
+    private func pull(_ grip: XCUIElement, by distance: CGFloat) {
+        let from = grip.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: distance)), withVelocity: 600, thenHoldForDuration: 0.3)
+    }
+
+    /// Decision 336: on a phone on its side the sheet is a column at the start
+    /// with the turn over it. Pulled up by its grip it covers the turn, which a
+    /// finger no longer reaches; its steps scroll; and pulled down it gives the
+    /// turn back. What VoiceOver finds is KozmosMapShellSheetStandsTests's:
+    /// XCUI's `exists` counts what is hidden from it.
+    func testOnAPhoneOnItsSideTheSheetIsPulledUpOverTheTurn() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "a phone's layout")
+        launchWayfinding("-route")
+        hasTurned = true
+        XCUIDevice.shared.orientation = .landscapeLeft
+        afterTouch { app.frame.width > app.frame.height }
+        let grip = panelGrip, turn = app.buttons.matching(NSPredicate(format: "label CONTAINS 'follow the corridor to the stairs'")).firstMatch
+        XCTAssertTrue(grip.waitForExistence(timeout: 5))
+        atRest(grip)
+        XCTAssertTrue(turn.exists && turn.isHittable, "no turn over the sheet")
+        let card = turn.frame, low = grip.frame
+        XCTAssertLessThan(card.maxX, app.frame.midX, "the turn is not in the column")
+        XCTAssertLessThan(grip.frame.maxX, app.frame.midX, "the sheet is not in the column")
+        pull(grip, by: -260)
+        atRest(grip)
+        XCTAssertLessThan(grip.frame.minY, card.maxY, "the sheet did not come over the turn")
+        XCTAssertFalse(turn.exists && turn.frame == card && turn.isHittable, "a finger reaches the turn under the sheet")
+        let last = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Dining Hall'")).allElementsBoundByIndex.last
+        let foot = last?.frame.minY ?? 0
+        drag(from: 0.8, to: 0.2, in: CGRect(x: card.minX, y: app.frame.midY - 40, width: card.width, height: 160))
+        atRest(grip)
+        XCTAssertLessThan(last?.frame.minY ?? 0, foot, "the steps do not scroll")
+        // So near the screen's top the system can take a pull on the grip for its
+        // own. The sheet then rests at one of its two heights, never between.
+        let high = grip.frame
+        pull(grip, by: 260)
+        sleep(1)
+        app.activate()
+        sleep(2)
+        afterTouch { grip.frame.width == low.width }
+        atRest(grip)
+        XCTAssertLessThan(min(abs(grip.frame.minY - low.minY), abs(grip.frame.minY - high.minY)), 2, "the sheet is left between its heights, at \(grip.frame.minY)")
+        // By its summary, which the steps scroll under, it is the sheet's pull.
+        if grip.frame.minY < low.minY - 2 {
+            let summary = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: grip.frame.midX, dy: grip.frame.maxY + 60))
+            summary.press(forDuration: 0.1, thenDragTo: summary.withOffset(CGVector(dx: 0, dy: 200)), withVelocity: 600, thenHoldForDuration: 0.3)
+            atRest(grip)
+        }
+        XCTAssertEqual(grip.frame.minY, low.minY, accuracy: 2, "the sheet did not go back down")
+        XCTAssertTrue(turn.exists && turn.isHittable, "the turn did not come back")
+    }
+
+    /// Decision 357: with no live position Go asks for From, then shows the
+    /// route, and Previous and Next go through its turns; with one, Go shows
+    /// the route at once. On the phone both ways up, and on a tablet.
+    func testWithNoPositionTheRouteIsAskedForAndWalkedByHand() {
+        hasTurned = true
+        func turn(_ words: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch }
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            launchWayfinding()
+            app.buttons["Go"].tap()
+            XCTAssertTrue(app.staticTexts["Your position isn’t available here. Choose where you start."].waitForExistence(timeout: 3))
+            XCTAssertFalse(app.buttons["Show route"].exists)
+            app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Door 1'")).firstMatch.tap()
+            let show = app.buttons["Show route"]
+            XCTAssertTrue(show.waitForExistence(timeout: 3))
+            show.tap()
+            XCTAssertTrue(turn("follow the corridor to the stairs").waitForExistence(timeout: 3))
+            let previous = app.buttons["Previous"], next = app.buttons["Next"]
+            XCTAssertFalse(previous.isEnabled)
+            next.tap()
+            XCTAssertTrue(turn("Go up the stairs to Level 2").waitForExistence(timeout: 3))
+            XCTAssertTrue(previous.isEnabled)
+            next.tap()
+            XCTAssertTrue(turn("It is on your").waitForExistence(timeout: 3))
+            XCTAssertFalse(next.isEnabled)
+            previous.tap()
+            XCTAssertTrue(turn("Go up the stairs to Level 2").waitForExistence(timeout: 3))
+            app.buttons["End"].tap()
+            XCTAssertTrue(app.buttons["Go"].waitForExistence(timeout: 3))
+            app.terminate()
+        }
+        launchWayfinding("-dot")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Go'")).firstMatch.tap()
+        XCTAssertTrue(turn("Follow the corridor to the stairs").waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Next"].exists)
+    }
+
+    /// Decision 337: on a tablet, either way up, the sheet is 402 in the middle;
+    /// the corners beside it stand at the map's foot and take their own presses,
+    /// and the grip puts the sheet away and brings it back.
+    func testOnATabletTheCornersBesideTheSheetTakeTheirOwnPresses() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "a tablet's layout")
+        // A sheet with more to hold than it is put away to, so it has its grip.
+        launchWayfinding("-asks")
+        hasTurned = true
+        for (orientation, wide) in [(UIDeviceOrientation.portrait, false), (.landscapeLeft, true)] {
+            XCUIDevice.shared.orientation = orientation
+            afterTouch { (app.frame.width > app.frame.height) == wide }
+            let grip = panelGrip
+            XCTAssertTrue(grip.waitForExistence(timeout: 5))
+            atRest(grip)
+            XCTAssertEqual(grip.frame.midX, app.frame.midX, accuracy: 1)
+            let german = app.buttons.matching(NSPredicate(format: "label CONTAINS 'English'")).firstMatch, zoom = app.buttons["Zoom in"]
+            for corner in [german, zoom] {
+                XCTAssertTrue(corner.exists && corner.isHittable, "\(corner) takes no press")
+                XCTAssertGreaterThan(corner.frame.maxY, grip.frame.minY, "\(corner) stands over the sheet, not beside it")
+                XCTAssertFalse((app.frame.midX - 201...app.frame.midX + 201).contains(corner.frame.midX), "\(corner) is in the sheet")
+            }
+            german.tap()
+            let choice = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Deutsch'")).firstMatch
+            XCTAssertTrue(choice.waitForExistence(timeout: 3), "the language's button did not open")
+            choice.tap()
+            let high = grip.frame.minY
+            pull(grip, by: 260)
+            atRest(grip)
+            XCTAssertGreaterThan(grip.frame.minY, high + 20, "the sheet was not put away")
+            pull(grip, by: -260)
+            atRest(grip)
+            XCTAssertEqual(grip.frame.minY, high, accuracy: 2, "the sheet did not come back")
+            // The same by what it holds.
+            let title = app.staticTexts["Directions"].firstMatch
+            pull(title, by: 260)
+            atRest(grip)
+            XCTAssertGreaterThan(grip.frame.minY, high + 20, "the sheet was not put away by its title")
+            pull(title, by: -260)
+            atRest(grip)
+            XCTAssertEqual(grip.frame.minY, high, accuracy: 2, "the sheet did not come back by its title")
+        }
+    }
+
     /// Decision 316: a place's buttons stand beside the grip, 8 under the
     /// sheet's edge, in the row the grip once had to itself. Each takes a press
     /// to its top edge, and a credit's link over the sheet keeps its own.

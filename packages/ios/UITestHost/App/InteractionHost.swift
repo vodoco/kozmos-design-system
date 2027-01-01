@@ -13,12 +13,31 @@ struct InteractionHost: App {
 
     var body: some Scene {
         WindowGroup {
-            if WholeScreenFixture.scenarios.contains(where: scenario.hasPrefix) {
+            if scenario == "wayfinding" {
+                WayfindingFixture()
+            } else if WholeScreenFixture.scenarios.contains(where: scenario.hasPrefix) {
                 WholeScreenFixture(scenario: scenario)
             } else {
                 InteractionFixture()
             }
         }
+    }
+}
+
+/// The living example as an app runs it, whole screen: from a place, or from
+/// "-asks", "-ends" or "-route"; "-dot" with the visitor's position known,
+/// "-info" with the map's information open.
+private struct WayfindingFixture: View {
+    private func asks(_ option: String) -> Bool { ProcessInfo.processInfo.arguments.contains(option) }
+
+    var body: some View {
+        var start = Wayfinding.Now(page: .place, to: "dining", level: 1)
+        if asks("-asks") { start = .init(page: .ends, to: "dining", editing: "from", level: 1) }
+        if asks("-ends") { start = .init(page: .ends, from: "door-1", to: "dining", level: 1) }
+        if asks("-route") { start = .init(page: .route, from: asks("-dot") ? nil : "door-1", to: "dining") }
+        return KozmosThemeProvider { Wayfinding(blueDot: asks("-dot"), start: start, informed: asks("-info")) }
+            .environment(\.layoutDirection, asks("-rtl") ? .rightToLeft : .leftToRight)
+            .preferredColorScheme(asks("-dark") ? .dark : .light)
     }
 }
 
