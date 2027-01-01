@@ -16,13 +16,15 @@ import {
   locationPinKind,
   locationPinMoveLine,
   locationPinMoveRing,
+  locationPinRouteMark,
   locationPinState,
   locationPinStatusColors,
   type LocationPinPoint,
+  type LocationPinRoute,
   type LocationPinStatus,
 } from "../../recipes/location-pin";
 
-export type { LocationPinPoint, LocationPinStatus };
+export type { LocationPinPoint, LocationPinRoute, LocationPinStatus };
 
 /**
  * The SDK's map result markers (decision 71, GAP-120). In a product these
@@ -64,6 +66,7 @@ export interface LocationPinProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Read after the label while Enter opens the pin, so a screen-reader user
    *  knows. Default "Press Enter to open details"; pass it translated. */
   openHint?: string;
+  route?: undefined;
   status?: undefined;
   icon?: undefined;
 }
@@ -74,7 +77,7 @@ export interface LocationPinProps extends React.HTMLAttributes<HTMLDivElement> {
  */
 export interface LocationPinStatusProps extends Omit<
   LocationPinProps,
-  "label" | "status" | "icon"
+  "label" | "route" | "status" | "icon"
 > {
   /** The state's tone, drawn as a disc of 28 with a glyph, its centre on the
    *  point: `success` a check, `alert` a cloud struck through, `danger` a
@@ -88,6 +91,30 @@ export interface LocationPinStatusProps extends Omit<
   /** Drawn in place of the tone's glyph, at 16, for a state the four don't
    *  tell apart. */
   icon?: React.ReactNode;
+  /** A point of a route, which wins over its state
+   *  (`LocationPinRouteProps`). */
+  route?: LocationPinRoute;
+}
+
+/**
+ * A point of a route on the map, in the mark its list of points gives it
+ * (RoutingInputGroup): a ring, a smaller one, or a pin. No letter and no
+ * number: an alphabet isn't Latin everywhere.
+ */
+export interface LocationPinRouteProps extends Omit<
+  LocationPinProps,
+  "label" | "route"
+> {
+  /** Where the route `start`s, a `stop` on its way, or its `end`: a ring of
+   *  20 in the theme's colour, a grey one of 16, each with its centre on the
+   *  point, and a pin of 32 in the theme's colour with its tip on it. When
+   *  `selected` it is the map's chosen pin. It wins over `status` and
+   *  `featured`. */
+  route: LocationPinRoute;
+  /** The marker's accessible name, which must say which point it is and where
+   *  ("Start, Door 6"): a ring says it to nobody who can't see it. Required
+   *  with `route`. */
+  label: string;
 }
 
 const STATUS_GLYPHS = {
@@ -99,7 +126,7 @@ const STATUS_GLYPHS = {
 
 const LocationPin = React.forwardRef<
   HTMLDivElement,
-  LocationPinProps | LocationPinStatusProps
+  LocationPinProps | LocationPinStatusProps | LocationPinRouteProps
 >(
   (
     {
@@ -111,6 +138,7 @@ const LocationPin = React.forwardRef<
       featured = false,
       featuredLabel = "Featured",
       place = false,
+      route,
       status,
       icon,
       disabled = false,
@@ -122,6 +150,7 @@ const LocationPin = React.forwardRef<
       onClick,
       onDoubleClick,
       onKeyDown,
+      style,
       "aria-describedby": describedBy,
       ...props
     },
@@ -142,7 +171,9 @@ const LocationPin = React.forwardRef<
       },
       [ref],
     );
-    const kind = locationPinKind({ place, featured, status, selected });
+    const kind = locationPinKind({ place, featured, route, status, selected });
+    const mark =
+      route && kind === "route" && locationPinRouteMark(route, disabled);
     const StatusGlyph = status && STATUS_GLYPHS[status];
     // What it is and does (recipes/location-pin.ts): a button with an
     // action, Enter opening the current pin, pointers taken only while
@@ -242,6 +273,7 @@ const LocationPin = React.forwardRef<
           onKeyDown={handleKeyDown}
           role={isInteractive ? "button" : "img"}
           tabIndex={isInteractive && !disabled ? 0 : undefined}
+          style={mark ? { ...mark.pin, ...style } : style}
           {...props}
           aria-describedby={describedByIds}
         >
@@ -277,6 +309,14 @@ const LocationPin = React.forwardRef<
                   {icon ?? <StatusGlyph />}
                 </span>
               </span>
+            </span>
+          )}
+          {mark && (
+            <span aria-hidden="true" className="kozmos-location-pin-body">
+              <svg {...mark.svg}>
+                <path {...mark.path} />
+                <circle {...mark.hole} />
+              </svg>
             </span>
           )}
           {kind === "featured" && (

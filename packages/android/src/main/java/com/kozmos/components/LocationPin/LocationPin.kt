@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -33,6 +34,7 @@ import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Layout
@@ -112,9 +114,24 @@ enum class KozmosLocationPinStatus {
 }
 
 /**
+ * A point of a route (decision 350), which [KozmosLocationPin] marks as the
+ * web's list of its points does. The pin's label says which it is in words.
+ */
+enum class KozmosLocationPinRoute {
+    /** Where it starts: a ring in the theme's colour. */
+    Start,
+
+    /** A stop on its way: a smaller ring, grey. */
+    Stop,
+
+    /** Where it ends: a pin in the theme's colour. */
+    End
+}
+
+/**
  * The x of a [KozmosLocationPin]'s anchor in the pin's own box: the Result's
- * pointer tip, the featured tile's or the place's dot centre, or the centre of
- * a state's disc. The pin's layout provides it with [KozmosLocationPinAnchorY],
+ * pointer tip, the featured tile's or the place's dot centre, the centre of a
+ * state's disc or of a route's ring, or the tip of a route's pin. The pin's layout provides it with [KozmosLocationPinAnchorY],
  * wherever its label sits; a map renderer's own `Layout` reads both off the
  * measured pin, as [kozmosLocationPinAt] does.
  */
@@ -124,8 +141,8 @@ val KozmosLocationPinAnchorX: VerticalAlignmentLine = VerticalAlignmentLine { a,
 val KozmosLocationPinAnchorY: HorizontalAlignmentLine = HorizontalAlignmentLine { a, b -> minOf(a, b) }
 
 /**
- * Puts a [KozmosLocationPin]'s anchor (its pointer's tip, its dot's centre, or
- * the centre of a state's disc) on [position], in pixels from the top left of
+ * Puts a [KozmosLocationPin]'s anchor (its pointer's tip, its dot's centre, the
+ * centre of a state's disc, or a route's mark's own point) on [position], in pixels from the top left of
  * the parent, as a map's screen point is given, whatever the layout direction.
  *
  * Give it to each pin in a `Box` that fills the map: the pin fills that box
@@ -169,8 +186,9 @@ fun Modifier.kozmosLocationPinAt(position: Density.() -> IntOffset): Modifier = 
  * style's sprite sheet, and a featured tile with its logo from a featured
  * sprite Pointr's back end generates; Kozmos draws the same markers here.
  *
- * Three markers, one at a time, and a fourth for a thing with a state, which
- * is the form of this function that takes a `status`:
+ * Three markers, one at a time, and two more with a form of this function each:
+ * a thing with a state, which takes a `status`, and a point of a route, which
+ * takes a `route`:
  * - **Result** (neither [place] nor [featured]): a pill 32dp tall, at least
  *   32 wide and 8 wider than [number] on each side, with a 2dp border, and a
  *   12 by 7 pointer whose tip, 6 below the pill, is the anchor. At rest the
@@ -248,7 +266,7 @@ fun KozmosLocationPin(
     markerContent: (@Composable () -> Unit)? = null
 ) = Pin(
     modifier = modifier, label = label, number = number, selected = selected, featured = featured, place = place,
-    status = null, icon = null, enabled = enabled, externalLabel = externalLabel, labelPlacement = labelPlacement,
+    status = null, icon = null, route = null, enabled = enabled, externalLabel = externalLabel, labelPlacement = labelPlacement,
     onClick = onClick, onOpen = onOpen, openLabel = openLabel, featuredLabel = featuredLabel, markerContent = markerContent
 )
 
@@ -289,7 +307,45 @@ fun KozmosLocationPin(
     icon: (@Composable () -> Unit)? = null
 ) = Pin(
     modifier = modifier, label = label, number = number, selected = selected, featured = false, place = place,
-    status = status, icon = icon, enabled = enabled, externalLabel = externalLabel, labelPlacement = labelPlacement,
+    status = status, icon = icon, route = null, enabled = enabled, externalLabel = externalLabel, labelPlacement = labelPlacement,
+    onClick = onClick, onOpen = onOpen, openLabel = openLabel, featuredLabel = "", markerContent = null
+)
+
+/**
+ * A point of a route on the map (decision 350), in the mark the list of its
+ * points gives it, with no letter and no number: a ring of 20dp in theme 500
+ * where it starts, a grey one of 16 at a stop, each with its centre on the
+ * point, and a pin of 32 in theme 500 whose tip is on it where it ends. Each
+ * stands in a rim of surface/0, 2 wide, that keeps it off the line and the map
+ * under it, and casts the md shadow. Draw the route's line yourself.
+ *
+ * Chosen, with [selected], it is the numbered pin, with its [number] where it
+ * has one and a dot where it has none. Disabled, it is in the greys. It
+ * presses, opens and is placed as every pin is.
+ *
+ * @param label The marker's whole accessible name, which must say which point
+ *   it is and where ("Start, Door 6"): a ring says it to nobody who can't see
+ *   it.
+ * @param route Where the route starts, a stop on its way, or its end. [place]
+ *   wins over it.
+ */
+@Composable
+fun KozmosLocationPin(
+    label: String,
+    route: KozmosLocationPinRoute,
+    modifier: Modifier = Modifier,
+    number: Int? = null,
+    selected: Boolean = false,
+    place: Boolean = false,
+    enabled: Boolean = true,
+    externalLabel: String? = null,
+    labelPlacement: KozmosLocationPinLabelPlacement = KozmosLocationPinLabelPlacement.Bottom,
+    onClick: (() -> Unit)? = null,
+    onOpen: (() -> Unit)? = null,
+    openLabel: String = "Open details"
+) = Pin(
+    modifier = modifier, label = label, number = number, selected = selected, featured = false, place = place,
+    status = null, icon = null, route = route, enabled = enabled, externalLabel = externalLabel, labelPlacement = labelPlacement,
     onClick = onClick, onOpen = onOpen, openLabel = openLabel, featuredLabel = "", markerContent = null
 )
 
@@ -303,6 +359,7 @@ private fun Pin(
     place: Boolean,
     status: KozmosLocationPinStatus?,
     icon: (@Composable () -> Unit)?,
+    route: KozmosLocationPinRoute?,
     enabled: Boolean,
     externalLabel: String?,
     labelPlacement: KozmosLocationPinLabelPlacement,
@@ -314,7 +371,8 @@ private fun Pin(
 ) {
     val kind = when {
         place -> MarkerKind.Place
-        // A state's pin, chosen, is the numbered one.
+        // A route's point and a state's pin, chosen, are the numbered one.
+        route != null -> if (selected) MarkerKind.Result else MarkerKind.Route
         status != null -> if (selected) MarkerKind.Result else MarkerKind.Status
         featured -> MarkerKind.Featured
         else -> MarkerKind.Result
@@ -343,6 +401,7 @@ private fun Pin(
         MarkerKind.Featured -> MarkerGeometry.featured(if (selected) TILE_SELECTED else TILE)
         MarkerKind.Place -> MarkerGeometry.place()
         MarkerKind.Status -> MarkerGeometry.status()
+        MarkerKind.Route -> MarkerGeometry.route(route ?: KozmosLocationPinRoute.Stop)
     }
 
     // What TalkBack hears: the label, the whole name as the product composes
@@ -441,6 +500,7 @@ private fun Pin(
                     MarkerKind.Featured -> FeaturedMarker(geometry.drawWidth, enabled, markerContent)
                     MarkerKind.Place -> PlaceMarker(enabled)
                     MarkerKind.Status -> if (status != null) StatusMarker(status, enabled, icon)
+                    MarkerKind.Route -> if (route != null) RouteMarker(route, enabled)
                 }
             }
             // The target, over the drawing: at least 48 each way, centred on
@@ -530,7 +590,7 @@ private fun Pin(
     }
 }
 
-private enum class MarkerKind { Result, Featured, Place, Status }
+private enum class MarkerKind { Result, Featured, Place, Status, Route }
 
 private const val TAP_KEY = "location-pin"
 
@@ -563,6 +623,18 @@ private val PLACE_DOT_GAP = 6.dp
 /** A state's disc, in a ring as wide as the Result's border: 32 with it, as the pill is. */
 private val STATUS_DISC = 28.dp
 private val STATUS_GLYPH = 16.dp
+
+/** A route's mark, across: the ring where it starts, the smaller one at a stop, and the pin where it ends. */
+private val KozmosLocationPinRoute.across: Dp
+    get() = when (this) {
+        KozmosLocationPinRoute.Start -> 20.dp
+        KozmosLocationPinRoute.Stop -> 16.dp
+        KozmosLocationPinRoute.End -> 32.dp
+    }
+
+/** The hole in it: half of a ring, and two fifths of the pin. */
+private val KozmosLocationPinRoute.hole: Dp get() = across * if (this == KozmosLocationPinRoute.End) 0.4f else 0.5f
+private val ROUTE_RIM = 2.dp
 private val MIN_TARGET = 48.dp
 
 /**
@@ -573,7 +645,7 @@ private val MIN_TARGET = 48.dp
 private class MarkerGeometry(
     val drawWidth: Dp,
     val drawHeight: Dp,
-    /** The body's height from the drawing's top: the pill and pointer, the tile, the teardrop. */
+    /** The body's height from the drawing's top: the pill and pointer, the tile, the teardrop, the route's mark in its rim. */
     val bodyHeight: Dp,
     /** The anchor's height from the drawing's top; across, it is the middle. */
     val anchorY: Dp,
@@ -617,6 +689,15 @@ private class MarkerGeometry(
             val across = STATUS_DISC + PILL_BORDER * 2
             return MarkerGeometry(across, across, bodyHeight = across, anchorY = across / 2, shapeMiddle = across / 2)
         }
+
+        fun route(route: KozmosLocationPinRoute): MarkerGeometry {
+            val middle = ROUTE_RIM + route.across / 2
+            val isPin = route == KozmosLocationPinRoute.End
+            // The pin's tip is its point; a ring's centre is.
+            val anchor = if (isPin) ROUTE_RIM + route.across / 2 * (1f + sqrt(2f)) else middle
+            val height = if (isPin) anchor + ROUTE_RIM else middle * 2
+            return MarkerGeometry(middle * 2, height, bodyHeight = height, anchorY = anchor, shapeMiddle = middle)
+        }
     }
 }
 
@@ -641,7 +722,7 @@ private fun Density.pointerPath(middle: Float): Path = Path().apply {
 }
 
 /**
- * The place's teardrop: a circle of the box's width whose bottom comes to a
+ * The place's teardrop, and a route's end: a circle of the box's width whose bottom comes to a
  * point, as the SVG's three quarter-arcs and square corner turned −45°; the
  * tip is the radius × √2 below the centre.
  */
@@ -811,6 +892,38 @@ private fun StatusMarker(status: KozmosLocationPinStatus, enabled: Boolean, icon
                 }
             }
         }
+    }
+}
+
+/**
+ * A route's mark: one shape with a hole in it, in its rim. The shadow is the
+ * rim's.
+ */
+@Composable
+private fun RouteMarker(route: KozmosLocationPinRoute, enabled: Boolean) {
+    val ground = KozmosThemeTokens.semanticsSurface0
+    val colour = when {
+        !enabled -> KozmosDisabled.Edge
+        route == KozmosLocationPinRoute.Stop -> KozmosThemeTokens.primitivesColorsForeground400
+        else -> KozmosThemeTokens.primitivesColorsTheme500
+    }
+    val isPin = route == KozmosLocationPinRoute.End
+    Canvas(Modifier.fillMaxSize().kozmosShadow(KozmosShadowRole.Floating, if (isPin) TeardropShape else CircleShape)) {
+        val rim = ROUTE_RIM.toPx()
+        val radius = route.across.toPx() / 2
+        val middle = Offset(rim + radius, rim + radius)
+        if (isPin) {
+            translate(rim, rim) {
+                val pin = teardropPath(radius)
+                // The rim is the outer half of a stroke under the fill.
+                drawPath(pin, ground, style = Stroke(rim * 2, join = StrokeJoin.Round))
+                drawPath(pin, colour)
+            }
+        } else {
+            drawCircle(ground, radius = radius + rim, center = middle)
+            drawCircle(colour, radius = radius, center = middle)
+        }
+        drawCircle(ground, radius = route.hole.toPx() / 2, center = middle)
     }
 }
 

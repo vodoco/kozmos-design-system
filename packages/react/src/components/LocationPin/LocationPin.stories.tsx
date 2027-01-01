@@ -259,6 +259,58 @@ export const StatusSelected: Story = {
 };
 
 /**
+ * A route's points on the map, in the marks its list of points gives them
+ * (RoutingInputGroup): a ring where it starts, a small grey ring at each stop
+ * and a pin where it ends. No letter and no number, for an alphabet isn't
+ * Latin everywhere. Each `label` says which point it is and where. The route's
+ * line is the map's own.
+ */
+export const Route: Story = {
+  render: (args) => (
+    <div
+      style={{
+        position: "relative",
+        width: 288,
+        height: 168,
+        borderRadius: 16,
+        background: "var(--primitives-colors-background-100)",
+      }}
+    >
+      <svg
+        aria-hidden="true"
+        fill="none"
+        height="168"
+        stroke="var(--primitives-colors-theme-500)"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="6"
+        width="288"
+      >
+        <path d="M32 120H176V64H248" />
+      </svg>
+      {(
+        [
+          [32, 120, "start", "Start, Door 6", "Door 6"],
+          [112, 120, "stop", "Stop 1, Florist", "Florist"],
+          [176, 64, "stop", "Stop 2, Pharmacy", "Pharmacy"],
+          [248, 64, "end", "End, Dining Hall", "Dining Hall"],
+        ] as const
+      ).map(([left, top, route, label, name]) => (
+        <div key={label} style={{ position: "absolute", left, top }}>
+          <LocationPin
+            {...args}
+            externalLabel={name}
+            label={label}
+            labelPlacement={route === "stop" && top === 64 ? "top" : "bottom"}
+            route={route}
+          />
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+/**
  * A thing moved in a new plan, and where it stood: `LocationPinMove` draws a
  * dashed ring on the old point and a dashed line to the new one. The map
  * gives both points in pixels, and again when it moves. The ring has a name;

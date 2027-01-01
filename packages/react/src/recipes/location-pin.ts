@@ -41,30 +41,46 @@ export const LOCATION_PIN_POINTER = "M0 0H12L6 7Z";
  */
 export type LocationPinStatus = "neutral" | "success" | "alert" | "danger";
 
+/**
+ * A point of a route (decision 350): where it starts, where it stops on the
+ * way, and where it ends. Its label says which in words.
+ */
+export type LocationPinRoute = "start" | "stop" | "end";
+
 /** Which marker is drawn: owned CSS shapes and anchors it by `data-kind`. */
-export type LocationPinKind = "result" | "featured" | "place" | "status";
+export type LocationPinKind =
+  | "result"
+  | "featured"
+  | "place"
+  | "status"
+  | "route";
 
 /**
- * One marker from all a pin is given: a place on its own wins over its state,
- * and its state over `featured`. A state's pin, chosen, is the numbered one.
+ * One marker from all a pin is given: a place on its own wins over a route's
+ * point, that over a state, and a state over `featured`. A route's point and a
+ * state's pin, chosen, are the numbered one.
  */
 export const locationPinKind = ({
   place,
   featured,
+  route,
   status,
   selected,
 }: {
   place: boolean;
   featured: boolean;
+  route: LocationPinRoute | undefined;
   status: LocationPinStatus | undefined;
   selected: boolean;
 }): LocationPinKind =>
   place
     ? "place"
-    : status
+    : route || status
       ? selected
         ? "result"
-        : "status"
+        : route
+          ? "route"
+          : "status"
       : featured
         ? "featured"
         : "result";
@@ -89,9 +105,98 @@ export const locationPinStatusColors = (
         })`,
       };
 
-/** Vue's types can't refuse a state with no label, as React's do. */
-export const LOCATION_PIN_UNNAMED_STATUS_WARNING =
-  'LocationPin: a pin with a status has no label, so a screen reader hears no state. Pass a label that says it, such as "Beacon 12, installed".';
+/**
+ * A route's marks, as the list of its points draws them (`route-points.ts`),
+ * a size up for the map: a ring of 20 where it starts, one of 16 at a stop,
+ * and a pin of 32 whose tip is on the point where it ends. Each is one shape
+ * with a hole in it. `up` lifts a mark onto its point: the pin's tip is 2.37
+ * above the foot of its box, a rim and what makes the box a whole number,
+ * which WebKit would otherwise round.
+ */
+const ROUTE_MARKS = {
+  start: {
+    d: "M0 10A10 10 0 1 1 20 10A10 10 0 1 1 0 10Z",
+    width: 20,
+    height: 20,
+    hole: 5,
+    up: "-50%",
+  },
+  stop: {
+    d: "M0 8A8 8 0 1 1 16 8A8 8 0 1 1 0 8Z",
+    width: 16,
+    height: 16,
+    hole: 4,
+    up: "-50%",
+  },
+  end: {
+    d: "M4.69 27.31A16 16 0 1 1 27.31 27.31L16 38.63Z",
+    width: 32,
+    height: 39,
+    hole: 6.4,
+    up: "calc(-100% + 2.37px)",
+  },
+} as const;
+
+/** The rim of surface 0 that keeps a mark off the line and the map under it. */
+const ROUTE_RIM = 2;
+
+/**
+ * One mark of a route: its drawing, and the pin's own style, which puts the
+ * ring's centre or the pin's tip on the point and the words at its side beside
+ * its middle. Both ends are the theme's colour and a stop is grey; a disabled
+ * one has the greys' edge, as every pin has. Inline, as a moved thing's old
+ * place is. The point is physical, so nothing here follows the reading
+ * direction.
+ */
+export function locationPinRouteMark(
+  route: LocationPinRoute,
+  disabled: boolean,
+) {
+  const { d, width, height, hole, up } = ROUTE_MARKS[route];
+  const middle = width / 2;
+  const across = width + ROUTE_RIM * 2;
+  const down = height + ROUTE_RIM * 2;
+  return {
+    pin: {
+      transform: `translate(-50%, ${up})`,
+      "--kozmos-location-pin-centre": `${middle + ROUTE_RIM}px`,
+    },
+    svg: {
+      width: across,
+      height: down,
+      viewBox: `${-ROUTE_RIM} ${-ROUTE_RIM} ${across} ${down}`,
+      style: {
+        display: "block",
+        filter: "drop-shadow(var(--semantics-elevation-floating))",
+      },
+    },
+    // The rim is the outer half of a stroke under the fill.
+    path: {
+      d,
+      style: {
+        fill: disabled
+          ? "var(--semantics-border-subtle)"
+          : route === "stop"
+            ? "var(--primitives-colors-foreground-400)"
+            : "var(--primitives-colors-theme-500)",
+        stroke: "var(--semantics-surface-0)",
+        strokeWidth: ROUTE_RIM * 2,
+        strokeLinejoin: "round",
+        paintOrder: "stroke",
+      },
+    },
+    hole: {
+      cx: middle,
+      cy: middle,
+      r: hole,
+      style: { fill: "var(--semantics-surface-0)" },
+    },
+  } as const;
+}
+
+/** Vue's types can't refuse a state or a route's point with no label, as React's do. */
+export const LOCATION_PIN_UNNAMED_WARNING =
+  'LocationPin: a pin with a status or a route has no label, so a screen reader hears neither. Pass a label that says it, such as "Beacon 12, installed" or "Start, Door 6".';
 
 /** A state's glyph is 16, whatever size the icon it is given has. */
 export const LOCATION_PIN_GLYPH_BOX = {

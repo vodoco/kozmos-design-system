@@ -6,6 +6,10 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **`KozmosLocationPin(label:route:)`** marks a route's points on the map with the marks the web's list of points gives them
+  (decision 350): `.start` a ring of 20 in the theme's colour, `.stop` a grey ring of 16, each centred on its point, and `.end` a
+  pin of 32 whose tip is on its point. No letters or numbers. `label` is required and says which point it is, in your words:
+  "Start, Main entrance". Place it with `.kozmosLocationPinAt(point)` as any pin.
 - **`KozmosChipInput`'s events no longer carry what was typed** (decision 348). `entry_added` and `entry_removed` are still sent,
   one for each entry, without the entry in `value`, which is often an e-mail address. `values` tells your app as before.
   `KozmosSearchBar`'s `search_initiated` still carries the words searched for, in `query`: drop it in your tracker if you may not

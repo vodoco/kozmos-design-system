@@ -18,6 +18,11 @@
  *   a 2 ring of surface/0, a glyph of 16 in the emotion's text or on-surface
  *   colour, 3:1 at least on its disc, no shadow; the disc's centre is the
  *   anchor. Disabled it is in the greys; selected it is the numbered pill.
+ * - A route's points (decision 350): a ring of 20 in theme 500 where it starts
+ *   and one of 16 in foreground/400 at a stop, each with its centre on the
+ *   point, and a pin of 32 in theme 500 whose tip is on it; a hole and a 2 rim
+ *   of surface/0, and the md shadow. Disabled it is in the greys; selected it
+ *   is the numbered pill.
  * - Where a moved thing stood (GAP-249): a ring of 26 with a 2 dashed edge in
  *   the themed emotion's text on surface/0, its centre on the old point, and a
  *   dashed line from its edge to the new point, on the same physical side
@@ -60,7 +65,7 @@ try {
     ["without-scope", unscoped.toString()],
   ]) {
     const page = await browser.newPage({
-      viewport: { width: 1000, height: 1000 },
+      viewport: { width: 1000, height: 1400 },
     });
     await page.setContent('<!doctype html><div id="fixture"></div>');
     await page.addStyleTag({ content: stylesheet });
@@ -90,7 +95,9 @@ try {
         const key = board.dataset.board;
         out[key] = {
           tokens: {
+            theme500: token(board, "--primitives-colors-theme-500"),
             theme600: token(board, "--primitives-colors-theme-600"),
+            foreground400: token(board, "--primitives-colors-foreground-400"),
             background0: token(board, "--primitives-colors-background-0"),
             foreground0: token(board, "--primitives-colors-foreground-0"),
             foreground1000: token(board, "--primitives-colors-foreground-1000"),
@@ -237,6 +244,40 @@ try {
             teardrop: box(".kozmos-location-pin-teardrop"),
             teardropPath: box(".kozmos-location-pin-teardrop > path"),
             disc: box(".kozmos-location-pin-teardrop > circle"),
+            // A route's mark: the shape and its hole as drawn, without the
+            // rim, which is half of the shape's stroke, painted under it.
+            mark: (() => {
+              const svg = pin.querySelector(
+                '[data-kind="route"] .kozmos-location-pin-body > svg',
+              );
+              if (!svg) return null;
+              const drawn = (selector) => {
+                const node = svg.querySelector(selector);
+                const r = node.getBBox();
+                const matrix = node.getScreenCTM();
+                const a = new DOMPoint(r.x, r.y).matrixTransform(matrix);
+                const b = new DOMPoint(
+                  r.x + r.width,
+                  r.y + r.height,
+                ).matrixTransform(matrix);
+                const s = getComputedStyle(node);
+                return {
+                  left: a.x,
+                  top: a.y,
+                  right: b.x,
+                  bottom: b.y,
+                  fill: rgb(s.fill),
+                  stroke: s.stroke === "none" ? null : rgb(s.stroke),
+                  strokeWidth: parseFloat(s.strokeWidth),
+                  paintOrder: s.paintOrder,
+                };
+              };
+              return {
+                shape: drawn("path"),
+                hole: drawn("circle"),
+                filter: getComputedStyle(svg).filter,
+              };
+            })(),
             number:
               pin.querySelector(".kozmos-location-pin-pill")?.textContent ??
               null,
@@ -629,6 +670,86 @@ try {
           at("status-success", "a label at the side is 4 from the marker"),
         );
       }
+      // A route's points: each mark on its point, in its colour, with its
+      // hole in the middle of its round part and its rim round it.
+      for (const [id, width, height, hole, colour] of [
+        ["route-start", 20, 20, 10, "theme500"],
+        ["route-stop", 16, 16, 8, "foreground400"],
+        ["route-end", 32, 38.63, 12.8, "theme500"],
+        ["route-disabled", 32, 38.63, 12.8, "subtle"],
+      ]) {
+        const m = pins[id];
+        same(m.kind, "route", at(id, "kind"));
+        if (!m.mark) {
+          reads += 1;
+          failures.push(at(id, `no mark (kind ${m.kind})`));
+          continue;
+        }
+        const { shape, hole: middle, filter } = m.mark;
+        const pinned = height > width;
+        near(shape.right - shape.left, width, at(id, "width"), 0.1);
+        near(shape.bottom - shape.top, height, at(id, "height"), 0.1);
+        near(
+          (shape.left + shape.right) / 2,
+          m.point.x,
+          at(id, "anchor: the mark's middle on the point (x)"),
+          0.1,
+        );
+        near(
+          pinned ? shape.bottom : (shape.top + shape.bottom) / 2,
+          m.point.y,
+          at(
+            id,
+            `anchor: the ${pinned ? "pin's tip" : "ring's centre"} on the point (y)`,
+          ),
+          0.1,
+        );
+        near(middle.right - middle.left, hole, at(id, "hole"), 0.1);
+        for (const [start, end] of [
+          ["left", "right"],
+          ["top", "bottom"],
+        ])
+          near(
+            (middle[start] + middle[end]) / 2,
+            shape[start] + width / 2,
+            at(id, `the hole is in the middle of the round part (${start})`),
+            0.1,
+          );
+        same(shape.fill, tokens[colour], at(id, `colour (${colour})`));
+        same(middle.fill, tokens.surface0, at(id, "hole's fill (surface/0)"));
+        same(shape.stroke, tokens.surface0, at(id, "rim (surface/0)"));
+        same(shape.strokeWidth, 4, at(id, "the rim's stroke: 2 show"));
+        reads += 1;
+        if (!/^stroke/.test(shape.paintOrder))
+          failures.push(at(id, "the rim is drawn over the mark"));
+        reads += 1;
+        if (contrast(shape.fill, middle.fill) < 3 && id !== "route-disabled")
+          failures.push(
+            at(
+              id,
+              `reads ${contrast(shape.fill, middle.fill).toFixed(2)}:1 on its rim, under 3`,
+            ),
+          );
+        reads += 1;
+        if (!isMd(filter))
+          failures.push(at(id, `no md shadow on the mark (filter ${filter})`));
+      }
+      same(pins["route-selected"].kind, "result", at("route-selected", "kind"));
+      for (const id of ["route-start", "route-end"]) {
+        const m = pins[id];
+        if (!m.mark) continue;
+        const { shape } = m.mark;
+        near(
+          m.label.top + m.label.height / 2,
+          shape.top + (shape.right - shape.left) / 2,
+          at(id, "a label at the side is centred on the round part"),
+        );
+        near(
+          m.label.left - m.pin.right,
+          4,
+          at(id, "a label at the side is 4 from the marker"),
+        );
+      }
       // The dots a tile and a place stand on carry no shadow.
       for (const id of ["featured", "featured-selected", "place"]) {
         reads += 1;
@@ -648,6 +769,8 @@ try {
         "result-disabled",
         "status-neutral",
         "status-disabled",
+        "route-stop",
+        "route-disabled",
       ]) {
         reads += 1;
         if (pins[id].passes !== true)
@@ -700,7 +823,7 @@ try {
       // A 44 target round a pressable marker: the pill on its pointer is 38
       // tall and the teardrop 40 wide, so a press 21 off their centre lands
       // outside the body and must still reach the marker.
-      for (const id of ["result-1", "place", "status-success"]) {
+      for (const id of ["result-1", "place", "status-success", "route-start"]) {
         reads += 1;
         if (pins[id].target !== true)
           failures.push(at(id, "a press 21 off the marker's centre misses it"));
@@ -920,5 +1043,5 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(
-  `PASS LocationPin markers (decision 71): ${reads} reads — the result pill (32 tall, at least 32 wide and growing with its number, a 2 border in theme 600, filled when selected), its pointer's tip 6 below and on the point, the dot without a number; the featured tile (44, 52 selected, a 3 rim in foreground/0, corners of 16, the logo inside) on a dot 4 below whose centre is the point; the place's green teardrop of 40 round a disc of 20 on a dot 6 below; the md shadow on each body (inside a design configuration too), a Medium label 4 from the marker and centred on it at the side, and a 44 target, in light and dark, left to right and right to left, with and without @scope; a double click and a touch double tap open the pin without zooming a map, and a slow second tap neither opens it nor zooms; a wrapped logo fits the tile; a state's disc (28 in its tone, a 2 ring of surface/0, a glyph of 16 at 3:1 at least, centred on the point, the greys disabled, the numbered pill selected); a moved thing's old place (a dashed ring of 26 on its point, a dashed line from its edge to the new point); a selected pill stays distinct, and a state's disc keeps its ring and glyph, in forced colours`,
+  `PASS LocationPin markers (decision 71): ${reads} reads — the result pill (32 tall, at least 32 wide and growing with its number, a 2 border in theme 600, filled when selected), its pointer's tip 6 below and on the point, the dot without a number; the featured tile (44, 52 selected, a 3 rim in foreground/0, corners of 16, the logo inside) on a dot 4 below whose centre is the point; the place's green teardrop of 40 round a disc of 20 on a dot 6 below; the md shadow on each body (inside a design configuration too), a Medium label 4 from the marker and centred on it at the side, and a 44 target, in light and dark, left to right and right to left, with and without @scope; a double click and a touch double tap open the pin without zooming a map, and a slow second tap neither opens it nor zooms; a wrapped logo fits the tile; a state's disc (28 in its tone, a 2 ring of surface/0, a glyph of 16 at 3:1 at least, centred on the point, the greys disabled, the numbered pill selected); a route's points (a ring of 20 in theme 500 at its start, a ring of 16 in muted grey at a stop, both centred on the point, and a teardrop of 32 by 38.6 with its tip on the point at its end, each with a rim of 2 in surface/0); a moved thing's old place (a dashed ring of 26 on its point, a dashed line from its edge to the new point); a selected pill stays distinct, and a state's disc keeps its ring and glyph, in forced colours`,
 );
