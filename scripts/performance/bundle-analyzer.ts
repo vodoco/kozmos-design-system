@@ -187,7 +187,11 @@ const MAX_BUTTON_GZIP_KB = 2;
 // Directions on larger screens (the map's layout for a desktop, a tablet both ways up and a
 // phone on its side, decisions 336 to 338 and 351): 154.17 KB, which is 153.62 on a Mac and
 // 0.55. 2.19 over the route's marks, so 154.67.
-const MAX_TOTAL_GZIP_KB = 154.67;
+// A kiosk and a code to scan (the `kiosk` density, OnScreenKeyboard, SearchMatchList,
+// InactivityPrompt, ScanCard and QRCode with its own encoder, decisions 276, 279, 353 and
+// 354), and a place's card in its four corners (decision 359): 163.07 KB, which is 162.52 on
+// a Mac and 0.55. 8.90 over the larger screens, so 163.57.
+const MAX_TOTAL_GZIP_KB = 163.57;
 // Olcay approved 30.5 KB on 2026-10-02 for the SDK result presentation.
 // The candidate measured 30.12 KB CSS gzip; a lossless selector simplification
 // saved only 14 bytes. JavaScript total/per-export/Button limits stay unchanged.
@@ -206,7 +210,8 @@ const MAX_TOTAL_GZIP_KB = 154.67;
 // 44 KB on 2026-12-29 (decision 317, Olcay's): the text sizes, the corner buttons and the one disabled grey
 // (decisions 300, 301, 310, 311, 313 to 315) took it to 40.20 KB, 0.20 over. A disabled or read-only part now names
 // its fill, edge and words where it was faded as a whole. The room above is for the rest of the visual parity work.
-const MAX_CSS_GZIP_KB = 44;
+// 46 KB on 2027-01-01 (decision 358, Olcay's): a kiosk's size and its parts take it to 45.40 KB.
+const MAX_CSS_GZIP_KB = 46;
 const MIN_ESM_MODULES = 50;
 // @kozmos-ds/vue (Vue 3 Phase 0, P0.5), measured as React is: an app's
 // production build of every export at once, its dependencies (vue, reka-ui,
@@ -297,7 +302,9 @@ const MIN_ESM_MODULES = 50;
 // the route's points, so 188.12.
 // The same layouts in Vue (decisions 336 to 338 and 351): 189.78 KB, which is 189.30 on a Mac
 // and 0.48. 2.16 over the route's marks, so 190.28.
-const MAX_VUE_GZIP_KB = 190.28;
+// The same kiosk, code and card in Vue: 199.36 KB, which is 198.88 on a Mac and 0.48. 9.58
+// over the larger screens, so 199.86.
+const MAX_VUE_GZIP_KB = 199.86;
 // KozmosButton alone, the canary for Vue's per-module output, as Button is
 // React's (MAX_BUTTON_GZIP_KB). While Vue's ES build was one file, with no
 // sideEffects declared and its top-level calls unmarked, every export alone
