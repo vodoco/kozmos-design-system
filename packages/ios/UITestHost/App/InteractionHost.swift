@@ -90,7 +90,7 @@ private struct MapHeaderScrimFixture: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("scrim-words")
             Spacer()
-            KozmosMapControlButton(label: "Settings", action: { record("settings") }) { KozmosIcon("settings-01") }
+            KozmosMapControlButton(label: "Settings", action: { record("settings") }) { KozmosIcon("settings-01", size: .lg) }
         }
     }
 
