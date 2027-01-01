@@ -80,11 +80,6 @@ describe("KozmosManoeuvreCard draws what React's ManoeuvreCard draws", () => {
       { expanded: true, maxItineraryHeight: 240 },
       "max-height:240px",
     ],
-    "Still: the turn as words, nothing to press and no grab bar, where nothing listens":
-      [
-        { onToggle: undefined, expanded: undefined },
-        '<div class="kozmos-manoeuvre-row',
-      ],
     "is filled with the theme unless told otherwise": [
       {},
       'data-appearance="theme"',

@@ -105,16 +105,11 @@ It forwards its ref to `HTMLElement`. Its props are `ManoeuvreCardProps`, which 
   under one line shows the whole instruction. Assistive technology hears
   the whole instruction either way.
 
-- `expanded`: `boolean`, optional, default `false`.
+- `expanded`: `boolean`, **required**.
 
-  Open into the itinerary instead of the manoeuvre. Closed by default.
+  Open into the itinerary instead of the manoeuvre.
 
-- `onToggle`: `() => void`, optional.
-
-  Asks to open into the itinerary, and to close it. Leave it out where the
-  steps are on the screen already, as in a desktop's panel: the card then
-  only says the turn, with nothing to press and no grab bar.
-
+- `onToggle`: `() => void`, **required**.
 - `expandLabel`: `string`, optional, default `"Show itinerary"`.
 - `collapseLabel`: `string`, optional, default `"Hide itinerary"`.
 - `manoeuvreLabel`: `string`, optional, default `"Current manoeuvre"`.

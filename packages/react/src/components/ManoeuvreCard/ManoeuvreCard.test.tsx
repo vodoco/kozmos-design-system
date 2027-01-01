@@ -66,16 +66,6 @@ describe("ManoeuvreCard", () => {
     );
     expect(screen.getByRole("region")).toHaveClass("kozmos-surface-glass");
   });
-  it("only says the turn without onToggle: nothing to press, and no grab bar", () => {
-    const { container } = render(
-      <ManoeuvreCard type="left" instruction="Turn left" detail="40 m" />,
-    );
-    const card = screen.getByRole("region", { name: "Current manoeuvre" });
-    expect(card).toHaveTextContent("Turn left40 m");
-    expect(container.querySelector("button")).toBeNull();
-    // 16 under the words too, which the grab bar's row was.
-    expect(card).toHaveClass("pb-4");
-  });
   it("keeps a named region around arbitrary expanded content and its close control", () => {
     render(
       <ManoeuvreCard
