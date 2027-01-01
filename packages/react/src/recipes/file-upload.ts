@@ -166,13 +166,14 @@ export const FILE_UPLOAD_THUMBNAIL_IMAGE_CLASS =
 /** A file's name and size, in the preview and the list. */
 export const FILE_UPLOAD_FILE_TEXT_CLASS = "min-w-0 flex-1";
 export const FILE_UPLOAD_FILE_NAME_CLASS =
-  "truncate text-sm font-medium text-foreground";
-export const FILE_UPLOAD_FILE_SIZE_CLASS = "text-xs text-muted-foreground";
+  "m-0 truncate text-sm font-medium text-foreground";
+export const FILE_UPLOAD_FILE_SIZE_CLASS = "m-0 text-xs text-muted-foreground";
 /** The remove button's cross. */
 export const FILE_UPLOAD_REMOVE_ICON_CLASS = "h-4 w-4";
 
 /** The list of the files chosen, and each file's row and mark. */
-export const FILE_UPLOAD_LIST_CLASS = "mt-3 grid min-w-0 grid-cols-1 gap-2";
+export const FILE_UPLOAD_LIST_CLASS =
+  "m-0 mt-3 grid min-w-0 list-none grid-cols-1 gap-2 p-0";
 export const FILE_UPLOAD_ITEM_CLASS =
   "flex min-h-11 min-w-0 items-center gap-3 rounded-container border bg-card px-3 py-2";
 export const FILE_UPLOAD_ITEM_ICON_CLASS = "h-5 w-5 shrink-0 text-primary";

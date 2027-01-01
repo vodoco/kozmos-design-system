@@ -115,7 +115,8 @@ It forwards its ref to `HTMLDivElement`. Its props are `AdaptiveMapShellProps`, 
 - `topBar`: `React.ReactNode`, optional.
 
   Across the top of the map, for guidance (`ManoeuvreCard`) or the app banner
-  (`ClientAppBanner`). Not for a search or a chosen category: those are the
+  (`ClientAppBanner`). A desktop draws no ManoeuvreCard: give its panel the
+  route's steps (decision 351). Not for a search or a chosen category: those are the
   first thing in the panel, `panelHeader`, in a side panel (decision 297) and
   in a phone's sheet (decision 298).
 
@@ -148,8 +149,8 @@ It forwards its ref to `HTMLDivElement`. Its props are `AdaptiveMapShellProps`, 
 
   The side a side panel stands at: the start, where Pointr's web SDK opens
   its search, results and place details — the left in English, the right in
-  a right-to-left page — or the end. A bottom sheet spans the map either
-  way.
+  a right-to-left page — or the end. Of the sheets it moves the one on a
+  phone on its side alone.
 
 - `panelPresentation`: `MapPanelPresentation`, optional, default `"auto"`.
 - `panelDetents`: `readonly PanelDetent[]`, optional.
@@ -177,7 +178,8 @@ It forwards its ref to `HTMLDivElement`. Its props are `AdaptiveMapShellProps`, 
 
   A single-detent shorthand: fitted to its content — as tall as what it
   holds, between collapsed and large — for a sheet that holds a summary and
-  a row of buttons and nothing to scroll. A part that fills its panel
+  a row of buttons and nothing to scroll. On a phone on its side and on a
+  tablet such a sheet goes down to collapsed by its grip too. A part that fills its panel
   (AICompanionPanel) is measured as it lays out unstretched, its header,
   whole conversation and input, and then fills the sheet.
 
@@ -335,6 +337,8 @@ From `@kozmos-ds/product-contracts`.
 
 ```ts
 interface AdaptiveMapLayoutSnapshot extends AdaptiveMapLayout {
+  /** The kind of screen the shell is on: read it to choose what the map holds. */
+  screen: MapScreen;
   occlusions: readonly MapOcclusion[];
   /** Physical edge padding relative to mapBounds, NOT relative to the shell. */
   collisionInsets: MapCollisionInsets;
@@ -353,6 +357,31 @@ interface AdaptiveMapLayout {
   panelBounds: MapLayoutRect | null;
   presentation: "bottom" | "side" | "separated";
 }
+```
+
+### MapScreen
+
+From `@kozmos-ds/product-contracts`.
+
+```ts
+/**
+ * The kind of screen a map shell is on, read from its own box and never from
+ * the window's, so a map in part of a page is read by the part it has:
+ *
+ * - `phone`: under 600 wide, or under 480 tall and under 1024 wide, which is
+ *   a phone on its side.
+ * - `tablet`: any other under 1024 wide; and under 1600 wide where the
+ *   screen's main pointer is a finger, which is a tablet on its side.
+ * - `desktop`: from 1024 wide with a mouse, and from 1600 wide with either.
+ * - `kiosk`: one of any size in the kiosk density, which a shared screen in a
+ *   lobby or a concourse asks for (`DensityScope density="kiosk"`).
+ *
+ * It says what a map should hold, not where its panel stands: that is
+ * `presentation`. A phone's map, upright or on its side, draws no language
+ * switcher, no written credits under the logo and no Exit building; a
+ * tablet's may, though its panel is a sheet too.
+ */
+type MapScreen = "phone" | "tablet" | "desktop" | "kiosk";
 ```
 
 ### MapOcclusion
@@ -408,13 +437,15 @@ interface MapOcclusion {
      * `panelDetentHeight`.
      */
     headerBottom?: number;
+    /** Put away or fitted, the sheet is never taller than its content. */
+    hugs?: boolean;
   }
   ```
 
 - `anchoredCollapsedHeight`: `(peekBottom: number, shellHeight: number) => number`. The collapsed detent when the content marks a peek anchor.
 - `panelDetentHeight`: `(detent: PanelDetent, shellHeight: number, measures?: PanelDetentMeasures) => number`. A detent's height in a shell of `shellHeight` pixels.
 - `panelDetentEquals`: `(a: PanelDetent, b: PanelDetent) => boolean`.
-- `orderPanelDetents`: `(detents: readonly PanelDetent[], shellHeight: number, measures?: PanelDetentMeasures) => PanelDetent[]`. The offered detents in ascending height, one per distinct height.
+- `orderPanelDetents`: `(detents: readonly PanelDetent[], shellHeight: number, measures?: PanelDetentMeasures) => PanelDetent[]`. The offered detents in ascending height, one per distinct height, to the pixel.
 - `nearestPanelDetent`: `(detents: readonly PanelDetent[], height: number, shellHeight: number, measures?: PanelDetentMeasures) => PanelDetent | undefined`. The offered detent closest to a height: where a drag snaps once it ends.
 - `PanelDragKind` (type). What a drag that starts on the sheet does, decided once at its first move.
 

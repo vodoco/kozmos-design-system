@@ -242,7 +242,7 @@ describe("Select's list fits the room the popper gives it (GAP-314)", () => {
       );
     }
     expect(classes.react).toEqual([
-      "max-h-[min(24rem,var(--radix-select-content-available-height))]",
+      "max-h-[min(24rem,var(--radix-select-content-available-height)/var(--kozmos-zoom,1))]",
     ]);
     expect(classes.vue).toEqual(classes.react);
   });

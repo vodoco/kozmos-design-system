@@ -49,8 +49,9 @@ export const RightToLeft: Story = {
   args: { dir: "rtl", selectedLocale: "ar", label: "اللغة" },
 };
 /**
- * In a wide map's bottom start corner. On a phone, where the shell reports its
- * bottom sheet's layout, the map draws none: a phone follows its own language.
+ * In a wide map's bottom start corner. On a phone, however it is held, the map
+ * draws none: a phone follows its own language. The shell reports `screen` for
+ * it.
  */
 export const EmbeddedMap: Story = {
   render: (args, { globals }) => ({
@@ -71,9 +72,9 @@ export const EmbeddedMap: Story = {
             h(
               KozmosAdaptiveMapShell,
               {
-                style: { width: "800px", maxWidth: "100%", height: "400px" },
-                onLayoutChange: (layout: { presentation: string }) => {
-                  wide.value = layout.presentation !== "bottom";
+                style: { width: "800px", maxWidth: "100%", height: "480px" },
+                onLayoutChange: ({ screen }: { screen: string }) => {
+                  wide.value = screen !== "phone";
                 },
               },
               {

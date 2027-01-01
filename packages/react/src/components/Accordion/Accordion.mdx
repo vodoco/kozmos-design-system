@@ -1,5 +1,5 @@
 
-import { Canvas, Meta, Story, Source } from "@storybook/blocks";
+import { Canvas, Meta, Source } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as AccordionStories from './Accordion.stories';
 import { PlatformSnippets } from '../PlatformSnippets';
@@ -10,9 +10,7 @@ import { PlatformSnippets } from '../PlatformSnippets';
 
 A vertically stacked set of interactive headings that each reveal a section of content.
 
-<Canvas>
-  <Story of={AccordionStories.Default} />
-</Canvas>
+<Canvas of={AccordionStories.Default} />
 
 <Controls />
 
@@ -159,9 +157,7 @@ the same set on every content, several are open at once: React's `type="multiple
 
 `variant="boxed"` draws each section as a box of its own, for a form in steps: a hairline while closed, a fill of theme 900 while open, and the section's content in the panel's flow under its header. Theme 900 turns over in the dark, where it is pale with a black title. Sections sit 8 apart. A header is the density's control height, 40 at compact and 44 at touch, so a pointer-first tool sets `density="compact"` and a touch product keeps its 44 target. Corners are the control radius.
 
-<Canvas>
-  <Story of={AccordionStories.Boxed} />
-</Canvas>
+<Canvas of={AccordionStories.Boxed} />
 
 - **What is yours.** Which section opens when, the "Step 1/5" words, the Continue and Save buttons and whatever sits beside the panel. There is no built-in step count: `label` is your string, read before the title as part of the trigger's name.
 - **Focus at Continue is yours too.** A Continue button sits inside the section it closes, so on a keyboard focus falls to the page and the next Tab starts from the top. Accordion can't know where you're going, so move focus yourself: `AccordionTrigger` forwards its ref, and a trigger can take focus once its section is enabled. The story above commits the state with `flushSync`, then focuses the next trigger.
@@ -172,13 +168,9 @@ the same set on every content, several are open at once: React's `type="multiple
 - **Contrast.** The title and the label are foreground 1000 and theme 300 on theme 900. Each pair turns over with the theme and clears 4.5:1 in both (13.25 and 5.29 light, 14.84 and 5.66 dark). A client theme that replaces theme 300 or 900 takes on that pair: nothing at runtime checks it.
 - **Re-branding.** Overriding theme 500 to 700 leaves 900 alone, so a client's open header stays Pointr's navy until you set 900 and 300 too. Set them per theme, with `tokens={{ light, dark }}` on `ThemeProvider`: a flat set puts a dark 900 under the dark theme's black title, about 2:1.
 
-<Canvas>
-  <Story of={AccordionStories.BoxedLoading} />
-</Canvas>
+<Canvas of={AccordionStories.BoxedLoading} />
 
-<Canvas>
-  <Story of={AccordionStories.BoxedStates} />
-</Canvas>
+<Canvas of={AccordionStories.BoxedStates} />
 
 <div className="subheading">Code</div>
 

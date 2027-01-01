@@ -33,7 +33,7 @@ const both = async (tree: Drawn) => {
 describe("MapHeaderScrim", () => {
   it("Default: an empty layer, hidden from readers", async () => {
     expect(await both(element("div", {}, [scrim(), header]))).toMatch(
-      /<div aria-hidden="true" class="kozmos-map-header-scrim" style="height: ?180px;?">/,
+      /<div aria-hidden="true" class="kozmos-map-header-scrim" data-kozmos-density="touch" style="height: ?180px;?">/,
     );
   });
 

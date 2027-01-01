@@ -111,13 +111,17 @@ control to press.
 So are the parts for an app a person installs and checks equipment with:
 `KozmosLocationPinMove`, where a moved thing stood, `KozmosSignalMeter`,
 `KozmosMapHeaderScrim`, `KozmosCompletionBurst`, `KozmosScannerViewfinder` and `KozmosCameraViewfinder`.
+So is a kiosk's keyboard, `KozmosOnScreenKeyboard`, with its alphabets (`ON_SCREEN_KEYBOARD_ENGLISH` and
+the rest), `KozmosSearchMatchList`, the matches between it and the search, and
+`KozmosInactivityPrompt`, which asks whether someone is still there.
+So are a code to scan, `KozmosQRCode`, and the card that says what it opens, `KozmosScanCard`.
 So are a place's details, `KozmosPOIDetailPanel`, whose `icons` takes components from
 `@kozmos-ds/icons/vue`, the map's information, `KozmosMapInfo` and `KozmosMapInfoPanel`, and
 `KozmosClientAppBanner`.
 So are its routes: `KozmosWayfindingCard` with `KozmosWayfindingInputRow`, whose two ends are
 `v-model:origin-value` and `v-model:destination-value`, `KozmosRoutingInputGroup`,
-`KozmosRouteLocationField`, whose search is `v-model:query`, `KozmosRouteSetupPanel`,
-`KozmosRouteOptionCard` and `KozmosRoutePreviewPanel`.
+`KozmosRouteLocationField`, whose search is `v-model:query`, and `KozmosRouteSetupPanel`, with
+`KozmosRouteOptionCard` and `KozmosRoutePreviewPanel`, which are not in the SDK yet.
 So is the assistant: `KozmosAICompanionPanel`, `KozmosAIMessageList`, `KozmosAIMessage` and
 `KozmosAIInputBar`, whose thread a `KozmosUserMessage` in it tells of each send.
 And so is the map shell, `KozmosAdaptiveMapShell`, with its detent helpers and

@@ -939,9 +939,13 @@ jobs:
           # GAP-204: a tree composed from Tree's rows, and Tree's own, read
           # as a tree: axe finds nothing, and every row is one treeitem with
           # its level and state (scripts/check-tree-semantics.mjs).
+          # GAP-672: what a part draws keeps its margins under a page's own
+          # rules for its paragraphs, headings and lists, in every story. In
+          # one browser, as the cascade is the same in each
+          # (scripts/check-host-elements.mjs).
           - name: Documentation (chromium)
             port: 6104
-            run: pnpm -w test:storybook-docs && pnpm -w test:storybook-audit-fixes && pnpm -w test:tree-semantics
+            run: pnpm -w test:storybook-docs && pnpm -w test:storybook-audit-fixes && pnpm -w test:tree-semantics && pnpm -w test:host-elements
           - name: Documentation (firefox)
             port: 6105
             run: ADAPTIVE_BROWSER=firefox pnpm -w test:storybook-audit-fixes && ADAPTIVE_BROWSER=firefox pnpm -w test:tree-semantics
@@ -959,10 +963,10 @@ jobs:
             run: ADAPTIVE_BROWSER=webkit pnpm -w test:poi-details
           - name: Map, Search & Navigation (chromium)
             port: 6110
-            run: pnpm -w test:map-sheet && pnpm -w test:search-sheet && pnpm -w test:navigation && pnpm -w test:sdk-density
+            run: pnpm -w test:map-sheet && pnpm -w test:search-sheet && pnpm -w test:navigation && pnpm -w test:sdk-density && pnpm -w test:kiosk-density
           - name: Map, Search & Navigation (firefox)
             port: 6111
-            run: ADAPTIVE_BROWSER=firefox pnpm -w test:map-sheet && ADAPTIVE_BROWSER=firefox pnpm -w test:search-sheet && ADAPTIVE_BROWSER=firefox pnpm -w test:navigation && ADAPTIVE_BROWSER=firefox pnpm -w test:sdk-density
+            run: ADAPTIVE_BROWSER=firefox pnpm -w test:map-sheet && ADAPTIVE_BROWSER=firefox pnpm -w test:search-sheet && ADAPTIVE_BROWSER=firefox pnpm -w test:navigation && ADAPTIVE_BROWSER=firefox pnpm -w test:sdk-density && ADAPTIVE_BROWSER=firefox pnpm -w test:kiosk-density
           - name: Map, Search & Navigation (webkit)
             port: 6112
             run: ADAPTIVE_BROWSER=webkit pnpm -w test:map-sheet && ADAPTIVE_BROWSER=webkit pnpm -w test:search-sheet && ADAPTIVE_BROWSER=webkit pnpm -w test:navigation && ADAPTIVE_BROWSER=webkit pnpm -w test:sdk-density
@@ -1359,6 +1363,12 @@ jobs:
       - name: Vue's Part Geometry
         if: ${{ !cancelled() && matrix.shard.suites == 'owned-css' && matrix.shard.part == '1/2' }}
         run: ADAPTIVE_BROWSER=${{ matrix.shard.browser }} pnpm test:vue-part-geometry
+
+      # What Vue's parts draw under a page's own rules for its elements, as
+      # React's in its Documentation shard: a minute or two, in one browser.
+      - name: Vue's Parts Under A Page's Element Rules
+        if: ${{ !cancelled() && matrix.shard.browser == 'chromium' && matrix.shard.suites == 'owned-css' && matrix.shard.part == '1/2' }}
+        run: pnpm test:vue-host-elements
 
   # The Vue suites on a phone (ADAPTIVE_DEVICE=phone, scripts/vue/
   # stories.mjs): an iPhone in WebKit and a Pixel in Chromium, each with the

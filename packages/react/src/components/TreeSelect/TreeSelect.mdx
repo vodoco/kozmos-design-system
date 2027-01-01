@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as TreeSelectStories from "./TreeSelect.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -10,9 +10,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 A field that picks one item of a tree: a client's type under its sector, a place under its building.
 It is Select's field, showing the path to the choice, and a Tree in the list it opens.
 
-<Canvas>
-  <Story of={TreeSelectStories.Default} />
-</Canvas>
+<Canvas of={TreeSelectStories.Default} />
 
 <Controls />
 
@@ -30,9 +28,7 @@ The closed field shows the names from the top of the tree to the choice, with a 
 path longer than the field is cut at its start, so the choice itself stays in view. Each name is the
 item's `name`, or its `textValue` when the name is not plain text.
 
-<Canvas>
-  <Story of={TreeSelectStories.LongPath} />
-</Canvas>
+<Canvas of={TreeSelectStories.LongPath} />
 
 A `value` that is not in the tree shows the placeholder, and a form is sent no choice.
 
@@ -49,18 +45,14 @@ that is `disabled` is never chosen.
 With `readOnly` the field has a read-only field's grey, its words stay in full ink, and its list does
 not open.
 
-<Canvas>
-  <Story of={TreeSelectStories.LeavesOnly} />
-</Canvas>
+<Canvas of={TreeSelectStories.LeavesOnly} />
 
 ## In a form
 
 With a `name`, the choice's `id` is sent with the form, and `required` holds the form back while
 nothing is chosen. `value=""` is no choice.
 
-<Canvas>
-  <Story of={TreeSelectStories.States} />
-</Canvas>
+<Canvas of={TreeSelectStories.States} />
 
 In SwiftUI the choice is a binding, `value`, and there is no form: say what is wrong with `errorMessage`, or
 with `error` for the edge alone. `disabled` is `.disabled()`.

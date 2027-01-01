@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as SeparatorStories from "./Separator.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -10,9 +10,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 A horizontal or vertical divider between related sections.
 It is decorative by default; set `decorative={false}` when the separator should be exposed to assistive technology.
 
-<Canvas>
-  <Story of={SeparatorStories.Default} />
-</Canvas>
+<Canvas of={SeparatorStories.Default} />
 
 <Controls />
 

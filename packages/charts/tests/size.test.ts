@@ -51,6 +51,14 @@ describe("the built package", () => {
     expect(size).toBeLessThanOrEqual(limit);
   });
 
+  it("the stylesheet's gaps and moves grow on a kiosk in Safari", () => {
+    const sheet = readFileSync(`${dist}/style.css`, "utf8");
+    const written = sheet.match(/[{;](?:gap|transform|border-radius):[^;}]+/g)!;
+    expect(written.length).toBeGreaterThan(12);
+    // WebKit's zoom forgets a rem in these (packages/styles/postcss/zoomed-rem.cjs).
+    expect(written.filter((each) => /\drem\b/.test(each))).toEqual([]);
+  });
+
   it("the stylesheet stays under its own", () => {
     const size = kb(readFileSync(`${dist}/style.css`));
     expect(size).toBeLessThanOrEqual(2.6);

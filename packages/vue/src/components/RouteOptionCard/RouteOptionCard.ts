@@ -36,6 +36,8 @@ const PREFERENCE_ICONS = {
 };
 
 /**
+ * Not in the SDK yet, so use it only when it is asked for by name.
+ *
  * Vue's counterpart of React's RouteOptionCard: one way to go, its label
  * over its time and distance, as a button drawn from the same recipe
  * (`recipes/route-option-card.ts`) under a touch KozmosDensityScope (decision

@@ -9,7 +9,7 @@ describe("MapHeaderScrim", () => {
   it("is one empty box that a screen reader never meets", () => {
     const { container } = render(<MapHeaderScrim />);
     expect(container.innerHTML).toBe(
-      '<div aria-hidden="true" class="kozmos-map-header-scrim" style="height: 180px;"></div>',
+      '<div aria-hidden="true" class="kozmos-map-header-scrim" style="height: 180px;" data-kozmos-density="touch"></div>',
     );
   });
 

@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as POICardStories from "./POICard.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -10,9 +10,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 A general-purpose place card with optional imagery, subtitle, description, badges and actions.
 Its selectable identity and action footer are separate; use POIResultCard for SDK search-result state and POIDetailPanel for the full detail view.
 
-<Canvas>
-  <Story of={POICardStories.Default} />
-</Canvas>
+<Canvas of={POICardStories.Default} />
 
 <Controls />
 

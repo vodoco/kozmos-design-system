@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story, Source } from "@storybook/blocks";
+import { Canvas, Meta, Source } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as ButtonStories from "./Button.stories";
 
@@ -12,9 +12,7 @@ For a full-width action, React uses `className="w-full"`, Compose uses `Modifier
 
 React's and Compose's Button take an icon among their children, at the size you give it. SwiftUI's takes one by name, before the label: `KozmosButton("Go", leadingIconName: "navigation-pointer-01", leadingIconSize: .sm) { ... }`. It is 20 (`.md`) with no size given, and `.sm` is 16.
 
-<Canvas>
-  <Story of={ButtonStories.Default} />
-</Canvas>
+<Canvas of={ButtonStories.Default} />
 
 <Controls />
 
@@ -204,10 +202,9 @@ Delete Feature and Delete Beacon are the destructive tone, `emotion="danger"` (d
 danger 0, a rose fill, under the danger text, danger 700. In dark a pressed `alert` keeps its
 hover's fill, as no step of the dark alert ramp reads 4.5:1 on its 200.
 
-<Canvas>
-  <Story of={ButtonStories.Subtle} />
-  <Story of={ButtonStories.SubtleEmotions} />
-</Canvas>
+<Canvas of={ButtonStories.Subtle} />
+
+<Canvas of={ButtonStories.SubtleEmotions} />
 
 <PlatformSnippets
     react={`
@@ -273,9 +270,7 @@ the same six colours. The edge takes no room, so an `ai` Button is a ghost's siz
 density; hovered, it takes the hover fill, and disabled it is the one grey. It takes no emotion. Use
 it for one or two actions on a page: a page of them says nothing.
 
-<Canvas>
-  <Story of={ButtonStories.AI} />
-</Canvas>
+<Canvas of={ButtonStories.AI} />
 
 Give it any icon and draw nothing yourself. What the icon draws in `currentColor`, its lines or its
 fills, takes the colours, across the whole of its `viewBox`, as every Kozmos icon does. An icon with
@@ -373,9 +368,7 @@ A loading Button is busy, not unavailable: it keeps its variant's colours at ful
 spinner in its label's colour, and takes no press while it waits. A Button that is disabled and
 loading is drawn as disabled. At `size="icon"` the spinner takes its icon's place.
 
-<Canvas>
-  <Story of={ButtonStories.Disabled} />
-</Canvas>
+<Canvas of={ButtonStories.Disabled} />
 
 <PlatformSnippets
     react={`

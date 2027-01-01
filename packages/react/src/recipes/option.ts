@@ -150,3 +150,56 @@ export function nextEnabledIndex(
 
   return -1;
 }
+
+/** The box a popup's list is placed in: Radix's, Reka's and Vue's own. */
+const POPUP_SELECTOR =
+  "[data-radix-popper-content-wrapper], [data-reka-popper-content-wrapper]";
+
+/**
+ * Follows an option's name for a word wider than its line, "Internatio…" at
+ * twice the text size in a narrow list (decision 352), and marks the name
+ * while it has one, for the stylesheet to end that word in an ellipsis. A
+ * name of more lines than it may have is left to the ellipsis at its end: it
+ * cannot have both. The name is as tall marked as not, so the mark never
+ * moves what it measures. Returns what stops it.
+ *
+ * In a popup as wide as its field, the field's own resize places the popup
+ * and so resizes the name inside that delivery, which every browser reports
+ * as a page error, "ResizeObserver loop completed with undelivered
+ * notifications". The popup's placing is heard first, the name is read there
+ * and then, and it is observed again from the next frame.
+ */
+export function watchOptionWords(name: HTMLElement): () => void {
+  if (typeof ResizeObserver === "undefined") return () => {};
+  const widthNow = () => name.getBoundingClientRect().width;
+  let width = -1;
+  let frame = 0;
+  const read = () => {
+    width = widthNow();
+    name.toggleAttribute(
+      "data-long-word",
+      name.scrollWidth > name.clientWidth &&
+        // Each is rounded on its own, so a fraction of a line is not a line.
+        name.scrollHeight <= name.clientHeight + 1,
+    );
+  };
+  const observer = new ResizeObserver(read);
+  observer.observe(name);
+  const popup = name.closest(POPUP_SELECTOR);
+  const placed =
+    popup &&
+    new MutationObserver(() => {
+      // It follows the page's scroll too, and then nothing has resized.
+      if (widthNow() === width) return;
+      observer.unobserve(name);
+      read();
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => observer.observe(name));
+    });
+  placed?.observe(popup!, { attributes: true, attributeFilter: ["style"] });
+  return () => {
+    cancelAnimationFrame(frame);
+    placed?.disconnect();
+    observer.disconnect();
+  };
+}

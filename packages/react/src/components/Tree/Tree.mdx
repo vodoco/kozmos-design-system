@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as TreeStories from "./Tree.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -17,13 +17,9 @@ when the tree owns expansion, roving focus, and selection. Use children when a
 screen needs to hand-compose parent and child row primitives inside a semantic
 tree container.
 
-<Canvas>
-  <Story of={TreeStories.Default} />
-</Canvas>
+<Canvas of={TreeStories.Default} />
 
-<Canvas>
-  <Story of={TreeStories.WithRowActions} />
-</Canvas>
+<Canvas of={TreeStories.WithRowActions} />
 
 ## Actions that are always there
 
@@ -37,9 +33,7 @@ hovers, as on a touch screen, and where a person has to see that a row can be
 acted on. A row composed as a child can say otherwise for itself with its own
 `actionsVisibility`.
 
-<Canvas>
-  <Story of={TreeStories.ActionsAlways} />
-</Canvas>
+<Canvas of={TreeStories.ActionsAlways} />
 
 On SwiftUI and Compose the tree takes the same two values, and `always` is
 their default.
@@ -114,9 +108,7 @@ A composed tree has three parts:
 </Tree>
 ```
 
-<Canvas>
-  <Story of={TreeStories.Composed} />
-</Canvas>
+<Canvas of={TreeStories.Composed} />
 
 Leave out `role` and the `aria-*` states: the row sets them. A `role` or
 `aria-*` of your own still wins, and with a role other than `treeitem` (`"none"`
@@ -131,9 +123,7 @@ keys, Home and End only through `data`. Use `data`, with its `icon`, `count`,
 A composed row takes the same `icon`, `count`, `meta` and `actions` as a row
 from `data`:
 
-<Canvas>
-  <Story of={TreeStories.RowPrimitive} />
-</Canvas>
+<Canvas of={TreeStories.RowPrimitive} />
 
 <Controls />
 
@@ -162,9 +152,7 @@ SwiftUI's `KozmosTree` and Compose's `KozmosTree` and `KozmosTreeItem` take `div
 divided SwiftUI tree draws its own rows rather than a `List`'s, so the strokes are Kozmos's, not the
 list's separators, and an open parent says "Expanded" to VoiceOver.
 
-<Canvas>
-  <Story of={TreeStories.Divided} />
-</Canvas>
+<Canvas of={TreeStories.Divided} />
 
 ## Sections, ranges and a menu
 
@@ -230,21 +218,13 @@ Pointr Cloud's Map Content tree holds thousands of items under a level, in secti
   so a Tag there does not touch it. Compose's stand so too. In SwiftUI, at the accessibility text sizes, a `meta` with
   no room beside its name goes under it on its own.
 
-<Canvas>
-  <Story of={TreeStories.SectionsAndRanges} />
-</Canvas>
+<Canvas of={TreeStories.SectionsAndRanges} />
 
-<Canvas>
-  <Story of={TreeStories.MetaBelow} />
-</Canvas>
+<Canvas of={TreeStories.MetaBelow} />
 
-<Canvas>
-  <Story of={TreeStories.Virtualized} />
-</Canvas>
+<Canvas of={TreeStories.Virtualized} />
 
-<Canvas>
-  <Story of={TreeStories.VirtualizedInPanel} />
-</Canvas>
+<Canvas of={TreeStories.VirtualizedInPanel} />
 
 SwiftUI's `KozmosTree` and Compose's `KozmosTree` take the same: sections (`KozmosTreeNode.section` / `KozmosTreeNode(section = true)`),
 a selection mode and a set of selected ids, `metaPlacement`, and a menu per row through the platform's Kozmos context
@@ -473,9 +453,7 @@ Pointr Cloud's Add New Access picks several clients, or some of a client's sites
 - **Composing:** `TreeItemRow`, `TreeParentItemRow` and `TreeChildItemRow` take `checked`, which draws the box and is
   the row's `aria-checked`, and `disclosurePosition`.
 
-<Canvas>
-  <Story of={TreeStories.Checkable} />
-</Canvas>
+<Canvas of={TreeStories.Checkable} />
 
 SwiftUI's `KozmosTree(checkable:)` and Compose's `KozmosTree(checkable = true)` take the same: the checks are the tree's
 selection (`selection` / `selectedIds`), with the check rule and the disclosure position. On SwiftUI each row is heard as a toggle that is on or off; on Compose each row
@@ -531,9 +509,7 @@ TalkBack hears as "Selected, Expanded" on a parent, and `showMenu`, the name of 
 `contextMenu`. Given, every row says them. Without them a parent says its own in English,
 "Not checked, Collapsed", and any other row what Android says of a checkbox, in the phone's language.
 
-<Canvas>
-  <Story of={TreeStories.CheckDisabled} />
-</Canvas>
+<Canvas of={TreeStories.CheckDisabled} />
 
 <PlatformSnippets
     react={`
@@ -713,9 +689,7 @@ With `divided`, an open row stands on a surface of its own, and the selected fil
 wide and the row's height, in the theme's colour, 5.57:1 against an open row in light and 5.72:1 in dark. The fill stays
 what it is everywhere else (decision 173). Every platform draws the mark.
 
-<Canvas>
-  <Story of={TreeStories.BandRows} />
-</Canvas>
+<Canvas of={TreeStories.BandRows} />
 
 <PlatformSnippets
     react={`

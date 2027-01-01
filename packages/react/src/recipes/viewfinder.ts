@@ -5,6 +5,7 @@
  * styled here, beside its numbers, but for the picture's own fit, which is the
  * stylesheet's. Framework-free (`recipes.framework-free.test.ts`).
  */
+import { zoomedRem } from "./kiosk";
 
 /** How wide the clear square is: a code's, and a photo's. */
 export const VIEWFINDER_SCAN_SIZE = 250;
@@ -87,10 +88,13 @@ export function viewfinderMiddle(size: number) {
 /** The square, corner 24 in a white edge 3 wide. Its shadow is what dims the
  *  rest of the picture, 45% black: the scrim's half, at nine tenths. */
 export function viewfinderSquare(size: number, detected = false) {
+  // Both sides, and no aspect ratio: Playwright's WebKit 26 zooms the side a
+  // ratio gives twice in a kiosk (Safari 27.2 does not).
+  const side = `min(${size}px, 100cqw - 6px, 100cqh - 6px)`;
   return {
     ...CENTRED,
-    width: `min(${size}px, 100cqw - 6px, 100cqh - 6px)`,
-    aspectRatio: "1",
+    width: side,
+    height: side,
     borderRadius: "24px",
     outline: `3px solid ${detected ? "var(--primitives-colors-emotional-success-500)" : WHITE}`,
     boxShadow:
@@ -114,7 +118,7 @@ export const VIEWFINDER_FOOT = {
   zIndex: 1,
   flex: "none",
   marginTop: "auto",
-  gridTemplateColumns: "minmax(0, 28rem)",
+  gridTemplateColumns: `minmax(0, ${zoomedRem(28)})`,
   justifyContent: "center",
 } as const;
 

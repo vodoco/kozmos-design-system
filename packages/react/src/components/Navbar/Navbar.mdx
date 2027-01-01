@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as NavbarStories from "./Navbar.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -16,9 +16,7 @@ the host layout to grow with it. Consumer-provided navigation groups should wrap
 and should not impose fixed widths larger than their container. `navigationLabel`
 names the navigation landmark (default: “Main navigation”).
 
-<Canvas>
-  <Story of={NavbarStories.Default} />
-</Canvas>
+<Canvas of={NavbarStories.Default} />
 
 <Controls />
 

@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as StepperStories from "./Stepper.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -12,9 +12,7 @@ Shows progress through a labelled sequence, marking earlier steps complete and o
 A screen reader hears which step is current: it is `aria-current="step"` on the web, and selected,
 the platform's own word, in VoiceOver and TalkBack, where each step is read as one item, its number and name together.
 
-<Canvas>
-  <Story of={StepperStories.Default} />
-</Canvas>
+<Canvas of={StepperStories.Default} />
 
 <Controls />
 
@@ -39,13 +37,9 @@ the product's words, as a function of the step (from 1) and the count, or as a t
 `variant` is the indicator's style alone; an orientation, and a status for each step, would sit
 beside it (GAP-173).
 
-<Canvas>
-  <Story of={StepperStories.Dots} />
-</Canvas>
+<Canvas of={StepperStories.Dots} />
 
-<Canvas>
-  <Story of={StepperStories.DotsInteractive} />
-</Canvas>
+<Canvas of={StepperStories.DotsInteractive} />
 
 ## Implementation
 

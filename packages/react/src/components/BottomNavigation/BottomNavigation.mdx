@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as BottomNavigationStories from "./BottomNavigation.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -15,9 +15,7 @@ bar's width, a selected item on the muted fill. They are not NavigationItem's ra
 take the rail's width, padding or selected bar. SwiftUI and Compose draw the same items, 64 tall, on a
 bar with a line along its top (decision 307).
 
-<Canvas>
-  <Story of={BottomNavigationStories.Default} />
-</Canvas>
+<Canvas of={BottomNavigationStories.Default} />
 
 <Controls />
 

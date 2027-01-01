@@ -95,7 +95,8 @@ const TABLES = {
 // on ("State=Disabled, Status=Error|Warning"), and the layers in them. A layer
 // is a path of names from the variant; "" is the variant itself. A step that is
 // a regular expression can match several, and every one is held. `skip` gives
-// the keys Figma does not draw with the reason. A string in place of a place
+// the keys Figma does not draw with the reason, "measures.over" for one of the
+// measures. A string in place of a place
 // says why Figma does not draw the row at all. `on` names a property that is
 // off by default and is read on an instance that has it on; `{ Message: true,
 // "Message Text": "…" }` names several, each with the value it is given.
@@ -1772,7 +1773,14 @@ const PLACE_PARTS = {
   POIResultCard: {
     rest: resultCard("Default"),
     chosen: resultCard("Selected"),
-    featured: resultCard("Featured"),
+    featured: {
+      ...resultCard("Featured"),
+      skip: {
+        ...resultCard("Featured").skip,
+        height:
+          "the library draws the card as it was before decision 359 until its next Update",
+      },
+    },
     "featured and chosen": "Figma draws a result featured or chosen, not both",
     unavailable: resultCard("Unavailable"),
     "older look, chosen": "Figma draws the look a result has unasked",
@@ -2791,6 +2799,10 @@ const ROUTE_PARTS = {
   },
   "RouteSetupPanel description": {
     rest: setup("Incomplete|Ready|Pending", {
+      skip: {
+        "measures.over":
+          "the library draws it under the close until its next Update",
+      },
       words: ["Panel Description"],
       measures: inCard(["Panel Description"]),
     }),
@@ -4513,8 +4525,9 @@ function unlike(variant, row, place) {
       return wrong;
     }
     for (const [key, want] of Object.entries(row.measures))
-      for (const value of [got[key]].flat())
-        if (value === undefined || !near(value, want)) say(key, value, want);
+      if (!(`measures.${key}` in skip))
+        for (const value of [got[key]].flat())
+          if (value === undefined || !near(value, want)) say(key, value, want);
   }
   return wrong;
 }
@@ -4630,7 +4643,12 @@ for (const [tableName, parts] of Object.entries(TABLES)) {
         await hold(name, rowOf(tableName, row), place);
         for (const one of [place].flat())
           for (const [key, why] of Object.entries(one.skip || {}))
-            if (rowOf(tableName, row)[key] !== undefined)
+            if (
+              key
+                .split(".")
+                .reduce((at, one) => at?.[one], rowOf(tableName, row)) !==
+              undefined
+            )
               notDrawn.push(`${name}, its ${key}: ${why}`);
       }
     }

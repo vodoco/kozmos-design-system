@@ -10,7 +10,12 @@ import type {
   RouteReadiness,
 } from "@kozmos-ds/product-contracts";
 import { EMOTION_FILLED_CLASSES } from "./emotion";
-import { alignToStripStart, watchStripDirection } from "./strip-start";
+import { zoomedRem } from "./kiosk";
+import {
+  alignToStripStart,
+  watchStripDirection,
+  watchStripWidth,
+} from "./strip-start";
 
 /**
  * The panel, before a caller's classes. Its fill is `kozmos-route-preview`'s:
@@ -31,9 +36,9 @@ export const ROUTE_PREVIEW_CLASS =
 export const ROUTE_PREVIEW_HEADER_CLASS =
   "kozmos-route-preview-first-row border-b border-border px-4 pb-4";
 export const ROUTE_PREVIEW_CAPTION_CLASS =
-  "kozmos-muted-text text-xs font-semibold uppercase tracking-wide";
+  "kozmos-muted-text m-0 text-xs font-semibold uppercase tracking-wide";
 export const ROUTE_PREVIEW_DESTINATION_CLASS =
-  "mt-1 truncate text-xl font-semibold tracking-tight";
+  "m-0 mt-1 truncate text-xl font-semibold tracking-tight";
 export const ROUTE_PREVIEW_BODY_CLASS =
   "min-h-0 flex-1 overflow-y-auto overscroll-contain p-4";
 /** The ways there, side by side, each snapping to the start. */
@@ -48,8 +53,7 @@ export const routePreviewOptionsColumns = (count: number) =>
   count === 2
     ? {
         style: {
-          gridAutoColumns:
-            "min(14rem, max(8.5rem, 50% - 0.375rem, (100% - 21.8rem) * 999))",
+          gridAutoColumns: `min(${zoomedRem(14)}, max(${zoomedRem(8.5)}, 50% - ${zoomedRem(0.375)}, (100% - ${zoomedRem(21.8)}) * 999))`,
         },
       }
     : undefined;
@@ -57,11 +61,12 @@ export const ROUTE_PREVIEW_OPTION_CLASS = "list-none snap-start";
 /** A card, as wide as its column where two share the row. */
 export const routePreviewOptionCardClass = (count: number): string =>
   count === 2 ? "h-full min-w-0" : "h-full";
-export const ROUTE_PREVIEW_COUNT_CLASS = "kozmos-muted-text text-xs";
+export const ROUTE_PREVIEW_COUNT_CLASS = "kozmos-muted-text m-0 text-xs";
 /** A notice under them, on the alert emotion's filled surface. */
 export const ROUTE_PREVIEW_ALERT_CLASS = `mt-3 rounded-control px-3 py-2 text-sm ${EMOTION_FILLED_CLASSES}`;
+/** Back and Start, held at the edge of a shell's panel too short for all of it. */
 export const ROUTE_PREVIEW_FOOTER_CLASS =
-  "kozmos-place-actions flex gap-3 border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]";
+  "kozmos-place-actions kozmos-panel-actions flex gap-3 border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom))]";
 /**
  * Back, an IconButton: black in the pale edge, as a place's buttons are, so
  * Start is the one coloured button (decision 319).
@@ -109,8 +114,9 @@ export function routePreviewChoice(
  * browser leaves one that shows in part where it is. A press focuses its
  * option too, and is left alone, so that its card stays under it.
  *
- * And a list turned round starts again from its new start, as Chromium and
- * Firefox leave it; WebKit snapped it to its far end.
+ * A list turned round starts again from its new start, as Chromium and
+ * Firefox leave it; WebKit snapped it to its far end. And one whose width
+ * changes, as a phone's does turned on its side, keeps the option at its start.
  */
 export function keepRouteOptionsInSight(list: HTMLElement) {
   const reveal = ({ target }: FocusEvent) => {
@@ -127,9 +133,11 @@ export function keepRouteOptionsInSight(list: HTMLElement) {
   const unwatchDirection = watchStripDirection(list, () => {
     list.scrollLeft = 0;
   });
+  const unwatchWidth = watchStripWidth(list);
   return () => {
     list.removeEventListener("focusin", reveal);
     unwatchDirection();
+    unwatchWidth();
   };
 }
 

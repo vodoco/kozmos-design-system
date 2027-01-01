@@ -71,7 +71,8 @@ export default function VenueExplorer() {
   const [selectedId, setSelectedId] = useState<string>();
   const [floorId, setFloorId] = useState("g");
   const [zoom, setZoom] = useState(MIN_ZOOM);
-  // The shell says which layout it draws: a phone's is the bottom sheet.
+  // The shell says which layout it draws and on what screen: a phone's, and a
+  // tablet's, which has a phone's sheet and the credits behind the information.
   const [phone, setPhone] = useState(false);
   const [informationOpen, setInformationOpen] = useState(false);
   const [locationState, setLocationState] = useState<UserLocationState>("off");
@@ -396,7 +397,9 @@ export default function VenueExplorer() {
           bottomControlsPadCamera
           attribution={<MapAttribution credits={mapCredits} />}
           onLayoutChange={(layout) =>
-            setPhone(layout.presentation === "bottom")
+            setPhone(
+              layout.presentation === "bottom" || layout.screen === "phone",
+            )
           }
           panel={panel}
           panelLabel={selected ? selected.poi.name : "Places"}

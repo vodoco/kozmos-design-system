@@ -358,10 +358,11 @@ test("legacy preflight weighs nothing, skips owned targets, and drops what can n
 // Kozmos root itself, outside @scope: wrapped as `:scope [data-kozmos-density]`
 // they would match only below a root, never the provider's own root, and
 // compact would never apply. Compact is any element marked compact, a
-// DensityScope's or a portalled popover's as well as a root's.
+// DensityScope's or a portalled popover's as well as a root's. A kiosk's sizes
+// are touch's (decision 279): owned-kiosk.css draws them larger.
 test("density tokens land on each root and on any marked element", async () => {
   const root = await compile(
-    ":root {--same:8px} [data-theme=\"dark\"] {--same:8px} :root, [data-kozmos-density='touch'] {--density-field-height-md:44px} [data-kozmos-density='compact'] {--density-field-height-md:40px} .h-field {height:var(--density-field-height-md)}",
+    ":root {--same:8px} [data-theme=\"dark\"] {--same:8px} :root, [data-kozmos-density='touch'], [data-kozmos-density='kiosk'] {--density-field-height-md:44px} [data-kozmos-density='compact'] {--density-field-height-md:40px} .h-field {height:var(--density-field-height-md)}",
   );
   const density = [];
   root.walkDecls("--density-field-height-md", (d) =>
@@ -370,7 +371,7 @@ test("density tokens land on each root and on any marked element", async () => {
   assert.deepEqual(density, [
     [
       true,
-      '[data-kozmos-root]:not([data-kozmos-density="compact"]), [data-kozmos-density="touch"]',
+      '[data-kozmos-root]:not([data-kozmos-density="compact"]), [data-kozmos-density="touch"], [data-kozmos-density="kiosk"]',
       "44px",
     ],
     [true, '[data-kozmos-density="compact"]', "40px"],

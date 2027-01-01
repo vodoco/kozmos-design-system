@@ -217,8 +217,10 @@ async function gap55(page, mode, theme) {
         ),
         label: label
           ? {
+              lines:
+                label.clientHeight /
+                parseFloat(getComputedStyle(label).lineHeight),
               cut: label.scrollWidth > label.clientWidth,
-              overflow: getComputedStyle(label).textOverflow,
             }
           : null,
         description: description
@@ -235,8 +237,10 @@ async function gap55(page, mode, theme) {
       `${where}: an option runs ${drawn.past.toFixed(1)}px past the list's content box; expected none`,
     );
     expect(
-      drawn.label?.cut === true && drawn.label.overflow === "ellipsis",
-      `${where}: the long label ${JSON.stringify(drawn.label)}; expected it cut, with an ellipsis`,
+      drawn.label?.cut === false &&
+        drawn.label.lines > 1.5 &&
+        drawn.label.lines < 3.1,
+      `${where}: the long label ${JSON.stringify(drawn.label)}; expected two lines or three in the list's width (decision 352)`,
     );
     expect(
       drawn.description?.cut === true,

@@ -531,7 +531,7 @@ class KozmosAnalyticsEventsTest {
         }
         part("Itinerary", "Change From" to ghost) { KozmosItinerary("Main entrance", emptyList(), "Gate 7", onEditOrigin = {}) }
         part("LanguageSwitcher", "Retry" to ghost) { KozmosLanguageSwitcher(listOf(KozmosLanguageOption("en", "English")), "en", {}, error = "It did not change", onRetry = {}) }
-        part("MapInfoPanel", "Close information" to ghost) { KozmosMapInfoPanel(KozmosMapInfoContent("About"), {}, closeLabel = "Close information") }
+        part("MapInfoPanel", "Close information" to outlined) { KozmosMapInfoPanel(KozmosMapInfoContent("About"), {}, closeLabel = "Close information") }
         part("POIDetailPanel", "Go" to listOf(button("default", "themed")), "Share" to outlined, "Save" to listOf(button("default", "themed")), "Close details" to outlined, "Read more" to listOf(button("link"))) {
             KozmosPOIDetailPanel(
                 place, mapOf(KozmosPOIAction.Navigate to "Go", KozmosPOIAction.Share to "Share", KozmosPOIAction.Bookmark to "Save"), { _, _ -> },

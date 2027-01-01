@@ -31,6 +31,8 @@ import {
   menuHeadedContentClass,
   menuHeadedRowsClass,
 } from "../../recipes/menu-header";
+import { densityPlacement } from "../../recipes/kiosk";
+import { DensityContext } from "../../theme/density-context";
 
 // A context menu (GAP-155): Menu's panel and rows, opened where it is asked
 // for: a right click at the pointer, a long press on touch, and the
@@ -109,7 +111,7 @@ const ContextMenuSubContent = React.forwardRef<
   <ContextMenuPrimitive.SubContent
     ref={ref}
     className={cn(menuContentClass, className)}
-    {...props}
+    {...densityPlacement(props, React.useContext(DensityContext))}
   />
 ));
 ContextMenuSubContent.displayName = ContextMenuPrimitive.SubContent.displayName;
@@ -251,7 +253,7 @@ const ContextMenuContent = React.forwardRef<
           onContextMenu?.(event);
           event.preventDefault();
         }}
-        {...props}
+        {...densityPlacement(props, React.useContext(DensityContext))}
         {...headedProps}
       />
     </ContextMenuPortal>

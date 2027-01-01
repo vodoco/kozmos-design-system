@@ -138,11 +138,13 @@ const FEATURES = ["Gate A12", "Gate A14", "Security desk"].map((name) => ({
  * the feature chosen.
  */
 export const WithHeader: Story = {
-  render: function WithHeaderStory() {
+  render: function WithHeaderStory(_args, { viewMode }) {
     const area = useRef<HTMLDivElement>(null);
     const [feature, setFeature] = useState("Gate A12");
     const [last, setLast] = useState("Nothing yet");
     useEffect(() => {
+      // On the docs page a reader opens it: it would take the page's focus.
+      if (viewMode === "docs") return;
       const box = area.current!.getBoundingClientRect();
       area.current!.dispatchEvent(
         new MouseEvent("contextmenu", {
@@ -152,9 +154,9 @@ export const WithHeader: Story = {
           clientY: box.top + 64,
         }),
       );
-    }, []);
+    }, [viewMode]);
     return (
-      <div style={{ height: 360 }}>
+      <div style={{ height: viewMode === "docs" ? undefined : 360 }}>
         <ContextMenu modal={false}>
           <ContextMenuTrigger asChild>
             <div

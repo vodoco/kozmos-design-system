@@ -6,6 +6,32 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **`KozmosRoutePreviewPanel` and `KozmosRouteOptionCard` are marked "Not in the SDK yet"** (decision 357). Use them only when they are
+  asked for by name: directions go from From and To (`KozmosRouteSetupPanel`) straight to the route (`KozmosRouteSummary`), and
+  step-free is a button on the map (`KozmosMapControlsGroup`). Their names and behaviour are as they were.
+- **What `KozmosRouteSetupPanel` says stands right under its title,** 4 below it, as one block beside the close. `description` was
+  under the close's row, 24 below the title. It now wraps before the close, and a panel with one is 20 shorter.
+- **`KozmosMapInfoPanel`'s close is black in the pale edge**, as a place's and the assistant's are, its cross at 20. It was a blue
+  cross at 24 with no edge. It stands where it did, and its `button_clicked` says `outline` and `neutral`.
+- **A long name in a list takes up to three lines** (decision 352, GAP-669) in `KozmosListbox`, `KozmosCombobox`,
+  `KozmosMultiSelect` and a route's places, then ends in "…". It was cut at one. What stands at the row's end, `trailing`, stays
+  there. A word wider than its line breaks at a syllable, with a hyphen, as Apple's own text does. At the accessibility
+  text sizes a name takes every line it needs, as before.
+- **`KozmosQRCode(value:label:)`** draws a text, usually a web address, as a code to scan (GAP-126): black squares on a white tile
+  of 132 in every theme, never mirrored, with every square the same whole number of the screen's pixels. `label` is required and
+  says what the code opens, in your words: VoiceOver finds one image with that name. `size` is the tile's, and `errorCorrection`, a
+  `KozmosQRErrorCorrection`, is how much of it can be covered and still be read. A text no code can hold draws nothing, and a
+  debug build logs it.
+- **A place's card keeps what it says to its four corners** (decision 359, GAP-674): `KozmosPOIResultCard`, and the rows of
+  `KozmosPOIResultGroup` and `KozmosPOIResultList`, in the SDK presentation, as on the web and Android.
+  - The name is at the top: 4 under the tab, or 12 from the top with no tab. Every line after it, and the time with what it
+    includes, ends 12 from the foot. They were in the middle of the card.
+  - The logo is in the top end corner, 16 from the top and from the end, with a number or without one.
+  - 80 tall at least is the whole press, its tab included: a result with a number, a logo and a time is 106 tall with its
+    line, and was 122. Measure the cards again if your app gives them a height.
+  - A long badge wraps beside the logo and the time, never under them, and a long time wraps in its half of the card.
+  - A live status is 4 under the line over it, as on the web and Android, and was 2, in both presentations.
+  - `presentationStyle: .legacy` is otherwise as it was, and VoiceOver says what it said.
 - **`KozmosLocationPin(label:route:)`** marks a route's points on the map with the marks the web's list of points gives them
   (decision 350): `.start` a ring of 20 in the theme's colour, `.stop` a grey ring of 16, each centred on its point, and `.end` a
   pin of 32 whose tip is on its point. No letters or numbers. `label` is required and says which point it is, in your words:
@@ -197,6 +223,10 @@ building")`, new: until the reply's first word is here the bubble holds those wo
   - **On an iPad it is as wide as the screen, as the web's**, where the system's was a card in the middle.
   - Its grip is a control for VoiceOver, "Sheet height": give `handleLabel`, `handleHint` and `detentLabel` in your
     product's language. The system's was in the phone's.
+- **Fixed: a slow drag was sometimes taken for the wrong part's.** A slow swipe on a `KozmosToast` could do nothing, and in
+  `KozmosBottomSheet` and `KozmosAdaptiveMapShell`'s panel a slow scroll at the tallest height, or a slow sideways drag over a
+  row that scrolls, could go to the sheet, so the contents stood still. Whose a drag is now goes by how far the finger has gone
+  since it came down.
 - **Fixed: a drag that stopped before the finger lifted was taken for a fling,** in `KozmosToast`, `KozmosBottomSheet` and
   `KozmosAdaptiveMapShell`'s sheet: UIKit keeps the speed of a finger that has stopped. Pulled fast a little way, held and
   let go, a toast went and a sheet moved to its next height. Each now stays, or goes back, as on the web and Android.

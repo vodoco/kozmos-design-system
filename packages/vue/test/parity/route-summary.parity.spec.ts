@@ -238,6 +238,17 @@ describe("KozmosRouteSummary draws what React's RouteSummary draws", () => {
       ["End"],
     ],
   };
+  for (const presentation of ["standalone", "hosted"] as const)
+    drawings[`A close in End's place, ${presentation} (decision 338)`] = [
+      { ...gate, presentation, onClose: noop },
+      {},
+      ["Close directions"],
+    ];
+  drawings["End, and no close, where both are listened for"] = [
+    { ...listened, onClose: noop, closeLabel: "Close" },
+    {},
+    ["End"],
+  ];
   for (const [name, [props, nodes, named]] of Object.entries(drawings))
     it(name, async () => {
       const { react, vue } = await both(props, nodes);
@@ -329,6 +340,21 @@ describe("KozmosRouteSummary does what React's does", () => {
       app.reset,
     );
     expect(react.calls).toEqual([["end"], ["start"], ["end"]]);
+    expect(vue).toEqual(react);
+  });
+
+  it("close fires as React's onClose, once, by its own label", async () => {
+    const props = { ...gate, closeLabel: "Wegbeschreibung schließen" };
+    const { react, vue } = await run(
+      {
+        react: (on) => () =>
+          reactSummary({ ...props, onClose: () => on("close")() }),
+        vue: (on) => () =>
+          h(KozmosRouteSummary, { ...props, onClose: on("close") }),
+      },
+      [() => buttonNamed(props.closeLabel).click()],
+    );
+    expect(react.calls).toEqual([["close"]]);
     expect(vue).toEqual(react);
   });
 

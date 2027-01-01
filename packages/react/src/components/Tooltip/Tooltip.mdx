@@ -1,5 +1,5 @@
 
-import { Canvas, Meta, Story, Source } from "@storybook/blocks";
+import { Canvas, Meta, Source } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as TooltipStories from './Tooltip.stories';
 import { PlatformSnippets } from '../PlatformSnippets';
@@ -10,9 +10,7 @@ import { PlatformSnippets } from '../PlatformSnippets';
 
 A popup that displays information related to an element when the element receives keyboard focus or the mouse hovers over it.
 
-<Canvas>
-  <Story of={TooltipStories.Default} />
-</Canvas>
+<Canvas of={TooltipStories.Default} />
 
 <Controls />
 

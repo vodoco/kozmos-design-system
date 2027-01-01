@@ -28,6 +28,7 @@ import {
   cn,
   FIELD_POPUP_CONTENT_CLASS,
   FIELD_POPUP_PLACEMENT,
+  densityPlacement,
 } from "#kozmos-recipes";
 import { ThemeKey, useKozmosDensity } from "../../theme/injection";
 
@@ -97,7 +98,10 @@ export const KozmosFieldPopper = defineComponent({
       { flush: "post" },
     );
 
-    const { side, align, sideOffset, collisionPadding } = FIELD_POPUP_PLACEMENT;
+    const { side, align, sideOffset, collisionPadding } = densityPlacement(
+      FIELD_POPUP_PLACEMENT,
+      density?.value,
+    );
     // Radix's options, written as floating-ui's defaults leave them: its
     // offset with no alignment offset, its shift on the main axis alone, and
     // its detectOverflowOptions, no boundary of its own (so the window) and
@@ -260,7 +264,10 @@ export const KozmosFieldPopper = defineComponent({
                   class: cn(FIELD_POPUP_CONTENT_CLASS, className as string),
                   ...rest,
                   style: [
-                    { width: "var(--radix-popper-anchor-width)" },
+                    {
+                      width:
+                        "calc(var(--radix-popper-anchor-width) / var(--kozmos-zoom, 1))",
+                    },
                     style,
                     at ? {} : { animation: "none" },
                   ],

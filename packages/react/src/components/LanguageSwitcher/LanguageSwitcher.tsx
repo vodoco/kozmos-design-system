@@ -16,6 +16,7 @@ import {
   LANGUAGE_SWITCHER_CONTENT_CLASS,
   LANGUAGE_SWITCHER_CONTENT_STYLE,
   LANGUAGE_SWITCHER_ERROR_CLASS,
+  LANGUAGE_SWITCHER_ERROR_TEXT_CLASS,
   LANGUAGE_SWITCHER_ITEM_CLASS,
   LANGUAGE_SWITCHER_TRIGGER_CLASS,
   languageSwitcherPendingClass,
@@ -201,7 +202,12 @@ export const LanguageSwitcher = React.forwardRef<
           </p>
           {error && (
             <div className={LANGUAGE_SWITCHER_ERROR_CLASS}>
-              <p id={`${id}-error`} role="alert" aria-live="assertive">
+              <p
+                id={`${id}-error`}
+                role="alert"
+                aria-live="assertive"
+                className={LANGUAGE_SWITCHER_ERROR_TEXT_CLASS}
+              >
                 {error}
               </p>
               {onRetry && (

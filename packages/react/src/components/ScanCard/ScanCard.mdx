@@ -1,0 +1,79 @@
+import { Canvas, Meta } from "@storybook/blocks";
+import { Controls } from "../DocumentationControls";
+import * as ScanCardStories from "./ScanCard.stories";
+import { PlatformSnippets } from "../PlatformSnippets";
+
+<Meta of={ScanCardStories} />
+
+# ScanCard
+
+A code to scan with the words that say what it opens, on a pale grey card for a place inside another
+card or panel. A kiosk shows one at the foot of a route, so a person can take it along. It is for
+screens other people's phones scan, so it is on the web alone.
+
+<Canvas of={ScanCardStories.Default} />
+
+<Controls />
+
+## Two ways
+
+- **Beside the words**, unless you say. Give the QRCode a `size` of 96. Where the words have less
+  than 8rem beside it, on a narrow card or in large text, they go under it.
+- **Over the words**, `orientation="vertical"`, all of it centred. Leave the QRCode at 132.
+
+<Canvas of={ScanCardStories.Vertical} />
+
+It has no edge and no shadow: it lies in a card, not over the map. Its corner is 24 and its padding
+16, and the code's tile has the corner that runs parallel to it.
+
+## The words
+
+All of them are yours. `title` says what the code is for and `description` what scanning it does.
+The title is plain words unless you give it a `titleLevel`. Give one where the card is a section of
+its own, a level under the heading it stands below.
+
+## Accessibility
+
+A screen reader finds the code, one image with the QRCode's `label`, then the title and the
+description. Nothing in the card takes focus.
+
+## Implementation
+
+<PlatformSnippets
+    react={`
+import { QRCode, ScanCard } from "@kozmos-ds/react";
+export function Example() {
+  return (
+    <ScanCard
+      title="Take it with you"
+      description="Scan to open the route on your phone."
+    >
+      <QRCode
+        value="https://example.com/r/4x9k2"
+        label="Opens the route on your phone"
+        size={96}
+      />
+    </ScanCard>
+  );
+}
+    `}
+    vue={`
+<script setup>
+import { KozmosQRCode, KozmosScanCard } from "@kozmos-ds/vue"
+</script>
+
+<template>
+  <KozmosScanCard
+    title="Take it with you"
+    description="Scan to open the route on your phone."
+  >
+    <KozmosQRCode
+      value="https://example.com/r/4x9k2"
+      label="Opens the route on your phone"
+      :size="96"
+    />
+  </KozmosScanCard>
+</template>
+    `}
+
+/>

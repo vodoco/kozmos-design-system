@@ -9457,7 +9457,7 @@ assertContains(
 assertContains(
   files.reactColorPickerRecipe,
   source.reactColorPickerRecipe,
-  '"repeat(auto-fill, 2rem)"',
+  "`repeat(auto-fill, ${zoomedRem(2)})`",
   "React ColorPicker preset grid fits as many swatches as its width holds",
 );
 assertContains(
@@ -12804,7 +12804,7 @@ assertContains(
 assertContains(
   files.reactFileUploadRecipe,
   source.reactFileUploadRecipe,
-  "mt-3 grid min-w-0 grid-cols-1 gap-2",
+  /FILE_UPLOAD_LIST_CLASS =\s*"[^"]*\bmt-3 grid\b/,
   "FileUpload list sits 12 under the dropzone on the web",
 );
 assertContains(

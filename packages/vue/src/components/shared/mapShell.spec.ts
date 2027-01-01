@@ -11,16 +11,20 @@ import {
 } from "vue";
 import { KozmosCombobox, KozmosMultiSelect } from "../../index";
 import {
+  injectMapInfoTrigger,
   injectMapPopupRegion,
   injectMapShellAttributionCompact,
   injectMapShellPanel,
   injectMapShellPanelFill,
   injectMapShellPresentation,
+  injectMapShellScreen,
+  provideMapInfoTrigger,
   provideMapPopupRegion,
   provideMapShellAttributionCompact,
   provideMapShellPanel,
   provideMapShellPanelFill,
   provideMapShellPresentation,
+  provideMapShellScreen,
   type MapPopupRegion,
   type MapShellPanelFill,
   type MapShellPresentation,
@@ -68,6 +72,7 @@ const read = () => {
   const Reader = defineComponent({
     setup() {
       const presentation = injectMapShellPresentation();
+      const screen = injectMapShellScreen();
       const region = injectMapPopupRegion();
       const compact = injectMapShellAttributionCompact();
       const panel = injectMapShellPanel();
@@ -75,6 +80,7 @@ const read = () => {
       return () => {
         Object.assign(seen, {
           presentation: presentation.value,
+          screen: screen.value,
           region: region.value,
           compact: compact.value,
           panel: panel.value,
@@ -88,14 +94,42 @@ const read = () => {
 };
 
 describe("the map shell's keys", () => {
+  it("hand the map information's button over as it is, and as it changes", async () => {
+    const seen: unknown[] = [];
+    const Reader = defineComponent({
+      setup() {
+        const button = injectMapInfoTrigger();
+        return () => {
+          seen.push(button.value);
+          return h("span");
+        };
+      },
+    });
+    mount(() => {}, Reader);
+    // React: MapInfoTriggerContext null.
+    expect(seen).toEqual([null]);
+    app!.unmount();
+
+    const draw = vi.fn(() => []);
+    const button = ref<(() => never[]) | null>(draw);
+    mount(() => provideMapInfoTrigger(button), Reader);
+    button.value = null;
+    await nextTick();
+    expect(seen.slice(1)).toEqual([draw, null]);
+    // It is handed over, never called as a getter.
+    expect(draw).not.toHaveBeenCalled();
+  });
+
   it("read React's defaults outside every shell", () => {
     const { seen, Reader } = read();
     mount(() => {}, Reader);
-    // React: MapShellPresentationContext null, MapPopupRegionContext null,
+    // React: MapShellPresentationContext null, MapShellScreenContext null,
+    // MapPopupRegionContext null,
     // MapShellAttributionCompactContext false, MapShellPanelContext false,
     // MapShellPanelFillContext null.
     expect(seen).toEqual({
       presentation: null,
+      screen: null,
       region: null,
       compact: false,
       panel: false,
@@ -116,6 +150,9 @@ describe("the map shell's keys", () => {
     const { seen, Reader } = read();
     mount(() => {
       provideMapShellPresentation(presentation);
+      provideMapShellScreen(() =>
+        presentation.value === "bottom" ? "tablet" : "phone",
+      );
       provideMapPopupRegion(region);
       provideMapShellAttributionCompact(() => compact.value);
       provideMapShellPanel(true);
@@ -123,6 +160,7 @@ describe("the map shell's keys", () => {
     }, Reader);
     expect(seen).toEqual({
       presentation: "side",
+      screen: "phone",
       region,
       compact: false,
       panel: true,
@@ -135,6 +173,7 @@ describe("the map shell's keys", () => {
     compact.value = true;
     await nextTick();
     expect(seen.presentation).toBe("bottom");
+    expect(seen.screen).toBe("tablet");
     expect(seen.compact).toBe(true);
   });
 

@@ -1,3 +1,4 @@
+import { COLUMNS_CLASS, type ColumnsLook, columnsStyle } from "./columns";
 import { revealWithin } from "./poi-result-scroll";
 
 /**
@@ -98,6 +99,14 @@ export const POI_RESULT_LIST_COUNT_CLASS = "sr-only";
 export const POI_RESULT_LIST_HEADER_CLASS = "mb-3";
 export const POI_RESULT_LIST_ITEMS_CLASS =
   "m-0 flex list-none flex-col gap-3 p-0";
+/** Side by side, in a list wide enough for them (`kozmos-result-columns`). */
+export const poiResultListItems = (columns: number): ColumnsLook =>
+  columns > 1
+    ? {
+        class: `${COLUMNS_CLASS} kozmos-result-columns`,
+        style: columnsStyle(columns),
+      }
+    : { class: POI_RESULT_LIST_ITEMS_CLASS };
 
 /**
  * The empty slot's box. Pad a string; never pad a component: EmptyState

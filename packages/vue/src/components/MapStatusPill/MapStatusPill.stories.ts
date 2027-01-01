@@ -142,7 +142,7 @@ export const CalculatingStepFreeRoute: Story = {
   args: { tone: "progress", children: "Calculating step-free route" },
 };
 
-/** As wide as what it says, up to a map control's longest, then wrapping. */
+/** As wide as what it says, up to 416 or the room it is given, then wrapping. */
 export const LongerWordsWrap: Story = {
   args: {
     tone: "danger",
@@ -154,6 +154,7 @@ export const LongerWordsWrap: Story = {
 /**
  * Past three lines the words end in "…" (GAP-338). The whole notice is
  * still announced: this one is 82 characters, and warns in development.
+ * Drawn 160 wide, the room the bottom corners of a phone 320 wide leave it.
  */
 export const LongNoticeIsCut: Story = {
   args: {
@@ -161,6 +162,9 @@ export const LongNoticeIsCut: Story = {
     children:
       "The availability of Phone Pod 2.14 can no longer be confirmed. You can keep going.",
   },
+  render: (args) => ({
+    setup: () => () => h("div", { style: { width: "160px" } }, [pill(args)]),
+  }),
 };
 
 /** The mark stays on the side reading starts from. */

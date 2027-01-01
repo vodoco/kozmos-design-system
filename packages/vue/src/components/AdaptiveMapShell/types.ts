@@ -15,6 +15,8 @@ export interface KozmosPanelDetentMeasures {
    * there is none. A floor for the collapsed detent, not an anchor.
    */
   headerBottom?: number;
+  /** The content detent is the content's own height, however short it is. */
+  hugs?: boolean;
 }
 
 /** What a drag that starts on the sheet does: React's `PanelDragKind`. */

@@ -62,7 +62,7 @@ export function MapHost({
   and posture change. Regions are clipped to the shell's safe bounds; invalid/empty regions
   are discarded. Unsupported device APIs fall back to omitting the input.
 - `onLayoutChange` reports renderer `mapBounds`, `panelBounds`, physical `occlusions`, settled
-  `presentation` and `collisionInsets`. Bounds are shell-local; padding is **relative to the
+  `presentation`, `screen` and `collisionInsets`. Bounds are shell-local; padding is **relative to the
   reported map rectangle**. Subtract `mapBounds.x/y` when converting occlusions to renderer-local
   rectangles. Ignore the initial zero-size geometry until the host has measurable dimensions.
 - `collisionInsets` is minimum host camera padding. It is combined with measured panel, top-bar
@@ -73,10 +73,66 @@ export function MapHost({
   obstructions. Use `occlusions` where the engine supports them. A panel in another region does
   not add camera padding to the map region.
 
+## What screen the map is on
+
+`screen` is the kind of screen the shell is on, `"phone"`, `"tablet"`, `"desktop"` or `"kiosk"` (`MapScreen`
+in `@kozmos-ds/product-contracts`), so that everything on a map chooses what it holds by one rule. It is
+read from the shell's own box, never the window's, before any safe area or keyboard is taken off it, and
+from whether the screen's main pointer is a finger, `(hover: none) and (pointer: coarse)`, which tells a
+tablet on its side from a desktop as wide (decision 337). The shell hears that change, and a browser that
+cannot say has a mouse:
+
+1. `phone`: under 600 wide, or under 480 tall and under 1024 wide. The second is a phone on its side.
+2. `tablet`: any other box under 1024 wide, and under 1600 wide with a finger.
+3. `desktop`: from 1024 wide with a mouse, however short, and from 1600 wide with either. A short map
+   across a page is not a phone's, so it keeps its written credits.
+4. `kiosk`: a box of any size in the `kiosk` density (decision 279), before the other three are asked.
+
+| The shell's box    | `screen`  | `presentation` with a panel | Where the panel stands               | What it is                |
+| ------------------ | --------- | --------------------------- | ------------------------------------ | ------------------------- |
+| 390 × 844          | `phone`   | `bottom`                    | a sheet as wide as the map           | a phone                   |
+| 466 × 678          | `phone`   | `bottom`                    | the same                             | a folding phone, closed   |
+| 874 × 402          | `phone`   | `bottom`                    | a sheet 353 wide, 48 in at the start | a phone on its side       |
+| 951 × 669          | `tablet`  | `bottom`                    | a sheet 402 wide, in the middle      | a folding phone, open     |
+| 669 × 951          | `tablet`  | `bottom`                    | the same                             | the same, upright         |
+| 834 × 1210         | `tablet`  | `bottom`                    | the same                             | a tablet, upright         |
+| 1210 × 834, finger | `tablet`  | `bottom`                    | the same                             | the same, on its side     |
+| 1210 × 834, mouse  | `desktop` | `side`                      | beside the map, 416 at most          | a small desktop           |
+| 1200 × 400, mouse  | `desktop` | `side`                      | beside the map, 416 at most          | a short map across a page |
+| 1920 × 1080, kiosk | `kiosk`   | `bottom`                    | a card 760 wide between the corners  | a kiosk                   |
+| 1080 × 1920, kiosk | `kiosk`   | `bottom`                    | a card 402 wide above the corners    | the same, upright         |
+
+`screen` says what a map holds, and `presentation` where its panel stands. A phone's map, upright or
+on its side, holds no language switcher, no written credits under the logo, no Exit building, and no
+search or categories over it (decisions 236, 246 and 298). `MapAttribution` reads the rule by itself; for
+the rest an app draws the part unless `screen` is `phone`: a tablet has a sheet too, with room at both
+sides of it. The same value is on the shell's element as `data-map-screen`. A map whose host shortens it
+for a keyboard is read by the box it then has. SwiftUI and Compose do not report a screen yet.
+
 ## Current React policy
 
-`panelPresentation="auto"` uses a side panel when the chosen local region is at least 720×160px;
-otherwise it uses a docked bottom panel. Width is capped at 416px and 42% of the local region.
+`panelPresentation="auto"` uses a side panel on a desktop (`screen`, above) whose chosen local region
+is at least 720×160px: 42% of the region's width, 416px at most (decision 338). Everywhere else it uses a
+bottom sheet, whose place across the map the same screen decides: as wide as the map on a phone held
+upright; 353px wide and 48px from the start edge on a phone on its side (decision 336); 402px wide and in
+the middle on a tablet (decision 337). A region under 560px wide, a folded half for one, keeps the whole
+width. Browse, a place's details, a route's setup, its preview and the summary while walking all take the
+panel's place, so none of them asks for `"bottom"` itself.
+
+A ManoeuvreCard in `topBar` stands with the route: across the top of an upright phone, above the sheet and
+as wide on a phone on its side, and in the middle of a tablet. On a phone on its side a sheet pulled up
+covers the turn, which is then hidden and hands a keyboard's focus to the sheet's grip. A desktop draws no
+turn (decision 351): its panel lists every step, so give RouteSummary its steps there, because they are the
+directions. A ManoeuvreCard in `topBar` is then hidden, out of the accessibility tree, and no part of the
+insets. Any other top bar stays across the map.
+
+On a kiosk the panel is a card, not a sheet: it hugs what it holds, up to three fifths of the map or the 376
+that a search, a row of matches and a keyboard take, grows up from its foot, and has no grip, so
+`panelDetents`, `panelFraction` and `panelSizing` do nothing there. The card's widths are in the kiosk's
+units, 1.8 of the page's pixels each (decisions 339 and 353). What the snapshot reports and what the host
+gives, `collisionInsets` and the safe areas, are in the page's pixels on a kiosk as elsewhere, because the
+map is. A kiosk stands still, so it draws no turn either.
+
 These are implementation thresholds, not names for device models or universal native breakpoints.
 The host can request `"side"` or `"bottom"` explicitly.
 
@@ -125,8 +181,9 @@ Wide search/details panels hug short content and cap long content above the foot
 The optional measured `attribution` slot remains centered on the full map, not the space beside
 a panel. Corners keep equal side/bottom insets, as if there were no attribution. It never moves, on
 any platform, and has the map's whole width: where the two meet, a corner covers it, on top and
-taking the press (decision 296). Bottom sheets reserve the attribution above them. MapInfo resizes the map host on wide
-screens; it does not replace the shell's internal browse panel.
+taking the press (decision 296). A bottom sheet as wide as the map reserves the attribution above it; a
+sheet in part of the map stands over what it reaches. MapInfo opens over the map's end from 600 wide and
+never resizes the map on the web; it does not replace the shell's internal browse panel.
 
 FloorSelector popups in registered corners use the available shell region, may move horizontally
 beside a long same-side panel, scroll to selection, and dismiss if their region disappears.

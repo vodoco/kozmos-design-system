@@ -25,10 +25,23 @@ final class KozmosFingerPanTests: XCTestCase {
         XCTAssertEqual(rest.speed(fast, liftedAt: 5.36), fast, "it set off again")
     }
 
+    /// From where it came down, however it went, and none before it has.
+    func testItsWayIsFromWhereItCameDown() {
+        var rest = KozmosFingerRest()
+        XCTAssertNil(rest.way)
+        rest.moved(to: CGPoint(x: 10, y: 4), at: 5)
+        XCTAssertEqual(rest.way?.from, rest.way?.to)
+        rest.moved(to: CGPoint(x: 15, y: 9), at: 5.1)
+        rest.moved(to: CGPoint(x: 20, y: 5), at: 5.2)
+        XCTAssertEqual(rest.way?.from, CGPoint(x: 10, y: 4))
+        XCTAssertEqual(rest.way?.to, CGPoint(x: 20, y: 5))
+    }
+
     func testTheNextDragStartsAfresh() {
         var rest = KozmosFingerRest()
         rest.moved(to: CGPoint(x: 70, y: 0), at: 5)
         rest.reset()
+        XCTAssertNil(rest.way)
         rest.moved(to: CGPoint(x: 70, y: 0), at: 9)
         XCTAssertEqual(rest.speed(fast, liftedAt: 9.01), fast)
     }

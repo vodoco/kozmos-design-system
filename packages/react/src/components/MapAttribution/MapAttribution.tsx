@@ -14,11 +14,15 @@ import {
   mapAttributionBrandClass,
   mapAttributionClass,
   mapAttributionOverflows,
+  mapAttributionOnPhone,
   mapAttributionShowsCredits,
   pointrLogo,
 } from "../../recipes/map-attribution";
 import { MapShellAttributionCompactContext } from "../AdaptiveMapShell/map-shell-attribution";
-import { MapShellPresentationContext } from "../AdaptiveMapShell/map-shell-presentation";
+import {
+  MapShellPresentationContext,
+  MapShellScreenContext,
+} from "../AdaptiveMapShell/map-shell-presentation";
 import { DensityScope } from "../../theme/DensityScope";
 
 /** Presentation data supplied by the host, in display order. IDs must be unique. */
@@ -37,10 +41,11 @@ export interface MapAttributionProps extends React.HTMLAttributes<HTMLElement> {
   showBrand?: boolean;
   /**
    * Whether the credits show (decision 246). Unset, they show everywhere but
-   * on a phone, AdaptiveMapShell's bottom-sheet layout, where an attribution
-   * that draws its brand is the Pointr logo alone. A product whose map data's
-   * licence asks for a visible credit (OpenStreetMap's, for one) turns them
-   * on there. With no brand drawn they show unless turned off.
+   * on a phone, either way up, and wherever AdaptiveMapShell's panel is a
+   * sheet: there an attribution that draws its brand is the Pointr logo
+   * alone. A product whose map data's licence asks for a visible credit
+   * (OpenStreetMap's, for one) turns them on there. With no brand drawn they
+   * show unless turned off.
    */
   showCredits?: boolean;
   /** Map uses transparent, haloed credits; surface uses an opaque themed background. */
@@ -95,10 +100,13 @@ export const MapAttribution = React.forwardRef<
     // gives way to them. With no brand drawn, the credits show unless turned
     // off, and keep their full height, wherever they are.
     const compact = React.useContext(MapShellAttributionCompactContext);
-    const presentation = React.useContext(MapShellPresentationContext);
+    const onPhone = mapAttributionOnPhone(
+      React.useContext(MapShellScreenContext),
+      React.useContext(MapShellPresentationContext),
+    );
     const hasBrand = showBrand && brand != null && brand !== false;
     const hasCredits =
-      mapAttributionShowsCredits(showCredits, presentation, hasBrand) &&
+      mapAttributionShowsCredits(showCredits, onPhone, hasBrand) &&
       credits.length > 0;
     // The brand's box, which the shell measures to know whether the whole
     // attribution fits. Given way, it stays laid out at the width it would
@@ -106,7 +114,7 @@ export const MapAttribution = React.forwardRef<
     // it fits again (GAP-135). With no credits it is the whole attribution,
     // and on a phone too: the logo and the credits under it are whole or
     // absent, never the credits without the logo.
-    const whole = !hasCredits || (hasBrand && presentation === "bottom");
+    const whole = !hasCredits || (hasBrand && onPhone);
     const brandBox = {
       [MAP_ATTRIBUTION_BRAND_ATTRIBUTE]: "",
       ...(compact && { "aria-hidden": true, ...inert }),

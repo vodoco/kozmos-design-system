@@ -46,6 +46,8 @@ import { KozmosRouteOptionCard } from "../RouteOptionCard/RouteOptionCard";
 import { styleAttribute } from "../style";
 
 /**
+ * Not in the SDK yet, so use it only when it is asked for by name.
+ *
  * Vue's counterpart of React's RoutePreviewPanel: where to, the ways there as
  * KozmosRouteOptionCards side by side, and what goes on, drawn from the same
  * recipe (`recipes/route-preview-panel.ts`) under a touch KozmosDensityScope

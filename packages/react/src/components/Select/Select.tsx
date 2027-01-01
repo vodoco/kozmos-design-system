@@ -34,6 +34,8 @@ import { FieldWrapper, type MixedValueProps } from "../FieldWrapper";
 import { useKozmosAnalytics } from "../../utils/analytics";
 import { inertOutside } from "../../utils/modal-inert";
 import { useInputModality } from "../../utils/input-modality";
+import { densityPlacement } from "../../recipes/kiosk";
+import { DensityContext } from "../../theme/density-context";
 
 const SelectPortal = createThemePortal(SelectPrimitive.Portal);
 
@@ -271,6 +273,7 @@ const SelectContent = React.forwardRef<
   ) => {
     const release = React.useRef<(() => void) | undefined>();
     const listboxId = React.useContext(SelectListboxIdContext);
+    const density = React.useContext(DensityContext);
     // Radix focuses its items under the pointer too, so the row's keyboard
     // ring reads which hand moved last (owned-selection.css).
     const modality = useInputModality();
@@ -306,7 +309,7 @@ const SelectContent = React.forwardRef<
           // GAP-137 made Combobox's): Radix's panel, which holds the
           // scroll buttons, is presentation, and its viewport the listbox.
           {...(listboxId ? { role: "presentation", id: undefined } : null)}
-          {...props}
+          {...densityPlacement(props, density)}
         >
           <SelectScrollUpButton />
           <SelectPrimitive.Viewport

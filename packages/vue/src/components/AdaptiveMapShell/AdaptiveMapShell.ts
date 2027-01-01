@@ -26,6 +26,7 @@ import {
   cn,
   createPanelDrag,
   keepMapShellMeasures,
+  leaveCoveredTurn,
   MAP_SHELL_ATTRIBUTION_CONTENT,
   MAP_SHELL_BOTTOM_ROW_CLASS,
   MAP_SHELL_CLASS,
@@ -34,6 +35,7 @@ import {
   MAP_SHELL_GRIP_CLASS,
   MAP_SHELL_SAFE_AREA,
   MAP_SHELL_STATUS_CONTENT,
+  MAP_SHELL_TOP_END_STACK_CLASS,
   MAP_SHELL_TOP_ROW_CLASS,
   observeMapShell,
   observeMapShellKeyboard,
@@ -46,11 +48,13 @@ import {
 import { KozmosDensityScope } from "../DensityScope/DensityScope";
 import { drawsSomething } from "../drawn";
 import {
+  injectMapInfoTrigger,
   provideMapPopupRegion,
   provideMapShellAttributionCompact,
   provideMapShellPanel,
   provideMapShellPanelFill,
   provideMapShellPresentation,
+  provideMapShellScreen,
 } from "../shared/mapShell";
 import { useScrollsMark } from "../shared/useScrollsMark";
 import { styleAttribute } from "../style";
@@ -137,7 +141,7 @@ const MapShellSlot = defineComponent({
  * `layoutChange` tells the whole layout. Both are told once as the shell
  * mounts, before it has measured itself, as React's are.
  *
- * It provides the five keys of `shared/mapShell.ts` to what it hosts: how it
+ * It provides the six keys of `shared/mapShell.ts` to what it hosts: how it
  * presents its panel, where a corner's popup may open, that the attribution
  * must give way, that a part is in its panel, and the claim of a part that
  * fills it.
@@ -202,7 +206,10 @@ export const KozmosAdaptiveMapShell = defineComponent({
     },
     /** A single-detent shorthand: the sheet rests at this fraction (0.12–0.94) and offers no other. */
     panelFraction: { type: Number, default: undefined },
-    /** A single-detent shorthand: `content` fits the sheet to what it holds, between collapsed and large. */
+    /**
+     * A single-detent shorthand: `content` fits the sheet to what it holds, between collapsed and large.
+     * On a phone on its side and on a tablet it goes down to collapsed by its grip too.
+     */
     panelSizing: {
       type: String as PropType<"fraction" | "content">,
       default: "fraction",
@@ -271,8 +278,9 @@ export const KozmosAdaptiveMapShell = defineComponent({
     controlsTopStart?: () => VNode[];
     controlsTopEnd?: () => VNode[];
     /**
-     * Across the top of the map, for guidance or the app banner. Not for a
-     * search or a chosen category: those are the first thing in the panel, its
+     * Across the top of the map, for guidance or the app banner. A desktop
+     * draws no ManoeuvreCard: give its panel the route's steps (decision 351).
+     * Not for a search or a chosen category: those are the first thing in the panel, its
      * `panelHeader`, beside the map and in a phone's sheet (decision 298).
      */
     topBar?: () => VNode[];
@@ -372,10 +380,15 @@ export const KozmosAdaptiveMapShell = defineComponent({
     const controlsBottomEnd = hosted("controlsBottomEnd", popupRegion("end"));
     const controlsTopStart = hosted("controlsTopStart");
     const controlsTopEnd = hosted("controlsTopEnd");
+    // MapInfo's button, when it hands it to the shell inside it.
+    const informationTrigger = injectMapInfoTrigger();
+    const hasTopEnd = () =>
+      controlsTopEnd.draws.value || informationTrigger.value !== null;
     const status = hosted("status");
-    const attribution = hosted("attribution", () =>
-      provideMapShellAttributionCompact(() => shell.value.attributionCompact),
-    );
+    const attribution = hosted("attribution", () => {
+      provideMapShellAttributionCompact(() => shell.value.attributionCompact);
+      provideMapShellScreen(() => shell.value.screen);
+    });
     const panel = hosted("panel", () => {
       provideMapShellPanel(true);
       provideMapShellPanelFill((fillRoot) => {
@@ -407,7 +420,7 @@ export const KozmosAdaptiveMapShell = defineComponent({
         controlsBottomStart: controlsBottomStart.draws.value,
         controlsBottomEnd: controlsBottomEnd.draws.value,
         controlsTopStart: controlsTopStart.draws.value,
-        controlsTopEnd: controlsTopEnd.draws.value,
+        controlsTopEnd: hasTopEnd(),
         status: status.draws.value,
         attribution: attribution.draws.value,
         panel: panel.draws.value,
@@ -539,19 +552,20 @@ export const KozmosAdaptiveMapShell = defineComponent({
       report(shell.value.snapshot);
       watch(() => shell.value.snapshot, report, post);
       watch(
-        () =>
-          [
+        () => [
+          ...[
             topBar,
             controls,
             controlsBottomStart,
             controlsBottomEnd,
             controlsTopStart,
-            controlsTopEnd,
             status,
             attribution,
             panel,
             panelHeader,
           ].map((slot) => slot.draws.value),
+          hasTopEnd(),
+        ],
         observe,
         post,
       );
@@ -563,6 +577,13 @@ export const KozmosAdaptiveMapShell = defineComponent({
       watch(
         () => shell.value.contentFrame,
         () => reread(),
+        post,
+      );
+      watch(
+        () => shell.value.turnCovered,
+        (covered) => {
+          if (covered) leaveCoveredTurn(bar.element.value, handle.value);
+        },
         post,
       );
       watch(
@@ -674,7 +695,7 @@ export const KozmosAdaptiveMapShell = defineComponent({
                   topBar.box(),
                 ])
               : null,
-            controlsTopStart.draws.value || controlsTopEnd.draws.value
+            controlsTopStart.draws.value || hasTopEnd()
               ? h(
                   "div",
                   {
@@ -685,7 +706,23 @@ export const KozmosAdaptiveMapShell = defineComponent({
                   [
                     h("div", { class: MAP_SHELL_TOP_ROW_CLASS }, [
                       corner(controlsTopStart, MAP_SHELL_CORNER_START),
-                      corner(controlsTopEnd, MAP_SHELL_CORNER_END),
+                      informationTrigger.value
+                        ? h(
+                            "div",
+                            {
+                              class: MAP_SHELL_TOP_END_STACK_CLASS,
+                              style: MAP_SHELL_CORNER_END,
+                            },
+                            [
+                              controlsTopEnd.draws.value
+                                ? controlsTopEnd.box()
+                                : null,
+                              h(MapShellSlot, {
+                                draw: informationTrigger.value,
+                              }),
+                            ],
+                          )
+                        : corner(controlsTopEnd, MAP_SHELL_CORNER_END),
                     ]),
                   ],
                 )
@@ -799,6 +836,8 @@ export const KozmosAdaptiveMapShell = defineComponent({
                       {
                         ref: panelContent,
                         ...attributes(layout.panelContent),
+                        "aria-label":
+                          layout.panelContent.role && props.panelLabel,
                       },
                       [panel.box()],
                     ),

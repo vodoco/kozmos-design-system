@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as SignalMeterStories from "./SignalMeter.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -11,9 +11,7 @@ How strongly a thing is heard now, such as a beacon while a person walks towards
 from 0 to 100, with the reading over it and a line of words under it. For a task that gets done,
 such as an upload, use Progress.
 
-<Canvas>
-  <Story of={SignalMeterStories.Default} />
-</Canvas>
+<Canvas of={SignalMeterStories.Default} />
 
 <Controls />
 
@@ -30,9 +28,7 @@ such as an upload, use Progress.
 
 All the words are yours, so translate them. `label` is not drawn: your heading says it.
 
-<Canvas>
-  <Story of={SignalMeterStories.Tones} />
-</Canvas>
+<Canvas of={SignalMeterStories.Tones} />
 
 Never let the tone alone say it. "Strong" and "Weak" are words, in `description` or in your heading.
 
@@ -42,9 +38,7 @@ The bar moves to a new value in Progress's 0.15 seconds. With motion reduced, by
 DesignConfigProvider, it is there at once. Give it a steady value: average what the radio hears, a
 few times a second, or the bar trembles.
 
-<Canvas>
-  <Story of={SignalMeterStories.Walking} />
-</Canvas>
+<Canvas of={SignalMeterStories.Walking} />
 
 ## Accessibility
 

@@ -3,7 +3,10 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MapAttribution } from "./MapAttribution";
 import { MapShellAttributionCompactContext } from "../AdaptiveMapShell/map-shell-attribution";
-import { MapShellPresentationContext } from "../AdaptiveMapShell/map-shell-presentation";
+import {
+  MapShellPresentationContext,
+  MapShellScreenContext,
+} from "../AdaptiveMapShell/map-shell-presentation";
 
 const credits = [
   { id: "owner", label: "© Example indoor data" },
@@ -175,7 +178,7 @@ describe("MapAttribution", () => {
       ).toBeNull();
     });
   });
-  // Decision 246: on a phone, AdaptiveMapShell's bottom-sheet layout, the attribution is the
+  // Decision 246: on a phone, and wherever AdaptiveMapShell's panel is a sheet, the attribution is the
   // Pointr logo alone; the credits are an option the product turns on, and the logo never gives
   // way to them. Anywhere else the credits show unless the product turns them off.
   describe("on a phone", () => {
@@ -183,13 +186,31 @@ describe("MapAttribution", () => {
       presentation: "bottom" | "side" | "separated",
       children: ReactNode,
       compact = false,
+      screen: "phone" | "tablet" | "desktop" = presentation === "bottom"
+        ? "phone"
+        : "desktop",
     ) => (
-      <MapShellPresentationContext.Provider value={presentation}>
-        <MapShellAttributionCompactContext.Provider value={compact}>
-          {children}
-        </MapShellAttributionCompactContext.Provider>
-      </MapShellPresentationContext.Provider>
+      <MapShellScreenContext.Provider value={screen}>
+        <MapShellPresentationContext.Provider value={presentation}>
+          <MapShellAttributionCompactContext.Provider value={compact}>
+            {children}
+          </MapShellAttributionCompactContext.Provider>
+        </MapShellPresentationContext.Provider>
+      </MapShellScreenContext.Provider>
     );
+    it("draws the logo alone on a phone whose panel an app asked to stand beside the map", () => {
+      const { rerender } = render(
+        shell("side", <MapAttribution credits={credits} />, false, "phone"),
+      );
+      expect(screen.getByRole("img", { name: "Pointr" })).toBeInTheDocument();
+      expect(
+        screen.queryByText("© Example indoor data"),
+      ).not.toBeInTheDocument();
+      rerender(
+        shell("side", <MapAttribution credits={credits} />, false, "tablet"),
+      );
+      expect(screen.getByText("© Example indoor data")).toBeInTheDocument();
+    });
     it("draws the Pointr logo alone unless the product turns the credits on", () => {
       const { rerender } = render(
         shell("bottom", <MapAttribution credits={credits} />),

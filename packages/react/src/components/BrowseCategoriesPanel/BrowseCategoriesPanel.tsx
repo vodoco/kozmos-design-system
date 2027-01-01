@@ -7,11 +7,11 @@ import { DensityScope } from "../../theme/DensityScope";
 import {
   BROWSE_CATEGORIES_ACTIONS_CLASS,
   BROWSE_CATEGORIES_CLASS,
-  BROWSE_CATEGORIES_GRID_CLASS,
   BROWSE_CATEGORIES_HEADER_CLASS,
   BROWSE_CATEGORIES_ITEM_CLASS,
   BROWSE_CATEGORIES_SEARCH_CLASS,
   browseCategoriesContentClass,
+  browseCategoriesGrid,
 } from "../../recipes/browse-categories-panel";
 import { PANEL_STATUS_BOX_CLASS } from "../../recipes/panel-status-box";
 
@@ -28,6 +28,12 @@ export interface BrowseCategoriesPanelProps extends Omit<
   search?: React.ReactNode;
   actions?: React.ReactNode;
   emptyState?: React.ReactNode;
+  /**
+   * How many tiles stand side by side, in a panel wide enough for them: 8 on
+   * a wide kiosk's card, say. Four at the least, and as many as fit when they
+   * do not all.
+   */
+  columns?: number;
 }
 
 const BrowseCategoriesPanel = React.forwardRef<
@@ -45,11 +51,13 @@ const BrowseCategoriesPanel = React.forwardRef<
       search,
       actions,
       emptyState,
+      columns = 4,
       ...props
     },
     ref,
   ) => {
     const hasHeader = Boolean(search || actions);
+    const grid = browseCategoriesGrid(columns);
     return (
       // The SDK's touch geometry under any density (decision 89).
       <DensityScope density="touch" asChild>
@@ -73,7 +81,10 @@ const BrowseCategoriesPanel = React.forwardRef<
             {categories.length === 0 ? (
               <div className={PANEL_STATUS_BOX_CLASS}>{emptyState}</div>
             ) : (
-              <ul className={BROWSE_CATEGORIES_GRID_CLASS}>
+              <ul
+                className={grid.class}
+                style={grid.style as React.CSSProperties}
+              >
                 {categories.map((category) => (
                   <li
                     className={BROWSE_CATEGORIES_ITEM_CLASS}

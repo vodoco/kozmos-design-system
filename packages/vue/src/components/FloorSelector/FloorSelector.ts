@@ -41,6 +41,7 @@ import {
   markedResultCount,
   scrollbarFor,
   USER_LEVEL_DOT_CLASS,
+  ownBox,
 } from "#kozmos-recipes";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
 import { KozmosButton } from "../Button/Button";
@@ -274,8 +275,8 @@ const KozmosCollapsibleFloorSelector = defineComponent({
             measured.value = { list, scrollable: overflows };
           if (!now || list.clientHeight <= 0 || !overflows) return;
           // Scroll this list only; never move the embedding page.
-          const item = now.getBoundingClientRect();
-          const viewport = list.getBoundingClientRect();
+          const item = ownBox(now);
+          const viewport = ownBox(list);
           if (item.top < viewport.top || item.bottom > viewport.bottom) {
             list.scrollTop +=
               item.top -

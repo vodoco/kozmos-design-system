@@ -109,6 +109,17 @@ test("a tarball that holds exactly what its exports reach passes", () => {
   });
 });
 
+// Vue's build copies the QR encoder in, so its tarball carries the encoder's
+// licence, which no export names.
+test("the licences of what a build copies in ship though no export reaches them", () => {
+  const { unreachable } = closureOf({
+    ...vueTarball,
+    "package/THIRD-PARTY-NOTICES": "",
+    "package/dist/THIRD-PARTY-NOTICES": "",
+  });
+  assert.deepEqual(unreachable, ["package/dist/THIRD-PARTY-NOTICES"]);
+});
+
 test("a file no export reaches is named", () => {
   assert.deepEqual(
     closureOf({ ...vueTarball, "package/dist/esm/recipes/stray.mjs": "" })

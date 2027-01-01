@@ -5,6 +5,7 @@ import { MapControlButton } from "../MapControlButton";
 import { DensityScope } from "../../theme/DensityScope";
 import { createThemePortal } from "../../theme/ThemePortal";
 import { cn } from "../../utils";
+import { MapInfoTriggerContext } from "../AdaptiveMapShell/map-shell-presentation";
 import {
   MAP_INFO_BACKDROP_CLASS,
   MAP_INFO_DIALOG_CLASS,
@@ -38,11 +39,22 @@ export interface MapInfoProps extends Omit<
   /** The existing map shell. Kept mounted when Info opens, closes or changes presentation. */
   children: React.ReactNode;
   triggerLabel?: string;
+  /**
+   * Where the button that opens the information stands: `overlay`, over the
+   * top end corner of whatever map is inside, or `shell`, in the top end
+   * corner of the AdaptiveMapShell inside, under what its `controlsTopEnd`
+   * holds, so that neither covers the other.
+   * @default "overlay"
+   */
+  triggerPlacement?: "overlay" | "shell";
   /** Hide the capability without hiding map content. */
   available?: boolean;
 }
 
-/** Non-modal logical-end panel on wide hosts; full-viewport modal on compact hosts. */
+/**
+ * Non-modal logical-end panel on wide hosts; full-viewport modal on compact
+ * hosts. On a wide kiosk the panel is modal at the end, over a dimmed map.
+ */
 export const MapInfo = React.forwardRef<HTMLDivElement, MapInfoProps>(
   (
     {
@@ -50,6 +62,7 @@ export const MapInfo = React.forwardRef<HTMLDivElement, MapInfoProps>(
       onOpenChange,
       children,
       triggerLabel = "Information",
+      triggerPlacement = "overlay",
       available = true,
       className,
       style,
@@ -62,12 +75,39 @@ export const MapInfo = React.forwardRef<HTMLDivElement, MapInfoProps>(
     const close = React.useRef<HTMLButtonElement>(null);
     const pane = React.useRef<HTMLDivElement>(null);
     const [wide, setWide] = React.useState(false);
+    const [kiosk, setKiosk] = React.useState(false);
+    const modal = !wide || kiosk;
     const [faq, setFAQ] = React.useState("");
     const shown = open && available;
+    const inShell = triggerPlacement === "shell";
     React.useImperativeHandle(ref, () => root.current!, []);
-    useLayoutEffect(() => watchMapInfoWidth(root.current!, setWide), []);
+    useLayoutEffect(
+      () =>
+        watchMapInfoWidth(root.current!, (isWide, isKiosk) => {
+          setWide(isWide);
+          setKiosk(isKiosk);
+        }),
+      [],
+    );
+    const opener = available ? (
+      // In the shell it keeps its place while the information is open, so
+      // that what stands round it does not move and focus can come back.
+      <div
+        {...(inShell
+          ? { style: { visibility: shown ? "hidden" : undefined } }
+          : { className: MAP_INFO_TRIGGER_CLASS, hidden: shown })}
+      >
+        <Dialog.Trigger asChild>
+          <MapControlButton
+            ref={trigger}
+            icon={<InfoCircle />}
+            label={triggerLabel}
+          />
+        </Dialog.Trigger>
+      </div>
+    ) : null;
     return (
-      <Dialog.Root open={shown} onOpenChange={onOpenChange} modal={!wide}>
+      <Dialog.Root open={shown} onOpenChange={onOpenChange} modal={modal}>
         {/* The SDK's touch geometry under any density, the map shell in
             it and the pane it opens included (decision 89). */}
         <DensityScope density="touch" asChild>
@@ -79,25 +119,22 @@ export const MapInfo = React.forwardRef<HTMLDivElement, MapInfoProps>(
             data-info-open={shown}
             data-info-presentation={mapInfoPresentation(wide)}
           >
-            <div className={MAP_INFO_MAP_CLASS}>{children}</div>
-            {available && (
-              <div className={MAP_INFO_TRIGGER_CLASS} hidden={shown}>
-                <Dialog.Trigger asChild>
-                  <MapControlButton
-                    ref={trigger}
-                    icon={<InfoCircle />}
-                    label={triggerLabel}
-                  />
-                </Dialog.Trigger>
-              </div>
-            )}
+            <MapInfoTriggerContext.Provider value={inShell ? opener : null}>
+              <div className={MAP_INFO_MAP_CLASS}>{children}</div>
+            </MapInfoTriggerContext.Provider>
+            {!inShell && opener}
             <Portal container={wide ? root.current : undefined}>
-              {!wide && <Dialog.Overlay className={MAP_INFO_BACKDROP_CLASS} />}
+              {modal && (
+                <Dialog.Overlay
+                  className={MAP_INFO_BACKDROP_CLASS}
+                  data-presentation={mapInfoPresentation(wide)}
+                />
+              )}
               <Dialog.Content
                 ref={pane}
                 className={MAP_INFO_DIALOG_CLASS}
                 data-presentation={mapInfoPresentation(wide)}
-                aria-modal={wide ? undefined : true}
+                aria-modal={modal || undefined}
                 aria-describedby={undefined}
                 onOpenAutoFocus={(event) => {
                   event.preventDefault();
@@ -109,11 +146,11 @@ export const MapInfo = React.forwardRef<HTMLDivElement, MapInfoProps>(
                   (trigger.current ?? root.current)?.focus();
                 }}
                 onEscapeKeyDown={(event) => {
-                  if (mapInfoEscapeIsTheMaps(wide, pane.current))
+                  if (mapInfoEscapeIsTheMaps(!modal, pane.current))
                     event.preventDefault();
                 }}
                 onInteractOutside={(event) => {
-                  if (wide) event.preventDefault();
+                  if (!modal) event.preventDefault();
                 }}
               >
                 <MapInfoDialogTitle.Provider value={DialogHeading}>

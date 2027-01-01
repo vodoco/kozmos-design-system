@@ -254,8 +254,7 @@ export const KozmosMenuContent = defineComponent({
                 ref: (instance: unknown) => {
                   self.value = instance;
                 },
-                ...popperProps(props),
-                sideOffset: props.sideOffset,
+                ...popperProps(props, panel.portal.density.value),
                 asChild: props.asChild,
                 forceMount: props.forceMount,
                 loop: props.loop,

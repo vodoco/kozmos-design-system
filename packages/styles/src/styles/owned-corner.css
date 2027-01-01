@@ -83,21 +83,21 @@
   }
   /* A part that a sheet or a side panel hosts: a place's card there, a route's
      setup, a route's summary. The corner is the panel's, so its button follows
-     it where the part stands at the very top of the map shell's panel (decision
-     316): first in its content, under no panel header. The grip is drawn over
-     the part there and takes no room, and the button is beside it, 8 from the
-     panel's top and its side. Anywhere else the button keeps to the contents'
-     16. A place's card draws its own 16, so in a sheet of the product's own the
-     corner is the card's. --kozmos-corner-sheet is 1 where the rule holds. */
+     it where the part stands at the very top of the map shell's panel
+     (decision 316): first in the box the shell marks (data-kozmos-panel-top),
+     its header or else its content. The grip is drawn over the part there and
+     takes no room, and the button is beside it, 8 from the panel's top and its
+     side. Anywhere else the button keeps to the contents' 16. A place's card
+     draws its own 16, so in a sheet of the product's own the corner is the
+     card's. --kozmos-corner-sheet is 1 where the rule holds. */
   .kozmos-corner-sheet:not(.kozmos-poi-detail),
   [data-slot="map-shell-panel"] .kozmos-corner-sheet {
     --kozmos-corner-sheet: 0;
   }
-  [data-slot="map-shell-panel"]
-    > [data-kozmos-scroller]:not([data-kozmos-panel-header] ~ *)
+  [data-kozmos-panel-top]
     .kozmos-corner-sheet:not(
-      [data-kozmos-scroller] :not(:first-child),
-      [data-kozmos-scroller] :not(:first-child) *
+      [data-kozmos-panel-top] :not(:first-child),
+      [data-kozmos-panel-top] :not(:first-child) *
     ) {
     --kozmos-corner-sheet: 1;
   }
@@ -116,35 +116,33 @@
      the shell says the clearance in the box's own style. The box takes the
      panel's corners, as a sheet with a grip lets what it holds past its edge on
      a touch screen. */
-  [data-slot="map-shell-panel"]
-    > [data-kozmos-scroller]:not([data-kozmos-panel-header] ~ *):has(
-      .kozmos-corner-sheet:not(
-        [data-kozmos-scroller] :not(:first-child),
-        [data-kozmos-scroller] :not(:first-child) *
-      )
-    ) {
+  [data-kozmos-panel-top]:has(
+    .kozmos-corner-sheet:not(
+      [data-kozmos-panel-top] :not(:first-child),
+      [data-kozmos-panel-top] :not(:first-child) *
+    )
+  ) {
     --kozmos-panel-clearance-top: 0px !important;
-    padding-top: 1rem;
+    padding-top: 1rem !important;
     border-start-start-radius: inherit;
     border-start-end-radius: inherit;
   }
-  [data-slot="map-shell-panel"]
-    > [data-kozmos-scroller]:not([data-kozmos-panel-header] ~ *):has(
-      .kozmos-poi-detail.kozmos-corner-sheet:not(
-          [data-kozmos-scroller] :not(:first-child),
-          [data-kozmos-scroller] :not(:first-child) *
-        )
-    ) {
-    padding-top: 0;
+  [data-kozmos-panel-top]:has(
+    .kozmos-poi-detail.kozmos-corner-sheet:not(
+        [data-kozmos-panel-top] :not(:first-child),
+        [data-kozmos-panel-top] :not(:first-child) *
+      )
+  ) {
+    padding-top: 0 !important;
   }
   /* The grip's row lies over the part, so it lets presses through: a button
      beside the grip keeps the whole of its own. The grip's target is what a
      finger's is on any sheet (owned-components.css), 44 square round it. */
   .kozmos-map-sheet:has(
-      > [data-kozmos-scroller]:not([data-kozmos-panel-header] ~ *)
+      > [data-kozmos-panel-top]
         .kozmos-corner-sheet:not(
-          [data-kozmos-scroller] :not(:first-child),
-          [data-kozmos-scroller] :not(:first-child) *
+          [data-kozmos-panel-top] :not(:first-child),
+          [data-kozmos-panel-top] :not(:first-child) *
         )
     )
     > .kozmos-map-sheet-handle {
@@ -154,10 +152,10 @@
     pointer-events: none;
   }
   .kozmos-map-sheet:has(
-      > [data-kozmos-scroller]:not([data-kozmos-panel-header] ~ *)
+      > [data-kozmos-panel-top]
         .kozmos-corner-sheet:not(
-          [data-kozmos-scroller] :not(:first-child),
-          [data-kozmos-scroller] :not(:first-child) *
+          [data-kozmos-panel-top] :not(:first-child),
+          [data-kozmos-panel-top] :not(:first-child) *
         )
     )
     > .kozmos-map-sheet-handle::after {
@@ -172,11 +170,10 @@
   /* A route's summary there has its End level with the name, as on its own;
      hosted anywhere else the two share a middle. A long End wraps before the
      grip, and under a long name it keeps the row's 12. */
-  [data-slot="map-shell-panel"]
-    > [data-kozmos-scroller]:not([data-kozmos-panel-header] ~ *)
+  [data-kozmos-panel-top]
     .kozmos-corner-sheet:not(
-      [data-kozmos-scroller] :not(:first-child),
-      [data-kozmos-scroller] :not(:first-child) *
+      [data-kozmos-panel-top] :not(:first-child),
+      [data-kozmos-panel-top] :not(:first-child) *
     )
     > .kozmos-route-summary-head {
     align-items: flex-start;

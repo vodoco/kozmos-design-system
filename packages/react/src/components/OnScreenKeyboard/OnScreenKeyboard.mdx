@@ -1,0 +1,137 @@
+import { Canvas, Meta } from "@storybook/blocks";
+import { Controls } from "../DocumentationControls";
+import * as OnScreenKeyboardStories from "./OnScreenKeyboard.stories";
+import { PlatformSnippets } from "../PlatformSnippets";
+
+<Meta of={OnScreenKeyboardStories} />
+
+# OnScreenKeyboard
+
+A keyboard drawn on the screen, for a screen that has none of its own, such as a kiosk's. It types
+into the field you give it. A phone or a tablet brings its own keyboard, with the person's own
+settings: leave it to them, so this part is on the web only.
+
+<Canvas of={OnScreenKeyboardStories.Default} />
+
+<Controls />
+
+## The field
+
+`target` is a ref to an input or a textarea, such as SearchBar's. In Vue it takes a template ref on
+`KozmosSearchBar` or `KozmosInput` too.
+
+- Give the field `inputMode="none"` (`inputmode` in Vue), so the device's own keyboard stays away.
+- The field keeps the focus and its caret. A key types at the caret, over what is selected, and no
+  further than the field's `maxLength`. Your field hears `input`, as it does from a real keyboard,
+  so nothing else in your code changes.
+- Delete takes what is selected, or the character before the caret, and goes on while it is held.
+- Enter is the field's own Enter: your `keydown` hears it, and unless you prevent it, it sends the
+  form or goes to a text area's next line. `enterLabel` says what it does, in your words.
+- A disabled or read-only field stays as it is.
+
+It is made for a search or a short entry. It has small letters only, so make your search match
+without regard to case, and it is not for a password.
+
+## Alphabets
+
+`layouts` lists the alphabets, in the order the language key goes through them. With one, that key
+isn't drawn. Kozmos has seven: `ON_SCREEN_KEYBOARD_ENGLISH`, `_GERMAN`, `_FRENCH`, `_SPANISH`,
+`_TURKISH`, `_RUSSIAN` and `_ARABIC`. An app carries only those it names.
+
+<Canvas of={OnScreenKeyboardStories.OneAlphabet} />
+
+Your own is three rows of letters with a space between them:
+
+```ts
+const GREEK = {
+  id: "el",
+  label: "Ελληνικά",
+  rows: ["ς ε ρ τ υ θ ι ο π", "α σ δ φ γ η ξ κ λ", "ζ χ ψ ω β ν μ"],
+};
+```
+
+- The French, Spanish and Arabic rows leave out letters that are others with a mark, such as á, ç
+  and أ. Make your search match without the marks.
+- Chinese, Japanese and Korean are typed through an input method, which this part has not.
+- Start it in the page's language with `defaultLayout`, or keep the alphabet yourself with `layout`
+  and `onLayoutChange` (`v-model:layout` in Vue).
+
+Its keys stand where a real keyboard has them, so they don't turn round on a right-to-left page.
+
+<Canvas of={OnScreenKeyboardStories.RightToLeft} />
+
+## Size
+
+It fills its container, and every letter is as wide as every other. A key is 48 tall. In a panel,
+leave 12 round it, which is what its corners are drawn for. Keys narrower than the letters draw them
+smaller, so give twelve letters in a row at least 360.
+
+The third row's ends, 123 and Delete, keep their places as the keys turn to numbers and signs.
+
+## Accessibility
+
+It is a group named "Keyboard", and each key is a button. `labels` takes every name in the page's
+language. A letter says its language to a screen reader.
+
+With a real keyboard it is one stop for Tab. Arrows go from key to key, Home and End to the ends of a
+row, and Enter or Space types. Someone with a real keyboard or a switch can pass it by with one Tab.
+
+In forced colours each key has an edge.
+
+It sends nothing to analytics: what a person types on a kiosk is theirs.
+
+<PlatformSnippets
+    react={`
+import * as React from "react";
+import {
+  ON_SCREEN_KEYBOARD_ENGLISH,
+  ON_SCREEN_KEYBOARD_GERMAN,
+  OnScreenKeyboard,
+  SearchBar,
+} from "@kozmos-ds/react";
+
+const layouts = [ON_SCREEN_KEYBOARD_ENGLISH, ON_SCREEN_KEYBOARD_GERMAN];
+
+export function KioskSearch() {
+  const field = React.useRef<HTMLInputElement>(null);
+  const [query, setQuery] = React.useState("");
+  return (
+    <>
+      <SearchBar
+        ref={field}
+        inputMode="none"
+        placeholder="Search for a place"
+        value={query}
+        onChange={setQuery}
+      />
+      <OnScreenKeyboard target={field} layouts={layouts} />
+    </>
+  );
+}
+    `}
+    vue={`
+<script setup>
+import { ref } from "vue"
+import {
+  KozmosOnScreenKeyboard,
+  KozmosSearchBar,
+  ON_SCREEN_KEYBOARD_ENGLISH,
+  ON_SCREEN_KEYBOARD_GERMAN,
+} from "@kozmos-ds/vue"
+
+const field = ref(null)
+const query = ref("")
+const layouts = [ON_SCREEN_KEYBOARD_ENGLISH, ON_SCREEN_KEYBOARD_GERMAN]
+</script>
+
+<template>
+  <KozmosSearchBar
+    ref="field"
+    v-model="query"
+    inputmode="none"
+    placeholder="Search for a place"
+  />
+  <KozmosOnScreenKeyboard :target="field" :layouts="layouts" />
+</template>
+    `}
+/>

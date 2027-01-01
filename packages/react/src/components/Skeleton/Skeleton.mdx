@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as SkeletonStories from "./Skeleton.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -12,9 +12,7 @@ Match its size to the content it replaces and provide loading announcements in t
 While it shows, a band of light passes across it from left to right. It stands still under reduced motion, the
 system's or the design config's, and in forced colours (Windows' high contrast) the web draws it as an outline.
 
-<Canvas>
-  <Story of={SkeletonStories.Default} />
-</Canvas>
+<Canvas of={SkeletonStories.Default} />
 
 <Controls />
 

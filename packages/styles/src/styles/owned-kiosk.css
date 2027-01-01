@@ -1,0 +1,251 @@
+/* The kiosk density (decision 279): touch's sizes, which it shares, all drawn
+   1.8 times as large. `zoom` scales what the lengths are, so text, controls,
+   spaces, corners and edges stay in proportion and text stays sharp. The
+   outermost mark zooms and those inside it do not again. A provider's portal
+   does not: a popup is placed in it in the page's own pixels, and carries the
+   mark itself. `--kozmos-zoom` is for a length that is already the page's: a
+   part of the window, and what a popper measures. recipes/kiosk.ts has the
+   same number for scripts. */
+@kozmos-owned {
+  [data-kozmos-density="kiosk"]:not([data-kozmos-portal]) {
+    --kozmos-zoom: 1.8;
+    zoom: 1.8;
+  }
+  [data-kozmos-density="kiosk"]:not([data-kozmos-portal])
+    [data-kozmos-density="kiosk"] {
+    zoom: 1;
+  }
+  /* The map keeps the page's pixels, so what an engine draws stays sharp and
+     its places are the ones it knows: what stands in the shell's map section,
+     or a MapView elsewhere. A part on the map, a pin or an overlay, is a
+     kiosk's size there. Each rule is the one above with the map in it, so it
+     is the stronger. */
+  [data-kozmos-density="kiosk"]:not([data-kozmos-portal])
+    :is(.kozmos-map-section > *, .kozmos-map-view:not(.kozmos-map-section *)) {
+    zoom: calc(1 / var(--kozmos-zoom));
+  }
+  [data-kozmos-density="kiosk"]:not([data-kozmos-portal])
+    :is(.kozmos-map-section > *, .kozmos-map-view:not(.kozmos-map-section *))
+    [data-kozmos-density="kiosk"]:not(.kozmos-map-view) {
+    zoom: var(--kozmos-zoom);
+  }
+  [data-kozmos-density="kiosk"]:not([data-kozmos-portal])
+    :is(.kozmos-map-section > *, .kozmos-map-view:not(.kozmos-map-section *))
+    [data-kozmos-density="kiosk"]:not(.kozmos-map-view)
+    [data-kozmos-density="kiosk"] {
+    zoom: 1;
+  }
+  /* A popup's arrow: a popper measures it, and puts it along the popup's edge,
+     in the page's pixels. Fixed, it reads that edge from its own box round the
+     popup, which is what both are placed in, and not from the popup. */
+  [data-kozmos-density="kiosk"] > span[style*="absolute"]:has(> svg) {
+    position: fixed !important;
+    zoom: calc(1 / var(--kozmos-zoom));
+  }
+  [data-kozmos-density="kiosk"] > span[style*="absolute"] > svg {
+    zoom: var(--kozmos-zoom);
+  }
+  /* The popper reads it once, as the popup opens, and a popup that grows or
+     slides in is such a box itself until it has done so: its arrow was left
+     where a smaller popup's would be. One with an arrow only fades. Stronger
+     than the utilities that move it, and weaker than what stops all motion. */
+  [data-kozmos-density="kiosk"][data-state]:has(
+      > span[style*="absolute"] > svg
+    ) {
+    animation-name: crossfade;
+  }
+  [data-kozmos-density="kiosk"][data-state="closed"]:has(
+      > span[style*="absolute"] > svg
+    ) {
+    animation-direction: reverse;
+  }
+}
+/* OnScreenKeyboard (decisions 353 and 354). A letter is one of `--kz-keys`
+   across the row, which is as many as its widest row has, so every letter is
+   as wide as every other. The keys at both ends are `--kz-side` letters wide,
+   whatever stands between them, so Delete stays under the finger as the keys
+   turn to signs, and the third row's few signs share what is left.
+   Those take the subtle neutral button's fill, and a letter half of it, which
+   is background/50 in light and /100 in dark. */
+@kozmos-owned {
+  .kozmos-keyboard {
+    --kz-key: calc((100% + 6px) / var(--kz-keys));
+    container-type: inline-size;
+    display: grid;
+    width: 100%;
+    gap: 6px;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  .kozmos-keyboard-row {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+  }
+  /* Its corner is a panel's less the 12 it stands in from the edge. Its letter
+     is 20, and smaller where a key is narrower than the widest letter is. */
+  .kozmos-keyboard-key {
+    @apply text-xl font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+    flex: 0 0 calc(var(--kz-key) - 6px);
+    font-size: min(1.25rem, 62cqi / var(--kz-keys));
+    position: relative;
+    min-width: 0;
+    min-height: 3rem;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: calc(var(--semantics-radius-panel) * 1px - 12px);
+    padding: 0;
+    --kz-fill: color-mix(
+      in srgb,
+      var(--components-subtle-buttons-neutral-button-background-idle) 50%,
+      var(--primitives-colors-background-0)
+    );
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* Half the gap on each side is the key's too: no press falls between two. */
+  .kozmos-keyboard-key::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+  }
+  .kozmos-keyboard-side {
+    @apply text-base;
+    flex: 0 0 calc(var(--kz-side) * var(--kz-key) - 6px);
+    --kz-fill: var(--components-subtle-buttons-neutral-button-background-idle);
+  }
+  .kozmos-keyboard-row:nth-child(3) > :not(.kozmos-keyboard-side) {
+    flex-grow: 1;
+  }
+  .kozmos-keyboard-side svg {
+    width: 1.375rem;
+    height: 1.375rem;
+  }
+  .kozmos-keyboard-key:active {
+    --kz-fill: var(
+      --components-subtle-buttons-neutral-button-background-pressed
+    );
+  }
+  .kozmos-keyboard-key:not(.kozmos-button-default) {
+    background-color: var(--kz-fill);
+    color: var(--primitives-colors-foreground-0);
+  }
+  .kozmos-keyboard-space {
+    flex: 99 1 0%;
+  }
+  .kozmos-keyboard-enter {
+    @apply text-base font-semibold;
+    flex: 1 0 auto;
+    min-width: calc(2.25 * var(--kz-key) - 6px);
+    padding-inline: 0.75rem;
+  }
+
+  /* A list in columns: as many as asked for, each as wide as its list says or
+     more, so fewer where there is less room or the text is larger. */
+  .kozmos-columns {
+    --kz-gaps: (var(--kz-columns) - 1) * var(--kz-between);
+    display: grid;
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(
+        min(
+          var(--kz-most, 100%),
+          max(
+            var(--kz-least),
+            (100% - var(--kz-gaps)) / var(--kz-columns) - 0.1px
+          )
+        ),
+        1fr
+      )
+    );
+    column-gap: var(--kz-between);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .kozmos-columns > * {
+    min-width: 0;
+  }
+  /* BrowseCategoriesPanel's tiles: four across at the least, as it has always
+     drawn them. */
+  .kozmos-category-columns {
+    --kz-least: 4.5rem;
+    --kz-most: calc((100% - 1.5rem) / 4 - 0.1px);
+    --kz-between: 0.5rem;
+    row-gap: 0.75rem;
+  }
+  /* POIResultList's cards. A group is a list of its own, so it takes the row. */
+  .kozmos-result-columns {
+    --kz-least: 16rem;
+    --kz-between: 0.75rem;
+    row-gap: 0.75rem;
+  }
+  .kozmos-result-columns > [data-result-group] {
+    grid-column: 1 / -1;
+  }
+
+  /* SearchMatchList. Its rows and its words for none lie in one cell, so the
+     room is the rows' whatever is said. An empty row is a match's height. */
+  .kozmos-matches,
+  .kozmos-matches-list {
+    display: grid;
+    align-items: start;
+  }
+  .kozmos-matches > * {
+    grid-area: 1 / 1;
+  }
+  .kozmos-matches-list {
+    --kz-least: 11rem;
+    --kz-between: 1.5rem;
+  }
+  .kozmos-matches-list > li {
+    display: grid;
+    min-height: 3.5rem;
+  }
+  /* One under another are ruled apart, the line over the row above it, so it
+     takes no room. Side by side, the gap does it. */
+  .kozmos-matches-ruled li + li:not([aria-hidden]) {
+    margin-top: -1px;
+    border-top: 1px solid var(--semantics-border-subtle);
+  }
+  /* Its fill goes 8 past its words on both sides. */
+  .kozmos-match {
+    @apply flex min-w-0 items-center gap-3 rounded-control bg-transparent py-1.5 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+    margin-inline: -0.5rem;
+    padding-inline: 0.5rem;
+  }
+  .kozmos-match:enabled:active {
+    background-color: var(--semantics-hover-fill);
+  }
+  .kozmos-match:disabled,
+  .kozmos-match:disabled * {
+    @apply text-disabled-foreground;
+  }
+  .kozmos-match-icon {
+    @apply h-5 w-5 shrink-0 text-muted-foreground;
+  }
+  .kozmos-match .kozmos-match-name {
+    @apply text-base font-semibold;
+  }
+  .kozmos-match-name[data-long-word] {
+    max-height: 4.5rem;
+  }
+  .kozmos-match .kozmos-option-description,
+  .kozmos-match .kozmos-option-trailing {
+    @apply text-sm;
+  }
+  .kozmos-match-letters {
+    background: none;
+    color: var(--primitives-colors-theme-600);
+  }
+  .kozmos-matches-none {
+    @apply py-4 text-base text-muted-foreground;
+    overflow-wrap: anywhere;
+  }
+  .kozmos-matches-none strong {
+    @apply font-semibold text-foreground;
+  }
+}

@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../../components/DocumentationControls";
 import * as ImageFieldStories from "./ImageField.stories";
 import { PlatformSnippets } from "../../components/PlatformSnippets";
@@ -11,9 +11,7 @@ Pointr Cloud's image field (CLOUD-UI-004): up to `max` images, added by upload o
 
 It is built from FileUpload, Input, Button, IconButton and Dialog. It never uploads: `onChange` hands the product each picked `File`, each URL and each frame, and the product uploads and crops.
 
-<Canvas>
-  <Story of={ImageFieldStories.Default} />
-</Canvas>
+<Canvas of={ImageFieldStories.Default} />
 
 <Controls />
 
@@ -21,13 +19,9 @@ It is built from FileUpload, Input, Button, IconButton and Dialog. It never uplo
 
 The count beside the label, "2 of 7 images", is a polite live region, so adding or removing an image is said. The drop zone's picker offers only `accept`'s types (JPG and PNG by default), and every file picked or dropped is checked again, with an error naming the file, as is `maxSize`. A URL is added with Add or Enter, and must be a web address (`https://` or `http://`). At `max`, the drop zone and the URL row are off.
 
-<Canvas>
-  <Story of={ImageFieldStories.Logo} />
-</Canvas>
+<Canvas of={ImageFieldStories.Logo} />
 
-<Canvas>
-  <Story of={ImageFieldStories.Full} />
-</Canvas>
+<Canvas of={ImageFieldStories.Full} />
 
 ## Alt text, preview and remove
 
@@ -37,21 +31,15 @@ Each image's alt text is a field of its own: Pointr Cloud has none. Preview open
 
 With `aspectRatio`, every thumbnail is drawn in that frame, and Frame opens a cropper, which also opens on its own when one image is added. The cropper is Core's [ImageCropper](?path=/docs/components-imagecropper--docs) (GAP-273) in the field's ratio, in a dialog with Cancel and Apply. The frame is the box; the image moves and scales under it. Drag the image (two fingers pinch it), or focus the box and use the arrow keys to move the frame by a tenth of itself, and plus and minus, the zoom buttons or the zoom slider to zoom, from 1 to 4 times. Each change is said in a polite live region ("Frame 10% from the left, 28% from the top, zoom 125%."). Apply gives the image its `crop`: a rectangle of the image, each side a fraction of its width or height from its top-left corner, never pixels. The image does not mirror right to left, so neither do the arrows.
 
-<Canvas>
-  <Story of={ImageFieldStories.NoRatio} />
-</Canvas>
+<Canvas of={ImageFieldStories.NoRatio} />
 
 ## Right to left, and the product's words
 
 Every word the field draws or says is in `labels`, with an English default.
 
-<Canvas>
-  <Story of={ImageFieldStories.RightToLeft} />
-</Canvas>
+<Canvas of={ImageFieldStories.RightToLeft} />
 
-<Canvas>
-  <Story of={ImageFieldStories.Disabled} />
-</Canvas>
+<Canvas of={ImageFieldStories.Disabled} />
 
 ## Implementation
 

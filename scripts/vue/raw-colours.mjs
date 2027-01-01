@@ -90,6 +90,18 @@ for (const [selector, light, dark] of [
       "a map's legend has the colours the map itself was given, which MapLibre reads as hexes and never as a token's name",
   });
 
+// A code to scan: its squares are black on a tile that is white in both
+// themes, as a scanner reads them, and no role is black in both.
+ALL_RAW_COLOURS.push({
+  selector: `svg[aria-label="Opens the route on your phone"] > path`,
+  property: "fill",
+  colours: { light: hexToRgb("#000000"), dark: hexToRgb("#000000") },
+  gap: "GAP-126",
+  engines: ["chromium", "firefox", "webkit"],
+  reason:
+    "QRCode's squares are black in both themes (QR_CODE_INK in recipes/qr-code.ts): a code that followed the theme could not be read",
+});
+
 /** What an allowance says it allows, for a suite's report. */
 export const describeRawColour = ({ selector, property, colours, gap }) =>
   `${selector}'s ${property} at ${colours.light} light and ${colours.dark} dark (${gap})`;

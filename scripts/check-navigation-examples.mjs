@@ -812,8 +812,10 @@ for (const theme of ["light", "dark"]) {
         },
       );
 
-      // 5. The composition on the shell: the card in the top slot, the sheet
-      //    with the summary; stepping moves the rail and the current step.
+      // 5. The composition on the shell: the card in the top slot, the panel
+      //    with the summary, a sheet. It is a walk, so it is a tablet's width at
+      //    most: a desktop has none (decision 351). Stepping moves the rail and
+      //    the current step.
       await finish(
         await open("examples-navigation--directions"),
         "directions",
@@ -831,7 +833,7 @@ for (const theme of ["light", "dark"]) {
             `the rail did not advance: ${before} → ${after}`,
           );
           await pressInstruction(card.getByRole("button").first());
-          const current = page
+          const current = card
             .getByRole("region", { name: "Itinerary" })
             .locator('[aria-current="step"]');
           assert.equal(await current.count(), 1);
@@ -854,9 +856,26 @@ for (const theme of ["light", "dark"]) {
             "fixture controls must stay outside product chrome",
           );
           const sheetBox = await box(sheet);
+          // As wide as a phone's map, and in the middle of a tablet's.
+          const shellBox = await box(page.locator("[data-map-status]"));
+          assert.deepEqual(
+            [
+              Math.round(sheetBox.x - shellBox.x),
+              Math.round(sheetBox.width),
+              Math.round(shellBox.bottom - sheetBox.bottom),
+            ],
+            viewport.width > 600 ? [216, 402, 0] : [0, viewport.width, 0],
+            "the summary's panel is not where the shell's room puts it",
+          );
+          assert.ok(
+            await sheet.evaluate((node) =>
+              node.classList.contains("kozmos-surface-glass"),
+            ),
+            "the sheet is not on the glass surface",
+          );
+          // A tablet's has its grip over the content, which takes no room.
           const contentHeight = await sheet
-            .locator("> div")
-            .first()
+            .locator("[data-kozmos-scroller]")
             .evaluate((node) => node.scrollHeight);
           assert.ok(
             Math.abs(sheetBox.height - contentHeight) <= 2,
@@ -865,12 +884,6 @@ for (const theme of ["light", "dark"]) {
           assert.ok(
             sheetBox.height < viewport.height * 0.5,
             `the fitted sheet takes ${sheetBox.height} of ${viewport.height}`,
-          );
-          assert.ok(
-            await sheet.evaluate((node) =>
-              node.classList.contains("kozmos-surface-glass"),
-            ),
-            "the sheet is not on the glass surface",
           );
         },
       );

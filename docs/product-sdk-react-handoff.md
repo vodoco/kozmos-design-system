@@ -25,7 +25,6 @@ import type {
   FloorPresentation,
   POIPresentation,
   POIResultPresentation,
-  RouteOptionPresentation,
 } from "@kozmos-ds/product-contracts";
 import {
   AdaptiveMapShell,
@@ -34,7 +33,9 @@ import {
   MapControlsGroup,
   POIDetailPanel,
   POIResultList,
-  RoutePreviewPanel,
+  RouteSetupPanel,
+  RouteSummary,
+  RoutingInputGroup,
   getPOIResultDomId,
 } from "@kozmos-ds/react";
 ```
@@ -244,28 +245,52 @@ photography.
 
 ## Routing
 
-Route options must contain localized `durationLabel` and `distanceLabel` values.
-Keep one selected option in route state and update the array after
-`onOptionSelect`.
+Directions go from From and To straight to the route. Ask for the two ends
+where the visitor's position is not known:
 
 ```tsx
-<RoutePreviewPanel
-  backLabel={t("back")}
-  continueLabel={t("continue")}
-  destinationName={destination.name}
-  onBack={closeRoutePreview}
-  onContinue={startRoute}
-  onOptionSelect={selectRoute}
-  options={routeOptions}
-  optionsCountLabel={t("route.optionCount", { count: routeOptions.length })}
-  selectedRouteAnnouncement={selectedRouteAnnouncement}
-  status={routeReadiness}
-  statusContent={routeStatusContent}
+<RouteSetupPanel
+  closeLabel={t("directions.close")}
+  continueLabel={t("directions.show")}
+  onClose={closeDirections}
+  onContinue={showRoute}
+  ready={Boolean(origin && destination)}
+  title={t("directions.title")}
+>
+  <RoutingInputGroup
+    editingPointId={editingPointId}
+    onCancelEdit={stopEditing}
+    onEditPoint={startEditing}
+    onPointChange={(_, words) => searchPlaces(words)}
+    onSelectPlace={selectPlace}
+    options={foundPlaces}
+    points={routePoints}
+    presentation="hosted"
+    query={query}
+  />
+</RouteSetupPanel>
+```
+
+Then the route, its `durationText` and `distanceText` localized by the app:
+
+```tsx
+<RouteSummary
+  destination={destination.name}
+  distanceText={route.distanceLabel}
+  durationText={route.durationLabel}
+  onEndRoute={endRoute}
+  progress={routeProgress}
 />
 ```
 
-The component never changes its own selected route. During `calculating`,
-`no-route`, or `error`, continuation is disabled.
+`ManoeuvreCard` over the map says the turn; on a desktop the whole `Itinerary`
+is under the summary instead. Step-free is the button on the map,
+`MapControlsGroup`'s `onStepFreeChange`: ask for the other route when it is
+pressed.
+
+`RoutePreviewPanel` and its `RouteOptionCard`s, which offer several ways to
+choose from, are not in the SDK yet: use them only when they are asked for by
+name.
 
 ## Migration Notes
 

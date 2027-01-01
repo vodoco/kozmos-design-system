@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as DatePickerStories from "./DatePicker.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -18,9 +18,7 @@ be hidden by `aria-invalid={false}`. The decorative icon follows the module's te
 DateRangePicker composes start and end fields. Provide field labels, constraints and validation
 feedback; browser-localized entry is distinct from the stored date string.
 
-<Canvas>
-  <Story of={DatePickerStories.Default} />
-</Canvas>
+<Canvas of={DatePickerStories.Default} />
 
 <Controls />
 

@@ -102,6 +102,12 @@ It forwards its ref to `HTMLElement`. Its props are `BrowseCategoriesPanelProps`
 - `search`: `React.ReactNode`, optional.
 - `actions`: `React.ReactNode`, optional.
 - `emptyState`: `React.ReactNode`, optional.
+- `columns`: `number`, optional, default `4`.
+
+  How many tiles stand side by side, in a panel wide enough for them: 8 on
+  a wide kiosk's card, say. Four at the least, and as many as fit when they
+  do not all.
+
 - `children`: `ReactNode`, optional.
 
 It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).

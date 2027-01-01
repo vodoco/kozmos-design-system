@@ -34,6 +34,10 @@ const preferenceIcons = {
   custom: <SlidersHorizontal className={ROUTE_OPTION_GLYPH_CLASS} />,
 };
 
+/**
+ * Not in the SDK yet, so use it only when it is asked for by name: one of the
+ * ways a RoutePreviewPanel offers, with its time and distance.
+ */
 const RouteOptionCard = React.forwardRef<
   HTMLButtonElement,
   RouteOptionCardProps

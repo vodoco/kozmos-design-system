@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as LocationPinStories from "./LocationPin.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -13,9 +13,7 @@ map style's sprite sheet, and a featured place's tile from the featured sprite P
 with its logo. LocationPin draws the same markers for prototypes and boards (decision 81). The SDK host
 owns geographic placement and selection state.
 
-<Canvas>
-  <Story of={LocationPinStories.Default} />
-</Canvas>
+<Canvas of={LocationPinStories.Default} />
 
 <Controls />
 
@@ -186,9 +184,7 @@ A result's number sits in a pill on a pointer, and the pointer's tip is the poin
 background; selected, it fills with theme 600 under foreground/1000, and doesn't grow. Its card's number
 tab fills with it (decision 55). Without a number it shows a dot.
 
-<Canvas>
-  <Story of={LocationPinStories.Selected} />
-</Canvas>
+<Canvas of={LocationPinStories.Selected} />
 
 - **Contrast:** theme 600 on background/0 reads 6.24:1 in light and 6.17:1 in dark, and so does
   foreground/1000 on theme 600.
@@ -202,9 +198,7 @@ normally an image, as `markerContent`; it fits inside the rim and is never cropp
 number, no star and no accent colour (decision 81). Its accessible name adds `featuredLabel` ("Featured"
 unless you pass it translated) to `label`.
 
-<Canvas>
-  <Story of={LocationPinStories.Featured} />
-</Canvas>
+<Canvas of={LocationPinStories.Featured} />
 
 ## A place on its own
 
@@ -212,9 +206,7 @@ unless you pass it translated) to `label`.
 40 (emotional success 800, `#197F4C` in light, `#A0ECC6` in dark) round a disc, on a dot whose centre
 is the point. It wins over `featured` and `number`.
 
-<Canvas>
-  <Story of={LocationPinStories.Place} />
-</Canvas>
+<Canvas of={LocationPinStories.Place} />
 
 ## A thing with a state
 
@@ -227,9 +219,7 @@ glyph of its own, drawn at 16:
 - **`danger`**, a struck circle: something is wrong with it.
 - **`neutral`**, a skip: it was passed over.
 
-<Canvas>
-  <Story of={LocationPinStories.Status} />
-</Canvas>
+<Canvas of={LocationPinStories.Status} />
 
 - **Say the state in `label`** ("Beacon 12, installed"). A tone and a glyph say it to nobody who can't see
   them, so `label` is required with `status`: React's types and the phones' calls refuse a pin without
@@ -242,9 +232,7 @@ glyph of its own, drawn at 16:
   pressed. Disabled, it is in the greys and keeps its glyph.
 - **It wins over `featured`,** and `place` wins over it.
 
-<Canvas>
-  <Story of={LocationPinStories.StatusSelected} />
-</Canvas>
+<Canvas of={LocationPinStories.StatusSelected} />
 
 ## A route's points
 
@@ -255,9 +243,7 @@ glyph of its own, drawn at 16:
 - **`stop`**, a smaller ring, 16 and grey. Its centre is the point.
 - **`end`**, a pin of 32 in the theme's colour. Its tip is the point.
 
-<Canvas>
-  <Story of={LocationPinStories.Route} />
-</Canvas>
+<Canvas of={LocationPinStories.Route} />
 
 - **No letter and no number,** given one or not: an alphabet isn't Latin everywhere.
 - **Say which point it is, and where, in `label`** ("Start, Door 6", "Stop 1, Florist"). It is required with
@@ -341,9 +327,7 @@ fun RoutePoints(start: IntOffset, florist: IntOffset, gate: IntOffset) {
 `LocationPinMove` shows where a thing was before a new plan moved it: a dashed ring of 26 on its old point and a
 dashed line to its new one, where its pin stands.
 
-<Canvas>
-  <Story of={LocationPinStories.Moved} />
-</Canvas>
+<Canvas of={LocationPinStories.Moved} />
 
 ```tsx
 <div style={{ position: "relative" }}>

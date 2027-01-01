@@ -82,6 +82,8 @@ const quick = (state: string) =>
 const panel = "[data-slot=map-shell-panel]";
 const map = ".kozmos-map-control";
 const select = ".kozmos-poi-result-select";
+// A result's name, with what is said before it: the other lines follow it.
+const heading = "span:has(> .kozmos-poi-result-name)";
 const pill = ".kozmos-location-pin-pill";
 const pinTile = ".kozmos-location-pin-tile";
 const fact = ".kozmos-poi-summary-item:first-child";
@@ -190,9 +192,9 @@ const WHERE: Record<string, (state: string) => Where> = {
     return { box: arrow, mark: `${arrow} > svg` };
   },
   POIResultCard: () => ({ box: "article", words: ".kozmos-poi-result-name" }),
-  "POIResultCard category": () => ({ words: ".kozmos-poi-result-name + span" }),
+  "POIResultCard category": () => ({ words: `${heading} + span` }),
   "POIResultCard place": () => ({
-    words: ".kozmos-poi-result-name + span + span > span",
+    words: `${heading} + span + span > span`,
   }),
   "POIResultCard status": () => ({ words: `${select} .text-xs` }),
   "POIResultCard chip": () => ({
@@ -794,9 +796,7 @@ const MEASURE: Record<
   },
   "POIResultCard place": async (look) => ({
     parts: (
-      await look
-        .locator(".kozmos-poi-result-name + span + span > span")
-        .innerText()
+      await look.locator(`${heading} + span + span > span`).innerText()
     ).split(" · ").length,
   }),
   "POIResultCard status": async (look) => ({

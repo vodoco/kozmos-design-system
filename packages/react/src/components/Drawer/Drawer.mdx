@@ -1,4 +1,4 @@
-import { Canvas, Meta, Source, Story } from "@storybook/blocks";
+import { Canvas, Meta, Source } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as DrawerStories from "./Drawer.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -10,9 +10,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 Drawer presents contextual content from an edge of the viewport without
 committing to a dashboard, map, or CMS-specific layout.
 
-<Canvas>
-  <Story of={DrawerStories.Default} />
-</Canvas>
+<Canvas of={DrawerStories.Default} />
 
 <Controls />
 

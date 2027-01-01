@@ -14,10 +14,10 @@ import {
   Itinerary,
   ManoeuvreCard,
   RouteLocationField,
-  RoutePreviewPanel,
   RouteProgressRail,
   RouteSetupPanel,
   RouteSummary,
+  Separator,
 } from "@kozmos-ds/react";
 import {
   initialJourney,
@@ -92,6 +92,9 @@ function NavigationJourney({
       : {}),
   });
   const [expanded, setExpanded] = React.useState(false);
+  // A desktop has no live position: its route is read, with every step in the
+  // panel, and nobody walks it (decisions 338 and 351).
+  const [desktop, setDesktop] = React.useState(false);
   const [candidateValid, setCandidateValid] = React.useState(false);
   const [destinationQuery, setDestinationQuery] = React.useState("");
   const [editingPoint, setEditingPoint] = React.useState<
@@ -150,6 +153,7 @@ function NavigationJourney({
   React.useEffect(() => {
     setExpanded(false);
     if (state.phase === "recovery") return; // The existing dialog owns focus while open.
+    if (editingPoint) return; // The point being changed has it.
     if (state.phase === "browse") browseRef.current?.focus();
     else if (state.phase === "setup" && !state.origin)
       panelRef.current?.querySelector<HTMLInputElement>("input")?.focus();
@@ -161,12 +165,46 @@ function NavigationJourney({
   const failure = state.failure ? recovery[state.failure] : undefined;
   const pending = state.phase === "calculating";
   const navigation = state.phase === "navigating";
+  const change = (point: "origin" | "destination") => {
+    dispatch({ type: "edit" });
+    editPoint(point);
+  };
+  const itinerary = (
+    <Itinerary
+      origin={state.origin?.label ?? ""}
+      destination={state.destination?.label ?? ""}
+      {...(desktop && {
+        onEditOrigin: () => change("origin"),
+        onEditDestination: () => change("destination"),
+      })}
+      steps={[
+        {
+          id: "approach",
+          type: "straight",
+          instruction: "Follow the corridor to the elevator",
+          distance: "42 m",
+        },
+        {
+          id: "elevator",
+          type: "lift-up",
+          instruction: "Take the elevator to Level 2",
+          current: !desktop,
+          distance: "18 m",
+        },
+        {
+          id: "destination",
+          type: "destination",
+          instruction: "Gallery",
+        },
+      ]}
+    />
+  );
 
   const setup = (
     <RouteSetupPanel
       ready={!editingPoint && !!state.origin && !!state.destination}
       pending={pending}
-      continueLabel={pending ? "Calculating step-free route…" : "Continue"}
+      continueLabel={pending ? "Calculating step-free route…" : "Show route"}
       closeLabel={pending ? "Cancel calculation" : "Close route setup"}
       onContinue={calculate}
       onClose={() => {
@@ -276,8 +314,8 @@ function NavigationJourney({
         className="h-[720px]"
         mapLabel="Host map placeholder"
         panelLabel="Journey"
-        panelPresentation="bottom"
         panelSizing="content"
+        onLayoutChange={({ screen }) => setDesktop(screen === "desktop")}
         map={
           <EmptyState
             title="Host map placeholder"
@@ -293,30 +331,7 @@ function NavigationJourney({
               expanded={expanded}
               onToggle={() => setExpanded((value) => !value)}
             >
-              <Itinerary
-                origin={state.origin?.label ?? ""}
-                destination={state.destination?.label ?? ""}
-                steps={[
-                  {
-                    id: "approach",
-                    type: "straight",
-                    instruction: "Follow the corridor to the elevator",
-                    distance: "42 m",
-                  },
-                  {
-                    id: "elevator",
-                    type: "lift-up",
-                    instruction: "Take the elevator to Level 2",
-                    current: true,
-                    distance: "18 m",
-                  },
-                  {
-                    id: "destination",
-                    type: "destination",
-                    instruction: "Gallery",
-                  },
-                ]}
-              />
+              {itinerary}
             </ManoeuvreCard>
           ) : undefined
         }
@@ -370,47 +385,30 @@ function NavigationJourney({
                 </Button>
               </RouteSetupPanel>
             )}
-            {state.phase === "preview" && state.route && (
-              <RoutePreviewPanel
-                destinationName={state.destination?.label ?? ""}
-                status="ready"
-                backLabel="Edit route points"
-                continueLabel="Start navigation"
-                onBack={() => dispatch({ type: "cancel" })}
-                onOptionSelect={() => {}}
-                onContinue={() => dispatch({ type: "start" })}
-                options={[
-                  {
-                    id: state.route.id,
-                    label: "Step-free",
-                    preference: "step-free",
-                    available: true,
-                    selected: true,
-                    durationSeconds: 360,
-                    durationLabel: "6 min",
-                    distanceMetres: 220,
-                    distanceLabel: "220 m",
-                  },
-                ]}
-              />
-            )}
             {navigation && (
               <RouteSummary
                 destination={state.destination?.label ?? ""}
                 durationText="6 min"
                 distanceText="220 m"
-                onEndRoute={() => dispatch({ type: "end" })}
+                {...(desktop
+                  ? { onClose: () => dispatch({ type: "end" }) }
+                  : { onEndRoute: () => dispatch({ type: "end" }) })}
                 progress={
                   <RouteProgressRail
-                    progress={state.route?.progress ?? null}
-                    type="lift-up"
-                    label="Journey progress"
-                    valueText={
-                      state.route?.progress == null ? "Unknown" : undefined
-                    }
-                    activeLeg={state.route?.activeLeg}
-                    motion="directional"
-                    appearance="gradient"
+                    {...(desktop
+                      ? { progress: 0 }
+                      : {
+                          progress: state.route?.progress ?? null,
+                          activeLeg: state.route?.activeLeg,
+                          valueText:
+                            state.route?.progress == null
+                              ? "Unknown"
+                              : undefined,
+                          motion: "directional",
+                          appearance: "gradient",
+                        })}
+                    type={desktop ? "walking" : "lift-up"}
+                    label={desktop ? "Journey" : "Journey progress"}
                     waypoints={[
                       {
                         id: "elevator",
@@ -422,6 +420,12 @@ function NavigationJourney({
                   />
                 }
               />
+            )}
+            {navigation && desktop && (
+              <>
+                <Separator />
+                {itinerary}
+              </>
             )}
             {state.phase === "arrived" && (
               <ArrivalPanel
@@ -463,7 +467,7 @@ function NavigationJourney({
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             // The action determines the surviving screen. Never steal browse focus
-            // or try to focus a disabled Continue while a retry is calculating.
+            // or try to focus a disabled Show route while a retry is calculating.
             requestAnimationFrame(() => {
               const buttons =
                 panelRef.current?.querySelectorAll<HTMLButtonElement>(
@@ -551,7 +555,7 @@ function NavigationJourney({
             ))}
           </>
         )}
-        {navigation && routeId && (
+        {navigation && !desktop && routeId && (
           <>
             <Button
               className={actionClass}

@@ -194,7 +194,7 @@
       "compose": "sent"
     },
     "poi_result_selected": {
-      "components": ["POIResultCard"],
+      "components": ["POIResultCard", "SearchMatchList"],
       "react": "sent",
       "swiftui": "sent",
       "compose": "sent"

@@ -104,6 +104,8 @@ export default defineConfig({
         // eslint-disable-next-line @typescript-eslint/no-require-imports
         require("./postcss/scoped-css.cjs")(),
         // eslint-disable-next-line @typescript-eslint/no-require-imports
+        require("./postcss/zoomed-rem.cjs")(),
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
         require("./postcss/compact-css.cjs")(),
       ],
     },

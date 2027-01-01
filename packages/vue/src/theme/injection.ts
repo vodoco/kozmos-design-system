@@ -15,9 +15,10 @@ export type KozmosThemeTokens = Record<`--${string}`, string | number>;
  * How large the controls are (decision 82). `touch`, the default, keeps the
  * 44 controls products and the SDK use; `compact` is for pointer-first desktop
  * tools such as Pointr Cloud: 32, 40 and 48 buttons, 28, 32 and 40 icon
- * buttons, and 40 fields. As React's `ThemeDensity`.
+ * buttons, and 40 fields; `kiosk` is touch drawn 1.8 times as large, for a
+ * public screen read from a step away. As React's `ThemeDensity`.
  */
-export type KozmosDensity = "touch" | "compact";
+export type KozmosDensity = "touch" | "compact" | "kiosk";
 /** Overrides per theme: each provider applies the set for its own resolved theme. */
 export interface KozmosThemeTokenSets {
   light?: KozmosThemeTokens;

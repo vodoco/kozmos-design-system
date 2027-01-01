@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story, Source } from "@storybook/blocks";
+import { Canvas, Meta, Source } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as ToastStories from "./Toast.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -9,9 +9,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 
 A succinct message that is displayed temporarily.
 
-<Canvas>
-  <Story of={ToastStories.Default} />
-</Canvas>
+<Canvas of={ToastStories.Default} />
 
 <Controls />
 
@@ -22,9 +20,7 @@ request's callback, a module outside React. The Toaster draws in the provider's 
 direction and density, so a map or a panel that clips or isolates cannot trap it, and the design
 config's reduced motion reaches it there.
 
-<Canvas>
-  <Story of={ToastStories.FromACall} />
-</Canvas>
+<Canvas of={ToastStories.FromACall} />
 
 - **Tones:** `neutral` (the default, no icon), `success`, `info`, `warning` and `critical`, Notice's
   tones with success. A tone is an icon at the start, in the tone's text colour; the surface stays the
@@ -235,9 +231,7 @@ KozmosToaster(closeLabel = "Dismiss notification")
 
 ### The close, always visible
 
-<Canvas>
-  <Story of={ToastStories.CloseAlwaysVisible} />
-</Canvas>
+<Canvas of={ToastStories.CloseAlwaysVisible} />
 
 ### Tones on SwiftUI
 

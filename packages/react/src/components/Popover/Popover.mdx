@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as PopoverStories from "./Popover.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -10,9 +10,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 An anchored surface for supporting content or small interactions, composed from a trigger and content, or opened by the product beside any element or rect through PopoverAnchor.
 An optional PopoverArrow connects it visually to its anchor; owned portals retain the enclosing Kozmos theme.
 
-<Canvas>
-  <Story of={PopoverStories.Default} />
-</Canvas>
+<Canvas of={PopoverStories.Default} />
 
 <Controls />
 

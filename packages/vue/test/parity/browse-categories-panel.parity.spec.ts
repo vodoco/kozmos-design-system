@@ -182,6 +182,17 @@ describe("KozmosBrowseCategoriesPanel draws what React's BrowseCategoriesPanel d
     expect(vue).toBe(react);
   });
 
+  it.each([3, 8])(
+    "asked for %i across, draws what React's draws",
+    async (columns) => {
+      const { react, vue } = await both({
+        props: { categories: venue, columns },
+      });
+      expect(react.includes("kozmos-category-columns")).toBe(columns > 4);
+      expect(vue).toBe(react);
+    },
+  );
+
   it("Tinted: draws what React's story draws", async () => {
     const palette = ["yellow", "orange", "turquoise", "red", "blue"];
     const { react, vue } = await both({

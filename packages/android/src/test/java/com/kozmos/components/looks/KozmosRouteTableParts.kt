@@ -534,7 +534,7 @@ private fun ListDrawing.fact(label: String, value: String) = (words(label) to wo
 
 private val panels = listOf(
     PlacePart("RouteSetupPanel", box = part, words = { "Set up" }, measures = { mapOf("words" to startOf(all().inside, words("Set up"))) }) { Setup(it) },
-    PlacePart("RouteSetupPanel description", words = { "Choose a start." }, measures = { mapOf("start" to startOf(all().inside, words("Choose a start."))) }) { Setup(it) },
+    PlacePart("RouteSetupPanel description", words = { "Choose a start." }, measures = { mapOf("start" to startOf(all().inside, words("Choose a start.")), "over" to words("Choose a start.").top - words("Set up").bottom) }) { Setup(it) },
     PlacePart("RouteSetupPanel close", box = { drawnButton("Close route setup") }, mark = { markIn(drawnButton("Close route setup")) }, icon = KozmosPointrIcons.XClose, measures = {
         drawnButton("Close route setup")!!.let { corner(all().inside, it) + ("level" to it.middle - firstLine("Set up")) }
     }) { Setup(it) },

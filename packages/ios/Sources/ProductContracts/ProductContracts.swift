@@ -149,14 +149,16 @@ public enum KozmosPOIResultAction: String, Sendable, Hashable, CaseIterable, Cod
     case details
 }
 
-/// A short, already-localized tab above a result: "Alternative", "Similar", "Close by".
+/// A short, already-localized tab above a result: "Alternative", "Similar",
+/// "Step-free", in German "Barrierefrei". One or two words, never a phrase: it
+/// is a label in a card's corner, and a longer one wraps there.
 ///
 /// Deliberately not how ``KozmosPOIResultPresentation/featured`` is expressed.
 /// Featured is a property of the POI in the CMS and is read by more than this
 /// card - the map marker draws a featured POI with its logo - so it stays a
 /// boolean with meaning, and this stays a label with none.
 public struct KozmosPOIResultBadgePresentation: Sendable, Hashable, Codable {
-    /// Already localized. Keep it to a word or two; it sits in a 24pt tab.
+    /// Already localized, one or two words in every language; it sits in a 24pt tab.
     public let label: String
 
     public init(label: String) {

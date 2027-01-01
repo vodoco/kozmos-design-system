@@ -36,7 +36,10 @@ Featured hides the number, a number replaces a badge, and grouped numbers preced
 The default SDK presentation combines these labels instead. Numbering remains opt-in on
 React, SwiftUI and Compose; the list forwards its presentation style to its cards.
 
-<Canvas of={Stories.QuickAccessNumbered} />
+<Canvas
+  of={Stories.QuickAccessNumbered}
+  story={{ inline: false, height: "520px" }}
+/>
 
 <PlatformSnippets
     react={`

@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as CameraViewfinderStories from "./CameraViewfinder.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -14,9 +14,7 @@ It draws and does nothing else. It never opens the camera, never asks for it and
 picture. Your app asks for permission, puts the camera's picture in as a child, and takes the photo
 when the shutter is pressed. To read a code, use ScannerViewfinder.
 
-<Canvas>
-  <Story of={CameraViewfinderStories.Default} />
-</Canvas>
+<Canvas of={CameraViewfinderStories.Default} />
 
 <Controls />
 
@@ -41,9 +39,7 @@ Pass `busy` from the press until your app has the picture. An arc turns on the s
 press does nothing. Change `shutterLabel` with it, as here. The shutter keeps focus, so a person who
 moves by keyboard keeps their place, and the close button still works.
 
-<Canvas>
-  <Story of={CameraViewfinderStories.Busy} />
-</Canvas>
+<Canvas of={CameraViewfinderStories.Busy} />
 
 Then show the photo on a page of your own, with a way to keep it and a way to take another.
 

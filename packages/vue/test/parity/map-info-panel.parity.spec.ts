@@ -26,17 +26,17 @@ import { run, shared } from "./poi-results";
  * owner), the close button and where it is handed.
  */
 /** The panel in both: `className` is Vue's `class`, `brand` its slot's words. */
-const reactPanel = ({ brand, ...props }: Props) =>
+const reactPanel = ({ brand, extra, ...props }: Props) =>
   e(KozmosReact.MapInfoPanel, {
     ...(props as unknown as KozmosReact.MapInfoPanelProps),
     ...(brand ? { brand: e("span", null, brand as string) } : {}),
+    ...(extra ? { extra: e("span", null, extra as string) } : {}),
   });
-const vuePanel = ({ brand, className, ...props }: Props): VNode =>
-  h(
-    KozmosMapInfoPanel,
-    { ...props, class: className } as never,
-    brand ? { brand: () => h("span", brand as string) } : undefined,
-  );
+const vuePanel = ({ brand, extra, className, ...props }: Props): VNode =>
+  h(KozmosMapInfoPanel, { ...props, class: className } as never, {
+    ...(brand ? { brand: () => h("span", brand as string) } : {}),
+    ...(extra ? { extra: () => h("span", extra as string) } : {}),
+  });
 const both = (props: Props) =>
   serverBoth(reactPanel(props), () => vuePanel(props));
 const noop = () => {};
@@ -80,6 +80,10 @@ describe("KozmosMapInfoPanel draws what React's MapInfoPanel draws", () => {
     "approved artwork above the title": [
       { content, brand: "Northfield" },
       "kozmos-map-info-brand",
+    ],
+    "the product's own content, after the versions": [
+      { content, extra: "Take it with you" },
+      "kozmos-map-info-extra",
     ],
     "markup as text": [
       {

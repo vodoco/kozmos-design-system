@@ -9,6 +9,8 @@ import {
   FIELD_POPUP_PLACEMENT,
   keepsFieldFocus,
 } from "../../recipes/combobox";
+import { densityPlacement } from "../../recipes/kiosk";
+import { DensityContext } from "../../theme/density-context";
 
 const FieldPopupPortal = createThemePortal(Portal);
 
@@ -32,12 +34,15 @@ export const FieldPopupContent = React.forwardRef<
   <FieldPopupPortal>
     <PopperPrimitive.Content
       ref={ref}
-      side={FIELD_POPUP_PLACEMENT.side}
-      align={FIELD_POPUP_PLACEMENT.align}
-      sideOffset={FIELD_POPUP_PLACEMENT.sideOffset}
-      collisionPadding={FIELD_POPUP_PLACEMENT.collisionPadding}
+      {...densityPlacement(
+        FIELD_POPUP_PLACEMENT,
+        React.useContext(DensityContext),
+      )}
       className={cn(FIELD_POPUP_CONTENT_CLASS, className)}
-      style={{ width: "var(--radix-popper-anchor-width)", ...style }}
+      style={{
+        width: "calc(var(--radix-popper-anchor-width) / var(--kozmos-zoom, 1))",
+        ...style,
+      }}
       {...props}
     />
   </FieldPopupPortal>

@@ -73,6 +73,6 @@ export type AlertTitleLevel = 2 | 3 | 4 | 5 | 6 | "none";
 // `text-sm` explicitly: the reset makes every heading `font-size: inherit`,
 // so without a size the title is as large as the text round the alert. It is
 // Figma's 14 on 20 medium (decision 300), told from the description by weight.
-export const ALERT_TITLE_CLASS = "mb-1 text-sm font-medium";
+export const ALERT_TITLE_CLASS = "kozmos-own-spacing mb-1 text-sm font-medium";
 
 export const ALERT_DESCRIPTION_CLASS = "text-sm [&_p]:leading-relaxed";

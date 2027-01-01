@@ -13,7 +13,7 @@ export const PAGINATION_CLASS = "mx-auto flex w-full justify-center";
 
 /** The list of pages: a row that wraps, centred. */
 export const PAGINATION_CONTENT_CLASS =
-  "flex flex-row flex-wrap justify-center items-center gap-1";
+  "kozmos-own-spacing flex flex-row flex-wrap justify-center items-center gap-1";
 
 /** A page's item: no class of its own. */
 export const PAGINATION_ITEM_CLASS = "";

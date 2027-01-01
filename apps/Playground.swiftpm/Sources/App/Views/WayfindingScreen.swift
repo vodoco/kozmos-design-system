@@ -38,7 +38,6 @@ struct WayfindingScreen: View {
         case .browse: return "Browse \(store.venue.name)"
         case .results: return store.resultsTitle
         case .detail: return store.selectedPOI?.presentation.name ?? "Place details"
-        case .routePreview: return "Route preview"
         case .navigating: return "Directions"
         }
     }
@@ -83,9 +82,7 @@ struct WayfindingScreen: View {
                     floor: floor,
                     pois: store.venue.pois(onFloor: floor.id),
                     selectedPOIId: store.selectedPOIId,
-                    destinationPOIId: store.phase == .routePreview || store.phase == .navigating
-                        ? store.selectedPOIId
-                        : nil,
+                    destinationPOIId: store.showsRoute ? store.selectedPOIId : nil,
                     highlightedPOIIds: store.phase == .results
                         ? Set(store.results.map(\.id))
                         : [],
@@ -247,7 +244,7 @@ struct WayfindingScreen: View {
             .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
             .padding(.bottom, KozmosDimensions.primitivesLayoutSpacing200)
 
-        case .detail, .routePreview:
+        case .detail:
             EmptyView()
         }
     }
@@ -261,8 +258,6 @@ struct WayfindingScreen: View {
             resultsPanel
         case .detail:
             detailPanel
-        case .routePreview:
-            routePreviewPanel
         case .navigating:
             navigationPanel
         }
@@ -359,36 +354,6 @@ struct WayfindingScreen: View {
                 presentation: isRegularWidth ? .panel : .sheet,
                 titleLevel: .h2,
                 details: store.selectedDetails
-            )
-        }
-    }
-
-    @ViewBuilder
-    private var routePreviewPanel: some View {
-        if let poi = store.selectedPOI {
-            KozmosRoutePreviewPanel(
-                destinationName: poi.presentation.name,
-                options: store.routeOptions,
-                status: store.routeStatus,
-                backLabel: "Back to place details",
-                continueLabel: "Start navigation",
-                destinationLabel: "To",
-                optionsLabel: "Route options",
-                optionsCountLabel: "\(store.routeOptions.count) routes from \(store.venue.originLabel)",
-                selectedRouteAnnouncement: store.selectedRouteAnnouncement,
-                onOptionSelect: { store.selectRouteOption($0) },
-                onBack: { store.backFromRoutePreview() },
-                onContinue: { _ in store.beginNavigation() },
-                statusContent: {
-                    VStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-                        KozmosSpinner()
-                        KozmosText(
-                            "Working out the best way there…",
-                            style: .subheadline,
-                            tone: .muted
-                        )
-                    }
-                }
             )
         }
     }

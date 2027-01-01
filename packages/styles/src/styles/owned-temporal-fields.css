@@ -81,15 +81,19 @@
      panel scrolls, rather than running off the screen. */
   .kozmos-popover.kozmos-date-picker-panel {
     width: auto;
-    max-width: var(--radix-popover-content-available-width);
-    max-height: var(--radix-popover-content-available-height);
+    max-width: calc(
+      var(--radix-popover-content-available-width) / var(--kozmos-zoom, 1)
+    );
+    max-height: calc(
+      var(--radix-popover-content-available-height) / var(--kozmos-zoom, 1)
+    );
     overflow-y: auto;
     padding: calc(var(--primitives-layout-spacing-150) * 1px);
   }
   /* TimePicker's list is Combobox's (Figma's 2262:49480): the Listbox draws
      the surface, as wide as the field, 16rem tall or the room there is. */
   .kozmos-popover.kozmos-time-picker-panel {
-    width: var(--radix-popover-trigger-width);
+    width: calc(var(--radix-popover-trigger-width) / var(--kozmos-zoom, 1));
     padding: 0;
     border-width: 0;
     background-color: transparent;
@@ -101,7 +105,8 @@
     gap: calc(var(--primitives-layout-spacing-25) * 1px);
     max-height: min(
       16rem,
-      var(--radix-popover-content-available-height, 16rem)
+      var(--radix-popover-content-available-height, 16rem) /
+        var(--kozmos-zoom, 1)
     );
   }
   .kozmos-date-range {

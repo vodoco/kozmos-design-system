@@ -116,8 +116,19 @@
   .kozmos-option-content {
     @apply min-w-0 flex-1;
   }
+  /* A name goes on under itself for up to three lines, then ends in its
+     ellipsis, and what stands at the row's end stays there (decision 352).
+     A word wider than its line cannot go on: WebKit and Firefox cut it
+     through a letter in a clamped box, so the row that has one
+     (recipes/option.ts) holds its lines by height, where every browser ends
+     such a word in an ellipsis of its own. */
   .kozmos-option-label {
-    @apply block truncate;
+    @apply line-clamp-3;
+  }
+  .kozmos-option-label[data-long-word] {
+    display: block;
+    max-height: 3.75rem;
+    text-overflow: ellipsis;
   }
   .kozmos-option-description {
     @apply block truncate text-xs text-muted-foreground;

@@ -31,14 +31,14 @@ export const FEEDBACK_CARD_SUCCESS_ICON_CLASS = "h-6 w-6";
  * control, so it draws no ring (GAP-309).
  */
 export const FEEDBACK_CARD_SUCCESS_HEADING_CLASS =
-  "font-semibold text-foreground text-lg outline-none";
+  "m-0 font-semibold text-foreground text-lg outline-none";
 
 /** The question: its heading and its description. */
 export const FEEDBACK_CARD_QUESTION_CLASS = "flex flex-col gap-1.5 text-center";
 export const FEEDBACK_CARD_HEADING_CLASS =
-  "font-semibold text-lg text-foreground tracking-tight";
+  "m-0 font-semibold text-lg text-foreground tracking-tight";
 /** Muted, and on glass the foreground colour (decision 48). */
-export const FEEDBACK_CARD_DESCRIPTION_CLASS = "kozmos-muted-text text-sm";
+export const FEEDBACK_CARD_DESCRIPTION_CLASS = "kozmos-muted-text m-0 text-sm";
 
 /** The scale's row. */
 export const FEEDBACK_CARD_RATING_CLASS = "flex justify-center py-4";

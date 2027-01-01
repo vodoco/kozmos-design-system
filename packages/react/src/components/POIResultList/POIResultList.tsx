@@ -10,9 +10,9 @@ import {
   POI_RESULT_LIST_CLASS,
   POI_RESULT_LIST_COUNT_CLASS,
   POI_RESULT_LIST_HEADER_CLASS,
-  POI_RESULT_LIST_ITEMS_CLASS,
   poiResultListEmptyClasses,
   poiResultListHolds,
+  poiResultListItems,
   poiResultListRevealTarget,
   revealPOIResult,
 } from "../../recipes/poi-result-list";
@@ -116,6 +116,13 @@ export interface POIResultListProps extends Omit<
    * POIResultCard's `numbered`, given to every card.
    */
   numbered?: boolean;
+  /**
+   * How many results stand side by side, in a list wide enough for them: 2 on
+   * a wide kiosk's card, say. They read across, then down. A list with less
+   * room, or larger text, draws one under another, and a group always takes
+   * the whole row.
+   */
+  columns?: 1 | 2;
   /** Forward the SDK presentation consistently to standalone results and groups. */
   presentationStyle?: POIResultCardProps["presentationStyle"];
   /**
@@ -184,12 +191,14 @@ const POIResultList = React.forwardRef<HTMLElement, POIResultListProps>(
       scrollSelectedIntoView = true,
       travelTimeBandLabels,
       numbered,
+      columns = 1,
       presentationStyle,
       idPrefix,
       ...props
     },
     ref,
   ) => {
+    const list = poiResultListItems(columns);
     const section = React.useRef<HTMLElement | null>(null);
     const setSection = React.useCallback(
       (node: HTMLElement | null) => {
@@ -292,7 +301,10 @@ const POIResultList = React.forwardRef<HTMLElement, POIResultListProps>(
               </EmptyStateDensity>
             </div>
           ) : (
-            <ul className={POI_RESULT_LIST_ITEMS_CLASS}>
+            <ul
+              className={list.class}
+              style={list.style as React.CSSProperties}
+            >
               {items.map((entry) => {
                 // Selection is the list's to decide when it was given a
                 // selectedPoiId, and a member of a group is no exception: a

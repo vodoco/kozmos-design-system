@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../../../../packages/react/src/components/DocumentationControls";
 import { PlatformSnippets } from "../../src/components/PlatformSnippets";
 import * as Stories from "./LineChart.stories";
@@ -19,9 +19,7 @@ import "@kozmos-ds/styles/style.css";
 import "@kozmos-ds/charts/style.css";
 ```
 
-<Canvas>
-  <Story of={Stories.Default} />
-</Canvas>
+<Canvas of={Stories.Default} />
 
 <Controls />
 

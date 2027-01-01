@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as FileUploadStories from "./FileUpload.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -12,9 +12,7 @@ Use its callbacks to receive files and perform uploads in the host; selecting a 
 Choosing a file the host has just removed, or the same file again, calls the callbacks again: FileUpload
 keeps no selection in its file input. That input has no `name`, so a `<form>` submits no files from it.
 
-<Canvas>
-  <Story of={FileUploadStories.Default} />
-</Canvas>
+<Canvas of={FileUploadStories.Default} />
 
 <Controls />
 
@@ -32,9 +30,7 @@ spoken name. Focus moves to Change once an image is chosen, and back to the drop
 removed. The thumbnail is an object URL, revoked when the image changes or the part goes. In SwiftUI,
 at the accessibility text sizes, Change and Remove go under the name.
 
-<Canvas>
-  <Story of={FileUploadStories.ImagePreview} />
-</Canvas>
+<Canvas of={FileUploadStories.ImagePreview} />
 
 ## A button
 

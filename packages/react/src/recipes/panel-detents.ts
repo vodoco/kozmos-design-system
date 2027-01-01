@@ -40,6 +40,8 @@ export interface PanelDetentMeasures {
    * `panelDetentHeight`.
    */
   headerBottom?: number;
+  /** Put away or fitted, the sheet is never taller than its content. */
+  hugs?: boolean;
 }
 
 const clamp = (value: number, low: number, high: number) =>
@@ -65,6 +67,11 @@ export function panelDetentHeight(
 ): number {
   const rules = PANEL_DETENT_RULES;
   const largest = shellHeight * rules.large;
+  if (detent === "collapsed" && measures.hugs && measures.contentHeight)
+    return Math.min(
+      measures.contentHeight,
+      panelDetentHeight(detent, shellHeight, { ...measures, hugs: false }),
+    );
   if (detent === "collapsed") {
     if (measures.peekBottom && measures.peekBottom > 0)
       return anchoredCollapsedHeight(measures.peekBottom, shellHeight);
@@ -93,7 +100,7 @@ export function panelDetentHeight(
       return shellHeight * rules.medium;
     return clamp(
       measures.contentHeight,
-      panelDetentHeight("collapsed", shellHeight, measures),
+      measures.hugs ? 0 : panelDetentHeight("collapsed", shellHeight, measures),
       largest,
     );
   }
@@ -115,23 +122,29 @@ export function panelDetentEquals(a: PanelDetent, b: PanelDetent): boolean {
   return panelDetentKey(a) === panelDetentKey(b);
 }
 
-/** The offered detents in ascending height, one per distinct height. */
+/**
+ * The offered detents in ascending height, one per distinct height, to the
+ * pixel. Of two as tall as a content the sheet hugs it is the content's own,
+ * which lays the content out at its own height: under any other it fills the
+ * sheet, and would read as tall as the sheet when it shrank.
+ */
 export function orderPanelDetents(
   detents: readonly PanelDetent[],
   shellHeight: number,
   measures: PanelDetentMeasures = {},
 ): PanelDetent[] {
   const seen = new Set<number>();
+  const heightOf = (detent: PanelDetent) =>
+    panelDetentHeight(detent, shellHeight, measures);
   return [...detents]
     .sort(
       (a, b) =>
-        panelDetentHeight(a, shellHeight, measures) -
-        panelDetentHeight(b, shellHeight, measures),
+        Math.round(heightOf(a)) - Math.round(heightOf(b)) ||
+        (measures.hugs ? +(b === "content") - +(a === "content") : 0) ||
+        heightOf(a) - heightOf(b),
     )
     .filter((detent) => {
-      const height = Math.round(
-        panelDetentHeight(detent, shellHeight, measures),
-      );
+      const height = Math.round(heightOf(detent));
       if (seen.has(height)) return false;
       seen.add(height);
       return true;

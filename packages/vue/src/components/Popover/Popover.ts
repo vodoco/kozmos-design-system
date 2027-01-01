@@ -401,8 +401,7 @@ export const KozmosPopoverContent = defineComponent({
           RekaPopoverContent,
           {
             ref: setScope,
-            ...popperProps(props),
-            sideOffset: props.sideOffset,
+            ...popperProps(props, portal.density.value),
             align: props.align,
             asChild: props.asChild,
             forceMount: props.forceMount,

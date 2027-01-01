@@ -373,7 +373,8 @@ export function travelTimeTone(band: TravelTimeBand): TravelTimeTone {
 
 /**
  * A short, already-localized tab above a result: "Alternative", "Similar",
- * "Close by".
+ * "Step-free", in German "Barrierefrei". One or two words, never a phrase: it
+ * is a label in a card's corner, and a longer one wraps there.
  *
  * Deliberately NOT how `featured` is expressed. Featured is a property of the
  * POI in the CMS and is read by more than this card — the map marker draws a
@@ -382,7 +383,7 @@ export function travelTimeTone(band: TravelTimeBand): TravelTimeTone {
  * the one with consequences elsewhere.
  */
 export interface POIResultBadgePresentation {
-  /** Already localized. Keep it to a word or two; it sits in a 24px tab. */
+  /** Already localized, one or two words in every language; it sits in a 24px tab. */
   label: string;
 }
 
@@ -777,6 +778,25 @@ export interface MapLayoutRect {
 
 export type MapPanelPresentation = "auto" | "bottom" | "side";
 
+/**
+ * The kind of screen a map shell is on, read from its own box and never from
+ * the window's, so a map in part of a page is read by the part it has:
+ *
+ * - `phone`: under 600 wide, or under 480 tall and under 1024 wide, which is
+ *   a phone on its side.
+ * - `tablet`: any other under 1024 wide; and under 1600 wide where the
+ *   screen's main pointer is a finger, which is a tablet on its side.
+ * - `desktop`: from 1024 wide with a mouse, and from 1600 wide with either.
+ * - `kiosk`: one of any size in the kiosk density, which a shared screen in a
+ *   lobby or a concourse asks for (`DensityScope density="kiosk"`).
+ *
+ * It says what a map should hold, not where its panel stands: that is
+ * `presentation`. A phone's map, upright or on its side, draws no language
+ * switcher, no written credits under the logo and no Exit building; a
+ * tablet's may, though its panel is a sheet too.
+ */
+export type MapScreen = "phone" | "tablet" | "desktop" | "kiosk";
+
 /** Presentation geometry only: selection, camera and route state belong to the host. */
 export interface AdaptiveMapLayout {
   /** Renderer bounds relative to the shell, not the screen. */
@@ -793,6 +813,8 @@ export interface MapOcclusion {
 }
 
 export interface AdaptiveMapLayoutSnapshot extends AdaptiveMapLayout {
+  /** The kind of screen the shell is on: read it to choose what the map holds. */
+  screen: MapScreen;
   occlusions: readonly MapOcclusion[];
   /** Physical edge padding relative to mapBounds, NOT relative to the shell. */
   collisionInsets: MapCollisionInsets;
