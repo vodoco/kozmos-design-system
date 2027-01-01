@@ -25,7 +25,8 @@ const INTERNAL_COMPONENT_NAMES = new Set(["GlassSettingsPanel"]);
 // keeps KozmosTransitions in components/Motion; iOS keeps it beside the
 // components (Sources/KozmosTransitions.swift), and React has none. React's
 // Dashboard keeps the rules its modules share with Vue's in dashboard/recipes.
-const NON_COMPONENT_DIRECTORIES = new Set(["Motion", "recipes"]);
+// Charts holds four parts, which CHARTS names.
+const NON_COMPONENT_DIRECTORIES = new Set(["Charts", "Motion", "recipes"]);
 // The parts Storybook files under SDK/ (laneDrift, below, holds this list to
 // those titles).
 const PRODUCT_SDK_COMPONENT_NAMES = new Set([
@@ -126,6 +127,35 @@ function hasNativeComponent(
   return exists(override.file) && override.declares.test(read(override.file));
 }
 
+// The charts (decision 277): on the web a package of their own, natively one
+// folder, Charts. Several share a file, so each is found by its declaration,
+// in the file of that name on both natives.
+const CHARTS_ROOT = "packages/charts";
+const CHARTS: Record<string, string> = {
+  BarChart: "PlotChart",
+  DonutChart: "DonutChart",
+  LineChart: "PlotChart",
+  MapChartLegend: "MapChartLegend",
+};
+for (const [name, file] of Object.entries(CHARTS)) {
+  NATIVE_COMPONENT_FILE_OVERRIDES.ios[name] = {
+    file: `packages/ios/Sources/Components/Charts/${file}.swift`,
+    declares: new RegExp(
+      `^public struct Kozmos${name}\\b[^\\n]*:\\s*View\\s*\\{`,
+      "m",
+    ),
+  };
+  NATIVE_COMPONENT_FILE_OVERRIDES.android[name] = {
+    file: `packages/android/src/main/java/com/kozmos/components/Charts/${file}.kt`,
+    declares: new RegExp(`^fun Kozmos${name}\\(`, "m"),
+  };
+}
+
+/** Whether one of the charts package's files says a name. */
+const inCharts = (file: string, pattern: RegExp) =>
+  exists(`${CHARTS_ROOT}/${file}`) &&
+  pattern.test(read(`${CHARTS_ROOT}/${file}`));
+
 const CODE_CONNECT_FILE_OVERRIDES: Record<
   "web" | "ios" | "android",
   Record<string, string>
@@ -143,7 +173,8 @@ type ComponentLaneId =
   | "code-only"
   | "product-sdk"
   | "platform-form-factor"
-  | "dashboard";
+  | "dashboard"
+  | "charts";
 
 const COMPONENT_LANES: Array<{
   id: ComponentLaneId;
@@ -180,6 +211,12 @@ const COMPONENT_LANES: Array<{
     description:
       "Pointr Cloud's Dashboard modules (decision 88): web parts built from Core, shipped from @kozmos-ds/react/dashboard with dashboard.css (decision 183), with Figma and no SwiftUI or Compose counterpart.",
   },
+  {
+    id: "charts",
+    title: "Charts",
+    description:
+      "Charts, and the legend of a chart on the map (decision 277). On the web they are a package of their own, @kozmos-ds/charts, on npm from Kozmos 0.21.0; on iOS and Android they are in Kozmos itself.",
+  },
 ];
 
 // The Dashboard modules live under packages/react/src/dashboard, one folder
@@ -190,17 +227,22 @@ const DASHBOARD_ROOT = "packages/react/src/dashboard";
 // (@kozmos-ds/vue/dashboard).
 const VUE_DASHBOARD_ROOT = "packages/vue/src/dashboard";
 
-/** The folder a web component lives in: a Dashboard module's, or Core's. */
+/** The folder a web component lives in: the charts', a Dashboard module's, or Core's. */
 const webDir = (name: string) =>
-  exists(`${DASHBOARD_ROOT}/${name}/${name}.tsx`)
-    ? `${DASHBOARD_ROOT}/${name}`
-    : `packages/react/src/components/${name}`;
+  name in CHARTS
+    ? `${CHARTS_ROOT}/src/react`
+    : exists(`${DASHBOARD_ROOT}/${name}/${name}.tsx`)
+      ? `${DASHBOARD_ROOT}/${name}`
+      : `packages/react/src/components/${name}`;
 
 const PATHS = {
   web: {
     root: "packages/react/src/components",
     component: (name: string) => `${webDir(name)}/${name}.tsx`,
-    story: (name: string) => `${webDir(name)}/${name}.stories.tsx`,
+    story: (name: string) =>
+      name in CHARTS
+        ? `apps/docs/stories/charts/${name}.stories.tsx`
+        : `${webDir(name)}/${name}.stories.tsx`,
     test: (name: string) => `${webDir(name)}/${name}.test.tsx`,
     figma: (name: string) =>
       CODE_CONNECT_FILE_OVERRIDES.web[name] ??
@@ -213,7 +255,7 @@ const PATHS = {
       `packages/ios/Sources/Components/${name}/${name}.swift`,
     figma: (name: string) =>
       CODE_CONNECT_FILE_OVERRIDES.ios[name] ??
-      `packages/ios/Sources/Components/${name}/${name}.figma.swift`,
+      `packages/ios/Sources/Components/${name in CHARTS ? "Charts" : name}/${name}.figma.swift`,
   },
   android: {
     root: "packages/android/src/main/java/com/kozmos/components",
@@ -221,7 +263,7 @@ const PATHS = {
       `packages/android/src/main/java/com/kozmos/components/${name}/${name}.kt`,
     figma: (name: string) =>
       CODE_CONNECT_FILE_OVERRIDES.android[name] ??
-      `packages/android/src/main/java/com/kozmos/components/${name}/${name}.figma.kt`,
+      `packages/android/src/main/java/com/kozmos/components/${name in CHARTS ? "Charts" : name}/${name}.figma.kt`,
   },
 };
 
@@ -303,6 +345,7 @@ function discoverComponents(): string[] {
     ...readComponentDirectories(DASHBOARD_ROOT),
     ...readComponentDirectories(PATHS.ios.root),
     ...readComponentDirectories(PATHS.android.root),
+    ...Object.keys(CHARTS),
   ]);
 
   return [...names].sort((a, b) => a.localeCompare(b));
@@ -314,6 +357,7 @@ function codeConnectReason(name: string): string | undefined {
 
 function componentLane(name: string): ComponentLaneId {
   if (exists(`${DASHBOARD_ROOT}/${name}`)) return "dashboard";
+  if (name in CHARTS) return "charts";
   if (CODE_ONLY_UTILITY_COMPONENT_NAMES.has(name)) return "code-only";
   if (PRODUCT_SDK_COMPONENT_NAMES.has(name)) return "product-sdk";
   if (PLATFORM_FORM_FACTOR_COMPONENT_NAMES.has(name))
@@ -352,6 +396,12 @@ function laneDrift(statuses: ComponentStatus[]): string[] {
       );
       continue;
     }
+    if (title.startsWith("Charts/") !== (status.lane === "charts")) {
+      problems.push(
+        `${status.name}: Storybook files it as ${title}, but its lane is ${laneTitle(status.lane)}`,
+      );
+      continue;
+    }
     const filedAsSdk = title.startsWith("SDK/");
     const inSdkLane = status.lane === "product-sdk";
     if (filedAsSdk && !inSdkLane)
@@ -379,6 +429,11 @@ async function checkExports(componentNames: string[]): Promise<Set<string>> {
       }
     });
   }
+  // A chart is exported by its own package.
+  for (const name of Object.keys(CHARTS)) {
+    if (inCharts("src/index.ts", new RegExp(`\\b${name},`)))
+      exportedSet.add(name);
+  }
   // A Dashboard module is exported by the ./dashboard entry.
   if (fs.existsSync(dashboardIndexPath)) {
     const content = fs.readFileSync(dashboardIndexPath, "utf-8");
@@ -392,6 +447,22 @@ async function checkExports(componentNames: string[]): Promise<Set<string>> {
   }
 
   return exportedSet;
+}
+
+/** Whether a chart is named by a test: they share theirs, in tests/ and e2e/. */
+function chartIsTested(name: string): boolean {
+  return ["tests", "e2e"].some((folder) => {
+    const files = path.join(ROOT_DIR, CHARTS_ROOT, folder);
+    return (
+      fs.existsSync(files) &&
+      fs
+        .readdirSync(files)
+        .filter((file) => /\.(test|spec)\.tsx?$/.test(file))
+        .some((file) =>
+          inCharts(`${folder}/${file}`, new RegExp(`\\b(Kozmos)?${name}\\b`)),
+        )
+    );
+  });
 }
 
 async function runCheck() {
@@ -418,13 +489,25 @@ async function runCheck() {
       codeConnectApplicable,
       codeConnectReason: notApplicableReason,
       web: {
-        component: exists(PATHS.web.component(component)),
+        component:
+          component in CHARTS
+            ? inCharts(
+                "src/react/charts.tsx",
+                new RegExp(`^export const ${component}\\b`, "m"),
+              )
+            : exists(PATHS.web.component(component)),
         story: exists(PATHS.web.story(component)),
-        test: exists(PATHS.web.test(component)),
+        test:
+          component in CHARTS
+            ? chartIsTested(component)
+            : exists(PATHS.web.test(component)),
         figmaFile: codeConnectApplicable && hasCodeConnectFile(webFigmaPath),
         codeConnect:
           codeConnectApplicable && hasRealCodeConnectMapping(webFigmaPath),
-        barrel: exists(PATHS.web.barrel(component)),
+        barrel:
+          component in CHARTS
+            ? exists(`${CHARTS_ROOT}/src/index.ts`)
+            : exists(PATHS.web.barrel(component)),
         exported: exportedComponents.has(component),
       },
       ios: {
@@ -572,7 +655,7 @@ function generateMarkdown(statuses: ComponentStatus[]): string {
       .join(", ") +
     ".\n\n";
   md +=
-    "Folders in a platform's component directory that hold no component are skipped too: " +
+    "Folders in a platform's component directory that hold no component of their name are skipped too: " +
     [...NON_COMPONENT_DIRECTORIES]
       .sort((a, b) => a.localeCompare(b))
       .join(", ") +
@@ -582,7 +665,7 @@ function generateMarkdown(statuses: ComponentStatus[]): string {
   md +=
     "A checkmark confirms repository structure only: the expected implementation, story, test, export, or Code Connect mapping file was found. It does not grade the depth or correctness of that file.\n\n";
   md +=
-    "This report does **not** prove visual fidelity, accessibility conformance, behavioral completeness, responsive coverage, API parity between React, Vue, SwiftUI, and Compose, meaningful test assertions, or production readiness. Those require separate contract, interaction, accessibility, visual-regression, and cross-platform review gates. Vue is not included in these tables; the Dashboard section says which of its modules Vue has.\n\n";
+    "This report does **not** prove visual fidelity, accessibility conformance, behavioral completeness, responsive coverage, API parity between React, Vue, SwiftUI, and Compose, meaningful test assertions, or production readiness. Those require separate contract, interaction, accessibility, visual-regression, and cross-platform review gates. Vue is not included in these tables; the Dashboard and Charts sections say which of theirs Vue has.\n\n";
 
   md += "## Lane Summary\n\n";
   md += generateLaneSummary(statuses);
@@ -618,6 +701,7 @@ function generateMarkdown(statuses: ComponentStatus[]): string {
       md += `| ${row.join(" | ")} |\n`;
     });
     if (lane.id === "dashboard") md += `\n${vueDashboardLine(laneStatuses)}\n`;
+    if (lane.id === "charts") md += `\n${vueChartsLine(laneStatuses)}\n`;
   }
 
   const notApplicable = statuses.filter((s) => !s.codeConnectApplicable);
@@ -651,6 +735,18 @@ function vueDashboardLine(modules: ComponentStatus[]): string {
   const names = (list: ComponentStatus[]) =>
     list.map(({ name }) => name).join(", ") || "none";
   return `Vue has ${names(modules.filter(inVue))}, each with a component, a story file and an export from \`@kozmos-ds/vue/dashboard\`. Not in Vue yet: ${names(modules.filter((status) => !inVue(status)))}.`;
+}
+
+/** Which charts Vue has, by its entry of the charts package and its stories. */
+function vueChartsLine(charts: ComponentStatus[]): string {
+  const inVue = ({ name }: ComponentStatus) =>
+    inCharts(
+      "src/vue/index.ts",
+      new RegExp(`^export const Kozmos${name}\\b`, "m"),
+    ) && exists(`apps/docs/stories-vue/charts/${name}.stories.ts`);
+  const names = (list: ComponentStatus[]) =>
+    list.map(({ name }) => name).join(", ") || "none";
+  return `Vue has ${names(charts.filter(inVue))}, each with a component and a story file, from \`@kozmos-ds/charts/vue\`. Not in Vue yet: ${names(charts.filter((status) => !inVue(status)))}.`;
 }
 
 async function formatMarkdown(markdown: string): Promise<string> {

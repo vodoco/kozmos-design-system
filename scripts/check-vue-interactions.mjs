@@ -5911,6 +5911,115 @@ const INTERACTIONS = {
     return `${count} thumb(s): Tab to each, the arrows move it, a click on the track moves the nearest, Home and End reach the ends`;
   },
   /**
+   * A chart: one Tab stop, which draws a focus and says its step. End reads
+   * the last step and Home the first, the arrow after Home the second, and
+   * Escape puts the reading away with the focus still there. A press on the
+   * drawing reads the step under it.
+   */
+  async "chart-read"(page) {
+    const plot = controls(page, "figure.kozmos-chart [role=slider]");
+    assert.equal(await plot.count(), 1, "the chart is one stop");
+    const said = () => plot.getAttribute("aria-valuetext");
+    // A bar's or a line's numbers beside the step, or a donut's part marked.
+    const reading = () =>
+      page.locator(".kozmos-chart-tip, .kozmos-chart-part[data-read]").count();
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await plot.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the chart (focus is on ${await focused(page)})`,
+    );
+    const focusLook = await lookOf(plot);
+    await page.keyboard.press("End");
+    await settle(page);
+    const last = await said();
+    assert.equal(await reading(), 1, "End shows the last step's numbers");
+    await page.keyboard.press("Home");
+    await settle(page);
+    const first = await said();
+    assert.notEqual(first, last, "Home reads another step than End");
+    const down = (await plot.getAttribute("aria-orientation")) === "vertical";
+    await page.keyboard.press(down ? "ArrowDown" : "ArrowRight");
+    await settle(page);
+    const second = await said();
+    assert(
+      second !== first && second !== last,
+      `the arrow reads the step after the first (${first} → ${second})`,
+    );
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await reading(), 0, "Escape puts the numbers away");
+    assert.equal(
+      await plot.evaluate((el) => el === document.activeElement),
+      true,
+      "Escape leaves the focus on the chart",
+    );
+    await plot.evaluate((el) => el.blur());
+    await settle(page);
+    assert(
+      !same(focusLook, await lookOf(plot)),
+      "the chart draws no focus: its look is the same focused and at rest",
+    );
+    // Near the start of its foot, where a bar, a line's step, a row or the
+    // ring's part is.
+    const box = await plot.boundingBox();
+    const ring = (await page.locator(".kozmos-chart-ring").count()) > 0;
+    await pressAt(
+      page,
+      ring ? box.x + box.width - 10 : box.x + box.width * 0.6,
+      box.y + box.height / 2,
+    );
+    await settle(page);
+    assert.equal(await reading(), 1, "a press reads the step under it");
+    return `one stop; End, Home and the arrow read "${last}", "${first}" and "${second}"; Escape puts it away; a press reads`;
+  },
+  /**
+   * A chart's numbers as a table: Tab reaches the room it scrolls in when it
+   * is narrow, and every row has a name and its numbers.
+   */
+  async "chart-table"(page) {
+    const room = controls(page, ".kozmos-chart-table-room");
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await room.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the table (focus is on ${await focused(page)})`,
+    );
+    const rows = room.locator("tbody tr");
+    const columns = await room.locator("thead tr > *").count();
+    assert((await rows.count()) > 0, "the table has rows");
+    for (const row of await rows.all()) {
+      assert.equal(
+        await row.locator("th[scope=row]").count(),
+        1,
+        "a row's name",
+      );
+      assert.equal(await row.locator("> *").count(), columns, "a row is whole");
+    }
+    return `Tab to the table; ${await rows.count()} rows of ${columns}`;
+  },
+  /** A chart in a card, whose switch shows its numbers as a table and back. */
+  async "chart-or-table"(page) {
+    const option = (name) =>
+      controls(page, "[role=radio]").filter({ hasText: name });
+    const table = page.locator(".kozmos-chart-table-room");
+    const plot = page.locator(".kozmos-chart [role=slider]");
+    assert.equal(await table.count(), 0, "the chart stands first");
+    await option("Table").click();
+    await settle(page);
+    assert.equal(await table.count(), 1, "Table shows the table");
+    assert.equal(await plot.count(), 0, "and not the drawing");
+    await option("Chart").click();
+    await settle(page);
+    assert.equal(await table.count(), 0, "Chart puts the table away");
+    assert.equal(await plot.count(), 1, "and draws the chart again");
+    return "Table shows the numbers, Chart draws them again";
+  },
+  /**
    * A modal overlay (wave V2): Tab reaches its trigger and Enter opens it,
    * with focus inside; Tab stays inside however often it is pressed; Escape
    * closes it and gives the trigger its focus back; a click opens it again

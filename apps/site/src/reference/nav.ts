@@ -15,11 +15,12 @@ export const laneOrder: readonly Lane[] = [
   "core",
   "product-sdk",
   "dashboard",
+  "charts",
   "platform-form-factor",
   "code-only",
 ];
 
-/** How many lanes there are, as the site's sentences write it: "five lanes". */
+/** How many lanes there are, as the site's sentences write it: "six lanes". */
 export const lanesInWords = `${
   ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"][
     laneOrder.length

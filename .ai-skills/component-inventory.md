@@ -7,6 +7,7 @@
 
 | package                        | version       |
 | ------------------------------ | ------------- |
+| `@kozmos-ds/charts`            | 0.0.0         |
 | `@kozmos-ds/icons`             | 0.13.0        |
 | `@kozmos-ds/product-contracts` | 0.13.0        |
 | `@kozmos-ds/react`             | 0.20.0        |
@@ -22,6 +23,12 @@ Vue's own, Pointr Cloud's Dashboard modules from its `./dashboard`, and its
 SwiftUI (`packages/ios`) and Compose (`packages/android`) are used from a
 checkout and are not published.
 There is no React Native package.
+
+Charts are not in the table below. SwiftUI and Compose have `KozmosBarChart`,
+`KozmosLineChart`, `KozmosDonutChart` and, for a chart on a map,
+`KozmosMapChartLegend`. On the web they are in `@kozmos-ds/charts`, which is
+on npm from Kozmos 0.21.0, and an app adds it itself. Each has its page in
+Storybook under Charts.
 
 ## Components (148)
 

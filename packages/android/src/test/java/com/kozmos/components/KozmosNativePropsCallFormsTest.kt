@@ -690,9 +690,12 @@ class KozmosNativePropsCallFormsTest {
         KozmosAccordionContent("a", null, Modifier, { })
         KozmosAccordionContent("a", setOf("a")) { }
         val rename = KozmosMenuItem("Rename", "Ctrl R", false, false, emptyList(), false, "open in your browser")
+        KozmosMenuItem("Rename", "Ctrl R", false, false, listOf("Level 1"), false, "open in your browser", true, false)
         KozmosMenuItem("Rename", enabled = false, inset = true)
+        KozmosMenuItem("Level 1", parent = "Move to")
         KozmosMenuContent("Place", listOf(rename), KozmosMenuContentType.Basic)
-        KozmosMenuContent("Place", listOf(rename), labelInset = true)
+        KozmosMenuContent("Place", listOf(rename), KozmosMenuContentType.Submenu, false)
+        KozmosMenuContent("Place", listOf(rename), labelInset = true, backLabel = "Zurück")
         val placeMenu = KozmosMenuContent(items = listOf(rename))
         KozmosContextMenuArea(placeMenu, { }) { }
         KozmosContextMenuArea(placeMenu, { }, Modifier, "Show menu", "More options") { }

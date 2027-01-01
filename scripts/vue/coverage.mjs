@@ -1,6 +1,7 @@
 /**
  * Every story the Vue Storybook builds (apps/docs/.storybook-vue, from
- * packages/vue/src/**\/*.stories.ts), and what checks it in a browser. The
+ * packages/vue/src/**\/*.stories.ts and apps/docs/stories-vue), and what
+ * checks it in a browser. The
  * four suites are Vue's counterparts of React's browser suites (Vue 3 Phase
  * 0, P0.5), each run over the built Vue Storybook in Chromium, Firefox and
  * WebKit:
@@ -2001,6 +2002,68 @@ export const VUE_STORIES = {
   "vue-sdk-map-controls-adaptivemapshell--glass-sheet-with-place-details": {
     interaction: "map-shell",
   },
+  // The charts, a package of its own (packages/charts).
+  "vue-charts-barchart--default": { interaction: "chart-read" },
+  "vue-charts-barchart--parts": { interaction: "chart-read" },
+  "vue-charts-barchart--along": { interaction: "chart-read" },
+  "vue-charts-barchart--beside": { interaction: "chart-read" },
+  "vue-charts-barchart--states": { interaction: "chart-read" },
+  "vue-charts-barchart--below-zero": { interaction: "chart-read" },
+  "vue-charts-barchart--empty": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A chart with nothing measured says so in words: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-charts-barchart--as-a-table": { interaction: "chart-table" },
+  "vue-charts-barchart--in-a-card": { interaction: "chart-or-table" },
+  "vue-charts-linechart--default": { interaction: "chart-read" },
+  "vue-charts-linechart--area": { interaction: "chart-read" },
+  "vue-charts-linechart--gaps": { interaction: "chart-read" },
+  "vue-charts-linechart--domain": { interaction: "chart-read" },
+  "vue-charts-linechart--as-a-table": { interaction: "chart-table" },
+  "vue-charts-donutchart--default": { interaction: "chart-read" },
+  "vue-charts-donutchart--kinds": { interaction: "chart-read" },
+  "vue-charts-donutchart--folded": { interaction: "chart-read" },
+  "vue-charts-donutchart--own-total": { interaction: "chart-read" },
+  "vue-charts-donutchart--empty": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A chart with nothing measured says so in words: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-charts-donutchart--as-a-table": { interaction: "chart-table" },
+  "vue-charts-mapchartlegend--steps": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A legend says what the map's colours and sizes stand for: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-charts-mapchartlegend--warmth": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A legend says what the map's colours and sizes stand for: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-charts-mapchartlegend--circles": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A legend says what the map's colours and sizes stand for: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-charts-mapchartlegend--flows": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A legend says what the map's colours and sizes stand for: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-charts-mapchartlegend--as-a-table": { interaction: "chart-table" },
   "vue-sdk-navigation-wayfindingcard--default": {
     interaction: "wayfinding-swap",
   },

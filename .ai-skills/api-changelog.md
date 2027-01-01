@@ -7,6 +7,8 @@ Follow each release's migration notes before upgrading. 0.x releases can change 
 and may require consumer changes even without a major version bump.
 Automated codemods are not guaranteed; apply and verify the documented migration steps.
 
+## `@kozmos-ds/charts` — current 0.0.0
+
 ## `@kozmos-ds/icons` — current 0.13.0
 
 ### 0.13.0

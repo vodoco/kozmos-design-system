@@ -35,6 +35,21 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     camera while a person takes a photo, with a clear square 326 wide and a shutter of 72 under the card. With `busy` an arc turns
     on the shutter and a second press does nothing; it keeps focus, and the close button still works. Your app opens the camera and
     takes the picture.
+- **Charts** (GAP-038), as `@kozmos-ds/charts` draws them for the web: `KozmosBarChart`, `KozmosLineChart` and
+  `KozmosDonutChart`, in the same colours, sizes and words, in `com.kozmos.components.charts`.
+  - A chart takes its `data` as `KozmosChartPoint`s, one a step, and its `series` as `KozmosChartSeries`; a donut takes
+    `KozmosDonutPart`s, six at most (`foldSmall` folds the rest). Bars stand or lie (`direction`), as the parts of one bar or
+    beside one another (`layout`); a line breaks where nothing was measured, and `area` fills under it.
+  - A series keeps its colour by its place in the list. One with a `tone` takes that state's colour, and always its sign and
+    its name, so no state is told by colour alone.
+  - A finger, a pointer or the arrows read one step at a time; Escape ends it. A drag that goes up or down scrolls the page.
+    TalkBack has the chart as one value it moves through, with its summary; `view = KozmosChartView.Table` shows the numbers
+    to everyone.
+  - Numbers are written in the configuration's language, or in `locale`, or by `formatValue`.
+- **Charts on a map** (GAP-038): `KozmosMapChart.spacesByValue`, `.heatmap`, `.placesByValue` and `.flows` reckon the
+  sources (GeoJSON) and layers of a MapLibre style, and `KozmosMapChartLegend` says what the colours and sizes mean, or shows
+  the numbers as a table. Kozmos loads no map: your app adds the layers to the one it has. A map's layer cannot follow the
+  theme, so its colours are read from it, and the chart reckoned again when it changes.
 - **More of what product teams asked for, as React has it.** Every option is new and off until you pass it: a call that
   compiled before draws and says what it did, unless the line says "for every app".
   - **`KozmosEmptyState`** (GAP-326): `titleLevel`, a `KozmosHeadingLevel`, makes the title a heading, for a page's main
@@ -71,6 +86,15 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   now, and what it holds keeps clear of the navigation bar, as does a drawer at the bottom, which runs to the foot too. The phone's own
   buttons are dark on a light drawer and light on a dark one. With no status bar it is as tall as the window. The drawer that takes
   Material's `DrawerState` starts there too, but where a page's own bar already keeps it under the phone's.
+- **A menu inside a menu opens** (decision 342, GAP-419, GAP-437). For every app with a menu of `KozmosMenuContentType.Submenu`. A row with
+  `submenuItems` drew its arrow, but a press closed the menu and gave `onItemClick` the row. In `KozmosMenu` and
+  `KozmosContextMenuArea` it shows its items now, in the menu's own place: first a row with an arrow back and the row's own words,
+  which goes back, as the phone's Back does, then the items. A press outside closes it all, and a menu opened again starts at its own
+  list. From a keyboard the arrow keys go in and back.
+  - `onItemClick` is given the item picked, never the row it is under. `parent`, new on `KozmosMenuItem`, has that row's words, so two
+    items of the same name can be told apart. If your app opened a list of its own from the row, take that out.
+  - TalkBack says that the row is collapsed, and reads the row back as "Back, Move to". The word is English: give yours with
+    `backLabel`, new on `KozmosMenuContent`.
 - **`KozmosTree` says its rows' states in your language** (GAP-644): `stateLabels`, new, a `KozmosTreeStateLabels`, on
   `KozmosTree`, `KozmosTreeItem` and `KozmosTreeSelect`, as SwiftUI's. A parent's "Not checked, Collapsed" and "Selected, Expanded" were English in every
   app. Given, every row says your words, and the actions that open and close one have your names, as `showMenu` names the long press of a `contextMenu`. What you leave out is in

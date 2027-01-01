@@ -92,9 +92,12 @@ final class KozmosPartEventsTests: XCTestCase {
         let files = ["ground.pdf", "first.pdf"].map { URL(fileURLWithPath: "/plans/\($0)") }
         /// The system's picker opens in no test host: its answer is given to who asked for it.
         @MainActor func pick(_ page: Page) async throws -> [String] {
-            _ = try await page.press("Tap to upload file")
+            let pressed = try await page.press("Tap to upload file")
+            XCTAssertNotNil(pressed, "nothing to press")
             let root = page.window.rootViewController
-            for _ in 0..<40 where !(root?.presentedViewController is UIDocumentPickerViewController) { try await Task.sleep(nanoseconds: 50_000_000) }
+            // The system loads its picker the first time: seconds, on a busy machine.
+            let latest = Date().addingTimeInterval(20)
+            while !(root?.presentedViewController is UIDocumentPickerViewController), Date() < latest { try await Task.sleep(nanoseconds: 50_000_000) }
             let picker = try XCTUnwrap(root?.presentedViewController as? UIDocumentPickerViewController, "no picker asked for")
             try XCTUnwrap(picker.delegate).documentPicker?(picker, didPickDocumentsAt: files)
             return try await page.settled()

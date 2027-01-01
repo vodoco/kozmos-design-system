@@ -8,6 +8,8 @@ import UIKit
 /// Where another one shows, the newest is the lowest, and the others stand 8
 /// over it and over each other.
 struct KozmosToastPlace<Toast: View>: View {
+    private let isHeld: Bool
+    private let stopped: (Bool) -> Void
     private let toast: Toast
     @State private var id = UUID()
     @State private var height: CGFloat = 0
@@ -18,7 +20,11 @@ struct KozmosToastPlace<Toast: View>: View {
 
     private static var edge: CGFloat { KozmosDimensions.primitivesLayoutSpacing200 }
 
-    init(@ViewBuilder toast: () -> Toast) {
+    /// `isHeld` while something is on this toast, and `stopped` hears whether
+    /// something is on any: the time of all of them stands still together.
+    init(isHeld: Bool, stopped: @escaping (Bool) -> Void, @ViewBuilder toast: () -> Toast) {
+        self.isHeld = isHeld
+        self.stopped = stopped
         self.toast = toast()
     }
 
@@ -38,11 +44,18 @@ struct KozmosToastPlace<Toast: View>: View {
         .onPreferenceChange(KozmosToastRoomKey.self) { room = $0 }
         .onChange(of: alone) { shown.stand(id, at: $0, in: window) }
         .onChange(of: window.map(ObjectIdentifier.init)) { _ in shown.stand(id, at: alone, in: window) }
+        .onChange(of: isHeld) { shown.hold(id, $0) }
+        .onChange(of: shown.isHeld) { stopped($0) }
         .onAppear {
             shown.join(id)
             shown.stand(id, at: alone, in: window)
+            shown.hold(id, isHeld)
+            stopped(shown.isHeld)
         }
-        .onDisappear { shown.leave(id) }
+        .onDisappear {
+            shown.leave(id)
+            stopped(false)
+        }
     }
 
     /// The toast where it stands with no other on the screen.
@@ -61,6 +74,7 @@ struct KozmosToastPlace<Toast: View>: View {
         let id: UUID
         weak var window: AnyObject?
         var alone: CGRect = .zero
+        var isHeld = false
     }
     @Published private var toasts: [Shown] = []
 
@@ -81,6 +95,16 @@ struct KozmosToastPlace<Toast: View>: View {
     func leave(_ id: UUID) {
         toasts.removeAll { $0.id == id }
     }
+
+    /// Something is on a toast, a finger or the keyboard's focus, or no longer.
+    func hold(_ id: UUID, _ held: Bool) {
+        guard let index = toasts.firstIndex(where: { $0.id == id }), toasts[index].isHeld != held else { return }
+        toasts[index].isHeld = held
+    }
+
+    /// Whether something is on any of them, as the web's and Compose's time
+    /// stops for all of theirs.
+    var isHeld: Bool { toasts.contains { $0.isHeld } }
 
     /// How far a toast is over its own place: clear of every newer one that
     /// would lie over it in the same window.
