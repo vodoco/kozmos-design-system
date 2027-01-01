@@ -70,7 +70,10 @@ a group's label while any of its options matches and drops it when none does. Ea
 is a `role="group"` named by its label; the label is not an option, and the arrow keys
 move through the options in the order they are drawn, never onto a label. MultiSelect has
 no Home or End. Pressing a label, or the list's padding, leaves the list open and focus in
-the field. SwiftUI and Compose do not group yet.
+the field.
+
+SwiftUI groups them the same way, by `KozmosListboxOption`'s `group`, and VoiceOver finds
+each label as a heading. Compose does not group yet.
 
 <Canvas of={MultiSelectStories.Grouped} />
 

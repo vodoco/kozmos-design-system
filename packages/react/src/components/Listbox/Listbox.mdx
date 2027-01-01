@@ -41,7 +41,10 @@ label is not an option, and the arrow keys, Home and End move through the option
 order they are drawn, never onto a label, and a group's label comes into view with its
 first option. Options with no `group` come first, unlabelled, before every group; a group's
 name is trimmed, and a blank one is no group. Combobox and MultiSelect take the same
-`group`; SwiftUI and Compose do not group yet.
+`group`.
+
+SwiftUI groups them the same way, by `KozmosListboxOption`'s `group`, and VoiceOver finds
+each label as a heading. Compose does not group yet.
 
 <Canvas of={ListboxStories.Grouped} />
 
