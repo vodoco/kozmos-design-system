@@ -18,6 +18,12 @@ Hosted presentation adds no second surface, padding, safe-area or keyboard offse
 
 <Canvas of={Stories.Pending} />
 
+## A route with stops
+
+Put one [RoutingInputGroup](?path=/docs/map-routinginputgroup--docs) in the content slot, `presentation="hosted"`, for a route whose points are places and which can have stops. A step that ends by itself has no Continue: leave `onContinue` out (in Vue, do not listen for `continue`) while a place is being looked for, and say what the step is in `title`.
+
+<Canvas of={Stories.Stops} />
+
 ## Map-selected starting point
 
 The same content frame can confirm a host-selected map point. Configure the title, description and action labels; put the selected building/floor context and a **choose-from-list alternative** in the content. The SDK owns reticle/camera synchronization, floor selection, coordinates and validity. Set `ready=false` for an invalid/unknown point; do not turn a pixel under the reticle into a valid location inside the design system.

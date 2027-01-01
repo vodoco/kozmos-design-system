@@ -70,3 +70,171 @@ const removeStop = (id: string) => {
 ```
 
 With two points and an `onSwap` callback, the group shows a two-way vertical swap button. Add is a separate action shown when `onAddPoint` is supplied; it is not replaced by Swap. Remove applies only to intermediate stops, not clearing an origin or destination.
+
+## Places, with stops
+
+With `onEditPoint` each point is a place the host has resolved, in a field of its own (decision 345): a circle marks the start, a smaller one a stop and a pin the end, joined by a line. The field has a small line, the point's name by where it stands and `description` ("From · Ground floor"), over the place. Without `onEditPoint` the group is drawn and behaves as above. Web only so far: SwiftUI and Compose type each point in place.
+
+<Canvas of={RoutingInputGroupStories.PlacesWithStops} />
+
+The host holds the points and answers what it is asked:
+
+- **Change a place.** A press on a field calls `onEditPoint`. Set `editingPointId` to that point and its field is typed in, focused as it opens, with `options` under the points as given: the host searches and ranks. `group` is a heading over them and `trailing` what one adds to the way. Typing calls `onPointChange`, and the words come back as `query`. ArrowDown and ArrowUp go through the places, Enter chooses one and calls `onSelectPlace`, and Escape or the close calls `onCancelEdit`. Enter on a search with no words chooses nothing until a place is moved to. `statusText` says that the host is looking, or found nothing.
+- **Add a stop.** `onAddPoint` is asked for a point before the last one. Give it an id and an empty `value`, and set `editingPointId` to it in the same change. If its search is given up, take it out.
+- **Take a stop out.** With a stop, `onRemovePoint` gives every stop a remove. The ends have none.
+- **Move a point.** With a stop, `onMovePoint` gives every point a handle. Dragged, it lifts the point; ArrowUp and ArrowDown on it move the point one place; a press, a tap or a screen reader's activation opens a menu with Move up and Move down. It is given the point and the index it goes to, and `movedPointLabel` is said once the host has moved it.
+- **Swap** is there with two points only.
+
+<Canvas of={RoutingInputGroupStories.ChoosingAStop} />
+
+`pointLabel` names a point by its index, as the name changes when it is moved: "From", "Stop", "To", and "Stop 1" and "Stop 2" once there are two stops. A point's own `label` comes first. Every other word has a prop too.
+
+In a `RouteSetupPanel`, or a sheet, that is the card, pass `presentation="hosted"`: the points are drawn with no surface, padding or shadow. The panel's [Stops story](?path=/story/map-routesetuppanel--stops) is the whole of it: the title changes while a stop is added, and Show route waits for every place. Analytics reports `points_swapped`, `point_added`, `point_removed` and `point_moved`, each with no place's name.
+
+```tsx
+import { useState } from "react";
+import {
+  RouteSetupPanel,
+  RoutingInputGroup,
+  type ComboboxOption,
+  type RoutePoint,
+} from "@kozmos-ds/react";
+
+export function Directions({
+  start,
+  search,
+  onShowRoute,
+  onClose,
+}: {
+  start: RoutePoint[];
+  search: (words: string) => ComboboxOption[];
+  onShowRoute: (points: RoutePoint[]) => void;
+  onClose: () => void;
+}) {
+  const [points, setPoints] = useState(start);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const edit = (id: string | null) => {
+    setEditing(id);
+    setQuery("");
+  };
+  return (
+    <RouteSetupPanel
+      title="Directions"
+      continueLabel="Show route"
+      ready={points.every((point) => point.value)}
+      onContinue={editing ? undefined : () => onShowRoute(points)}
+      onClose={onClose}
+    >
+      <RoutingInputGroup
+        presentation="hosted"
+        points={points}
+        editingPointId={editing}
+        query={query}
+        options={search(query)}
+        onEditPoint={edit}
+        onPointChange={(_, words) => setQuery(words)}
+        onSelectPlace={(id, { label, description }) => {
+          setPoints((now) =>
+            now.map((point) =>
+              point.id === id
+                ? { id, value: label, description }
+                : point,
+            ),
+          );
+          edit(null);
+        }}
+        onCancelEdit={(id) => {
+          setPoints((now) => now.filter((point) => point.value || point.id !== id));
+          edit(null);
+        }}
+        onSwap={() => setPoints((now) => [...now].reverse())}
+        onAddPoint={() => {
+          const id = crypto.randomUUID();
+          setPoints((now) => [...now.slice(0, -1), { id, value: "" }, ...now.slice(-1)]);
+          edit(id);
+        }}
+        onRemovePoint={(id) => setPoints((now) => now.filter((point) => point.id !== id))}
+        onMovePoint={(id, index) =>
+          setPoints((now) => {
+            const next = now.filter((point) => point.id !== id);
+            next.splice(index, 0, now.find((point) => point.id === id)!);
+            return next;
+          })
+        }
+      />
+    </RouteSetupPanel>
+  );
+}
+```
+
+In Vue each is an event, and what it is for is drawn while something listens for it; `@edit-point` turns the places on.
+
+```vue
+<script setup lang="ts">
+import { ref } from "vue";
+import { KozmosRouteSetupPanel, KozmosRoutingInputGroup } from "@kozmos-ds/vue";
+import type { KozmosComboboxOption, KozmosRoutePoint } from "@kozmos-ds/vue";
+const props = defineProps<{
+  start: KozmosRoutePoint[];
+  search: (words: string) => KozmosComboboxOption[];
+}>();
+const emit = defineEmits<{ showRoute: [points: KozmosRoutePoint[]]; close: [] }>();
+const points = ref(props.start);
+const editing = ref<string | null>(null);
+const query = ref("");
+const edit = (id: string | null) => {
+  editing.value = id;
+  query.value = "";
+};
+const choose = (id: string, { label, description }: KozmosComboboxOption) => {
+  points.value = points.value.map((point) =>
+    point.id === id ? { id, value: label, description } : point,
+  );
+  edit(null);
+};
+const cancel = (id: string) => {
+  points.value = points.value.filter((point) => point.value || point.id !== id);
+  edit(null);
+};
+const add = () => {
+  const id = crypto.randomUUID();
+  points.value = [...points.value.slice(0, -1), { id, value: "" }, ...points.value.slice(-1)];
+  edit(id);
+};
+const remove = (id: string) => {
+  points.value = points.value.filter((point) => point.id !== id);
+};
+const move = (id: string, index: number) => {
+  const next = points.value.filter((point) => point.id !== id);
+  next.splice(index, 0, points.value.find((point) => point.id === id)!);
+  points.value = next;
+};
+</script>
+
+<template>
+  <KozmosRouteSetupPanel
+    title="Directions"
+    continue-label="Show route"
+    :ready="points.every((point) => point.value)"
+    v-on="editing ? {} : { continue: () => emit('showRoute', points) }"
+    @close="emit('close')"
+  >
+    <KozmosRoutingInputGroup
+      presentation="hosted"
+      :points="points"
+      :editing-point-id="editing"
+      :query="query"
+      :options="search(query)"
+      @edit-point="edit"
+      @point-change="(_, words) => (query = words)"
+      @select-place="choose"
+      @cancel-edit="cancel"
+      @swap="points = [...points].reverse()"
+      @add-point="add"
+      @remove-point="remove"
+      @move-point="move"
+    />
+  </KozmosRouteSetupPanel>
+</template>
+```

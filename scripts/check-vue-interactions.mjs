@@ -500,6 +500,15 @@ async function focusStart(page) {
   await away(page);
 }
 
+/** A route's places, from its start to its end, as their fields are named (RoutingInputGroup). */
+const routePlaces = (page) =>
+  controls(page, '[role="listitem"]').evaluateAll((rows) =>
+    rows.map(
+      (row) =>
+        row.querySelector("button, input").getAttribute("aria-label") ?? "",
+    ),
+  );
+
 /** Tab, from the page's start, reaches each of these, in their order. */
 async function tabThrough(page, stops) {
   await focusStart(page);
@@ -3595,6 +3604,168 @@ const INTERACTIONS = {
   },
 
   /**
+   * A route between two places (RoutingInputGroup, decision 345): Tab reaches
+   * each field, the swap and the add; the swap turns the two round; a place
+   * is changed from its own field, by words and Enter; and a stop is added,
+   * chosen by a press and taken out.
+   */
+  async "routing-places"(page) {
+    const named = (name) => page.getByRole("button", { name });
+    const add = named("Add a stop");
+    const swap = named("Swap route points");
+    const [from, to] = await routePlaces(page);
+    await tabThrough(page, [named(from), named(to), swap, add]);
+    await press(swap);
+    await settle(page);
+    assert.deepEqual(
+      (await routePlaces(page)).map((name) => name.replace(/^\w+, /, "")),
+      [to, from].map((name) => name.replace(/^\w+, /, "")),
+      "the swap turns the two places round",
+    );
+    await press(named(/^To, /));
+    await settle(page);
+    const field = page.getByRole("combobox", { name: "To" });
+    assert(
+      await field.evaluate((input) => input === document.activeElement),
+      "the field opens with the focus in it",
+    );
+    await field.pressSequentially("lect");
+    await page.keyboard.press("Enter");
+    await settle(page);
+    const changed = named("To, Lecture theatre, Level 1");
+    assert(
+      await changed.evaluate((button) => button === document.activeElement),
+      `the place found is chosen by Enter, and its field has the focus (it is on ${await focused(page)})`,
+    );
+    await press(add);
+    await settle(page);
+    await press(page.getByRole("option", { name: /Library/ }));
+    await settle(page);
+    assert.equal((await routePlaces(page))[1], "Stop, Library, Level 2");
+    assert.equal(await swap.count(), 0, "three points draw no swap");
+    await press(named("Remove Library"));
+    await settle(page);
+    assert.equal((await routePlaces(page)).length, 2, "the stop is taken out");
+    return "Tab to both fields, the swap and the add; swapped; a place changed by words and Enter; a stop added by a press on a place, and taken out";
+  },
+
+  /**
+   * A stop being looked for (RoutingInputGroup, decision 345): what is on the
+   * way is offered under the points, the arrows go through it from the field
+   * and round its ends, and Escape takes the stop away.
+   */
+  async "routing-search"(page) {
+    const field = page.getByRole("combobox", { name: "Stop" });
+    const options = page.getByRole("option");
+    await tabThrough(page, [
+      page.getByRole("button", { name: /^From/ }),
+      field,
+      page.getByRole("button", { name: "Cancel Stop" }),
+      page.getByRole("button", { name: /^To/ }),
+    ]);
+    const active = async () => {
+      const id = await field.getAttribute("aria-activedescendant");
+      return id
+        ? options.evaluateAll(
+            (all, id) => all.findIndex((one) => one.id === id),
+            id,
+          )
+        : null;
+    };
+    await field.focus();
+    assert.equal(
+      await active(),
+      null,
+      "nothing is picked before it is moved to",
+    );
+    const moves = [];
+    for (const key of ["ArrowDown", "ArrowDown", "ArrowUp"]) {
+      await page.keyboard.press(key);
+      await settle(page);
+      moves.push(await active());
+    }
+    assert.deepEqual(moves, [0, 1, 0], "the arrows go through the places");
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(
+      (await routePlaces(page)).length,
+      2,
+      "Escape takes the stop away",
+    );
+    assert(
+      await page
+        .getByRole("button", { name: "Add a stop" })
+        .evaluate((button) => button === document.activeElement),
+      `and the add has the focus again (it is on ${await focused(page)})`,
+    );
+    return "Tab to the ends, the search and its close; nothing picked, then the places by the arrows; Escape takes the stop away and gives the add the focus";
+  },
+
+  /**
+   * A route with stops (RoutingInputGroup, decision 345): a handle dragged
+   * moves its point where it is let go, the arrows on it move the point and
+   * keep the focus, and a press opens its menu, which moves it too.
+   */
+  async "routing-move"(page) {
+    const handle = (place) =>
+      page.getByRole("button", { name: `Move ${place}`, exact: true });
+    const order = async () =>
+      (await routePlaces(page)).map((name) => name.split(", ")[1]);
+    const start = await order();
+    assert.deepEqual(start, ["Door 6", "Coffee", "Library", "Dining Hall"]);
+    const dragged = !PHONE || CHROMIUM;
+    if (dragged) {
+      await handle("Coffee").scrollIntoViewIfNeeded();
+      const box = await handle("Coffee").boundingBox();
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+      if (PHONE) await swipe(page, x, y, 0, 70, async () => true);
+      else {
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x, y + 70, { steps: 8 });
+        await page.mouse.up();
+      }
+      await settle(page);
+      assert.deepEqual(
+        await order(),
+        ["Door 6", "Library", "Coffee", "Dining Hall"],
+        "a drag moves the point where it is let go",
+      );
+      assert.equal(
+        await page.getByRole("menu").count(),
+        0,
+        "and opens no menu",
+      );
+      await handle("Coffee").focus();
+      await page.keyboard.press("ArrowUp");
+      await settle(page);
+    }
+    await handle("Coffee").focus();
+    await page.keyboard.press("ArrowUp");
+    await settle(page);
+    assert.deepEqual(
+      await order(),
+      ["Coffee", "Door 6", "Library", "Dining Hall"],
+      "ArrowUp moves the point up",
+    );
+    assert(
+      await handle("Coffee").evaluate((one) => one === document.activeElement),
+      `and keeps its focus (it is on ${await focused(page)})`,
+    );
+    assert.equal(
+      await page.getByText("Coffee moved to 1 of 4").count(),
+      1,
+      "where it went is said",
+    );
+    await press(handle("Coffee"));
+    await settle(page);
+    await press(page.getByRole("menuitem", { name: "Move down" }));
+    await settle(page);
+    assert.deepEqual(await order(), start, "its menu moves it down");
+    return `${dragged ? `dragged by ${PHONE ? "a finger" : "the mouse"}, ` : ""}moved by ArrowUp with the focus kept and its place said, and by its menu`;
+  },
+
+  /**
    * A route with a stop (RoutingInputGroup, SDK S6): Tab reaches the stop's
    * remove between its field and the next, and Enter on it takes the stop
    * away, its field and its remove with it. Each point's mark is level with
@@ -3785,6 +3956,29 @@ const INTERACTIONS = {
     await settle(page);
     assert.equal(await options.count(), 0, "Enter on it closes the options");
     return "Tab to the clear and the field, the map its one option, chosen by Enter";
+  },
+
+  /**
+   * A route with stops set up (RouteSetupPanel, decision 345): while a stop
+   * is being looked for the panel says so and has nothing to go on with; once
+   * it is chosen, Show route is there again.
+   */
+  async "route-stops"(page) {
+    const title = controls(page, "h2");
+    const go = page.getByRole("button", { name: "Show route" });
+    assert.equal(await title.textContent(), "Directions");
+    assert(await go.isEnabled(), "two places can be gone on with");
+    await press(page.getByRole("button", { name: "Add a stop" }));
+    await settle(page);
+    assert.equal(await title.textContent(), "Add a stop");
+    assert.equal(await go.count(), 0, "a search is not gone on with");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(await title.textContent(), "Directions");
+    assert(await go.isEnabled(), "the route is, with its stop");
+    assert.equal((await routePlaces(page)).length, 3);
+    return "the title and Show route follow the stop being added";
   },
 
   /**

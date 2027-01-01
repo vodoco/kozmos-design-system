@@ -1957,6 +1957,15 @@ export const VUE_STORIES = {
   "vue-sdk-navigation-routinginputgroup--with-stop": {
     interaction: "routing-stop",
   },
+  "vue-sdk-navigation-routinginputgroup--two-places": {
+    interaction: "routing-places",
+  },
+  "vue-sdk-navigation-routinginputgroup--choosing-a-stop": {
+    interaction: "routing-search",
+  },
+  "vue-sdk-navigation-routinginputgroup--places-with-stops": {
+    interaction: "routing-move",
+  },
   "vue-sdk-navigation-routelocationfield--search": {
     interaction: "route-search",
   },
@@ -1999,6 +2008,9 @@ export const VUE_STORIES = {
   },
   "vue-sdk-navigation-routesetuppanel--long-labels": {
     interaction: "one-button-available",
+  },
+  "vue-sdk-navigation-routesetuppanel--stops": {
+    interaction: "route-stops",
   },
   "vue-sdk-navigation-routeoptioncard--selected": {
     interaction: "button",

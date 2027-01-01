@@ -3236,6 +3236,9 @@ export const PORTS: Port[] = [
     elsewhere: {
       Default: "parity/routing-input-group.parity.spec.ts",
       WithStop: "parity/routing-input-group.parity.spec.ts",
+      TwoPlaces: "parity/route-points.parity.spec.ts",
+      ChoosingAStop: "parity/route-points.parity.spec.ts",
+      PlacesWithStops: "parity/route-points.parity.spec.ts",
     },
     drawnIn: "parity/routing-input-group.parity.spec.ts",
     sample: {
@@ -3249,6 +3252,10 @@ export const PORTS: Port[] = [
       swap: "parity/routing-input-group.parity.spec.ts",
       addPoint: "parity/routing-input-group.parity.spec.ts",
       removePoint: "parity/routing-input-group.parity.spec.ts",
+      editPoint: "parity/route-points.parity.spec.ts",
+      selectPlace: "parity/route-points.parity.spec.ts",
+      cancelEdit: "parity/route-points.parity.spec.ts",
+      movePoint: "parity/route-points.parity.spec.ts",
     },
   },
   {
@@ -3285,6 +3292,7 @@ export const PORTS: Port[] = [
       MapConfirmation: "parity/route-setup-panel.parity.spec.ts",
       InvalidMapPoint: "parity/route-setup-panel.parity.spec.ts",
       Standalone: "parity/route-setup-panel.parity.spec.ts",
+      Stops: "parity/route-setup-panel.parity.spec.ts",
     },
     events: {
       continue: "parity/route-setup-panel.parity.spec.ts",
