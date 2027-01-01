@@ -51,6 +51,32 @@ final class KozmosSignalMeterTests: XCTestCase {
         XCTAssertEqual(fill.maxX, 320, accuracy: 1)
     }
 
+    /// The reading is drawn in its own order, "−58 dBm" and never "dBm 58−".
+    /// SwiftUI's text follows its own words unless the app asks for the
+    /// layout's direction, which it can since iOS 26.
+    @MainActor func testRightToLeftTheReadingKeepsItsOwnDirection() throws {
+        let tag = CGRect(x: 0, y: 0, width: 320, height: 24)
+        for scheme in [ColorScheme.light, .dark] {
+            let ink = DrawnPixels.matches(try DrawnPixels.resolved(KozmosEmotion.success.onSurface, in: scheme), tolerance: 40)
+            for byLayout in [false, true] {
+                let name = "\(scheme), \(byLayout ? "by the layout" : "as it is")"
+                let drawn = try draw(Self.meter(reading: "−58 dBm").modifier(LayoutDirected(on: byLayout)), in: scheme, .rightToLeft)
+                let words = try XCTUnwrap(drawn.boundingBox(in: tag, where: ink), "\(name): no reading")
+                XCTAssertGreaterThan(words.minX, 200, "\(name): the Tag is not at the right")
+                // The minus is first and a stroke; a "d" is as tall as the words.
+                let first = try XCTUnwrap(drawn.boundingBox(in: CGRect(x: words.minX, y: words.minY, width: 4, height: words.height), where: ink))
+                XCTAssertLessThan(first.height, words.height / 2, "\(name): the reading is turned round")
+            }
+        }
+    }
+
+    private struct LayoutDirected: ViewModifier {
+        let on: Bool
+        @ViewBuilder func body(content: Content) -> some View {
+            if on, #available(iOS 26.0, macOS 26.0, *) { content.writingDirection(strategy: .layoutBased) } else { content }
+        }
+    }
+
     /// A value out of range is the nearer end, and what isn't a number is none.
     @MainActor func testAValueOutOfRangeIsTheNearerEnd() throws {
         for (value, fraction) in [(-20.0, 0.0), (0, 0), (41, 0.41), (100, 1), (250, 1), (.infinity, 1), (-.infinity, 0), (.nan, 0)] {
@@ -111,6 +137,11 @@ final class KozmosSignalMeterTests: XCTestCase {
             XCTAssertEqual(found.map { $0.accessibilityLabel ?? "" }, ["Signal strength"])
             XCTAssertEqual(found.first?.accessibilityValue, "strong, about 2 metres")
             XCTAssertFalse(found.first?.accessibilityTraits.contains(.updatesFrequently) ?? true)
+        }
+        // The reading is said as the app wrote it, without the marks that keep
+        // its direction.
+        try await inspectAccessibility(Self.meter(reading: "−58 dBm")) { window in
+            XCTAssertEqual(accessibilityElements(window).first?.accessibilityValue.map { Array($0.unicodeScalars) }, Array("−58 dBm".unicodeScalars))
         }
     }
     #endif

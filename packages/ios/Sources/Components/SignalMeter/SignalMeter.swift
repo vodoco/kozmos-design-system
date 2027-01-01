@@ -56,7 +56,10 @@ public struct KozmosSignalMeter: View {
         let motion = Self.motion(reduced: reduceMotion)
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
             if let reading {
-                KozmosTag(reading, variant: .secondary, emotion: tone)
+                // Isolated, so that it stays "−58 dBm" where an app has its text
+                // follow the layout's direction. VoiceOver is given the app's
+                // own words.
+                KozmosTag("\u{2068}\(reading)\u{2069}", variant: .secondary, emotion: tone)
             }
             KozmosValueBar(placement: .inline, fraction: fraction, fill: tone?.text ?? KozmosValueBar.themed)
                 .animation(motion, value: fraction)
