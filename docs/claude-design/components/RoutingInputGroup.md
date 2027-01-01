@@ -144,7 +144,7 @@ It forwards its ref to `HTMLDivElement`. Its props are `RoutingInputGroupProps`,
 
 - `moveUpLabel`: `string`, optional, default `"Move up"`.
 
-  A handle's menu, for who cannot drag.
+  What a press on a handle gives, for who cannot drag.
 
 - `moveDownLabel`: `string`, optional, default `"Move down"`.
 - `movedPointLabel`: `(point: RoutePoint, position: number, count: number) => string`, optional.
