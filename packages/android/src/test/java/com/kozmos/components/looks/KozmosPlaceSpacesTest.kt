@@ -83,7 +83,7 @@ class KozmosPlaceSpacesTest {
     }
 
     @Test
-    fun aResultsLiveStatusIs4UnderAndItsTimeIsInTheMiddle() {
+    fun aResultsLiveStatusIs4UnderAndItsTimeIs12FromTheFoot() {
         fun card(status: KozmosLiveStatusPresentation?, walk: KozmosTravelEstimatePresentation?) = read {
             KozmosPOIResultCard(quay, KozmosPOIResultPresentation("quay", 1, travelEstimate = walk, liveStatus = status), onSelect = {})
         }
@@ -92,7 +92,8 @@ class KozmosPlaceSpacesTest {
 
         val walk = card(null, KozmosTravelEstimatePresentation(durationSeconds = 180.0, durationLabel = "3 min", breakdown = listOf(KozmosTravelEstimatePartPresentation(KozmosTravelEstimatePartKind.SecurityQueue, 60.0, "With security"))))
         near("what the time includes", 2f, walk.words("With security").top - walk.words("3 min").bottom)
-        near("their middle", walk.part.center.y, (walk.words("3 min").top + walk.words("With security").bottom) / 2)
+        // And 1 of the card's line (decision 359); the two were in its middle.
+        near("under what it includes", 12f + 1f, walk.part.bottom - walk.words("With security").bottom)
     }
 
     @Test
