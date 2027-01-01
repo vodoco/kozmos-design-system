@@ -229,6 +229,8 @@ final class KozmosRoutePointFieldsTests: XCTestCase {
     private struct Route: View {
         @State var points: [KozmosRoutePoint]
         var refuses = false
+        /// A moved point goes to the end, wherever it was asked to go.
+        var toTheEnd = false
         var presentation = KozmosRoutePresentation.standalone
 
         var body: some View {
@@ -239,7 +241,8 @@ final class KozmosRoutePointFieldsTests: XCTestCase {
                 onRemovePoint: { id in points.removeAll { $0.id == id } },
                 onMovePoint: { id, index in
                     guard !refuses, let from = points.firstIndex(where: { $0.id == id }) else { return }
-                    points.insert(points.remove(at: from), at: index)
+                    let point = points.remove(at: from)
+                    points.insert(point, at: toTheEnd ? points.count : index)
                 }
             )
         }
@@ -293,6 +296,11 @@ final class KozmosRoutePointFieldsTests: XCTestCase {
         try await inspectAccessibility(Route(points: four, refuses: true)) { window in
             try await act("Move down", on: "Stop 1, Coffee, Ground floor", in: window)
             XCTAssertEqual(said, [])
+        }
+        try await inspectAccessibility(Route(points: four, toTheEnd: true)) { window in
+            try await act("Move down", on: "Stop 1, Coffee, Ground floor", in: window)
+            _ = try accessibilityElement(named: "To, Coffee, Ground floor", in: window)
+            XCTAssertEqual(said, [], "it is not where it was asked to go")
         }
     }
 
