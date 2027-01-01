@@ -1456,6 +1456,8 @@ private struct InteractionFixture: View {
                 .frame(width: 338)
         case "color-square", "color-square-rtl", "color-square-sheet", "color-square-sheet-last":
             ColourSquareFixture(inSheet: scenario.hasPrefix("color-square-sheet"), isLast: scenario == "color-square-sheet-last", rightToLeft: scenario == "color-square-rtl")
+        case _ where scenario.hasPrefix("route-points"):
+            RoutePointsFixture(asks: Set(scenario.components(separatedBy: "-"))) { events.append($0) }
         case _ where scenario.hasPrefix("typed-"): TypedFieldFixture(kind: scenario.components(separatedBy: "-"))
         case "color-words":
             ColourWordsFixture()
@@ -1584,6 +1586,106 @@ private struct InteractionFixture: View {
 /// its settings, or in a sheet. What the app has is written over it: the
 /// colour and the opacity, how often the colour changed, how often the event
 /// told of it, and for how long before the last of those a finger had it.
+/// A route whose points are places (decision 345), and a small app's side of
+/// it: what it holds, and what it does when the group asks. Two points, or
+/// "stop" and "stops" between them; "open" with a search open from the start,
+/// "fixed" with an app that moves nothing, "page" in a page that scrolls,
+/// "small" on a phone 320 wide, "large" at the largest text, "rtl".
+private struct RoutePointsFixture: View {
+    let asks: Set<String>
+    let told: (String) -> Void
+    @State private var points: [KozmosRoutePoint]
+    @State private var editing: String?
+    @State private var query = ""
+
+    private static let places = [
+        KozmosListboxOption(value: "door", label: "Door 6", description: "Ground floor"),
+        KozmosListboxOption(value: "coffee", label: "Coffee", description: "Ground floor", trailing: "+1 min", group: "On your way"),
+        KozmosListboxOption(value: "pharmacy", label: "Pharmacy", description: "Ground floor", trailing: "+2 min", group: "On your way"),
+        KozmosListboxOption(value: "library", label: "Library", description: "Level 2", trailing: "+3 min", group: "On your way"),
+        KozmosListboxOption(value: "hall", label: "Dining Hall", description: "Level 2"),
+    ]
+
+    private static func point(_ id: String, _ place: String) -> KozmosRoutePoint {
+        let place = places.first { $0.value == place }!
+        return KozmosRoutePoint(id: id, value: place.label, description: place.description)
+    }
+
+    init(asks: Set<String>, told: @escaping (String) -> Void) {
+        self.asks = asks
+        self.told = told
+        let stops = asks.contains("stops") ? [Self.point("coffee", "coffee"), Self.point("library", "library")]
+            : asks.contains("stop") ? [Self.point("coffee", "coffee")] : []
+        _points = State(initialValue: [Self.point("from", "door")] + stops + [Self.point("to", "hall")])
+        _editing = State(initialValue: asks.contains("open") ? "from" : nil)
+    }
+
+    private var options: [KozmosListboxOption] {
+        let words = query.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !words.isEmpty else { return Self.places.filter { $0.group != nil } }
+        return Self.places.filter { $0.label.lowercased().contains(words) }.map {
+            KozmosListboxOption(value: $0.value, label: $0.label, description: $0.description, trailing: $0.trailing)
+        }
+    }
+
+    private func close() { editing = nil; query = "" }
+
+    private var group: some View {
+        KozmosRoutingInputGroup(
+            points: points, presentation: .hosted, editingPointId: editing, query: query, options: options,
+            statusText: query.isEmpty || !options.isEmpty ? nil : "No place found",
+            onPointChange: { _, words in query = words },
+            onEditPoint: { told("edit \($0)"); editing = $0; query = "" },
+            onSelectPlace: { id, place in
+                told("choose \(place.value)")
+                points = points.map { $0.id == id ? Self.point(id, place.value) : $0 }
+                close()
+            },
+            onCancelEdit: { id in
+                told("cancel \(id)")
+                points.removeAll { $0.id == id && $0.value.isEmpty }
+                close()
+            },
+            onSwap: { told("swap"); points.reverse() },
+            onAddPoint: {
+                told("add")
+                points.insert(KozmosRoutePoint(id: "new", value: ""), at: points.count - 1)
+                editing = "new"
+            },
+            onRemovePoint: { id in told("remove \(id)"); points.removeAll { $0.id == id } },
+            onMovePoint: { id, index in
+                told("move \(id) \(index)")
+                guard !asks.contains("fixed"), let from = points.firstIndex(where: { $0.id == id }) else { return }
+                points.insert(points.remove(at: from), at: index)
+            }
+        )
+    }
+
+    private var panel: some View {
+        KozmosRouteSetupPanel(ready: true, title: editing == nil ? "Directions" : "Choose a place", continueLabel: "Show route",
+                              presentation: .standalone, onContinue: editing == nil ? { told("show") } : nil, onClose: { told("close") }) { group }
+            .environment(\.layoutDirection, asks.contains("rtl") ? .rightToLeft : .leftToRight)
+    }
+
+    var body: some View {
+        // What the app holds, in order.
+        Text(points.map(\.id).joined(separator: " ")).accessibilityIdentifier("route-order").font(.caption)
+        if asks.contains("page") {
+            ScrollView {
+                VStack {
+                    ForEach(1..<16) { Text("Over \($0)").frame(height: 30) }
+                    panel
+                    ForEach(1..<16) { Text("Under \($0)").frame(height: 30) }
+                }
+            }
+        } else if asks.contains("large") {
+            ScrollView { panel }.frame(width: 320).environment(\.dynamicTypeSize, .accessibility5)
+        } else {
+            panel.frame(width: asks.contains("small") ? 320 : nil)
+        }
+    }
+}
+
 private struct ColourSquareFixture: View {
     let inSheet: Bool
     /// Nothing under it, and no presets in it.

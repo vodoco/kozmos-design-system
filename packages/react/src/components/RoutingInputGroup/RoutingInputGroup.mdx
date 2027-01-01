@@ -1,4 +1,5 @@
 import { Meta, Canvas } from '@storybook/blocks';
+import { PlatformSnippets } from '../PlatformSnippets';
 import * as RoutingInputGroupStories from './RoutingInputGroup.stories';
 
 <Meta of={RoutingInputGroupStories} />
@@ -73,7 +74,7 @@ With two points and an `onSwap` callback, the group shows a two-way vertical swa
 
 ## Places, with stops
 
-With `onEditPoint` each point is a place the host has resolved, in a field of its own (decision 345): a circle marks the start, a smaller one a stop and a pin the end, joined by a line. The field has a small line, the point's name by where it stands and `description` ("From · Ground floor"), over the place. Without `onEditPoint` the group is drawn and behaves as above. Web only so far: SwiftUI and Compose type each point in place.
+With `onEditPoint` each point is a place the host has resolved, in a field of its own (decision 345): a circle marks the start, a smaller one a stop and a pin the end, joined by a line. The field has a small line, the point's name by where it stands and `description` ("From · Ground floor"), over the place. Without `onEditPoint` the group is drawn and behaves as above. SwiftUI has the same, in an initializer of its own, below. Compose types each point in place so far.
 
 <Canvas of={RoutingInputGroupStories.PlacesWithStops} />
 
@@ -238,3 +239,67 @@ const move = (id: string, index: number) => {
   </KozmosRouteSetupPanel>
 </template>
 ```
+
+In SwiftUI it is `KozmosRoutingInputGroup`'s initializer with `onEditPoint`, which takes the same names; without it the group is as it was. The keyboard's Search key does what Enter does. VoiceOver has Move up and Move down as actions of the point itself, so no point needs its handle, and the arrows, Enter and Escape of a hardware keyboard work from iOS 17.
+
+<PlatformSnippets
+    swift={`
+import SwiftUI
+import Kozmos
+
+struct RouteDirections: View {
+    @State var points: [KozmosRoutePoint]
+    let search: (String) -> [KozmosListboxOption]
+    let onShowRoute: ([KozmosRoutePoint]) -> Void
+    let onClose: () -> Void
+    @State private var editing: String?
+    @State private var query = ""
+
+    private func edit(_ id: String?) {
+        editing = id
+        query = ""
+    }
+
+    var body: some View {
+        KozmosRouteSetupPanel(
+            ready: points.allSatisfy { !$0.value.isEmpty },
+            title: "Directions",
+            continueLabel: "Show route",
+            onContinue: editing == nil ? { onShowRoute(points) } : nil,
+            onClose: onClose
+        ) {
+            KozmosRoutingInputGroup(
+                points: points,
+                presentation: .hosted,
+                editingPointId: editing,
+                query: query,
+                options: search(query),
+                onPointChange: { _, words in query = words },
+                onEditPoint: { edit($0) },
+                onSelectPlace: { id, place in
+                    points = points.map {
+                        $0.id == id ? KozmosRoutePoint(id: id, value: place.label, description: place.description) : $0
+                    }
+                    edit(nil)
+                },
+                onCancelEdit: { id in
+                    points.removeAll { $0.id == id && $0.value.isEmpty }
+                    edit(nil)
+                },
+                onSwap: { points.reverse() },
+                onAddPoint: {
+                    let stop = KozmosRoutePoint(id: UUID().uuidString, value: "")
+                    points.insert(stop, at: points.count - 1)
+                    edit(stop.id)
+                },
+                onRemovePoint: { id in points.removeAll { $0.id == id } },
+                onMovePoint: { id, index in
+                    guard let from = points.firstIndex(where: { $0.id == id }) else { return }
+                    points.insert(points.remove(at: from), at: index)
+                }
+            )
+        }
+    }
+}
+`}
+/>

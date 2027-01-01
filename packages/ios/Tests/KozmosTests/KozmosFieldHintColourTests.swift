@@ -76,6 +76,10 @@ final class KozmosFieldHintColourTests: XCTestCase {
         Field(file: "AIInputBar/AIInputBar.swift", only: [.enabled, .disabled]) {
             AnyView(KozmosAIInputBar(text: .constant(""), onSubmit: { _ in }, placeholder: hint, disabled: $0 == .disabled))
         },
+        Field(file: "RoutingInputGroup/RoutePoints.swift", only: [.enabled]) { _ in
+            AnyView(KozmosRoutingInputGroup(points: [KozmosRoutePoint(id: "stop", value: "", placeholder: hint)], editingPointId: "stop",
+                                            onPointChange: { _, _ in }, onEditPoint: { _ in }))
+        },
         Field(file: "WayfindingCard/WayfindingCard.swift", only: [.enabled]) { _ in
             AnyView(KozmosWayfindingInputRow(originValue: .constant(""), destinationValue: .constant(""),
                                           originPlaceholder: hint, destinationPlaceholder: hint, onSwap: {}))

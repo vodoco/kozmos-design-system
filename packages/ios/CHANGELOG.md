@@ -31,7 +31,28 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   as MapLibre's own takes them, `fillColor` for `fill-color` and a `UIColor` for a colour. A map's layer cannot follow the
   colour scheme, so its colours are given for one, `KozmosMapChartColours(in: colorScheme)`: reckon the chart again when it
   changes.
-  ||||||| base
+- **A route can have stops, as React's can** (decision 345, GAP-653). A new initializer of `KozmosRoutingInputGroup` takes
+  `onEditPoint`, and each point is then a place in a field of its own, with its name and level in a small line over it
+  ("From · Ground floor"). A circle marks the start, a smaller one a stop and a pin the end. Without `onEditPoint` the group
+  draws and does what it did.
+  - **Change a place** with a press on its field. Set `editingPointId` and the field is typed in, with your `options` under
+    the points: what is on the way, say, and what each adds to it. A press, Return or the keyboard's Search chooses one, and
+    Escape or the X gives up. `query`, `onSelectPlace`, `onCancelEdit` and `statusText` are the rest of it.
+  - **Add a stop** with `onAddPoint`, take one out with `onRemovePoint`, and turn two points round with `onSwap`.
+  - **Move any point** with `onMovePoint`: drag its dots, press them for Move up and Move down, or press a hardware
+    keyboard's arrows (iOS 17). VoiceOver has both as actions of the point, and says where it went once your app has moved it.
+  - `presentation: .hosted` draws the points alone, for a `KozmosRouteSetupPanel` or a sheet that is the card. The typed points
+    take it too.
+  - Every word has an argument, in English until you give yours. `KozmosRoutePoint` has a `description`, the place's level or
+    building.
+- **`KozmosRouteSetupPanel`'s `onContinue` may be `nil`, or left out** (decision 345): a step that ends by itself, such as
+  choosing a stop, then has no Continue.
+- **`KozmosRoutePreviewPanel` shows two ways side by side** (GAP-653), for every app: in a panel under 381 wide each takes half
+  the row, and is no narrower than 136. Each was 224 wide or 0.78 of the row, so the second was cut at the panel's edge. One
+  way, three or more, larger text and a wider panel are as they were.
+- **Options under their groups** (GAP-192): give a `KozmosListboxOption` a `group`, and `KozmosListbox`, `KozmosCombobox` and
+  `KozmosMultiSelect` list it under that name, as React does. Options with none come first. VoiceOver finds each name as a
+  heading, and it is no option.
 - **Parts for an app that installs and finds things**, such as beacons. All are new, or off until you pass them.
   - **`KozmosLocationPin(label:status:)`** (GAP-240) is a marker that isn't a search result: a disc of 28 in the tone of
     its state, `.success`, `.alert`, `.danger` or `.neutral`, with a glyph of its own, or your `icon`, and its centre on
