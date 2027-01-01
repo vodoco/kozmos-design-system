@@ -122,7 +122,12 @@ export function panelDetentEquals(a: PanelDetent, b: PanelDetent): boolean {
   return panelDetentKey(a) === panelDetentKey(b);
 }
 
-/** The offered detents in ascending height, one per distinct height. */
+/**
+ * The offered detents in ascending height, one per distinct height. Of two as
+ * tall as a content the sheet hugs it is the content's own, which lays the
+ * content out at its own height: under any other it fills the sheet, and would
+ * read as tall as the sheet when it shrank.
+ */
 export function orderPanelDetents(
   detents: readonly PanelDetent[],
   shellHeight: number,
@@ -133,7 +138,8 @@ export function orderPanelDetents(
     .sort(
       (a, b) =>
         panelDetentHeight(a, shellHeight, measures) -
-        panelDetentHeight(b, shellHeight, measures),
+          panelDetentHeight(b, shellHeight, measures) ||
+        (measures.hugs ? +(b === "content") - +(a === "content") : 0),
     )
     .filter((detent) => {
       const height = Math.round(

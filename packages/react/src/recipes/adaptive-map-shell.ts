@@ -750,7 +750,7 @@ export function resolveMapShell(input: MapShellInput) {
         // can be put away by its grip (decisions 336, 337).
         sheetStand === "edge"
         ? ["content"]
-        : ["collapsed", "content"]
+        : ["content", "collapsed"]
       : panelFraction !== undefined && Number.isFinite(panelFraction)
         ? [{ fraction: panelFraction }]
         : DEFAULT_PANEL_DETENTS);

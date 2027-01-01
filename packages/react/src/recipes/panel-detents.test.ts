@@ -72,6 +72,13 @@ describe("panel detents", () => {
     expect(hugs(168)).toEqual([168, 168]);
     expect(hugs(168, 200)).toEqual([168, 168]);
     expect(hugs(330)).toEqual([expect.closeTo(238.8), 330]);
+    // The one that is left lays the content out at its own height.
+    expect(
+      orderPanelDetents(["collapsed", "content"], 1194, {
+        contentHeight: 168,
+        hugs: true,
+      }),
+    ).toEqual(["content"]);
   });
 
   it("clamps a fraction to the usable range and a height to the shell", () => {

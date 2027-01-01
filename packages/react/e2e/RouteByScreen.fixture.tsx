@@ -66,3 +66,29 @@ export function WalkedRoute({
     </ThemeProvider>
   );
 }
+
+/** A sheet fitted to a box of this height. */
+export function FittedSheet({
+  width,
+  height,
+  holds,
+  detents,
+}: {
+  width: number;
+  height: number;
+  holds: number;
+  detents?: ("collapsed" | "content")[];
+}) {
+  return (
+    <ThemeProvider theme="light">
+      <AdaptiveMapShell
+        style={{ width, height }}
+        map={<div />}
+        panelLabel="Directions"
+        panelSizing="content"
+        panelDetents={detents}
+        panel={<div style={{ height: holds }} />}
+      />
+    </ThemeProvider>
+  );
+}

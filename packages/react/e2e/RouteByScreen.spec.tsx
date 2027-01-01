@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/experimental-ct-react";
 import type { Locator } from "@playwright/test";
 import React from "react";
-import { WalkedRoute } from "./RouteByScreen.fixture";
+import { FittedSheet, WalkedRoute } from "./RouteByScreen.fixture";
 
 const box = async (part: Locator) => {
   const { x, y, width, height } = (await part.boundingBox())!;
@@ -120,3 +120,35 @@ test("a summary in the panel draws no card of its own (GAP-654), and End is 8 fr
   ];
   expect(sheet.right - end.right - EDGE).toBeCloseTo(8, 0);
 });
+
+for (const detents of [undefined, ["collapsed", "content"]] as const) {
+  test(`a tablet's fitted sheet is as tall as what it holds, as that grows and shrinks, ${detents ? "with detents of its own" : "by panelSizing"}`, async ({
+    mount,
+    page,
+  }) => {
+    await page.setViewportSize({ width: 834, height: 1194 });
+    const sheetOf = (holds: number) => (
+      <FittedSheet
+        width={834}
+        height={1194}
+        holds={holds}
+        detents={detents && [...detents]}
+      />
+    );
+    const shell = await mount(sheetOf(140));
+    const panel = panelOf(shell);
+    const grip = panel.getByRole("slider");
+    const tall = async () => (await panel.boundingBox())!.height;
+    // 16 over what it holds and 16 under it, and the panel's line over and under it.
+    await expect.poll(tall).toBeCloseTo(140 + 32 + 2 * EDGE, 0);
+    await expect(grip).toHaveCount(0);
+    await shell.update(sheetOf(400));
+    await expect(grip).toBeVisible();
+    await expect.poll(tall).toBeGreaterThan(400);
+    await shell.update(sheetOf(180));
+    await expect(grip).toHaveCount(0);
+    await expect.poll(tall).toBeCloseTo(180 + 32 + 2 * EDGE, 0);
+    await shell.update(sheetOf(140));
+    await expect.poll(tall).toBeCloseTo(140 + 32 + 2 * EDGE, 0);
+  });
+}
