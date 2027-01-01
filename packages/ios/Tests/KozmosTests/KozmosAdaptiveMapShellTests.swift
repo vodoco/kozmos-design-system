@@ -286,6 +286,7 @@ final class KozmosAdaptiveMapShellTests: XCTestCase {
         for direction in [LayoutDirection.leftToRight, .rightToLeft] {
             let view = KozmosAdaptiveMapShell(
                 controlsPlacement: .bottom,
+                panelPresentation: .side,
                 map: { Color.white },
                 mapStatusContent: { EmptyView() },
                 controls: {
@@ -867,6 +868,7 @@ final class KozmosMapShellPanelHeaderTests: XCTestCase {
         let region = CGRect(origin: .zero, size: wide)
         for direction in [LayoutDirection.leftToRight, .rightToLeft] {
             let view = KozmosAdaptiveMapShell(
+                panelPresentation: .side,
                 map: { Color.red }, mapStatusContent: { EmptyView() }, controls: { EmptyView() },
                 topBar: { EmptyView() }, panel: { Color.blue }, panelHeader: { Color.green.frame(height: 72) }
             )

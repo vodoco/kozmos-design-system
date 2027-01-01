@@ -13,7 +13,7 @@ final class KozmosMapShellPanelTouchTests: XCTestCase {
         for surface in [KozmosSurfaceStyle.solid, .glass] {
             var heard: [String] = []
             let shell = KozmosAdaptiveMapShell(
-                panelDetent: .constant(.medium), panelSurface: surface,
+                panelDetent: .constant(.medium), panelSurface: surface, panelPresentation: .side,
                 map: { Color.green.onTapGesture { heard.append("map") } },
                 panel: { Color.red.frame(height: 2000).onTapGesture { heard.append("panel") } })
                 .frame(width: size.width, height: size.height)

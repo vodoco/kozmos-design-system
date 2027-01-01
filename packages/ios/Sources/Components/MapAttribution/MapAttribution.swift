@@ -27,8 +27,8 @@ public struct KozmosMapAttributionCredit: Identifiable, Equatable, Sendable {
 /// credits under it are an option the product turns on with `showCredits`. A product whose map
 /// data's licence asks for a visible credit (OpenStreetMap's, for one) turns them on. With
 /// `showCredits` unset (nil) they show with no brand drawn, and anywhere but a phone; `false`
-/// turns them off everywhere. A phone is `KozmosAdaptiveMapShell`'s bottom-sheet layout in a
-/// shell, and a compact horizontal size class outside one.
+/// turns them off everywhere. In `KozmosAdaptiveMapShell` a phone is any phone, either way up,
+/// and a tablet whose panel is a sheet; outside one it is a compact horizontal size class.
 public struct KozmosMapAttribution: View {
     let credits: [KozmosMapAttributionCredit]
     let brand: AnyView?
@@ -43,8 +43,8 @@ public struct KozmosMapAttribution: View {
     /// phone the logo never gives way to the credits (decision 246): with the
     /// brand shown the whole attribution gives way, as a logo alone always has.
     @Environment(\.kozmosMapAttributionCompact) private var compact
-    /// The shell's layout: its bottom sheet (a phone's), beside a side panel,
-    /// or nil outside a shell.
+    /// The shell's layout: true over its sheet and on a phone, false on a
+    /// tablet's map with a side panel or none, nil outside a shell.
     @Environment(\.kozmosMapShellBottomSheet) private var shellBottomSheet
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var creditViewportWidth: CGFloat = 0
@@ -66,9 +66,9 @@ public struct KozmosMapAttribution: View {
         self.appearance = appearance
     }
 
-    /// Whether this is a phone (decision 246): the shell's bottom-sheet
-    /// layout in a shell, as React's reads its shell's presentation; outside
-    /// one, where there is no layout to read, a compact horizontal size class.
+    /// Whether this is a phone (decision 246): what the shell says in a shell,
+    /// a tablet's sheet included, as React's does; outside one, where there is
+    /// no layout to read, a compact horizontal size class.
     private var onAPhone: Bool {
         if let shellBottomSheet { return shellBottomSheet }
         #if os(iOS)

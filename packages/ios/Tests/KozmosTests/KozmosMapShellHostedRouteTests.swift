@@ -248,7 +248,7 @@ final class KozmosMapShellHostedRouteTests: XCTestCase {
     @MainActor func testInASidePanelTheDestinationRowSitsAsFarDownAsIn() async throws {
         let wide = CGSize(width: 1024, height: 700)
         for direction in [LayoutDirection.leftToRight, .rightToLeft] {
-            let view = KozmosAdaptiveMapShell(map: { Color.red }, panel: { route() })
+            let view = KozmosAdaptiveMapShell(panelPresentation: .side, map: { Color.red }, panel: { route() })
                 .environment(\.horizontalSizeClass, .regular)
                 .environment(\.layoutDirection, direction)
                 .environment(\.colorScheme, .light)

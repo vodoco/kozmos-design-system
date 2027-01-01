@@ -441,7 +441,7 @@
       "prop": "deviceSafeAreaInsets",
       "platform": "ios",
       "kind": "idiom",
-      "source": "KozmosContainerSafeAreaKey",
+      "source": "KozmosMapShellBoxKey",
       "why": "SwiftUI's shell measures its container's own safe areas, which a native screen always reports truly: the chrome keeps out of them and the map runs under them. React's prop exists because CSS env() is wrong inside some WebViews."
     },
     {
@@ -2831,14 +2831,6 @@
       "kind": "idiom",
       "alias": "isOpen",
       "why": "Compose's `isOpen` is the panel's open state, with onOpenChange."
-    },
-    {
-      "part": "MapInfo",
-      "prop": "triggerPlacement",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-557",
-      "why": "SwiftUI's MapInfo draws its button over the map's top end alone: it cannot stand in KozmosAdaptiveMapShell's own corner, under Exit building."
     },
     {
       "part": "MapInfo",

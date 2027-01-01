@@ -256,10 +256,10 @@ struct KozmosMapShellBottomSheetKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// The map shell's layout, for what it hosts: true in its bottom-sheet
-    /// layout, a phone's, false beside a side panel, nil outside a shell, as
-    /// React's shell presentation context is `bottom`, `side` or null.
-    /// `KozmosMapAttribution` reads it to know whether it is on a phone
+    /// The map shell's layout, for what it hosts: true over a sheet, a
+    /// tablet's too, and on any phone; false beside a tablet's side panel and
+    /// on its map with no panel; nil outside a shell. `KozmosMapAttribution`
+    /// reads it to know whether the credits are the Information panel's
     /// (decision 246). Set by the shell; never a product's.
     var kozmosMapShellBottomSheet: Bool? {
         get { self[KozmosMapShellBottomSheetKey.self] }

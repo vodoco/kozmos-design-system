@@ -2,13 +2,28 @@ import SwiftUI
 
 /// How `KozmosAdaptiveMapShell` places its panel.
 public enum KozmosMapPanelPresentation: String, Sendable, Hashable, CaseIterable {
-    /// Beside the map in a regular width, a sheet in a compact one; and with
-    /// two `usableRegions`, in one of them with the map in the other.
+    /// A sheet, where the screen has room for it: as wide as the map on a
+    /// phone held upright, in a column at its side on a phone on its side, and
+    /// in the middle of a tablet. With two `usableRegions`, in one of them with
+    /// the map in the other.
     case auto
-    /// A sheet at the bottom, at any width.
+    /// The same sheet, and never in a region of its own.
     case bottom
     /// Beside the map, at any width: 42% of it, and at most 416.
     case side
+}
+
+/// The kind of screen a map is on, by the shell's own box: never the device,
+/// nor its size class. A phone on its side is still a phone. The web tells two
+/// more apart, a desktop and a kiosk.
+public enum KozmosMapScreen: String, Sendable, Hashable, CaseIterable {
+    /// Under 600 wide, or on its side under 480 tall and under 1024 wide.
+    case phone
+    case tablet
+
+    init(_ box: CGSize) {
+        self = box.width < 600 || (box.height < 480 && box.width < 1024) ? .phone : .tablet
+    }
 }
 
 /// Where the shell has put its map and its panel, as `onLayoutChange` is told:
@@ -31,12 +46,71 @@ public struct KozmosAdaptiveMapLayout: Sendable, Equatable {
     /// The panel as it stands, a sheet under a finger included; nil with none.
     public let panelBounds: CGRect?
     public let presentation: Presentation
+    /// The kind of screen the shell is on, for what an app shows on one and
+    /// not on another, as a language switcher.
+    public let screen: KozmosMapScreen
 
     public init(mapBounds: CGRect, panelBounds: CGRect?, presentation: Presentation) {
+        self.init(mapBounds: mapBounds, panelBounds: panelBounds, presentation: presentation, screen: KozmosMapScreen(mapBounds.size))
+    }
+
+    public init(mapBounds: CGRect, panelBounds: CGRect?, presentation: Presentation, screen: KozmosMapScreen) {
         self.mapBounds = mapBounds
         self.panelBounds = panelBounds
         self.presentation = presentation
+        self.screen = screen
     }
+}
+
+/// How a sheet stands across the map, and the turn and the logo with it, by the
+/// web's rules (`resolveSheetStand` and `resolveSheetAcross`).
+enum KozmosMapSheetStand: Equatable {
+    /// As wide as the map: on a phone held upright, and in any map too narrow
+    /// for the others.
+    case edge
+    /// 353 wide and 48 from its side of the map, which keeps the rest: on a
+    /// phone on its side (decision 336).
+    case column
+    /// 402 wide, in the middle: on a tablet, either way up (decision 337).
+    case centre
+
+    static let columnInset: CGFloat = 48, columnWidth: CGFloat = 353
+    /// A phone's width: the sheet's on a tablet, and the turn's over it.
+    static let phoneWidth: CGFloat = 402
+    private static let leastMap: CGFloat = 560, leastUpright: CGFloat = 480
+
+    /// - Parameter height: the whole shell's, as `screen` is.
+    init(screen: KozmosMapScreen, height: CGFloat, mapWidth: CGFloat) {
+        self = mapWidth < Self.leastMap ? .edge : screen == .tablet ? .centre : height < Self.leastUpright ? .column : .edge
+    }
+
+    /// Where such a sheet is across a map `width` wide, from the reading
+    /// direction's start. A column starts where the device's own edge ends,
+    /// where that is more than its 48.
+    func across(_ width: CGFloat, safeArea: EdgeInsets, atEnd: Bool) -> KozmosMapSheetAcross {
+        switch self {
+        case .edge:
+            return KozmosMapSheetAcross(start: 0, width: width)
+        case .column:
+            let inset = max(Self.columnInset, atEnd ? safeArea.trailing : safeArea.leading)
+            return KozmosMapSheetAcross(start: atEnd ? width - inset - Self.columnWidth : inset, width: Self.columnWidth)
+        case .centre:
+            return KozmosMapSheetAcross(start: (width - Self.phoneWidth) / 2, width: Self.phoneWidth)
+        }
+    }
+}
+
+/// A sheet's place across its map, from the reading direction's start.
+struct KozmosMapSheetAcross: Equatable {
+    let start: CGFloat, width: CGFloat
+    var end: CGFloat { start + width }
+}
+
+/// Whether the shell's top bar holds a turn, as `KozmosManoeuvreCard` says of
+/// itself: it goes with the sheet, where any other bar is across the map.
+struct KozmosMapShellTurnKey: PreferenceKey {
+    static var defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
 
 /// A region of the shell that something is laid out in: its size, and where it
@@ -54,9 +128,9 @@ struct KozmosMapShellSpace {
 struct KozmosMapShellRegions: Equatable {
     /// Both map and panel need this much for one each.
     static let leastSeparate = CGSize(width: 240, height: 120)
-    /// A region cut out by a hinge is narrower than its size class says: a
-    /// panel stands beside the map in one from Compose's own width for it.
-    static let leastSide: CGFloat = 600
+    /// The least map with a panel beside it. With no panel, one this large on a
+    /// tablet says it is beside none, rather than over one's foot.
+    static let leastSide = CGSize(width: 720, height: 160)
 
     private(set) var map: CGRect
     private(set) var panel: CGRect?
@@ -121,6 +195,20 @@ struct KozmosMapShellRegions: Equatable {
     }
 
     private static func length(_ value: Double) -> CGFloat { value.isFinite ? CGFloat(max(0, value)) : 0 }
+}
+
+/// What the turn over a sheet stands in: itself, or, taller than the room the
+/// sheet leaves it, a scroll view that is as tall as the room.
+struct KozmosMapShellTurnRoom: ViewModifier {
+    let room: CGFloat?
+
+    func body(content: Content) -> some View {
+        if let room {
+            ScrollView(showsIndicators: false) { content }.frame(height: room)
+        } else {
+            content
+        }
+    }
 }
 
 /// Stands what it holds in `region` of a shell `size` big. By padding, which is

@@ -62,7 +62,8 @@ final class KozmosMapShellSheetRoomTests: XCTestCase {
         for (name, size, sizeClass) in [("side panel", CGSize(width: 1000, height: 700), UserInterfaceSizeClass.regular), ("sheet", phone, .compact)] {
             for surface in [KozmosSurfaceStyle.solid, .glass] {
                 let shell = KozmosAdaptiveMapShell(
-                    panelDetent: .constant(.medium), panelDetents: [.medium], panelSurface: surface, map: { Color.green },
+                    panelDetent: .constant(.medium), panelDetents: [.medium], panelSurface: surface,
+                    panelPresentation: name == "sheet" ? .auto : .side, map: { Color.green },
                     panel: { Self.magenta.frame(height: 2000).padding(.top, -16) })
                     .environment(\.horizontalSizeClass, sizeClass).environment(\.colorScheme, .light)
                     .frame(width: size.width, height: size.height).ignoresSafeArea()

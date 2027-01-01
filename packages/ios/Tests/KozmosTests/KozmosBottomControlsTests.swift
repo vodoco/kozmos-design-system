@@ -34,7 +34,7 @@ final class KozmosBottomControlsTests: XCTestCase {
             for contentHeight in [CGFloat(100), CGFloat(1200)] {
                 var frames: [String: CGRect] = [:]
                 let view = KozmosAdaptiveMapShell(
-                    panelPlacement: .start,
+                    panelPlacement: .start, panelPresentation: .side,
                     controlsBottomStart: { Self.probe("start", width: 100, height: 44) },
                     controlsBottomEnd: { Self.probe("end", width: 60, height: 140) },
                     map: { Color.clear },
@@ -269,25 +269,26 @@ final class KozmosBottomControlsTests: XCTestCase {
     @MainActor func testBesideASidePanelTheCreditsShowAndTheBrandGivesWayFirst() async throws {
         let old = try XCTUnwrap(setAutomation(1))
         defer { _ = setAutomation(old) }
-        for (sizeClass, width, height, barHeight, logoShown, creditsShown) in [
-            (UserInterfaceSizeClass.regular, CGFloat(1024), CGFloat(768), CGFloat(200), true, true),
-            (.regular, 1024, 768, 600, false, true),
-            (.compact, 844, 390, 40, true, false),
+        for (presentation, width, height, barHeight, logoShown, creditsShown) in [
+            (KozmosMapPanelPresentation.side, CGFloat(1024), CGFloat(768), CGFloat(200), true, true),
+            (.side, 1024, 768, 600, false, true),
+            (.auto, 844, 390, 40, true, false),
         ] {
             let view = KozmosAdaptiveMapShell(
                 panelDetent: .constant(.collapsed),
                 attribution: AnyView(KozmosMapAttribution(credits: [.init(id: "a", label: "Indoor contributors")])),
+                panelPresentation: presentation,
                 map: { Color.clear }, mapStatusContent: { EmptyView() },
                 controls: { EmptyView() },
                 topBar: { Color.clear.frame(height: barHeight) },
                 panel: { Text("Details").frame(height: 120) }
-            ).frame(width: width, height: height).environment(\.horizontalSizeClass, sizeClass)
+            ).frame(width: width, height: height)
             let window = TestWindow(frame: CGRect(x: 0, y: 0, width: width, height: height))
             window.rootViewController = UIHostingController(rootView: view)
             window.makeKeyAndVisible()
             defer { window.isHidden = true }
             try await Task.sleep(nanoseconds: 600_000_000)
-            let state = "\(sizeClass) \(width) × \(height), bar \(barHeight)"
+            let state = "\(presentation) \(width) × \(height), bar \(barHeight)"
             let labels = elements(in: window).compactMap(\.accessibilityLabel)
             XCTAssertEqual(labels.contains("Pointr"), logoShown, "\(state): \(labels)")
             let scrolls = scrollViews(in: window)
@@ -357,7 +358,7 @@ final class KozmosBottomControlsTests: XCTestCase {
         for direction in [LayoutDirection.leftToRight, .rightToLeft] {
             var frames: [String: CGRect] = [:]
             let view = KozmosAdaptiveMapShell(
-                attribution: AnyView(Self.probe("credits", width: 280, height: 64)),
+                attribution: AnyView(Self.probe("credits", width: 280, height: 64)), panelPresentation: .side,
                 map: { Color.clear }, panel: {
                     Color.clear.background(GeometryReader { p in
                         Color.clear.preference(key: Frames.self, value: ["panel": p.frame(in: .global)])
@@ -537,32 +538,27 @@ final class KozmosBottomControlsTests: XCTestCase {
         }
     }
 
-    /// Decision 246: a phone is the shell's bottom-sheet layout, as React's
-    /// reads its shell's presentation. The shell tells its attribution which
-    /// layout it is in; on a Mac, and in a regular width class, it is beside a
-    /// side panel, where the attribution draws its credits as the web does.
+    /// Decision 246: over a sheet, and on any phone, the attribution is the
+    /// logo alone, as the web's is. The shell tells it which layout it is in;
+    /// beside a side panel on a tablet it draws its credits.
     @MainActor func testTheShellTellsItsAttributionItsLayout() async throws {
-        var sizeClasses: [UserInterfaceSizeClass?] = [nil]
-        #if os(iOS)
-        sizeClasses = [.compact, .regular]
-        #endif
-        for sizeClass in sizeClasses {
+        for (presentation, width, expected) in [(KozmosMapPanelPresentation.auto, CGFloat(1000), "bottom sheet"), (.side, 1000, "side panel"), (.side, 390, "bottom sheet")] {
             var told: [String: CGRect] = [:]
             let view = KozmosAdaptiveMapShell(
-                attribution: AnyView(ShellLayoutProbe()),
+                attribution: AnyView(ShellLayoutProbe()), panelPresentation: presentation,
                 map: { Color.clear }, panel: { Text("Details") }
             )
-            .frame(width: 1000, height: 600)
+            .frame(width: width, height: 600)
             .onPreferenceChange(Frames.self) { told = $0 }
             #if os(iOS)
-            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 1000, height: 600))
-            window.rootViewController = UIHostingController(rootView: view.environment(\.horizontalSizeClass, sizeClass))
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: width, height: 600))
+            window.rootViewController = UIHostingController(rootView: view)
             window.makeKeyAndVisible()
             defer { window.isHidden = true }
             try await Task.sleep(nanoseconds: 300_000_000)
             #else
             let host = NSHostingView(rootView: view)
-            let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 1000, height: 600),
+            let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: width, height: 600),
                                   styleMask: [.borderless], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
             window.contentView = host
@@ -573,9 +569,8 @@ final class KozmosBottomControlsTests: XCTestCase {
                 try await Task.sleep(nanoseconds: 50_000_000)
             }
             #endif
-            let expected = sizeClass == .compact ? "bottom sheet" : "side panel"
             XCTAssertEqual(Set(told.keys.filter { $0.hasPrefix("layout:") }), ["layout: \(expected)"],
-                           "size class \(String(describing: sizeClass)): \(told.keys.sorted())")
+                           "\(presentation), \(width) wide: \(told.keys.sorted())")
         }
     }
 

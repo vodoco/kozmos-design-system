@@ -78,11 +78,12 @@ final class KozmosMapShellHostedBrowseTests: XCTestCase {
                 let view = Group {
                     if hasHeader {
                         KozmosAdaptiveMapShell(
+                            panelPresentation: .side,
                             map: { Color.red }, panel: { Self.magenta.frame(width: 100, height: 100) },
                             panelHeader: { Color.green.frame(height: 44) }
                         )
                     } else {
-                        KozmosAdaptiveMapShell(map: { Color.red }, panel: { Self.magenta.frame(width: 100, height: 100) })
+                        KozmosAdaptiveMapShell(panelPresentation: .side, map: { Color.red }, panel: { Self.magenta.frame(width: 100, height: 100) })
                     }
                 }.environment(\.horizontalSizeClass, .regular)
                     .environment(\.layoutDirection, direction)
@@ -294,7 +295,7 @@ final class KozmosMapShellHostedBrowseTests: XCTestCase {
     @MainActor func testInASidePanelTheSearchFieldSitsAsFarDownAsIn() async throws {
         let wide = CGSize(width: 1024, height: 700)
         for direction in [LayoutDirection.leftToRight, .rightToLeft] {
-            let view = KozmosAdaptiveMapShell(map: { Color.red }, panel: { browser() })
+            let view = KozmosAdaptiveMapShell(panelPresentation: .side, map: { Color.red }, panel: { browser() })
                 .environment(\.horizontalSizeClass, .regular)
                 .environment(\.layoutDirection, direction)
                 .environment(\.colorScheme, .light)

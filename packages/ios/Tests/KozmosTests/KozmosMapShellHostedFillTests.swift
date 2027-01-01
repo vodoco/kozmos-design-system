@@ -71,7 +71,7 @@ final class KozmosMapShellHostedFillTests: XCTestCase {
         _ surface: KozmosSurfaceStyle, side: Bool = false, @ViewBuilder panel: () -> Panel
     ) -> some View {
         KozmosAdaptiveMapShell(
-            panelDetent: .constant(.medium), panelSurface: surface,
+            panelDetent: .constant(.medium), panelSurface: surface, panelPresentation: side ? .side : .auto,
             map: { Color.red }, panel: panel
         )
         .environment(\.horizontalSizeClass, side ? .regular : .compact)
