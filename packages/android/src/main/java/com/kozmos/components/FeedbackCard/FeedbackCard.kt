@@ -42,6 +42,7 @@ import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.surface.kozmosMutedForeground
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import com.kozmos.components.button.KozmosWithoutGenericClick
 import com.kozmos.components.fieldwrapper.KozmosCharacterCount
 import com.kozmos.components.fieldwrapper.KozmosFieldFrame
 import com.kozmos.components.fieldwrapper.kozmosFieldMessageLine
@@ -151,17 +152,19 @@ fun KozmosFeedbackCard(
                         )
                     }
 
-                    KozmosButton(
-                        onClick = {
-                            trackEvent(KozmosAnalyticsEvent(component = "FeedbackCard", eventName = "feedback_submitted", properties = mapOf("rating" to rating.toString())))
-                            onSubmitFeedback?.invoke(rating, comment)
-                            submitted = true
-                        },
-                        enabled = rating > 0 && !isSubmitting,
-                        // Measured to what is drawn: 12 under the comment, 24 over the card's bottom.
-                        modifier = Modifier.fillMaxWidth().kozmosDrawnHeight()
-                    ) {
-                        Text(if (isSubmitting) submittingLabel else submitLabel)
+                    KozmosWithoutGenericClick {
+                        KozmosButton(
+                            onClick = {
+                                trackEvent(KozmosAnalyticsEvent(component = "FeedbackCard", eventName = "feedback_submitted", properties = mapOf("rating" to rating.toString())))
+                                onSubmitFeedback?.invoke(rating, comment)
+                                submitted = true
+                            },
+                            enabled = rating > 0 && !isSubmitting,
+                            // Measured to what is drawn: 12 under the comment, 24 over the card's bottom.
+                            modifier = Modifier.fillMaxWidth().kozmosDrawnHeight()
+                        ) {
+                            Text(if (isSubmitting) submittingLabel else submitLabel)
+                        }
                     }
                 }
             }

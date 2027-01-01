@@ -65,7 +65,7 @@ export const TOAST_ICON_CLASS =
  * the disabled fill too, so the grey still reads.
  */
 export const TOAST_ACTION_CLASS =
-  "kozmos-tap-target inline-flex h-8 shrink-0 items-center justify-center rounded-control border bg-transparent px-3 text-sm font-medium ring-offset-background transition-colors hover:bg-secondary focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none disabled:text-disabled-foreground group-[.destructive]:border-muted/40 group-[.destructive]:hover:border-destructive/30 group-[.destructive]:hover:bg-destructive group-[.destructive]:hover:text-destructive-foreground group-[.destructive]:focus:ring-destructive group-[.destructive]:disabled:bg-disabled";
+  "kozmos-tap-target inline-flex h-8 shrink-0 items-center justify-center rounded-icon-control border bg-transparent px-3 text-sm font-medium ring-offset-background transition-colors hover:bg-secondary focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none disabled:text-disabled-foreground group-[.destructive]:border-muted/40 group-[.destructive]:hover:border-destructive/30 group-[.destructive]:hover:bg-destructive group-[.destructive]:hover:text-destructive-foreground group-[.destructive]:focus:ring-destructive group-[.destructive]:disabled:bg-disabled";
 
 /**
  * In the toast's row, centred at its inline end, its cross as far in as a
@@ -76,7 +76,7 @@ export const TOAST_ACTION_CLASS =
  * colours a re-themed product never reached.
  */
 export const TOAST_CLOSE_CLASS =
-  "kozmos-tap-target kozmos-toast-close absolute end-[calc(1.25rem-1px)] top-1/2 -translate-y-1/2 rounded-control p-1 text-muted-foreground transition-opacity hover:text-foreground focus:outline-none focus:ring-2 disabled:pointer-events-none disabled:text-disabled-foreground group-[.destructive]:text-destructive-foreground/70 group-[.destructive]:hover:text-destructive-foreground group-[.destructive]:focus:ring-destructive-foreground group-[.destructive]:focus:ring-offset-destructive";
+  "kozmos-tap-target kozmos-toast-close absolute end-[calc(1.25rem-1px)] top-1/2 -translate-y-1/2 rounded-icon-control-xs p-1 text-muted-foreground transition-opacity hover:text-foreground focus:outline-none focus:ring-2 disabled:pointer-events-none disabled:text-disabled-foreground group-[.destructive]:text-destructive-foreground/70 group-[.destructive]:hover:text-destructive-foreground group-[.destructive]:focus:ring-destructive-foreground group-[.destructive]:focus:ring-offset-destructive";
 /**
  * Hidden at rest only where the primary input can hover, Kozmos's hover
  * query: on a phone nothing hovers it, so it shows as "always".

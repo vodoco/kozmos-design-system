@@ -119,6 +119,7 @@ import com.kozmos.components.tree.KozmosTreeMetaPlacement
 import com.kozmos.components.tree.KozmosTreeRowFill
 import com.kozmos.components.tree.KozmosTreeSectionRow
 import com.kozmos.components.tree.KozmosTreeSelectionMode
+import com.kozmos.components.tree.KozmosTreeStateLabels
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.kozmos.components.tree.KozmosTreeDensity
 import com.kozmos.components.tree.KozmosTreeItem
@@ -180,6 +181,14 @@ import com.kozmos.components.splitbutton.KozmosSplitButton
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.stepper.KozmosStepper
 import com.kozmos.components.stepper.KozmosStepperVariant
+import com.kozmos.components.emptystate.KozmosEmptyState
+import com.kozmos.components.emptystate.KozmosEmptyStateSize
+import com.kozmos.components.heading.KozmosHeadingLevel
+import com.kozmos.components.container.KozmosContainerInset
+import com.kozmos.components.pageheader.KozmosPageHeader
+import com.kozmos.components.pageheader.KozmosPageHeaderSize
+import com.kozmos.components.pageheader.KozmosPageHeaderTone
+import com.kozmos.components.descriptionlist.KozmosDescriptionListItem
 import org.junit.Test
 import kotlin.time.Duration
 
@@ -631,6 +640,8 @@ class KozmosNativePropsCallFormsTest {
             node, 0, KozmosTreeDensity.Default, false, Dp(0f), KozmosTreeMetaPlacement.Inline, null, null, KozmosTreeDisclosurePosition.Start, false, KozmosTreeRowFill.Inset
         )
         KozmosTreeItem(node, 0, renderMeta = { Text(it.name) })
+        KozmosTree(listOf(node), stateLabels = KozmosTreeStateLabels(expanded = "Geöffnet", collapsed = "Geschlossen"))
+        KozmosTreeItem(node, 0, stateLabels = KozmosTreeStateLabels(showMenu = "Menü anzeigen"))
         KozmosTreeSectionRow("POI", Modifier, 3, 0, KozmosTreeDensity.Default)
         KozmosTreeSectionRow("POI", indent = Dp(12f))
         KozmosToast("Saved", Modifier, "In your places.", "Undo", true, { }, { }, "Close", KozmosToastTone.Success)
@@ -758,5 +769,29 @@ class KozmosNativePropsCallFormsTest {
         KozmosPOIResultList(results, "None", {}, presentationStyle = KozmosPOIResultPresentationStyle.Sdk, onOpen = {}, onHostAction = { _, _ -> })
         KozmosPOIResultList(results, "None", {}, header = { Text("Notice") }, scrollSelectedIntoView = true) { _, _ -> }
         KozmosPOIResultList(listOf(KozmosPOIResultListGroup("a", results)), "None", {}, showMoreLabel = { "$it" }, hideLabel = "Less", onGroupExpandedChange = { _, _ -> })
+    }
+
+    /** The parts before what product teams asked for next (GAP-326, 327, 331), by position and with a trailing lambda, and with it. */
+    @Composable
+    private fun ProductRequestForms() {
+        val slot: @Composable () -> Unit = { Text("Slot") }
+        KozmosEmptyState("None", "Try again", slot, slot, KozmosEmptyStateSize.Compact, Modifier, null, emptyList(), null, KozmosEmotion.Alert)
+        KozmosEmptyState("None", titleLevel = KozmosHeadingLevel.H2)
+        KozmosPageHeader("Settings", Modifier, "Words", KozmosPageHeaderTone.Default, KozmosPageHeaderSize.Lg, KozmosContainerInset.Window, slot, slot) { Text("Save") }
+        KozmosPageHeader("Settings", Modifier, "Words", KozmosPageHeaderTone.Default, KozmosPageHeaderSize.Lg, KozmosContainerInset.Window, slot, slot, { Text("Save") })
+        KozmosPageHeader("Settings") { Text("Save") }
+        KozmosPageHeader("Settings", { Text("Draft") })
+        KozmosPageHeader("Settings", slot, Modifier, "Words", KozmosPageHeaderTone.Default, KozmosPageHeaderSize.Lg, KozmosContainerInset.Window, slot, slot, { Text("Save") })
+        KozmosPageHeader("Settings", { Text("Draft") }) { Text("Save") }
+        KozmosPageHeader("Settings", titleAddon = slot, info = slot) { Text("Save") }
+        KozmosPageHeader("Settings", leading = slot) { Text("Save") }
+        KozmosPageHeader("Settings", leading = slot, titleAddon = slot, info = slot)
+        KozmosDescriptionListItem("Name", "Gate A12")
+        KozmosDescriptionListItem("Name", "Gate A12", Modifier, slot)
+        KozmosDescriptionListItem("Name", "Gate A12") { Text("Copy") }
+        KozmosDescriptionListItem("Featured", true, Modifier, "Oui", "Non", slot)
+        KozmosDescriptionListItem("Tags") { Text("Food") }
+        KozmosDescriptionListItem("Tags", Modifier, null, slot)
+        KozmosDescriptionListItem("Notes", "Long", maxLines = 3, readMoreLabel = "Plus", readLessLabel = "Moins") { Text("Copy") }
     }
 }

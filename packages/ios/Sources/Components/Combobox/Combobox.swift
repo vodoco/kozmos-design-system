@@ -7,8 +7,10 @@ public enum KozmosComboboxPopupLayout: String, CaseIterable, Sendable {
     /// the field keeps the focus and its keyboard. A press outside, Escape
     /// and focus that leaves the field close it.
     /// From iOS 17 the down and up arrows of a keyboard go through its rows,
-    /// its commands too, and Return chooses, as on the web: closed, one press
-    /// opens it and goes on from the row they were last on. VoiceOver goes into
+    /// its commands too, and Return chooses, as on the web: the list is on a
+    /// row from the start, which it fills, the choice while the field shows its
+    /// name, else the first; closed, one press opens it and goes on from that
+    /// row, or is on the choice. VoiceOver goes into
     /// them when the list is opened by the field's button. On a Mac it is as
     /// `inline`.
     case overlay
@@ -19,7 +21,22 @@ public enum KozmosComboboxPopupLayout: String, CaseIterable, Sendable {
 
 public struct KozmosCombobox: View {
     @Binding public var value: String
-    @Binding public var inputValue: String
+    /// The text the app holds, or none: then the field holds its own, the
+    /// choice's label until the visitor types, as React's does (GAP-643).
+    private let heldText: Binding<String>?
+    @State private var ownText: String
+    @State private var typedByVisitor = false
+    /// The visitor has typed since the list opened: false again as it closes.
+    @State private var typedSinceOpen = false
+    /// The choice's label, kept when its option leaves `options`.
+    @State private var choiceName: String?
+    /// What the field shows.
+    public var inputValue: String {
+        get { heldText?.wrappedValue ?? ownText }
+        nonmutating set {
+            if let heldText { heldText.wrappedValue = newValue } else { ownText = newValue }
+        }
+    }
     public let options: [KozmosListboxOption]
     public let label: String?
     public let placeholder: String
@@ -59,10 +76,13 @@ public struct KozmosCombobox: View {
     private let expanded: Binding<Bool>?
     /// Internal: set by `labelledByPart()`.
     private var drawsLabel = true
+    /// Internal: set by `keepingTheChoiceFromAnalytics()`.
+    private var tellsValue = true
 
     @State private var internalOpen: Bool
     @FocusState private var inputFocused: Bool
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.kozmosAnalytics) private var trackEvent
 
     /// Drawn disabled: by its own argument, or from outside it.
     private var drawsDisabled: Bool { disabled || !isEnabled }
@@ -71,11 +91,10 @@ public struct KozmosCombobox: View {
     /// Whether the field had keyboard focus while the popup was open: only
     /// then does a command hand it back.
     @State private var restoresInputFocus = false
-    /// The row of an overlaid list the keyboard's arrows are on.
-    @State private var activeValue: String?
-    /// The row they were last on, until something is typed: closed and opened
-    /// again, they go on from it, as from the web's active option.
-    @State private var lastRow: String?
+    /// The row of an overlaid list the keyboard's arrows went to last, until
+    /// something is typed: closed and opened again, they go on from it, as
+    /// from the web's active option.
+    @State private var movedRow: String?
     /// VoiceOver is in an overlaid list, which the field's button opened.
     @State private var listEntered = false
     private var overlays: Bool {
@@ -92,7 +111,7 @@ public struct KozmosCombobox: View {
 
     public init(
         value: Binding<String> = .constant(""),
-        inputValue: Binding<String> = .constant(""),
+        inputValue: Binding<String>? = nil,
         options: [KozmosListboxOption],
         label: String? = nil,
         placeholder: String = "Select option",
@@ -127,7 +146,10 @@ public struct KozmosCombobox: View {
         self.requiredLabel = requiredLabel
         self.maxLength = maxLength
         self._value = value
-        self._inputValue = inputValue
+        self.heldText = inputValue
+        let name = Self.choice(of: mixed ? "" : value.wrappedValue, in: options).label
+        self._ownText = State(initialValue: name ?? "")
+        self._choiceName = State(initialValue: name)
         self.options = options
         self.label = label
         self.placeholder = placeholder
@@ -155,6 +177,15 @@ public struct KozmosCombobox: View {
         return field
     }
 
+    /// The field whose choice analytics hears of and not which it was, as
+    /// React's `includeValueInAnalytics={false}`: a route's end is where
+    /// someone is or goes.
+    func keepingTheChoiceFromAnalytics() -> Self {
+        var field = self
+        field.tellsValue = false
+        return field
+    }
+
     public var body: some View {
         VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing75) {
             if let label, drawsLabel {
@@ -174,7 +205,9 @@ public struct KozmosCombobox: View {
                         placeholderColor: KozmosColors.primitivesColorsForeground400,
                         alignment: .leading,
                         accessibilityName: label ?? placeholder,
-                        hint: fieldHint
+                        hint: fieldHint,
+                        error: fieldError,
+                        labelled: !(label ?? "").isEmpty
                     )
                     .accessibilityFocused($inputAccessibilityFocused)
                     .kozmosFont(.small, lineBox: false)
@@ -189,11 +222,12 @@ public struct KozmosCombobox: View {
                         .modifier(KozmosComboboxKeys(isOn: overlays, press: press))
                         .focused($inputFocused)
                         .accessibilityFocused($inputAccessibilityFocused)
-                        .accessibilityLabel(label ?? placeholder)
+                        .modifier(KozmosFieldName(label: label, fallback: placeholder))
                         .disabled(disabled || readOnly)
                         // Required, read only and in error, said on the field
                         // (GAP-235, GAP-236, GAP-469).
                         .accessibilityHint(fieldHint)
+                        .kozmosFieldError(fieldError)
                         .kozmosFont(.small, lineBox: false)
                         .foregroundColor(textColor)
                         .padding(.leading, KozmosDimensions.primitivesLayoutSpacing150)
@@ -214,7 +248,7 @@ public struct KozmosCombobox: View {
                             .frame(width: 44, height: 44)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
+                    .buttonStyle(KozmosFieldAction.style)
                     .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled))
                     .accessibilityLabel(clearLabel)
                 }
@@ -225,7 +259,7 @@ public struct KozmosCombobox: View {
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: Rectangle()))
+                .buttonStyle(KozmosFieldAction.style)
                 .disabled(disabled || readOnly)
                 .foregroundColor(KozmosFieldLook.muted(disabled: drawsDisabled || readOnly))
                 .accessibilityLabel(isOpen ? closeLabel : openLabel)
@@ -244,11 +278,11 @@ public struct KozmosCombobox: View {
             .modifier(KozmosFieldPopup(isPresented: isOpen && overlays && listSays, isEntered: listEntered,
                                        onDismiss: { setOpen(false) }) {
                 ScrollViewReader { rows in
-                    openList.onChange(of: activeValue) { value in
+                    openList.onChange(of: activeRow) { value in
                         if let value { rows.scrollTo(value) }
                     }
                     // Opened by an arrow, it has its row already.
-                    .task { if let activeValue { rows.scrollTo(activeValue) } }
+                    .task { if let movedRow { rows.scrollTo(movedRow) } }
                 }
             })
             #endif
@@ -286,10 +320,27 @@ public struct KozmosCombobox: View {
         .onChange(of: disabled || readOnly) { locked in
             if locked { internalOpen = false }
         }
-        .onChange(of: inputValue) { _ in lastRow = nil }
+        // Another search starts on its own first match.
+        .onChange(of: showsName ? "" : inputValue) { _ in movedRow = nil }
+        // A new choice puts its label in the field's own text; a new label for
+        // the same one does while the visitor has typed nothing of their own.
+        .onChange(of: choice) { [choice] next in
+            let changed = next.value != choice.value
+            choiceName = next.label ?? (changed ? nil : choiceName)
+            guard heldText == nil else { return }
+            guard next.label == nil ? changed && !typedByVisitor : changed || !typedByVisitor else { return }
+            ownText = next.label ?? ""
+            typedByVisitor = false
+        }
+        .kozmosSaysAsItComes(saysEmpty)
         .onChange(of: isOpen) { open in
-            if open { restoresInputFocus = inputFocused; return }
-            activeValue = nil
+            if open {
+                restoresInputFocus = inputFocused
+                // On the choice's name, the list opens on the choice.
+                if showsName { movedRow = nil }
+                return
+            }
+            typedSinceOpen = false
             if listEntered { inputAccessibilityFocused = true }
             listEntered = false
         }
@@ -306,6 +357,12 @@ public struct KozmosCombobox: View {
     /// Whether an open list has anything in it: not where the words for an
     /// empty one are under the field already.
     private var listSays: Bool { !filteredOptions.isEmpty || !popupActions.isEmpty || emptyText != supportingText }
+
+    /// The words for an empty list, while VoiceOver hears of them from the
+    /// field alone: taken to the list, it reads them there.
+    private var saysEmpty: String? {
+        isOpen && filteredOptions.isEmpty && emptyText != supportingText && !listEntered ? emptyText : nil
+    }
 
     @ViewBuilder private var openList: some View {
         if filteredOptions.isEmpty && popupActions.isEmpty {
@@ -329,18 +386,39 @@ public struct KozmosCombobox: View {
                     KozmosPickerAction(id: action.id, label: action.label, disabled: action.disabled, iconName: action.iconName) { run(action) }
                 },
                 emptyText: emptyText == supportingText ? nil : emptyText,
-                activeValue: activeValue
+                activeValue: overlays ? activeRow : nil
             ) { _, option in
                 guard !disabled, !readOnly, !option.disabled else { return }
                 inputValue = option.label
+                typedByVisitor = false
                 setOpen(false)
             }
             .openedByField()
         }
     }
 
+    /// The option chosen, and its label where it is among the options.
+    private struct Choice: Equatable { let value: String, label: String? }
+    private var choice: Choice { Self.choice(of: mixed ? "" : value, in: options) }
+    private static func choice(of value: String, in options: [KozmosListboxOption]) -> Choice {
+        Choice(value: value, label: value.isEmpty ? nil : options.first { $0.value == value }?.label)
+    }
+
+    /// Whether the field's text is the chosen option's name, and the visitor
+    /// has typed none since the list opened. A name is not a search: the list
+    /// filtered by it hid every other choice (GAP-588). A choice that was never
+    /// among the options has no name; its text is one unless the visitor wrote it.
+    static func isName(_ text: String, of value: String, called name: String?, typedByVisitor: Bool, typedSinceOpen: Bool) -> Bool {
+        guard !value.isEmpty, !typedSinceOpen else { return false }
+        return name.map { $0 == text } ?? !typedByVisitor
+    }
+
+    private var showsName: Bool {
+        Self.isName(inputValue, of: choice.value, called: choiceName, typedByVisitor: typedByVisitor, typedSinceOpen: typedSinceOpen)
+    }
+
     var filteredOptions: [KozmosListboxOption] {
-        guard filterLocally else { return options }
+        guard filterLocally, !showsName else { return options }
         let query = inputValue.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !query.isEmpty else { return options }
         return options.filter { option in
@@ -350,11 +428,13 @@ public struct KozmosCombobox: View {
         }
     }
 
-    /// "Required", "Read only", then the error message (GAP-235, GAP-236, GAP-469).
+    /// "Required", then "Read only" (GAP-235, GAP-469).
     var fieldHint: String {
-        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: effectiveStatus == .error,
-                              errorMessage: errorMessage, required: required, requiredLabel: requiredLabel)
+        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, required: required, requiredLabel: requiredLabel)
     }
+
+    /// The error's words, said on the field (GAP-394).
+    var fieldError: String? { KozmosFieldState.errorWords(inError: effectiveStatus == .error, message: errorMessage) }
 
     // UIKit may write the unchanged text while focus moves away. Commands must
     // not look like a new host search request merely because they close a picker.
@@ -363,18 +443,23 @@ public struct KozmosCombobox: View {
         Binding(get: { inputValue }, set: { next in
             guard !disabled, !readOnly, next != inputValue else { return }
             inputValue = next
-            activeValue = nil
+            typedByVisitor = heldText == nil
+            typedSinceOpen = true
+            movedRow = nil
             listEntered = false
             setOpen(true)
         })
     }
 
+    /// What the list shows chosen, and takes a choice into: a press of a row
+    /// and the keyboard's Return both come here, the choice it has included.
     private var listboxSelection: Binding<[String]> {
         // Mixed, no option is the choice: none is checked.
         Binding(get: { mixed || value.isEmpty ? [] : [value] }, set: {
-            guard !disabled, !readOnly else { return }
+            guard !disabled, !readOnly, let chosen = $0.first else { return }
             setOpen(false)
-            value = $0.first ?? ""
+            trackEvent(KozmosAnalyticsEvent(eventName: "option_selected", component: "Combobox", properties: tellsValue ? ["value": chosen] : nil))
+            value = chosen
         })
     }
 
@@ -400,14 +485,15 @@ public struct KozmosCombobox: View {
         guard !disabled, !readOnly else { return false }
         let options = filteredOptions.filter { !$0.disabled }
         let commands = validPickerActions(popupActions).filter { !$0.disabled }
+        let active = activeRow
         switch key {
         case .down, .up:
-            // One press opens it and goes on to a row.
+            // One press opens it and goes on to a row; on the choice's name it
+            // opens on the choice, whichever arrow opens it.
+            let opensOnChoice = !isOpen && showsName
+            let next = opensOnChoice ? Self.firstRow(of: filteredOptions, from: choice.value) : Self.row(after: active, in: reachableRows, back: key == .up)
             if !isOpen { setOpen(true) }
-            guard let next = Self.row(after: activeValue ?? lastRow, in: options.map(\.value) + commands.map(\.rowKey), back: key == .up)
-            else { return true }
-            activeValue = next
-            lastRow = next
+            movedRow = next
             if let name = options.first(where: { $0.value == next }).map(KozmosListbox.accessibilityLabel(for:))
                 ?? commands.first(where: { $0.rowKey == next })?.label {
                 KozmosVoiceOver.say(name, false)
@@ -417,16 +503,40 @@ public struct KozmosCombobox: View {
             setOpen(false)
         case .return:
             guard isOpen else { return false }
-            if let option = options.first(where: { $0.value == activeValue }) {
+            if let option = options.first(where: { $0.value == active }) {
                 listboxSelection.wrappedValue = [option.value]
                 inputValue = option.label
-            } else if let command = commands.first(where: { $0.rowKey == activeValue }) {
+                typedByVisitor = false
+            } else if let command = commands.first(where: { $0.rowKey == active }) {
                 run(command)
             } else {
                 return false
             }
         }
         return true
+    }
+
+    /// The rows the arrows go through, in order: what can be chosen, and then
+    /// the commands that can be run.
+    private var reachableRows: [String] {
+        filteredOptions.filter { !$0.disabled }.map(\.value) + validPickerActions(popupActions).filter { !$0.disabled }.map(\.rowKey)
+    }
+
+    /// The row an open list is on, which is drawn, Return chooses and an arrow
+    /// goes on from: the one the arrows went to, while it can be reached, else
+    /// the one it starts on. React's active option.
+    private var activeRow: String? {
+        if let movedRow, reachableRows.contains(movedRow) { return movedRow }
+        return Self.firstRow(of: filteredOptions, from: showsName ? choice.value : nil)
+    }
+
+    /// The row a list starts on, React's `firstAutomaticKey`: the choice while
+    /// the field shows its name, the next that can be chosen where it cannot,
+    /// else the first that can. Never a command, which runs only where the
+    /// visitor goes to it.
+    static func firstRow(of options: [KozmosListboxOption], from chosen: String?) -> String? {
+        let start = options.firstIndex { $0.value == chosen } ?? 0
+        return (options[start...].first { !$0.disabled } ?? options.first { !$0.disabled })?.value
     }
 
     /// The row an arrow goes to: the next, or the one before, round the ends;
@@ -450,8 +560,12 @@ public struct KozmosCombobox: View {
         // Mixed, there is no choice to clear, only the query: an empty choice
         // would read as an edit that empties the property across the
         // selection (GAP-153).
-        if !mixed { value = "" }
+        if !mixed {
+            trackEvent(KozmosAnalyticsEvent(eventName: "selection_cleared", component: "Combobox", properties: [:]))
+            value = ""
+        }
         inputValue = ""
+        typedByVisitor = false
         setOpen(false)
     }
 

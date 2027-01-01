@@ -88,7 +88,12 @@ import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.surface.kozmosDrawnHeight
 import androidx.compose.ui.tooling.preview.Preview
+import com.kozmos.components.button.KozmosWithoutGenericClick
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
+import com.kozmos.providers.KozmosAnalyticsEvent
+import com.kozmos.providers.LocalKozmosAnalytics
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.NonCancellable
 
 /** What FileUpload shows of the file it holds, as React's `preview` prop. */
 enum class KozmosFileUploadPreview {
@@ -198,6 +203,10 @@ internal data class FileUploadPicked(val name: String, val size: Long?)
  * bytes, null until the provider gives it, or where it gives none.
  */
 private data class HeldFile(val uri: Uri, val name: String, val size: Long?)
+
+/** What analytics is told a file is called: its [name], as React's File says it. With none, nothing: a provider's URI ends in an ID, which is no name. */
+private fun toldName(uri: Uri, name: String?): String =
+    name ?: uri.lastPathSegment.takeIf { uri.scheme == ContentResolver.SCHEME_FILE }.orEmpty()
 
 /**
  * Why a pick is turned away, or null: past the count first, then the first
@@ -408,6 +417,9 @@ fun KozmosFileUpload(
     var picked by remember { mutableStateOf(defaultFiles) }
     // What each file's provider says it is called and how large it is.
     val read = remember { mutableStateMapOf<Uri, Pair<String?, Long?>>() }
+    // Those a pick is asking it for already.
+    val asked = remember { mutableSetOf<Uri>() }
+    val trackEvent = LocalKozmosAnalytics.current
     // The files held, each with the name and the size shown for it: the
     // file's own name, as React shows a File's name. The URI's last segment
     // shows until it arrives, and stays where the provider gives none: for a
@@ -432,7 +444,7 @@ fun KozmosFileUpload(
     // The provider is asked for what the app did not say of a file, off the
     // main thread: it may answer over the network. The size, as React's row
     // says a File's, comes with the name.
-    (value ?: picked).filter { (it.name == null || it.size == null) && it.uri !in read }.map { it.uri }.distinct().forEach { uri ->
+    (value ?: picked).filter { (it.name == null || it.size == null) && it.uri !in read && it.uri !in asked }.map { it.uri }.distinct().forEach { uri ->
         key(uri) { LaunchedEffect(uri) { read[uri] = withContext(Dispatchers.IO) { metadataOf(context.contentResolver, uri) } } }
     }
 
@@ -444,6 +456,11 @@ fun KozmosFileUpload(
         onFileSelected(uris.first())
     }
 
+    val tellPicked = { uris: List<Uri>, answers: List<Pair<String?, Long?>> ->
+        val names = uris.zip(answers) { uri, (name, _) -> toldName(uri, name) }
+        trackEvent(KozmosAnalyticsEvent(component = "FileUpload", eventName = "files_selected", properties = mapOf("count" to uris.size.toString(), "names" to names.joinToString(","))))
+    }
+
     val receive: (List<Uri>) -> Unit = receive@{ uris ->
         // A picker still open when the field was disabled brings nothing.
         if (uris.isEmpty() || !enabled) return@receive
@@ -453,7 +470,19 @@ fun KozmosFileUpload(
         }
         if (maxSize == null) {
             uris.forEach(read::remove)
+            asked += uris
             hold(uris)
+            // The event has the files' names, which their provider gives: told
+            // even where the app leaves the page for the pick.
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                withContext(NonCancellable) {
+                    val resolver = context.contentResolver
+                    val answers = withContext(Dispatchers.IO) { uris.map { uri -> metadataOf(resolver, uri) } }
+                    read.putAll(uris.zip(answers))
+                    asked -= uris.toSet()
+                    tellPicked(uris, answers)
+                }
+            }
             return@receive
         }
         // The sizes, and the names a refusal says, from the provider, off
@@ -471,6 +500,7 @@ fun KozmosFileUpload(
                 // Held with what was read: the provider is asked once a file.
                 read.putAll(uris.zip(answers))
                 hold(uris)
+                tellPicked(uris, answers)
             }
         }
     }
@@ -488,6 +518,8 @@ fun KozmosFileUpload(
     val removeFile: (Uri) -> Unit = removeFile@{ removed ->
         if (!enabled) return@removeFile
         latest.incrementAndGet()
+        val name = (value ?: picked).firstOrNull { it.uri == removed }?.name ?: read[removed]?.first
+        trackEvent(KozmosAnalyticsEvent(component = "FileUpload", eventName = "file_removed", properties = mapOf("name" to toldName(removed, name))))
         val left = (value ?: picked).filterNot { it.uri == removed }
         if (value == null) picked = left
         refusal = null
@@ -668,23 +700,27 @@ private fun FileUploadBody(
             }
         }
         val changeAndRemove: @Composable () -> Unit = {
-            KozmosButton(
-                onClick = openPicker,
-                // Its 48 target reaches into the row's padding, so the row is
-                // as tall as the remove button makes it.
-                modifier = said.kozmosDrawnHeight(),
-                variant = KozmosButtonVariant.Outline,
-                size = KozmosButtonSize.Sm,
-                enabled = enabled
-            ) {
-                // Named for its file, as the web's and the remove button beside
-                // it (GAP-400). On its words, which it stands in place of: on
-                // the button TalkBack would say the word again after it.
-                Text(changeLabel, Modifier.semantics { contentDescription = fileUploadFileActionName(changeLabel, fileName) })
+            KozmosWithoutGenericClick {
+                KozmosButton(
+                    onClick = openPicker,
+                    // Its 48 target reaches into the row's padding, so the row is
+                    // as tall as the remove button makes it.
+                    modifier = said.kozmosDrawnHeight(),
+                    variant = KozmosButtonVariant.Outline,
+                    size = KozmosButtonSize.Sm,
+                    enabled = enabled
+                ) {
+                    // Named for its file, as the web's and the remove button beside
+                    // it (GAP-400). On its words, which it stands in place of: on
+                    // the button TalkBack would say the word again after it.
+                    Text(changeLabel, Modifier.semantics { contentDescription = fileUploadFileActionName(changeLabel, fileName) })
+                }
             }
             // Pointr's x-close at 16 in the ghost icon button, as the web's
             // remove (decision 253).
-            KozmosIconButton(KozmosPointrIcons.XClose, onClick = remove, enabled = enabled, contentDescription = fileUploadFileActionName(removeLabel, fileName))
+            KozmosWithoutGenericClick {
+                KozmosIconButton(KozmosPointrIcons.XClose, onClick = remove, enabled = enabled, contentDescription = fileUploadFileActionName(removeLabel, fileName))
+            }
         }
         // The list's row with the image where a file's mark is; in a status,
         // edged in the status's colour, as React's preview row.
@@ -711,22 +747,24 @@ private fun FileUploadBody(
         // picker for the same files (GAP-274). In a status its own outline
         // is the status's colour, as React's `border-destructive` swaps it:
         // one edge, the 44dp button's, never a second round its 48dp target.
-        KozmosButton(
-            onClick = openPicker,
-            modifier = trigger,
-            variant = KozmosButtonVariant.Outline,
-            enabled = enabled,
-            outlineEdge = statusEdge
-        ) {
-            // Pointr's upload-01 at 16, as React's `Upload01`
-            // (`FILE_UPLOAD_BUTTON_ICON_CLASS`).
-            Icon(
-                KozmosPointrIcons.Upload01,
-                contentDescription = null,
-                modifier = Modifier.size(KozmosDimensions.primitivesLayoutSizing200)
-            )
-            // The Button's own row spaces the icon 8 from the words.
-            Text(words)
+        KozmosWithoutGenericClick {
+            KozmosButton(
+                onClick = openPicker,
+                modifier = trigger,
+                variant = KozmosButtonVariant.Outline,
+                enabled = enabled,
+                outlineEdge = statusEdge
+            ) {
+                // Pointr's upload-01 at 16, as React's `Upload01`
+                // (`FILE_UPLOAD_BUTTON_ICON_CLASS`).
+                Icon(
+                    KozmosPointrIcons.Upload01,
+                    contentDescription = null,
+                    modifier = Modifier.size(KozmosDimensions.primitivesLayoutSizing200)
+                )
+                // The Button's own row spaces the icon 8 from the words.
+                Text(words)
+            }
         }
     } else {
         // React's drop area (`fileUploadDropzoneClass`): at least 144 tall
@@ -845,7 +883,9 @@ private fun FileUploadRow(modifier: Modifier, file: HeldFile, removeLabel: Strin
         FileUploadFileText(file, Modifier.weight(1f))
         // Pointr's x-close at 16 in the ghost icon button, as the web's
         // remove (decision 253).
-        KozmosIconButton(KozmosPointrIcons.XClose, onClick = remove, enabled = enabled, contentDescription = fileUploadFileActionName(removeLabel, file.name))
+        KozmosWithoutGenericClick {
+            KozmosIconButton(KozmosPointrIcons.XClose, onClick = remove, enabled = enabled, contentDescription = fileUploadFileActionName(removeLabel, file.name))
+        }
     }
 }
 

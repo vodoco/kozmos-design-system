@@ -66,6 +66,8 @@ import com.kozmos.components.listbox.listboxRowFill
 import com.kozmos.components.pickerInitialValue
 import com.kozmos.components.popover.KozmosPickerPopover
 import com.kozmos.components.surface.KozmosInk
+import com.kozmos.providers.KozmosAnalyticsEvent
+import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import kotlinx.coroutines.launch
@@ -188,6 +190,7 @@ fun KozmosTimePicker(
     /** Words between the label and the field, what to know before a time is chosen. Last, so a call by position still compiles. */
     description: String? = null
 ) {
+    val trackEvent = LocalKozmosAnalytics.current
     val context = LocalContext.current
     val words = locale ?: LocalConfiguration.current.locales[0]
     // The clock asked for, else the device's: its 24-hour setting, or else
@@ -244,7 +247,12 @@ fun KozmosTimePicker(
                 name = label.ifBlank { chooseTimeLabel },
                 modifier = if (fieldWidth > 0) Modifier.width(width) else Modifier,
                 choose = { minutes ->
-                    onTimeSelected(LocalTime.of(minutes / 60, minutes % 60))
+                    val next = LocalTime.of(minutes / 60, minutes % 60)
+                    // Not for the time it has, as the web's.
+                    if (minutes != pickerInitialValue(time, mixed)?.let { it.hour * 60 + it.minute }) {
+                        trackEvent(KozmosAnalyticsEvent(component = "TimePicker", eventName = "time_selected", properties = mapOf("value" to next.toString())))
+                    }
+                    onTimeSelected(next)
                     setOpen(false)
                 }
             )

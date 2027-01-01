@@ -192,7 +192,9 @@ fun KozmosPasswordInput(
                         if (visible == null) internalVisible = next
                         onVisibleChange?.invoke(next)
                     },
-                    enabled = enabled && !readOnly
+                    // Read only, there is a password to see (GAP-639).
+                    enabled = enabled,
+                    onGrey = readOnly
                 )
             }
         }

@@ -167,6 +167,7 @@ internal fun KozmosButton(
     beside: Dp? = null,
     content: @Composable RowScope.() -> Unit
 ) {
+    val press = kozmosButtonClick(variant.name.lowercase(), emotion, enabled && !isLoading, onClick)
     val source = interactionSource ?: remember { MutableInteractionSource() }
     // Every size is drawn 44 tall, as on the web, on iOS and in Figma (D7).
     val height = when (size) {
@@ -232,7 +233,7 @@ internal fun KozmosButton(
                 else -> outlineEdge ?: outlineColor
             }
             OutlinedButton(
-                onClick = onClick,
+                onClick = press,
                 modifier = rootModifier,
                 enabled = enabled && !isLoading,
                 shape = shape,
@@ -255,7 +256,7 @@ internal fun KozmosButton(
             // Disabled, it is what every ghost is: the disabled pair, no edge
             // and none of the colours (GAP-532).
             TextButton(
-                onClick = onClick,
+                onClick = press,
                 modifier = rootModifier,
                 enabled = enabled && !isLoading,
                 shape = shape,
@@ -279,7 +280,7 @@ internal fun KozmosButton(
             val textColor = if (emotion != null) emotionSecondaryForeground(emotion)
                 else KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle
             TextButton(
-                onClick = onClick,
+                onClick = press,
                 modifier = rootModifier,
                 enabled = enabled && !isLoading,
                 shape = shape,
@@ -323,7 +324,7 @@ internal fun KozmosButton(
                 // tap still drawn pressed. Disabled, the fill surface draws
                 // the disabled pair; loading, its own fill.
                 KozmosFillButton(
-                    onClick = onClick,
+                    onClick = press,
                     modifier = rootModifier,
                     enabled = enabled && !isLoading,
                     shape = shape,
@@ -342,7 +343,7 @@ internal fun KozmosButton(
                 val glass = KozmosSurfaceDefaults.tint(KozmosSurfaceStyle.Glass)
                 val ink = KozmosInk.Default
                 Button(
-                    onClick = onClick,
+                    onClick = press,
                     modifier = rootModifier,
                     enabled = enabled && !isLoading,
                     shape = shape,

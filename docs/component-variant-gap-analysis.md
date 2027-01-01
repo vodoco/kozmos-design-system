@@ -38,11 +38,11 @@ token was declined, so this is not a gap to close.
 | Variations that are compositional only    | 62     |
 | Components with variant gaps — iOS        | 8/78   |
 | Components with variant gaps — Android    | 9/78   |
-| Components with variant gaps — Figma      | 33/78  |
+| Components with variant gaps — Figma      | 27/78  |
 | Components with variant gaps — Vue        | 0/78   |
-| Components absent entirely — iOS          | 8/140  |
-| Components absent entirely — Android      | 8/140  |
-| Components absent entirely — Figma        | 12/140 |
+| Components absent entirely — iOS          | 6/140  |
+| Components absent entirely — Android      | 6/140  |
+| Components absent entirely — Figma        | 9/140  |
 | Components absent entirely — Vue          | 0/140  |
 
 <!-- /generated:headline -->
@@ -80,8 +80,6 @@ BottomNavigation
   - ios missing axes -> density (default, compact)
   - android missing axes -> density (default, compact)
   - figma missing axes -> density (default, compact)
-Button
-  - figma missing values -> variant: ai
 Combobox
   - figma missing axes -> popupLayout (overlay, inline)
 DynamicIsland
@@ -102,7 +100,6 @@ LanguageSwitcher
 List
   - ios missing axes -> density (default, compact)
   - android missing axes -> density (default, compact)
-  - figma missing axes -> marker (number, bullet)
 ManoeuvreCard
   - figma missing axes -> surface (solid, glass)
 MapControlButton
@@ -111,18 +108,13 @@ MapControlsGroup
   - figma missing axes -> locationLabelPlacement (inline, stacked)
 MapView
   - figma missing axes -> variant (framed, fill)
-NavigationItem
-  - figma missing axes -> badgeVariant (pill, count, dot)
 Notice
   - figma missing axes -> live (off, polite, assertive); iconAlign (start, center)
 POIResultCard
   - figma missing axes -> presentationStyle (legacy, sdk)
-Rating
-  - figma missing axes -> size (default, sm)
 ResizeHandle
   - ios: component/set absent
   - android: component/set absent
-  - figma: component/set absent
 RouteProgressRail
   - figma missing axes -> appearance (theme, gradient); positionMode (static, live); motion (none, directional); traveller (walking, wheelchair)
 RouteSetupPanel
@@ -144,7 +136,6 @@ TourStep
 Tree
   - ios missing axes -> activationMode (select, toggle, select-toggle)
   - android missing axes -> activationMode (select, toggle, select-toggle)
-  - figma missing axes -> actionsVisibility (auto, always)
 ```
 
 <!-- /generated:gaps -->
@@ -214,17 +205,17 @@ The design-system contract here is the **spacing token**, not the container.
 
 <!-- generated:absent -->
 
-### iOS — 8 of 140
+### iOS — 6 of 140
 
-CameraViewfinder, CompletionBurst, Hotspot, MapHeaderScrim, ResizeHandle, ScannerViewfinder, SignalMeter, TreeSelect.
+CameraViewfinder, CompletionBurst, MapHeaderScrim, ResizeHandle, ScannerViewfinder, SignalMeter.
 
-### Android — 8 of 140
+### Android — 6 of 140
 
-CameraViewfinder, CompletionBurst, Hotspot, MapHeaderScrim, ResizeHandle, ScannerViewfinder, SignalMeter, TreeSelect.
+CameraViewfinder, CompletionBurst, MapHeaderScrim, ResizeHandle, ScannerViewfinder, SignalMeter.
 
-### Figma — 12 of 140
+### Figma — 9 of 140
 
-CameraViewfinder, CompletionBurst, FieldWrapper, Hotspot, Icon, MapHeaderScrim, NavigationAnnouncer, ResizeHandle, ScannerViewfinder, SignalMeter, ThemeProvider, TreeSelect.
+CameraViewfinder, CompletionBurst, FieldWrapper, Icon, MapHeaderScrim, NavigationAnnouncer, ScannerViewfinder, SignalMeter, ThemeProvider.
 
 ### Vue — 0 of 140
 

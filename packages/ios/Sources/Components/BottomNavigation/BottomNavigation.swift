@@ -4,6 +4,7 @@ public struct KozmosBottomNavigation: View {
     @Binding var selection: Int
     let items: [(icon: String, title: String)]
     let onSelect: (Int) -> Void
+    @Environment(\.kozmosAnalytics) private var trackEvent
     let inset: Bool
 
     /// - Parameter inset: 8 between the bar's top line and its tiles, so a
@@ -29,6 +30,7 @@ public struct KozmosBottomNavigation: View {
                     icon: items[index].icon,
                     selected: selection == index,
                     action: {
+                        trackEvent(KozmosAnalyticsEvent(eventName: "bottom_nav_item_clicked", component: "BottomNavigation", properties: ["label": items[index].title]))
                         selection = index
                         onSelect(index)
                     }

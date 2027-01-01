@@ -40,6 +40,9 @@ the field: the button pressed goes with what it removed. After a clear the
 field's list stays closed, since the visitor cleared the choice and did not ask
 for options; typing or an arrow key opens it.
 
+What the visitor types is the field's own until you hold it: `searchValue` with
+`onSearchValueChange` on React, a `searchValue` binding on SwiftUI. Compose's is always yours.
+
 On iPhone and Android a press anywhere in the field but on its buttons, on a chosen chip's words too,
 gives it the keyboard and opens the list in the page. Focus alone does not open it. The open button opens
 the list alone. On Android, focus that leaves does not close it.
@@ -329,8 +332,9 @@ fun FacilitiesAcrossSelection(facilities: List<List<String>>, options: List<Kozm
 
 On SwiftUI and Compose the field itself says it is read only and says its error (GAP-235, GAP-236): Compose
 puts "Read only" in the field's state description (`readOnlyLabel`, for the product's own words) and the error
-message as the field's `error`; SwiftUI says "Read only", then the error message, as the field's accessibility hint
-(`readOnlyLabel` too). SwiftUI draws a read-only field read only, not disabled (decision 222): its value at full
+message as the field's `error`; SwiftUI says the error right after the field's name and value, whatever the reader's
+"Speak Hints" setting (GAP-394; its name, "Error", is looked up in your app's strings), and "Read only" as its
+accessibility hint (`readOnlyLabel` too). The field is named by its `label`, never by its placeholder (GAP-492). SwiftUI draws a read-only field read only, not disabled (decision 222): its value at full
 strength and selectable, never dimmed, as React's and Compose's; so are its date and time pickers and ColorPicker.
 
 - Each chip carries its own remove button with an accessible name naming the
@@ -340,7 +344,7 @@ strength and selectable, never dimmed, as React's and Compose's; so are its date
 - `emptyText` is announced whenever the popup shows it (typing empties the
   list, or the list opens with nothing in it), by a status in the field that is
   there from the first render, as Combobox's is. The popup's copy is plain text,
-  so it is said once. So it is to TalkBack on Compose.
+  so it is said once. So it is to VoiceOver on SwiftUI and to TalkBack on Compose.
 - Reaching `maxSelected` disables the remaining options rather than hiding them,
   and the arrow keys pass over them. A screen reader is told politely, once:
   "Limit of 3 reached" by default, or the words `maxSelectedLabel` returns for

@@ -144,15 +144,16 @@ function collectionFor(pathSegments) {
 // scopes say. The fill is also the edge of a control it fills (Checkbox, Chip,
 // Stepper, ToggleButton, MapControlButton). The foreground is every mark on
 // the fill, not only its words: icon strokes, the Switch thumb, ManoeuvreCard's
-// grip. check-figma-painters holds what the painters bind to these scopes.
+// grip. A Badge's counter on the theme fill is the pair turned over: a frame in
+// the foreground, its digits in the fill. check-figma-painters holds what the painters bind to these scopes.
 const SCOPES_BY_PATH = new Map([
   [
     "Components/Primary Buttons/themed/button/background/idle",
-    ["FRAME_FILL", "SHAPE_FILL", "STROKE_COLOR"],
+    ["FRAME_FILL", "SHAPE_FILL", "STROKE_COLOR", "TEXT_FILL"],
   ],
   [
     "Components/Primary Buttons/themed/button/foreground/content/idle",
-    ["TEXT_FILL", "SHAPE_FILL", "STROKE_COLOR"],
+    ["TEXT_FILL", "SHAPE_FILL", "STROKE_COLOR", "FRAME_FILL"],
   ],
 ]);
 
@@ -173,8 +174,13 @@ const ADDED_SCOPES_BY_PATH = new Map([
   // The theme's 600 is a word, a mark, an edge or a focus ring on the
   // surface (decision 59).
   ["Primitives/Colors/theme/600", ["TEXT_FILL", "STROKE_COLOR"]],
+  // A brand Chip's edge is theme 200, and its words and its remove's cross 700.
+  ["Primitives/Colors/theme/200", ["STROKE_COLOR"]],
+  ["Primitives/Colors/theme/700", ["TEXT_FILL", "STROKE_COLOR"]],
   // Theme 300 is a word on theme 900: Accordion's boxed label (decision 149).
   ["Primitives/Colors/theme/300", ["TEXT_FILL"]],
+  // Theme 1000 is a word on the map's ground: a control that is on.
+  ["Primitives/Colors/theme/1000", ["TEXT_FILL"]],
   // Theme 900 is the edge an open boxed header keeps, in its fill's colour.
   ["Primitives/Colors/theme/900", ["STROKE_COLOR"]],
   // A status's words, its icon, and the edge and focus ring of a field,
@@ -215,12 +221,30 @@ const ADDED_SCOPES_BY_PATH = new Map([
   // is also its icon, a toast's (GAP-167) and a complete small ring's check,
   // an icon's stroke, so all six tones carry both scopes: a Map keeps a key's
   // last row, and a row with only the ring's would take the stroke back.
-  ["Semantics/Emotion/neutral/text", ["STROKE_COLOR", "SHAPE_FILL", "FRAME_FILL"]],
-  ["Semantics/Emotion/themed/text", ["STROKE_COLOR", "SHAPE_FILL", "FRAME_FILL"]],
-  ["Semantics/Emotion/success/text", ["STROKE_COLOR", "SHAPE_FILL", "FRAME_FILL"]],
-  ["Semantics/Emotion/danger/text", ["STROKE_COLOR", "SHAPE_FILL", "FRAME_FILL"]],
-  ["Semantics/Emotion/informative/text", ["STROKE_COLOR", "SHAPE_FILL", "FRAME_FILL"]],
-  ["Semantics/Emotion/alert/text", ["STROKE_COLOR", "SHAPE_FILL", "FRAME_FILL"]],
+  [
+    "Semantics/Emotion/neutral/text",
+    ["STROKE_COLOR", "SHAPE_FILL", "FRAME_FILL"],
+  ],
+  [
+    "Semantics/Emotion/themed/text",
+    ["STROKE_COLOR", "SHAPE_FILL", "FRAME_FILL"],
+  ],
+  [
+    "Semantics/Emotion/success/text",
+    ["STROKE_COLOR", "SHAPE_FILL", "FRAME_FILL"],
+  ],
+  [
+    "Semantics/Emotion/danger/text",
+    ["STROKE_COLOR", "SHAPE_FILL", "FRAME_FILL"],
+  ],
+  [
+    "Semantics/Emotion/informative/text",
+    ["STROKE_COLOR", "SHAPE_FILL", "FRAME_FILL"],
+  ],
+  [
+    "Semantics/Emotion/alert/text",
+    ["STROKE_COLOR", "SHAPE_FILL", "FRAME_FILL"],
+  ],
   // The accent (decision 68): its fill is the Featured badge, a featured
   // pin, and a featured card's edge; its ink the badge's words and the pin's
   // star.
@@ -236,8 +260,16 @@ const ADDED_SCOPES_BY_PATH = new Map([
   // marks alias: a word, an icon's stroke, a mark on the theme fill.
   ["Primitives/Colors/white", ["TEXT_FILL", "STROKE_COLOR"]],
   ["Semantics/Surface/0", ["STROKE_COLOR"]],
-  // Rating's filled star is outlined in its own fill.
+  // Rating's filled star is outlined in its own fill. These five data colours
+  // and the success ramp's green are the assistant's: its ring round a button
+  // is an edge, and its icon is drawn in lines (GAP-532).
   ["Semantics/Data/Yellow", ["STROKE_COLOR"]],
+  ["Semantics/Data/Red", ["STROKE_COLOR"]],
+  ["Semantics/Data/Teal", ["STROKE_COLOR"]],
+  ["Semantics/Data/Blue", ["STROKE_COLOR"]],
+  ["Semantics/Data/Purple", ["STROKE_COLOR"]],
+  ["Primitives/Colors/emotional/success/500", ["STROKE_COLOR"]],
+  ["Primitives/Colors/emotional/success/700", ["STROKE_COLOR"]],
   // A button's content is its label and its icon, and the Outline button's
   // edge and the SplitButton's divider are drawn in it.
   [
@@ -256,6 +288,13 @@ const ADDED_SCOPES_BY_PATH = new Map([
     MARK,
   ],
   ["Components/Secondary Buttons/themed/button/foreground/content/idle", MARK],
+  // The assistant's close is the neutral outline: its edge and its X.
+  ["Components/Secondary Buttons/neutral/button/foreground/content/idle", MARK],
+  // The danger outline's edge, in its words' ink: a route's End on the way.
+  [
+    "Components/Secondary Buttons/danger/button/foreground/content/idle",
+    ["STROKE_COLOR"],
+  ],
   [
     "Components/Secondary Buttons/themed/button/foreground/content/disabled",
     MARK,

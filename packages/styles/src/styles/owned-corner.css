@@ -1,8 +1,10 @@
 /* A button in a card's corner follows the card's curve (decision 313): the
    same gap over it and beside it, and that gap is the card's corner less the
-   button's, the panel role's 24 less the control role's 16, so the two curves
-   run parallel. A card with such a button takes the panel corner, its
-   contents stand 16 in, and its title's first line is level with the button.
+   button's, the panel role's 24 less the icon button's, so the two curves run
+   parallel: 8 in touch, where the button is 44 with 16, and 12 in compact,
+   where it is 32 with 12 (decision 333). A card with such a button takes the
+   panel corner, its contents stand 16 in, and its title's first line is level
+   with the button.
 
    This is the one place that says it: a dialog, a drawer, a bottom sheet, a
    tour's step, a place, a route's setup, its summary, a wayfinding card and a
@@ -15,25 +17,28 @@
   .kozmos-corner-room,
   .kozmos-corner-bar,
   .kozmos-tour-step-header {
+    /* The button's box from the card's top and its end. */
     --kozmos-corner-gap: calc(
-      (var(--semantics-radius-panel) - var(--semantics-radius-control)) * 1px
-    );
-    /* The button's box from the card's top and its end. A compact one, 32,
-       keeps its middle where touch's 44 puts it (decision 82). */
-    --kozmos-corner-inset: calc(
-      var(--kozmos-corner-gap) +
-        (2.75rem - var(--density-icon-control-size-md, 2.75rem)) / 2
+      (
+          var(--semantics-radius-panel) - var(--semantics-radius-control) *
+            var(--density-icon-control-radius-share-md, 1)
+        ) *
+        1px
     );
     /* From the contents' end, 16 in: the button, and 12 before it. */
     --kozmos-corner-room: calc(
-      var(--kozmos-corner-inset) +
-        var(--density-icon-control-size-md, 2.75rem) + 0.75rem - 1rem
+      var(--kozmos-corner-gap) + var(--density-icon-control-size-md, 2.75rem) +
+        0.75rem - var(--kozmos-corner-pad, 1rem)
     );
-    /* Over a first line that starts 16 down, so its middle is the button's.
-       1lh is the line of whichever text reads this. */
-    --kozmos-corner-lead: max(
-      0px,
-      var(--kozmos-corner-gap) + (2.75rem - 1lh) / 2 - 1rem
+    /* What a first line that starts 16 down moves by, so its middle is the
+       button's. 1lh is the line of whichever text reads this. Less than none
+       where the line is taller than the button leaves room for: a tour's
+       title in compact, or larger text. --kozmos-corner-pad is the card's own
+       16, where it is not in rem. */
+    --kozmos-corner-lead: calc(
+      var(--kozmos-corner-gap) +
+        (var(--density-icon-control-size-md, 2.75rem) - 1lh) / 2 -
+        var(--kozmos-corner-pad, 1rem)
     );
   }
   /* The card, its 16 inside and its first row, for a card drawn with
@@ -67,14 +72,14 @@
   /* A close out of the flow, in its card's corner. */
   .kozmos-corner-close {
     position: absolute;
-    inset-block-start: var(--kozmos-corner-inset);
-    inset-inline-end: var(--kozmos-corner-inset);
+    inset-block-start: var(--kozmos-corner-gap);
+    inset-inline-end: var(--kozmos-corner-gap);
   }
   /* A button, or a row of them, in the flow at the end of the card's first
      row: it reaches out of the card's 16. */
   .kozmos-corner-end {
-    margin-block-start: calc(var(--kozmos-corner-inset) - 1rem);
-    margin-inline-end: calc(var(--kozmos-corner-inset) - 1rem);
+    margin-block-start: calc(var(--kozmos-corner-gap) - 1rem);
+    margin-inline-end: calc(var(--kozmos-corner-gap) - 1rem);
   }
   /* A part that a sheet or a side panel hosts: a place's card there, a route's
      setup, a route's summary. The corner is the panel's, so its button follows
@@ -98,11 +103,11 @@
   }
   .kozmos-corner-sheet > * > .kozmos-corner-end {
     margin-block-start: calc(
-      var(--kozmos-corner-sheet, 1) * (var(--kozmos-corner-inset) - 1rem)
+      var(--kozmos-corner-sheet, 1) * (var(--kozmos-corner-gap) - 1rem)
     );
     margin-inline-end: calc(
       var(--kozmos-corner-side, var(--kozmos-corner-sheet, 1)) *
-        (var(--kozmos-corner-inset) - 1rem)
+        (var(--kozmos-corner-gap) - 1rem)
     );
   }
   /* The panel leaves the 16 over the content that it says it does, now from
@@ -186,9 +191,9 @@
   /* The lead is read from the title's own line, so the line is owned too: a
      host without @scope would draw the heading's own, and the title lower. */
   .kozmos-corner-title {
-    margin: 0;
+    margin: min(0px, var(--kozmos-corner-lead)) 0 0;
     line-height: 1.5rem;
-    padding-block-start: var(--kozmos-corner-lead);
+    padding-block-start: max(0px, var(--kozmos-corner-lead));
   }
   /* A card that is one row, its button in the middle of its height (decision
      314): the same gap over it, under it and beside it. The button is 48, as

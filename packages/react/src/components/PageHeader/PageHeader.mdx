@@ -74,7 +74,50 @@ or `aria-hidden` to the Avatar, so it is not read twice. A logo wider than half 
 />
 ```
 
-In Vue it is the `#leading` slot. SwiftUI's and Compose's `KozmosPageHeader` have no such place yet (GAP-327).
+In Vue it is the `#leading` slot. SwiftUI's is `leading`, and a mark that shows only what the title says is hidden with
+`.accessibilityHidden(true)`. Compose takes it as `leading`, a composable, in a form of `KozmosPageHeader` of its own;
+TalkBack reads it before the title, so where the title already says what it shows, give it no words.
+
+```swift
+import SwiftUI
+import Kozmos
+
+struct ClientHomeHeader: View {
+    var body: some View {
+        KozmosPageHeader(
+            "Northgate Health",
+            description: "Three sites, forty buildings.",
+            size: .lg,
+            leading: {
+                KozmosAvatar(imageURL: nil, fallbackText: "NH")
+                    .accessibilityHidden(true)
+            },
+            actions: {
+                KozmosButton("New site") {}
+            }
+        )
+    }
+}
+```
+
+```kotlin
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import com.kozmos.components.avatar.KozmosAvatar
+import com.kozmos.components.pageheader.KozmosPageHeader
+import com.kozmos.components.pageheader.KozmosPageHeaderSize
+
+@Composable
+fun ClientHeader() {
+    KozmosPageHeader(
+        title = "Northgate Health",
+        description = "Three sites, forty buildings.",
+        size = KozmosPageHeaderSize.Lg,
+        leading = { KozmosAvatar(null, "NH", Modifier.clearAndSetSemantics { }) }
+    )
+}
+```
 
 ## A title addon
 

@@ -576,7 +576,12 @@ function renderReadme({ root, api, cards, owner }) {
     // The tokens are rem, 16 to the rem.
     const px = (token) => Number.parseFloat(token.$value) * 16;
     const sizes = (group) => ["sm", "md", "lg"].map((k) => px(group[k]));
+    // A share of the control role's 16; a size with none keeps the 16.
+    const corners = (group) =>
+      ["sm", "md", "lg"].map((k) => 16 * (group[k]?.$value ?? 1));
     return {
+      buttonCorner: corners(tokens.Control.RadiusShare),
+      iconCorner: corners(tokens.IconControl.RadiusShare),
       button: sizes(tokens.Control.Height),
       icon: sizes(tokens.IconControl.Size),
       field: px(tokens.Field.Height.md),
@@ -649,7 +654,7 @@ function renderReadme({ root, api, cards, owner }) {
     `- Put everything inside a \`ThemeProvider\`. The styles are scoped to the provider's own part of the page: a component outside one is not themed, and most are not styled at all. \`defaultTheme\` takes ${code(themeValues)}, and \`dir="rtl"\` lays the provider's components out right to left.`,
     `- The scoping is CSS \`@scope\`, which sets the browser floor: ${floor}.`,
     "- **Fields in Safari 26.0 to 26.3** (GAP-174). Those versions, on macOS and iOS, apply no `@scope` rule to an `<input>` or a `<textarea>` (fixed in Safari 26.4), so a utility class passed to a field's `className` (Input, Textarea, Search, Combobox, PasswordInput, NumberInput, ColorPicker, DatePicker, TimePicker) is ignored there, where the field keeps its own look. Style a field through its props, the provider's `tokens` or an inline `style`, and the layout around it through `wrapperClassName`.",
-    `- **Density** (decision 82). \`density="compact"\` on the provider sizes the controls for a pointer-first desktop tool such as Pointr Cloud: buttons ${sizes(compact.button)}, icon buttons ${sizes(compact.icon)}, single-line fields ${compact.field}. \`touch\`, the default, keeps buttons and fields ${sizes([...touch.button, touch.field])} and icon buttons ${sizes(touch.icon)}. \`DensityScope density="…"\` puts one region at another density and keeps the theme around it. SDK parts stay touch on a compact page, and so does what a product puts in an SDK part's slots unless it wraps that in \`DensityScope density="compact"\` (decision 89). The assistant alone can follow the page: \`density="inherit"\` on AICompanionPanel, or on an AIInputBar outside one.`,
+    `- **Density** (decision 82). \`density="compact"\` on the provider sizes the controls for a pointer-first desktop tool such as Pointr Cloud: buttons ${sizes(compact.button)}, icon buttons ${sizes(compact.icon)}, single-line fields ${compact.field}. Each button's corner goes with its size there, ${sizes(compact.buttonCorner)} on buttons and ${sizes(compact.iconCorner)} on icon buttons, where touch has 16 on all (decision 333). \`touch\`, the default, keeps buttons and fields ${sizes([...touch.button, touch.field])} and icon buttons ${sizes(touch.icon)}. \`DensityScope density="…"\` puts one region at another density and keeps the theme around it. SDK parts stay touch on a compact page, and so does what a product puts in an SDK part's slots unless it wraps that in \`DensityScope density="compact"\` (decision 89). The assistant alone can follow the page: \`density="inherit"\` on AICompanionPanel, or on an AIInputBar outside one.`,
     "",
     "### A minimal example",
     "",

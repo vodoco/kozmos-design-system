@@ -89,9 +89,19 @@ struct KozmosDrawerShape: InsettableShape {
     var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
 }
 
+/// What the screen keeps clear over a drawer: a clock's bar, or an app's own.
+/// A key of its own, so a map shell round the drawer does not hear it.
+private struct KozmosDrawerBarKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
 public struct KozmosDrawer<Content: View>: View {
     @Binding private var isPresented: Bool
+    /// The bar over it, 0 where there is none.
+    @State private var bar: CGFloat = 0
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.kozmosAnalytics) private var trackEvent
     @KozmosReduceMotion private var reduceMotion
     private let side: KozmosDrawerSide
     private let placement: KozmosDrawerPlacement
@@ -245,7 +255,7 @@ public struct KozmosDrawer<Content: View>: View {
         .accessibilityLabel(label ?? "")
         // VoiceOver's escape, from inside the panel only: it is the panel's.
         .accessibilityAction(.escape) {
-            if dismissible { withAnimation { isPresented = false } }
+            if dismissible { close() }
         }
         return GeometryReader { region in
             Group {
@@ -285,21 +295,31 @@ public struct KozmosDrawer<Content: View>: View {
         }
     }
 
+    /// The visitor closes it: the tracker hears `drawer_closed`, then the app
+    /// is asked. What the app closes by itself is not told.
+    private func close() {
+        guard isPresented else { return }
+        trackEvent(KozmosAnalyticsEvent(eventName: "drawer_closed", component: "Drawer"))
+        withAnimation { isPresented = false }
+    }
+
     // MARK: - Fixed
 
     private var fixedBody: some View {
         ZStack(alignment: side.alignment) {
             if isPresented {
                 KozmosColors.semanticsOverlayScrim
+                    .kozmosCoversHotspots()
                     .edgesIgnoringSafeArea(.all)
                     .onTapGesture {
-                        guard dismissible else { return }
-                        withAnimation {
-                            isPresented = false
-                        }
+                        if dismissible { close() }
+                    }
+                    .background {
+                        GeometryReader { Color.clear.preference(key: KozmosDrawerBarKey.self, value: $0.safeAreaInsets.top) }
                     }
 
                 drawerSurface
+                    .kozmosOverHotspotCover()
                     // A modal over its scrim, as KozmosDialog is: VoiceOver
                     // stays in the panel, and its escape (a two-finger Z)
                     // closes it, as the inline drawer's does, so a drawer with
@@ -308,27 +328,36 @@ public struct KozmosDrawer<Content: View>: View {
                     .accessibilityElement(children: .contain)
                     .accessibilityAddTraits(.isModal)
                     .accessibilityAction(.escape) {
-                        if dismissible { withAnimation { isPresented = false } }
+                        if dismissible { close() }
                     }
                     .transition(.move(edge: side.transitionEdge))
             }
         }
         .animation(KozmosPartMotion.drawer(opening: isPresented, reduceMotion: reduceMotion), value: isPresented)
+        .onPreferenceChange(KozmosDrawerBarKey.self) { bar = $0 }
     }
+
+    /// A side drawer starts 16 under the bar, where the tall bottom sheet
+    /// stops (decision 341): the clock stays on the page's one colour, where
+    /// half of it was on the drawer. With no bar, a phone on its side, it is
+    /// as tall as the screen.
+    private var underBar: Bool { side.horizontal && bar > 0 }
 
     private var drawerSurface: some View {
         Group {
             if side.horizontal {
-                VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
-                    // All its words first: sharing the height with the
-                    // content, large ones were cut over an empty panel.
-                    drawerHeader
-                        .layoutPriority(1)
-                    drawerContent
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                KozmosDrawerSideWidth {
+                    VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing200) {
+                        // All its words first: sharing the height with the
+                        // content, large ones were cut over an empty panel.
+                        drawerHeader
+                            .layoutPriority(1)
+                        drawerContent
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    }
+                    .padding(fixedPadding)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
-                .padding(fixedPadding)
-                .frame(maxWidth: 384, maxHeight: .infinity, alignment: .topLeading)
             } else {
                 // As tall as what it holds, up to 80 % of the room; past
                 // that it scrolls.
@@ -341,18 +370,29 @@ public struct KozmosDrawer<Content: View>: View {
             }
         }
         // The words keep to the safe area, clear of the clock and the home
-        // indicator; the surface behind them runs to the screen's edge. The
-        // corner its close follows, 24, as React's (decision 313), on the two
-        // corners that face the page only (GAP-252).
-        .mask { fixedOutline.ignoresSafeArea() }
+        // indicator; the surface behind them runs to the screen's edge, but
+        // for a side drawer's top. The corner its close follows, 24, as
+        // React's (decision 313), on the two corners that face the page only
+        // (GAP-252).
+        .mask { fixedOutline.ignoresSafeArea(edges: surfaceEdges) }
         .background {
             fixedOutline
                 .fill(KozmosColors.semanticsSurface0)
-                .overlay(fixedOutline.strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1).mask(pageEdge))
+                .overlay {
+                    // On the screen's own edge it is 1 past it, so its top's
+                    // line ends there and does not turn down.
+                    fixedOutline
+                        .strokeBorder(KozmosColors.semanticsBorderSubtle, lineWidth: 1)
+                        .padding(side == .left ? .leading : side == .right ? .trailing : [], -1)
+                        .mask(pageEdge)
+                }
                 .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
-                .ignoresSafeArea()
+                .ignoresSafeArea(edges: surfaceEdges)
         }
+        .padding(.top, underBar ? KozmosDimensions.primitivesLayoutSpacing200 : 0)
     }
+
+    private var surfaceEdges: Edge.Set { underBar ? [.horizontal, .bottom] : .all }
 
     /// The contents' 16, from the line on the edge that has one and from the
     /// screen's edge on the others, as the web's.
@@ -364,11 +404,13 @@ public struct KozmosDrawer<Content: View>: View {
         case .top: room.bottom = KozmosCorner.padding
         case .bottom: room.top = KozmosCorner.padding
         }
+        if underBar { room.top = KozmosCorner.padding }
         return room
     }
 
     /// The edge that faces the page and its two corners, where a fixed drawer
-    /// has a line: its others are the screen's.
+    /// has a line, and a side one's top under a bar: its others are the
+    /// screen's.
     private var pageEdge: some View {
         let toPage: Alignment
         switch side {
@@ -377,9 +419,16 @@ public struct KozmosDrawer<Content: View>: View {
         case .top: toPage = .bottom
         case .bottom: toPage = .top
         }
-        return Rectangle()
-            .frame(width: side.horizontal ? KozmosCorner.card : nil, height: side.horizontal ? nil : KozmosCorner.card)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: toPage)
+        return ZStack {
+            Rectangle()
+                .frame(width: side.horizontal ? KozmosCorner.card : nil, height: side.horizontal ? nil : KozmosCorner.card)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: toPage)
+            if underBar {
+                Rectangle()
+                    .frame(height: KozmosCorner.card)
+                    .frame(maxHeight: .infinity, alignment: .top)
+            }
+        }
     }
 
     private var fixedOutline: KozmosDrawerShape {
@@ -413,11 +462,7 @@ public struct KozmosDrawer<Content: View>: View {
                alignment: .topLeading)
         .overlay(alignment: .topTrailing) {
             if showsCloseButton {
-                KozmosModalCloseButton(label: closeLabel) {
-                    withAnimation {
-                        isPresented = false
-                    }
-                }
+                KozmosModalCloseButton(label: closeLabel, action: close)
                 .kozmosCornerButton(beside: title == nil ? nil : .overlayTitle)
             }
         }
@@ -448,6 +493,28 @@ private struct KozmosDrawerHeightCap: Layout {
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         subviews.first?.sizeThatFits(room(proposal)) ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+}
+
+/// A fixed side drawer's width: 384, or what leaves 48 of the page beside it
+/// for the press that closes it (decision 334). It has the safe area's width
+/// to stand in, so the 48 are all of the page a finger can reach.
+private struct KozmosDrawerSideWidth: Layout {
+    static func width(in room: CGFloat) -> CGFloat {
+        max(0, min(384, room - KozmosDimensions.primitivesLayoutSpacing600))
+    }
+
+    private func proposal(_ room: ProposedViewSize) -> ProposedViewSize {
+        ProposedViewSize(width: Self.width(in: room.width ?? .infinity), height: room.height)
+    }
+
+    func sizeThatFits(proposal room: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let own = proposal(room)
+        return CGSize(width: own.width ?? 0, height: subviews.first?.sizeThatFits(own).height ?? 0)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

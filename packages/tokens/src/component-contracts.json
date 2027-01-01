@@ -106,7 +106,7 @@
         "radius": "control",
         "iconSize": 28,
         "labelFontSize": 15,
-        "labelLineHeight": 20,
+        "labelLineHeight": 22.5,
         "labelWeight": "semibold",
         "pillHeight": 22,
         "clearSize": 32,

@@ -93,7 +93,8 @@
       "TreeChildItemRow": ["KozmosTree", "KozmosTreeNode"],
       "TreeItemRow": ["KozmosTree", "KozmosTreeNode"],
       "TreeParentItemRow": ["KozmosTree", "KozmosTreeNode"],
-      "TreeSectionRow": ["KozmosTree", "KozmosTreeNode"]
+      "TreeSectionRow": ["KozmosTree", "KozmosTreeNode"],
+      "Hotspot": "kozmosHotspot"
     },
     "android": {
       "AvatarFallback": "KozmosAvatar",
@@ -176,12 +177,13 @@
       "TooltipProvider": "KozmosTooltip",
       "TreeChildItemRow": ["KozmosTreeItem", "KozmosTreeNode"],
       "TreeItemRow": ["KozmosTreeItem", "KozmosTreeNode"],
-      "TreeParentItemRow": ["KozmosTreeItem", "KozmosTreeNode"]
+      "TreeParentItemRow": ["KozmosTreeItem", "KozmosTreeNode"],
+      "Hotspot": "kozmosHotspot"
     }
   },
   "notCompared": {
     "ios": {
-      "BottomSheetClose": "React's closer, Radix's wrapper round the caller's own control: KozmosBottomSheet closes from `isPresented`, which the caller's own control sets, or by the system's drag",
+      "BottomSheetClose": "React's closer, Radix's wrapper round the caller's own control: KozmosBottomSheet closes from `isPresented`, which the caller's own control sets, or by its close or a pull down",
       "BottomSheetTrigger": "React's opener, Radix's wrapper round the caller's own control: KozmosBottomSheet opens from `isPresented`, which the caller's own control sets, and that control takes its own `.disabled()`",
       "BrandLoader": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "CameraViewfinder": {
@@ -202,7 +204,6 @@
       "DrawerPortal": "Radix's portal, which renders its content into another DOM node (`container`); a native presents its own window or overlay",
       "DrawerTrigger": "React's opener, Radix's wrapper round the caller's own control: KozmosDrawer opens from `isPresented`, which the caller's own control sets, and that control takes its own `.disabled()`",
       "DropZone": "React's second name for FileUpload (`const DropZone = FileUpload`), which is compared under that name",
-      "Hotspot": "a dot drawn over the page on the control to press: React and Vue build it first, and an iPhone's and an Android phone's is GAP-324's to say",
       "ImageField": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "KeyValueList": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "KozmosTheme": "React's compatibility name for DesignConfigProvider (`KozmosTheme(props)` renders `<DesignConfigProvider {...props} />`), which is compared under that name",
@@ -242,8 +243,7 @@
         "why": "SwiftUI has no toaster: KozmosToast is one toast the caller presents (`isPresented`), with no queue a product adds toasts to, no region and no limit, so nothing compares React's Toaster (GAP-167 says SwiftUI still has no `toast()`)",
         "row": "GAP-464"
       },
-      "TooltipTrigger": "React's anchor, Radix's wrapper round the caller's own control: on SwiftUI the view `.kozmosTooltip` modifies is the anchor itself, the caller's own, with its own `.disabled()`",
-      "TreeSelect": "a field whose list is a tree: React and Vue build it first, and an iPhone's and an Android phone's is GAP-322's to say"
+      "TooltipTrigger": "React's anchor, Radix's wrapper round the caller's own control: on SwiftUI the view `.kozmosTooltip` modifies is the anchor itself, the caller's own, with its own `.disabled()`"
     },
     "android": {
       "BottomSheetClose": "React's closer, Radix's wrapper round the caller's own control: KozmosBottomSheet closes when the caller stops composing it, from its own control or `onDismissRequest`",
@@ -267,7 +267,6 @@
       "DrawerPortal": "Radix's portal, which renders its content into another DOM node (`container`); a native presents its own window or overlay",
       "DrawerTrigger": "React's opener, Radix's wrapper round the caller's own control: KozmosDrawer opens from `open` (or its `drawerState`), which the caller's own control sets, and that control takes its own `enabled`",
       "DropZone": "React's second name for FileUpload (`const DropZone = FileUpload`), which is compared under that name",
-      "Hotspot": "a dot drawn over the page on the control to press: React and Vue build it first, and an iPhone's and an Android phone's is GAP-324's to say",
       "ImageField": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "KeyValueList": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "KozmosTheme": "React's compatibility name for DesignConfigProvider (`KozmosTheme(props)` renders `<DesignConfigProvider {...props} />`), which is compared under that name",
@@ -296,8 +295,7 @@
         "why": "how strongly a thing is heard now, a bar with its reading: React and Vue build it first, and the phones' is to come",
         "row": "GAP-242"
       },
-      "TooltipTrigger": "React's anchor, Radix's wrapper round the caller's own control: KozmosTooltip's `content` is the anchor itself, the caller's own, with its own `enabled`",
-      "TreeSelect": "a field whose list is a tree: React and Vue build it first, and an iPhone's and an Android phone's is GAP-322's to say"
+      "TooltipTrigger": "React's anchor, Radix's wrapper round the caller's own control: KozmosTooltip's `content` is the anchor itself, the caller's own, with its own `enabled`"
     }
   },
   "entries": [
@@ -364,14 +362,6 @@
       "kind": "idiom",
       "binding": "text",
       "why": "SwiftUI's takes the typed words as `text: Binding<String>`, which the caller both sets and hears: React's value and onValueChange."
-    },
-    {
-      "part": "AISearchButton",
-      "prop": "disabled",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-402",
-      "why": "SwiftUI's reads no isEnabled and draws no disabled state: under `.disabled(true)` the system refuses the tap, but the disc and the sparkle keep their colours, where React's turn to the disabled fill and foreground."
     },
     {
       "part": "Accordion",
@@ -589,7 +579,7 @@
       "kind": "decided",
       "decision": 263,
       "row": "GAP-478",
-      "why": "Decision 263, the owner's ruling of 19 Dec: on the natives this is the platform's own behaviour. Both natives always present the sheet modally, the system's sheet on SwiftUI and ModalBottomSheet on Compose: React's modal={false}, with the page behind still usable, has no native form."
+      "why": "Decision 263, the owner's ruling of 19 Dec: on the natives this is the platform's own behaviour. Both natives always present the sheet modally, in Kozmos's own cover on SwiftUI (decision 335) and ModalBottomSheet on Compose: React's modal={false}, with the page behind still usable, has no native form."
     },
     {
       "part": "BottomSheet",
@@ -629,7 +619,7 @@
       "platform": "ios",
       "kind": "idiom",
       "via": "KozmosDrawer.placement",
-      "why": "SwiftUI's KozmosBottomSheet is the system's sheet, over the whole window: a sheet drawn in the page is `KozmosDrawer(side: .bottom, placement: .inline)`."
+      "why": "SwiftUI's KozmosBottomSheet is Kozmos's own, over the whole app and its bars (decision 335): a sheet drawn in the page is `KozmosDrawer(side: .bottom, placement: .inline)`."
     },
     {
       "part": "BottomSheet",
@@ -694,7 +684,7 @@
       "platform": "ios",
       "kind": "idiom",
       "alias": "showsCloseButton",
-      "why": "SwiftUI's word for it, as KozmosDialog's and KozmosDrawer's. False unless it is asked for, where React's is true: a swipe down closes the system's sheet."
+      "why": "SwiftUI's word for it, as KozmosDialog's and KozmosDrawer's. False unless it is asked for, where React's is true: a sheet on a phone is pulled away."
     },
     {
       "part": "BottomSheetContent",
@@ -710,7 +700,7 @@
       "platform": "ios",
       "kind": "idiom",
       "via": "KozmosDrawer.side",
-      "why": "SwiftUI's KozmosBottomSheet is the system's sheet, which rises from the bottom alone: a panel from another side is KozmosDrawer's `side`."
+      "why": "SwiftUI's KozmosBottomSheet rises from the bottom alone (decision 335): a panel from another side is KozmosDrawer's `side`."
     },
     {
       "part": "BottomSheetContent",
@@ -972,10 +962,18 @@
     {
       "part": "Combobox",
       "prop": "includeValueInAnalytics",
-      "platform": ["ios", "android"],
+      "platform": "ios",
       "kind": "decided",
       "row": "GAP-417",
-      "why": "GAP-417 leaves it to the web: React's says whether the chosen value goes with the events its Combobox sends, and the natives' Combobox sends none, so there is no value to leave out."
+      "why": "GAP-417 leaves the prop to the web. SwiftUI's sends the chosen value, React's default (GAP-648), and RouteLocationField's leaves it out, as React's does; an app that must not pass one on drops it in its own tracker, which every event goes to and nowhere else."
+    },
+    {
+      "part": "Combobox",
+      "prop": "includeValueInAnalytics",
+      "platform": "android",
+      "kind": "decided",
+      "row": "GAP-417",
+      "why": "GAP-417 leaves the prop to the web. Compose's sends the chosen value, React's default (GAP-648), and RouteLocationField's leaves it out, as React's does; an app that must not pass one on drops it in its own tracker, which every event goes to and nowhere else."
     },
     {
       "part": "Combobox",
@@ -999,7 +997,7 @@
       "platform": "ios",
       "kind": "idiom",
       "binding": "inputValue",
-      "why": "SwiftUI's takes the typed text as `inputValue: Binding<String>`, which the caller both sets and hears."
+      "why": "SwiftUI's takes the typed text as `inputValue: Binding<String>?`, which the caller both sets and hears; without it the field holds its own."
     },
     {
       "part": "Combobox",
@@ -1875,30 +1873,6 @@
       "why": "Compose's takes both ends as `value: KozmosDateRangeValue`, each a LocalDate? that may be empty."
     },
     {
-      "part": "DescriptionListItem",
-      "prop": "maxLines",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-331",
-      "why": "React's `maxLines` holds a long value to its first lines, with a link under it that shows the rest (GAP-331). Each native's DescriptionListItem shows its value whole."
-    },
-    {
-      "part": "DescriptionListItem",
-      "prop": "readLessLabel",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-331",
-      "why": "The words of the link that folds a long value again, which React's DescriptionListItem draws with `maxLines` (GAP-331). Each native's DescriptionListItem has no such link."
-    },
-    {
-      "part": "DescriptionListItem",
-      "prop": "readMoreLabel",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-331",
-      "why": "The words of the link that shows the rest of a long value, which React's DescriptionListItem draws with `maxLines` (GAP-331). Each native's DescriptionListItem has no such link."
-    },
-    {
       "part": "DesignConfigProvider",
       "prop": "density",
       "platform": ["ios", "android"],
@@ -2195,14 +2169,6 @@
       "kind": "idiom",
       "alias": "state",
       "why": "Compose's names it `state`."
-    },
-    {
-      "part": "EmptyState",
-      "prop": "titleLevel",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-326",
-      "why": "React's `titleLevel` makes the title a heading, for an empty state that is a page's main message (GAP-326). Each native's EmptyState draws its title as text."
     },
     {
       "part": "FeedbackCard",
@@ -2557,15 +2523,6 @@
     {
       "part": "ImageCropper",
       "prop": "alt",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-431",
-      "why": "SwiftUI hides the image from VoiceOver (`accessibilityHidden(true)`) and reads only the frame, named `label`: it takes no text alternative for the image.",
-      "uncertain": "React's `alt` is on an img inside the cropper's role=application box, which is named `label`, so a screen reader may never read it there either; the difference may be none."
-    },
-    {
-      "part": "ImageCropper",
-      "prop": "alt",
       "platform": "android",
       "kind": "idiom",
       "alias": "contentDescription",
@@ -2847,10 +2804,9 @@
       "part": "MapControlButton",
       "prop": "emotion",
       "platform": ["ios", "android"],
-      "kind": "gap",
+      "kind": "decided",
       "row": "GAP-435",
-      "why": "Neither native takes an emotion: a control's tones are its state's.",
-      "uncertain": "Inherited from ButtonProps: MapControlButtonProps omits only aria-label and children, and the SDK's look is set by presentation and emphasis, so React may mean to omit it rather than the natives to build it."
+      "why": "The owner's ruling of 31 Dec: the phones keep the SDK's one look. A control's tones are its state's."
     },
     {
       "part": "MapControlButton",
@@ -2880,19 +2836,17 @@
       "part": "MapControlButton",
       "prop": "size",
       "platform": ["ios", "android"],
-      "kind": "gap",
+      "kind": "decided",
       "row": "GAP-435",
-      "why": "Both natives draw the SDK's one control size; React passes a Button size through to the control.",
-      "uncertain": "Inherited from ButtonProps: MapControlButtonProps omits only aria-label and children, and the SDK's look is set by presentation and emphasis, so React may mean to omit it rather than the natives to build it."
+      "why": "The owner's ruling of 31 Dec: the phones keep the SDK's one control size. React passes a Button's size through."
     },
     {
       "part": "MapControlButton",
       "prop": "variant",
       "platform": ["ios", "android"],
-      "kind": "gap",
+      "kind": "decided",
       "row": "GAP-435",
-      "why": "Both natives draw the tier from `emphasis` and `pressed`; React's caller can replace it with any Button variant.",
-      "uncertain": "Inherited from ButtonProps: MapControlButtonProps omits only aria-label and children, and the SDK's look is set by presentation and emphasis, so React may mean to omit it rather than the natives to build it."
+      "why": "The owner's ruling of 31 Dec: the phones keep the SDK's one look, drawn from `emphasis` and `pressed`. React's caller can replace it with any Button variant."
     },
     {
       "part": "MapInfo",
@@ -3721,7 +3675,7 @@
       "platform": "ios",
       "kind": "idiom",
       "binding": "searchValue",
-      "why": "`searchValue` is a Binding: the caller reads every change to the search from it."
+      "why": "`searchValue` is a Binding: the caller reads every change to the search from it; without it the field holds its own."
     },
     {
       "part": "MultiSelect",
@@ -3807,9 +3761,9 @@
       "part": "NumberInput",
       "prop": "inputMode",
       "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-496",
-      "why": "SwiftUI's KozmosNumberInput sets its own keyboard on the text field it draws (`.keyboardType(Self.keyboard)`, numbers and punctuation), and the keyboard set on the field wins over a caller's `.keyboardType` round the part, so a product cannot ask for the decimal pad as React's `inputMode=\"decimal\"` does."
+      "kind": "idiom",
+      "alias": "keyboardType",
+      "why": "SwiftUI names the keyboard as UIKit does: `keyboardType: .decimalPad` is React's `inputMode=\"decimal\"`, `.numberPad` its `numeric`, and numbers and punctuation the default (GAP-496)."
     },
     {
       "part": "NumberInput",
@@ -3818,15 +3772,6 @@
       "kind": "idiom",
       "source": "KeyboardType.Number",
       "why": "Compose's KozmosNumberInput takes the caller's `keyboardOptions` and opens the number keyboard (`KeyboardType.Number`) unless they ask for another: React's `type=\"number\"` keyboard by default, the decimal pad (React's `inputMode=\"decimal\"`) when a caller asks for `KeyboardType.Decimal`, as KozmosFieldKeyboardTest reads from the focused field (GAP-473)."
-    },
-    {
-      "part": "NumberInput",
-      "prop": "maxLength",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-471",
-      "why": "SwiftUI caps no typed characters: it bounds the value with `min` and `max`. React spreads maxLength onto a `type=\"number\"` input, where browsers ignore it, and onto its text field only while the field is mixed.",
-      "uncertain": "React's maxLength does nothing on a number field but a mixed one: Compose's takes it for the mixed field's typed text."
     },
     {
       "part": "NumberInput",
@@ -3948,14 +3893,6 @@
       "decision": 264,
       "row": "GAP-443",
       "why": "Decision 264, the owner's ruling of 19 Dec: layout and type on the natives are the platform's primitives, and placement and sizing are the parent's job. Neither native centres the header's content at a widest width: it fills the width inside its `inset`."
-    },
-    {
-      "part": "PageHeader",
-      "prop": "leading",
-      "platform": ["ios", "android"],
-      "kind": "gap",
-      "row": "GAP-327",
-      "why": "React's `leading` puts a client's logo or an Avatar before the page's title, outside its heading (GAP-327). Each native's PageHeader has no place there."
     },
     {
       "part": "Pagination",
@@ -4396,19 +4333,17 @@
       "part": "ScrollArea",
       "prop": "hideScrollbar",
       "platform": "android",
-      "kind": "gap",
+      "kind": "decided",
       "row": "GAP-447",
-      "why": "Compose's scroll draws no scrollbar, so a ScrollArea is always as React's with hideScrollbar: it cannot show one.",
-      "uncertain": "Hiding is what Compose always does; the difference is React's default, a visible scrollbar. Maybe decided rather than a gap."
+      "why": "The owner's ruling of 31 Dec: Android keeps its own way. Compose's scroll draws no scrollbar, so a ScrollArea is always as React's with hideScrollbar."
     },
     {
       "part": "ScrollArea",
       "prop": "snap",
       "platform": ["ios", "android"],
-      "kind": "gap",
+      "kind": "decided",
       "row": "GAP-447",
-      "why": "Neither native snaps its scrolling to the content.",
-      "uncertain": "components:variant:check rules it out for native reasons (Compose needs a lazy list with a snap fling; SwiftUI's paging is iOS 17 while the package targets iOS 16), with no numbered decision."
+      "why": "Left to each phone's own scrolling, with the rest of GAP-447 (31 Dec). Compose snaps a lazy list alone, by its own fling; SwiftUI's paging is iOS 17's and the package's floor is iOS 16."
     },
     {
       "part": "Search",
@@ -5052,10 +4987,9 @@
       "part": "Slider",
       "prop": "orientation",
       "platform": "android",
-      "kind": "gap",
+      "kind": "decided",
       "row": "GAP-454",
-      "why": "Both natives draw a horizontal slider only. Not built: React passes Radix's orientation, but its own classes draw a horizontal track alone (`SLIDER_TRACK_CLASS` is `h-2 w-full`), so there is no vertical slider to match.",
-      "uncertain": "This may be web plumbing or a React defect rather than a native gap: a vertical React Slider is not drawn as one."
+      "why": "The owner's ruling of 31 Dec: no upright slider on the phones. React's own classes draw a horizontal track alone (`SLIDER_TRACK_CLASS` is `h-2 w-full`), so there is no look to follow."
     },
     {
       "part": "Slider",
@@ -5799,15 +5733,6 @@
       "decision": 263,
       "row": "GAP-477",
       "why": "Decision 263, the owner's ruling of 19 Dec: on the natives this is the platform's own behaviour. The keys that move focus to the toasts, F8 on the web; Compose's Toaster has none."
-    },
-    {
-      "part": "ToggleButton",
-      "prop": "disabled",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-465",
-      "why": "SwiftUI's KozmosToggleButton takes no disabled state and draws no disabled look of its own.",
-      "uncertain": "KozmosToggleButton reads no isEnabled and passes `disabled: false` to its mixed reset. Under `.disabled(true)` the system's borderless style dims and blocks it on iOS, but its own fills are not drawn from the disabled pair, and no test proves the look."
     },
     {
       "part": "ToggleButton",
@@ -6596,6 +6521,70 @@
       "kind": "idiom",
       "binding": "originValue",
       "why": "SwiftUI's KozmosWayfindingInputRow writes the origin's words to its `originValue: Binding<String>`."
+    },
+    {
+      "part": "Hotspot",
+      "prop": "target",
+      "platform": "android",
+      "kind": "idiom",
+      "test": "packages/android/src/test/java/com/kozmos/components/hotspot/KozmosHotspotTest.kt#itGoesWhereItsControlGoesInTheSameFrame",
+      "why": "Compose's idiom: a modifier on the control itself, `Modifier.kozmosHotspot(visible)`, so the control it is put on is React's `target`. The dot reads where that is each time it is drawn, as the test shows."
+    },
+    {
+      "part": "TreeSelect",
+      "prop": "onOpenChange",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "onExpandedChange",
+      "why": "Compose's names it `onExpandedChange`: the list asks to open or close, held by the app or not."
+    },
+    {
+      "part": "TreeSelect",
+      "prop": "open",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "expanded",
+      "why": "Compose's names it `expanded`, with `defaultExpanded`; null, the field holds it itself."
+    },
+    {
+      "part": "Hotspot",
+      "prop": "target",
+      "platform": "ios",
+      "kind": "idiom",
+      "test": "packages/ios/Tests/KozmosTests/KozmosHotspotTests.swift#testItFollowsAControlThatScrollsAndLeavesWithIt",
+      "why": "SwiftUI's idiom: a modifier on the control itself, `.kozmosHotspot(visible:)`, so the control it is put on is React's `target`. The dot reads where that is as each frame is laid out, as the test shows."
+    },
+    {
+      "part": "TreeSelect",
+      "prop": "data",
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "nodes",
+      "why": "SwiftUI's KozmosTreeSelect takes its items as `nodes: [KozmosTreeNode]`, as its KozmosTree does."
+    },
+    {
+      "part": "TreeSelect",
+      "prop": "onOpenChange",
+      "platform": "ios",
+      "kind": "idiom",
+      "binding": "expanded",
+      "why": "`expanded` is a Binding: the field writes it as it opens and closes, which the caller hears."
+    },
+    {
+      "part": "TreeSelect",
+      "prop": "onValueChange",
+      "platform": "ios",
+      "kind": "idiom",
+      "binding": "value",
+      "why": "SwiftUI's takes the choice as `value: Binding<String>`, which the caller both sets and hears; the item is the one in `nodes` with that `id`."
+    },
+    {
+      "part": "TreeSelect",
+      "prop": "open",
+      "platform": "ios",
+      "kind": "idiom",
+      "alias": "expanded",
+      "why": "`expanded: Binding<Bool>` holds the list open or closed, as SwiftUI's KozmosCombobox takes it."
     }
   ]
 }

@@ -941,8 +941,8 @@ const ownedCss = read(ownedCssPath);
 // wraps inside it, as SwiftUI's and Compose's do. An edge stands inside the
 // side padding, so an outline Button is as wide as a filled one (GAP-626).
 for (const [size, classes, side, height] of [
-  ["default", "py-2", "1rem", "md"],
-  ["sm", "rounded-control py-1", "0\\.75rem", "sm"],
+  ["default", "rounded-control-md py-2", "1rem", "md"],
+  ["sm", "rounded-control-sm py-1", "0\\.75rem", "sm"],
   ["lg", "rounded-control py-2", "2rem", "lg"],
 ]) {
   assertContains(
@@ -957,27 +957,46 @@ for (const [size, classes, side, height] of [
 assertContains(
   ownedCssPath,
   ownedCss,
-  /\.kozmos-button-size-icon\s*\{\s*@apply h-icon-control w-icon-control;/,
+  /\.kozmos-button-size-icon\s*\{\s*@apply h-icon-control w-icon-control rounded-icon-control;/,
   "density icon Button recipe",
 );
 assertContains(
   files.reactIconButtonRecipe,
   source.reactIconButtonRecipe,
-  'return "h-icon-control w-icon-control px-0 min-h-0"',
+  'return "h-icon-control w-icon-control rounded-icon-control px-0 min-h-0"',
   "IconButton root class at the density's size",
 );
 assertContains(
   files.reactIconButtonRecipe,
   source.reactIconButtonRecipe,
-  '"h-icon-control-lg w-icon-control-lg px-0 min-h-0',
+  '"h-icon-control-lg w-icon-control-lg rounded-icon-control-lg px-0 min-h-0',
   "IconButton large size at the density's size",
 );
 const densityTokens = (density) =>
   JSON.parse(read(`packages/tokens/src/tokens-density-${density}.json`))
     .Density;
+// The corners are shares of the control role's 16 (decision 333), 1 in touch.
 for (const [density, expected] of [
-  ["touch", { control: [44, 44, 44], iconControl: [44, 44, 48], field: 44 }],
-  ["compact", { control: [32, 40, 48], iconControl: [28, 32, 40], field: 40 }],
+  [
+    "touch",
+    {
+      control: [44, 44, 44],
+      iconControl: [44, 44, 48],
+      field: 44,
+      controlCorner: [16, 16],
+      iconControlCorner: [16, 16, 16, 16],
+    },
+  ],
+  [
+    "compact",
+    {
+      control: [32, 40, 48],
+      iconControl: [28, 32, 40],
+      field: 40,
+      controlCorner: [12, 14],
+      iconControlCorner: [8, 10, 12, 14],
+    },
+  ],
 ]) {
   const tokens = densityTokens(density);
   // In rem, so a control follows the reader's font size; 16 to the rem.
@@ -992,10 +1011,16 @@ for (const [density, expected] of [
     control: ["sm", "md", "lg"].map((k) => px(tokens.Control.Height[k])),
     iconControl: ["sm", "md", "lg"].map((k) => px(tokens.IconControl.Size[k])),
     field: px(tokens.Field.Height.md),
+    controlCorner: ["sm", "md"].map(
+      (k) => tokens.Control.RadiusShare[k].$value * 16,
+    ),
+    iconControlCorner: ["xs", "sm", "md", "lg"].map(
+      (k) => tokens.IconControl.RadiusShare[k].$value * 16,
+    ),
   };
   if (JSON.stringify(got) !== JSON.stringify(expected))
     fail(
-      `packages/tokens/src/tokens-density-${density}.json: ${JSON.stringify(got)}, expected ${JSON.stringify(expected)} (decision 82)`,
+      `packages/tokens/src/tokens-density-${density}.json: ${JSON.stringify(got)}, expected ${JSON.stringify(expected)} (decisions 82 and 333)`,
     );
 }
 assertContains(
@@ -2738,7 +2763,7 @@ for (const [folder, parts] of [
     assertContains(
       files.reactIconButtonRecipe,
       source.reactIconButtonRecipe,
-      'return "h-icon-control w-icon-control px-0 min-h-0"',
+      'return "h-icon-control w-icon-control rounded-icon-control px-0 min-h-0"',
       "Core IconButton supplies CategoryField clear target at the density's size",
     );
     assertContains(
@@ -3096,7 +3121,6 @@ for (const tokenName of [
   "Input/field/height",
   "Search/field/height",
   "Select/trigger/height",
-  "Slider/height/default",
 ]) {
   // The large icon button is the one size above the touch target: 48, the
   // prototype's Filters and AI search beside a 44 field (2026-09-21).
@@ -3111,6 +3135,14 @@ for (const tokenName of [
     `${tokenName} token at ${expected}px`,
   );
 }
+// Slider's control is drawn its thumb's 20, 6 under its label; the target is
+// the code's hit area.
+assertContains(
+  files.figma,
+  source.figma,
+  tokenValuePattern("Slider/height/default", 20),
+  "Slider/height/default token at 20px",
+);
 assertContains(
   files.figma,
   source.figma,
@@ -6376,13 +6408,13 @@ assertNotContains(
 assertContains(
   files.reactSegmentedControlRecipe,
   source.reactSegmentedControlRecipe,
-  "rounded-[12px] font-medium",
+  "rounded-[calc(var(--semantics-radius-control)_*_1px_-_4px)] font-medium",
   "React SegmentedControl selected item radius",
 );
 assertContains(
   files.reactSegmentedControlRecipe,
   source.reactSegmentedControlRecipe,
-  "rounded-[16px] border",
+  "rounded-control border",
   "React SegmentedControl base radius",
 );
 assertNotContains(
@@ -6402,7 +6434,7 @@ assertContains(
 assertContains(
   files.reactSegmentedControlRecipe,
   source.reactSegmentedControlRecipe,
-  'sm: "min-h-icon-control-sm px-3 text-xs"',
+  'sm: "min-h-icon-control-sm px-3 text-xs ',
   "React SegmentedControl small item target: 44 on touch, 28 compact",
 );
 assertContains(

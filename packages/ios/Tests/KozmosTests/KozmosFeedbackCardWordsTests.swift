@@ -62,8 +62,9 @@ final class KozmosFeedbackCardWordsTests: XCTestCase {
             XCTAssertTrue(try accessibilityElement(named: "Submit Feedback", in: window).accessibilityActivate())
             XCTAssertEqual(sent, ["3 The lift is shut"])
         }
-        let hint = long.commentField(.constant("The lift is shut")).hint
-        XCTAssertTrue(hint.contains("16/8") && hint.contains("Maximum character limit exceeded"), hint)
+        let over = long.commentField(.constant("The lift is shut"))
+        XCTAssertEqual(over.hint, "16/8")
+        XCTAssertEqual(over.fieldError, "Maximum character limit exceeded")
         XCTAssertEqual(long.commentField(.constant("Fine")).hint, "4/8")
         XCTAssertEqual(KozmosFeedbackCard().commentField(.constant("Fine")).hint, "", "as it was")
     }

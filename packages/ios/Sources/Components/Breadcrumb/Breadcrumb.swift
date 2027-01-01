@@ -41,7 +41,7 @@ public struct KozmosBreadcrumb: View {
                         .kozmosFont(.small)
                         .foregroundColor(index == items.count - 1 ? KozmosInk.default : KozmosColors.primitivesColorsForeground400)
                 }
-                .kozmosBorderlessButtonStyle()
+                .kozmosBorderlessButtonStyle(hoverShape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusMarker))
                 .disabled(index == items.count - 1)
                 // The page the visitor is on, as React's `aria-current="page"`:
                 // selected is the platform's word for the current item of a

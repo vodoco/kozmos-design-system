@@ -71,6 +71,7 @@ public struct KozmosDateRangePicker: View {
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
+    @Environment(\.kozmosAnalytics) private var trackEvent
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     #if os(iOS)
@@ -300,6 +301,15 @@ public struct KozmosDateRangePicker: View {
         }
     }
 
+    /// The range told as React's is, an end it has not yet as no words.
+    private func tell(_ next: KozmosDateRangeValue) {
+        let calendar = KozmosCalendarDays.gregorian(timeZone: timeZone)
+        let iso = { (date: Date?) -> String in
+            date.map { KozmosCalendarDays.iso(KozmosCalendarDays.day(of: $0, in: calendar)) } ?? ""
+        }
+        trackEvent(KozmosAnalyticsEvent(eventName: "date_range_changed", component: "DateRangePicker", properties: ["start": iso(next.start), "end": iso(next.end)]))
+    }
+
     private func written(_ date: Date?) -> String {
         date.map { KozmosTemporalFormat.date($0, locale: calendarLocale ?? locale, timeZone: timeZone) } ?? ""
     }
@@ -405,6 +415,7 @@ public struct KozmosDateRangePicker: View {
                 nextMonthLabel: nextMonthLabel,
                 onValueChange: { next in
                     guard next.start != nil else { return }
+                    tell(next)
                     write(next)
                     onValueChange?(next)
                     if next.end == nil {
@@ -421,6 +432,7 @@ public struct KozmosDateRangePicker: View {
             // the start's time of day.
             .keepingTimeOf(held.start ?? held.end)
             .environment(\.timeZone, timeZone)
+            .environment(\.kozmosAnalytics, trackEvent)
         }
     }
 

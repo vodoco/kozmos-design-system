@@ -955,7 +955,7 @@ private fun StripButton(
                     }
                 },
             variant = if (primary || pressed) KozmosButtonVariant.Default else KozmosButtonVariant.Outline,
-            emotion = if (primary || pressed) null else KozmosButtonEmotion.Neutral,
+            emotion = if (primary || pressed) KozmosButtonEmotion.Themed else KozmosButtonEmotion.Neutral,
             enabled = enabled,
             isLoading = loading,
             outlineEdge = null,

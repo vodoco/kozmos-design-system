@@ -25,6 +25,7 @@ public struct KozmosCategoryField<Icon: View>: View {
     private let icon: Icon
     /// What ends the search row, the assistant's button in the SDK's sheet.
     private let trailing: AnyView?
+    @KozmosGenericClick private var tellClick
 
     public init(
         label: String,
@@ -121,7 +122,10 @@ public struct KozmosCategoryField<Icon: View>: View {
             // as the search bar's (Olcay, 2026-09-21). The trailing padding is
             // 2, so the circle sits 8 from the edge, where the prototype
             // measured it.
-            Button(action: onClear) {
+            Button {
+                tellClick("ghost", .neutral)
+                onClear()
+            } label: {
                 // Pointr's x-close at 16, as the web's (decision 253).
                 KozmosCloseMark(size: 16)
                     .kozmosInk(KozmosInk.default)

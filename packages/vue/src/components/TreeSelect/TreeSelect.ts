@@ -253,7 +253,7 @@ export const KozmosTreeSelect = defineComponent({
                                 " ",
                               ]
                             : []),
-                          name,
+                          h("bdi", name),
                         ]),
                       ),
                     ],

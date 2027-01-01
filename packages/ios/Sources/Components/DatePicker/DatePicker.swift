@@ -49,6 +49,7 @@ public struct KozmosDatePicker: View {
     @State private var ownOpen: Bool
     @Environment(\.locale) private var environmentLocale
     @Environment(\.timeZone) private var timeZone
+    @Environment(\.kozmosAnalytics) private var trackEvent
 
     /// The label is drawn above the field and names it for VoiceOver; empty,
     /// the field draws none and is named `chooseDateLabel`.
@@ -113,6 +114,17 @@ public struct KozmosDatePicker: View {
         KozmosOpenState(open: open, own: $ownOpen, onOpenChange: onOpenChange).binding
     }
 
+    /// A day chosen: the calendar tells analytics of it, and then this does,
+    /// where it is not the day it has already, as on the web.
+    private func choose(_ next: Date) {
+        let calendar = KozmosCalendarDays.gregorian(timeZone: timeZone)
+        let day = KozmosCalendarDays.day(of: next, in: calendar)
+        if mixed || day != KozmosCalendarDays.day(of: selection, in: calendar) {
+            trackEvent(KozmosAnalyticsEvent(eventName: "date_selected", component: "DatePicker", properties: ["value": KozmosCalendarDays.iso(day)]))
+        }
+        selection = next
+    }
+
     /// What the field says: the date, in the locale's medium style.
     var shown: String {
         KozmosTemporalFormat.date(selection, locale: locale ?? environmentLocale, timeZone: timeZone)
@@ -131,7 +143,7 @@ public struct KozmosDatePicker: View {
                     // Mixed, it opens on no day, as React's.
                     selection: Binding<Date?>(
                         get: { mixed ? nil : selection },
-                        set: { if let day = $0 { selection = day } }
+                        set: { if let day = $0 { choose(day) } }
                     ),
                     minimumDate: minimumDate,
                     maximumDate: maximumDate,
@@ -151,6 +163,7 @@ public struct KozmosDatePicker: View {
                 // keeps the binding's time of day.
                 .keepingTimeOf(selection)
                 .environment(\.timeZone, timeZone)
+                .environment(\.kozmosAnalytics, trackEvent)
             }
         }
     }

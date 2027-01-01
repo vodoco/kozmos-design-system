@@ -54,12 +54,14 @@ final class KozmosReadOnlyFieldHostedTests: XCTestCase {
                 try await Task.sleep(nanoseconds: 50_000_000)
             }
             let all = elements(in: window).map { "\($0.accessibilityLabel ?? "-")|\($0.accessibilityHint ?? "-")" }
-            let editable = textFields(in: window).count
+            // A password's is the system's, for its dots alone: it takes no
+            // word and no focus, and holds none of the secret.
+            let editable = textFields(in: window).filter { $0.isEnabled || $0.text?.contains { $0 != "\u{2022}" } != false }.count
             window.isHidden = true
             let field = try XCTUnwrap(found, "\(name): no element named \(label) in \(all)")
             XCTAssertTrue((field.accessibilityHint ?? "").contains("Read only"), "\(name) hint: \(field.accessibilityHint ?? "-")")
             XCTAssertFalse(field.accessibilityTraits.contains(.notEnabled), "\(name) is said dimmed")
-            XCTAssertEqual(editable, 0, "\(name) still draws a text field")
+            XCTAssertEqual(editable, 0, "\(name) still draws a text field to type in")
             if name == "Input" { XCTAssertEqual(field.accessibilityValue, "Gate A12") }
             if name == "PasswordInput" { XCTAssertNotEqual(field.accessibilityValue, "hunter2", "the password is said") }
         }

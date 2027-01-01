@@ -19,6 +19,7 @@ figma.connect(
         Ghost: "ghost",
         Link: "link",
         Glass: "glass",
+        AI: "ai",
       }),
       size: figma.enum("Size", {
         Default: "icon",

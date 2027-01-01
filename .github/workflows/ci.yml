@@ -811,6 +811,17 @@ jobs:
           ADAPTIVE_BROWSER=webkit pnpm test:density
           ADAPTIVE_BROWSER=firefox pnpm test:density
 
+      # Decisions 333 and 334: in compact a button's corner follows its size,
+      # and a side drawer leaves 48 of the page beside it at every width, which
+      # closes it, in both directions (scripts/check-part-geometry.mjs). Vue's
+      # are read beside its dashboard's sheet, below.
+      - name: Verify Part Geometry
+        if: matrix.shard.part == 'keyboard-themes'
+        run: |
+          pnpm test:part-geometry
+          ADAPTIVE_BROWSER=webkit pnpm test:part-geometry
+          ADAPTIVE_BROWSER=firefox pnpm test:part-geometry
+
       # GAP-174: WebKit applies no @scope rule to an <input> or a <textarea>,
       # so every part with a field draws it from owned CSS. In each engine
       # every field computes as in Chromium, light and dark, both directions,
@@ -1322,6 +1333,12 @@ jobs:
       - name: Vue's Dashboard Under Its Sheet
         if: ${{ !cancelled() && matrix.shard.suites == 'owned-css' && matrix.shard.part == '1/2' }}
         run: ADAPTIVE_BROWSER=${{ matrix.shard.browser }} pnpm test:vue-dashboard-css
+
+      # The same two rules as React's (Verify Part Geometry), from Vue's own
+      # built package.
+      - name: Vue's Part Geometry
+        if: ${{ !cancelled() && matrix.shard.suites == 'owned-css' && matrix.shard.part == '1/2' }}
+        run: ADAPTIVE_BROWSER=${{ matrix.shard.browser }} pnpm test:vue-part-geometry
 
   # The Vue suites on a phone (ADAPTIVE_DEVICE=phone, scripts/vue/
   # stories.mjs): an iPhone in WebKit and a Pixel in Chromium, each with the

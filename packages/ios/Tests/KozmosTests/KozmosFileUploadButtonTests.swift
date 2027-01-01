@@ -74,7 +74,9 @@ final class KozmosFileUploadButtonTests: XCTestCase {
         let window = try await show { KozmosFileUpload(holding: logo, preview: .image, previewAlt: "Acme logo", variant: .button) }
         defer { window.isHidden = true }
         let shown = elements(in: window)
-        XCTAssertEqual(shown.compactMap(\.accessibilityLabel), ["Acme logo", logo.lastPathComponent, "Change", "Remove file: \(logo.lastPathComponent)"])
+        let bytes = try XCTUnwrap(FileManager.default.attributesOfItem(atPath: logo.path)[.size] as? NSNumber).int64Value
+        XCTAssertEqual(shown.compactMap(\.accessibilityLabel),
+                       ["Acme logo", logo.lastPathComponent, KozmosFileUpload.formatBytes(bytes), "Change: \(logo.lastPathComponent)", "Remove file: \(logo.lastPathComponent)"])
         let remove = try XCTUnwrap(shown.first { $0.accessibilityLabel == "Remove file: \(logo.lastPathComponent)" })
         XCTAssertTrue(remove.accessibilityActivate())
         try await Task.sleep(nanoseconds: 350_000_000)

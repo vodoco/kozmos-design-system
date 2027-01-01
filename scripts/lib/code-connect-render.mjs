@@ -242,3 +242,12 @@ export function falsesInAttributes(doc) {
   }
   return { dropped, written };
 }
+
+// The files a configuration names that no parsed document came from. The
+// parse leaves out a file it cannot read and still exits 0.
+export function unreadFiles(included, docs) {
+  const read = docs.map((doc) => doc._codeConnectFilePath ?? "");
+  return included.filter(
+    (file) => !read.some((from) => from === file || from.endsWith(`/${file}`)),
+  );
+}

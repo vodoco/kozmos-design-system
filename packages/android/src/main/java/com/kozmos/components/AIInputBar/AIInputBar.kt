@@ -49,6 +49,7 @@ import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.components.surface.KozmosEdge
 import com.kozmos.components.KozmosClickableSurface
 import com.kozmos.components.aimessagelist.kozmosHairline
+import com.kozmos.components.button.kozmosButtonClick
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.iconbutton.KozmosIconButton
 import com.kozmos.components.iconbutton.KozmosIconButtonVariant
@@ -320,7 +321,8 @@ private fun KozmosAIInputField(
             textStyle = style,
             cursorBrush = SolidColor(KozmosThemeTokens.primitivesColorsTheme600),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-            keyboardActions = KeyboardActions(onSend = { submit() }),
+            // Enter presses Send on the web, so the keyboard's is told as it is.
+            keyboardActions = kozmosButtonClick("default", enabled = rules.canSend, onClick = submit).let { send -> KeyboardActions(onSend = { send() }) },
             modifier = Modifier
                 .weight(1f)
                 .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)

@@ -84,6 +84,7 @@ public struct KozmosSplitButton: View {
     /// the disabled pair (decision 197), the pair's fill under its
     /// foreground, not at half.
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.kozmosAnalytics) private var trackEvent
 
     private var look: KozmosButtonLook { KozmosButtonLook(variant: variant) }
 
@@ -159,7 +160,10 @@ public struct KozmosSplitButton: View {
                         .frame(width: KozmosSplitHalvesLayout.line)
                 }
 
-            Button(action: mainAction) {
+            Button {
+                trackEvent(KozmosAnalyticsEvent(eventName: "split_button_main_clicked", component: "SplitButton"))
+                mainAction()
+            } label: {
                 // Pressed and focused, the button's own tokens. The menu
                 // half is a `Menu`, whose press is the system's on iOS and
                 // the borderless style's dimming on a Mac: neither draws the
@@ -258,12 +262,18 @@ private struct KozmosSplitHalvesLayout: Layout {
 struct KozmosSplitButtonMenuRows: View {
     let items: [KozmosSplitButtonMenuItem]
     let content: AnyView?
+    @Environment(\.kozmosAnalytics) private var trackEvent
 
     var body: some View {
         ForEach(items.indices, id: \.self) { index in
             switch items[index] {
             case let .action(words, icon, disabled, action):
-                Button(action: action) {
+                Button {
+                    // The menu's item, and then the button's own.
+                    trackEvent(KozmosAnalyticsEvent(eventName: "menu_item_selected", component: "Menu"))
+                    trackEvent(KozmosAnalyticsEvent(eventName: "split_button_menu_item_clicked", component: "SplitButton", properties: ["label": words]))
+                    action()
+                } label: {
                     if let icon {
                         Label { Text(words) } icon: { icon.accessibilityHidden(true) }
                     } else {

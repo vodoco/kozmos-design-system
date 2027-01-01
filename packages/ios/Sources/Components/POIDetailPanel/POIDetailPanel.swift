@@ -570,6 +570,7 @@ struct POIDetailActionButton: View {
     /// False under a `.disabled` set round the action: a supplementary one
     /// with no handler. Drawn as `state.disabled` is.
     @Environment(\.isEnabled) private var isEnabled
+    @KozmosGenericClick private var tellClick
 
     private var filled: Bool { primary || state.pressed }
     /// Disabled, the action is grey on grey, in the subtle edge unless it is
@@ -609,7 +610,10 @@ struct POIDetailActionButton: View {
     }
 
     var body: some View {
-        Button(action: action) {
+        Button {
+            tellClick(filled ? "default" : "outline", filled ? .themed : .neutral)
+            action()
+        } label: {
             HStack(spacing: 8) {
                 if state.loading {
                     // The system's arc, as KozmosButton draws it, in the

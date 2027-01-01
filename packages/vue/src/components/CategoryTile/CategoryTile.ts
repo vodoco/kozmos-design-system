@@ -18,6 +18,7 @@ import {
   categoryTileTintStyle,
   cn,
 } from "#kozmos-recipes";
+import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
 import { KozmosCounter } from "../Counter/Counter";
 import { KozmosDensityScope } from "../DensityScope/DensityScope";
 import { styleAttribute } from "../style";
@@ -36,7 +37,8 @@ import type { KozmosCategoryTint } from "./types";
  * `aria-pressed`, and a press emits `select` with the category's id. A
  * category that is `disabled`, or the `disabled` attribute, takes no press.
  * Attributes land on the button, and an app's own `click` listener is called
- * after `select`. It reports no event of its own, as React's.
+ * after `select`. A press is reported as `category_selected` with the
+ * category's id.
  *
  * React's `children` is never drawn, so the default slot is declared and
  * not drawn, as React's is.
@@ -67,10 +69,16 @@ export const KozmosCategoryTile = defineComponent({
     default?: () => VNode[];
   }>,
   setup(props, { attrs, emit, slots }) {
+    const { trackEvent } = useKozmosAnalytics();
     return () => {
       const { class: className, type = "button", onClick, ...rest } = attrs;
       const { category, tint } = props;
-      const select = () => emit("select", category.id);
+      const select = () => {
+        trackEvent("CategoryTile", "category_selected", {
+          categoryId: category.id,
+        });
+        emit("select", category.id);
+      };
       return h(KozmosDensityScope, { density: "touch", asChild: true }, () => [
         h(
           "button",

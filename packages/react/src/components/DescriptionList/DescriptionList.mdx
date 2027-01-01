@@ -40,7 +40,32 @@ Give the link your own words with `readMoreLabel` and `readLessLabel`. The link 
 <DescriptionListItem label="Notes" value={unit.notes} maxLines={3} />
 ```
 
-In Vue it is `:max-lines="3"`. SwiftUI's and Compose's items show a value whole for now (GAP-331).
+In Vue it is `:max-lines="3"`. SwiftUI's takes `maxLines` for a value that is a string; its link says whether the value
+is open from iOS 18, and by its words before. Compose's `KozmosDescriptionListItem` takes the same three for a value
+that is text.
+
+```swift
+import SwiftUI
+import Kozmos
+
+struct UnitNotes: View {
+    let notes: String
+
+    var body: some View {
+        KozmosDescriptionListItem(label: "Notes", value: notes, maxLines: 3)
+    }
+}
+```
+
+```kotlin
+import androidx.compose.runtime.Composable
+import com.kozmos.components.descriptionlist.KozmosDescriptionListItem
+
+@Composable
+fun UnitNotes(notes: String) {
+    KozmosDescriptionListItem(label = "Notes", value = notes, maxLines = 3)
+}
+```
 
 ## Accessibility
 

@@ -21,12 +21,10 @@ figma.connect(Table, tableUrl, {
     "import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowSelect, TableSelectAll } from '@kozmos-ds/react';",
   ],
   props: {
-    // Table has no density prop: Compact is the shorter rows' classes, mapped
-    // straight to className, as Code Connect substitutes a property only where
-    // the example uses it.
+    // GAP-503: the table's own density, 52 to a row or 36.
     density: figma.enum("Density", {
       Default: undefined,
-      Compact: "[&_td]:py-2 [&_th]:h-10",
+      Compact: "compact",
     }),
     header1: figma.string("Header 1 Text"),
     header2: figma.string("Header 2 Text"),
@@ -142,7 +140,7 @@ figma.connect(Table, tableUrl, {
     return (
       <Table
         framed
-        className={density}
+        density={density}
         selectable={selectable}
         defaultSelectedIds={defaultSelectedIds}
       >
