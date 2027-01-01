@@ -5405,11 +5405,11 @@ final class InteractionTests: XCTestCase {
 
     /// From one height of the screen to another, straight, at the screen's
     /// middle or `x` from its start, held before the finger lifts unless flung.
-    private func pull(from start: CGFloat, to end: CGFloat, x: CGFloat? = nil, flung: Bool = false) {
+    private func pull(from start: CGFloat, to end: CGFloat, x: CGFloat? = nil, speed: CGFloat = 600, flung: Bool = false) {
         let screen = app.coordinate(withNormalizedOffset: .zero), x = x ?? app.windows.firstMatch.frame.midX - 80
         screen.withOffset(CGVector(dx: x, dy: start)).press(
             forDuration: 0.05, thenDragTo: screen.withOffset(CGVector(dx: x, dy: end)),
-            withVelocity: flung ? 2500 : 600, thenHoldForDuration: flung ? 0 : 0.3)
+            withVelocity: XCUIGestureVelocity(flung ? 2500 : speed), thenHoldForDuration: flung ? 0 : 0.3)
     }
 
     /// It stands from edge to edge on the screen's foot, over the app's tab bar
@@ -5440,6 +5440,9 @@ final class InteractionTests: XCTestCase {
         let top = sheetTop
         pull(from: top + 30, to: top - 60)
         XCTAssertEqual(settled(), mediumTop, accuracy: 1, "a short drag did not go back")
+        // A fast one too, where the finger stops before it lifts.
+        pull(from: top + 30, to: top - 90, speed: 2500)
+        XCTAssertEqual(settled(), mediumTop, accuracy: 1, "a fast drag that stopped was taken for a fling")
         pull(from: top + 30, to: top - 260)
         XCTAssertEqual(settled(), largeTop, accuracy: 1, "a long drag did not take it to the top")
         pull(from: largeTop + 30, to: largeTop + 320)
@@ -5969,10 +5972,10 @@ final class InteractionTests: XCTestCase {
 
     /// From a place on `part` as far as `by`, held before the finger lifts
     /// unless flung.
-    private func dragToast(from part: XCUIElement, by: CGVector, flung: Bool = false) {
+    private func dragToast(from part: XCUIElement, by: CGVector, speed: CGFloat = 400, flung: Bool = false) {
         let frame = part.frame
         let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY))
-        start.press(forDuration: 0.05, thenDragTo: start.withOffset(by), withVelocity: flung ? 2000 : 400, thenHoldForDuration: flung ? 0 : 0.3)
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(by), withVelocity: XCUIGestureVelocity(flung ? 2000 : speed), thenHoldForDuration: flung ? 0 : 0.3)
     }
 
     /// The width of the screen less 16 on each side.
@@ -6078,6 +6081,10 @@ final class InteractionTests: XCTestCase {
         dragToast(from: undo, by: CGVector(dx: 60, dy: 0))
         // The finger's 60, less what it goes before a drag is one.
         XCTAssertTrue(within(3) { (40...61).contains(self.toastMoved.right) }, "it went \(toastMoved)")
+        received("shown|undo")
+        // As fast as a fling, but the finger stops before it lifts.
+        dragToast(from: undo, by: CGVector(dx: 90, dy: 0), speed: 2000)
+        XCTAssertTrue(toastWords.exists, "a fast drag that stopped was taken for a fling")
         received("shown|undo")
         dragToast(from: undo, by: CGVector(dx: 90, dy: 0), flung: true)
         XCTAssertTrue(toastWords.waitForNonExistence(timeout: 3), "flung from its button it is still there")

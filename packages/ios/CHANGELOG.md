@@ -197,6 +197,9 @@ building")`, new: until the reply's first word is here the bubble holds those wo
   - **On an iPad it is as wide as the screen, as the web's**, where the system's was a card in the middle.
   - Its grip is a control for VoiceOver, "Sheet height": give `handleLabel`, `handleHint` and `detentLabel` in your
     product's language. The system's was in the phone's.
+- **Fixed: a drag that stopped before the finger lifted was taken for a fling,** in `KozmosToast`, `KozmosBottomSheet` and
+  `KozmosAdaptiveMapShell`'s sheet: UIKit keeps the speed of a finger that has stopped. Pulled fast a little way, held and
+  let go, a toast went and a sheet moved to its next height. Each now stays, or goes back, as on the web and Android.
 - **Fixed: a fling that began near the top of `KozmosAdaptiveMapShell`'s sheet could be lost.** By the time it was known for a
   drag the finger was over the sheet's edge, and it was taken for one on the map; a phone that was busy lost slower ones
   too. A drag is the sheet's by where the finger came down.

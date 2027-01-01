@@ -127,7 +127,7 @@ private struct KozmosToastFinger: UIViewRepresentable {
         var finger: KozmosToastFinger
         weak var view: UIView?
         private let watch = KozmosToastWatch()
-        private let pan = UIPanGestureRecognizer()
+        private let pan = KozmosFingerPan()
 
         init(_ finger: KozmosToastFinger) {
             self.finger = finger
@@ -158,7 +158,7 @@ private struct KozmosToastFinger: UIViewRepresentable {
             case .changed:
                 finger.swiped(swipe)
             case .ended:
-                finger.letGo(swipe.leaves(at: pan.velocity(in: pan.view).x * finger.end))
+                finger.letGo(swipe.leaves(at: pan.speedLetGo(in: pan.view).x * finger.end))
             case .cancelled, .failed:
                 finger.letGo(false)
             default:

@@ -25,7 +25,8 @@ struct KozmosSheetPanCatcher: UIViewRepresentable {
     /// space and the first translation.
     let shouldBegin: (CGPoint, CGSize) -> Bool
     let changed: (CGFloat) -> Void
-    /// The final translation and the velocity, points per second.
+    /// The final translation and the speed it is let go at, points per second:
+    /// none where the finger had stopped.
     let ended: (CGFloat, CGFloat) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -58,7 +59,7 @@ struct KozmosSheetPanCatcher: UIViewRepresentable {
         var ended: (CGFloat, CGFloat) -> Void = { _, _ in }
         weak var catcher: CatcherView?
         weak var host: UIView?
-        var pan: UIPanGestureRecognizer?
+        var pan: KozmosFingerPan?
         private var start: CGPoint?
 
         func uninstall() {
@@ -67,14 +68,14 @@ struct KozmosSheetPanCatcher: UIViewRepresentable {
             host = nil
         }
 
-        @objc func handle(_ pan: UIPanGestureRecognizer) {
+        @objc func handle(_ pan: KozmosFingerPan) {
             guard let catcher else { return }
             let translation = pan.translation(in: catcher)
             switch pan.state {
             case .changed:
                 changed(translation.y)
             case .ended:
-                ended(translation.y, pan.velocity(in: catcher).y)
+                ended(translation.y, pan.speedLetGo(in: catcher).y)
             case .cancelled, .failed:
                 ended(translation.y, 0)
             default:
@@ -133,7 +134,7 @@ struct KozmosSheetPanCatcher: UIViewRepresentable {
                 candidate = view.superview
             }
             guard let host else { return }
-            let pan = UIPanGestureRecognizer(target: coordinator, action: #selector(Coordinator.handle(_:)))
+            let pan = KozmosFingerPan(target: coordinator, action: #selector(Coordinator.handle(_:)))
             pan.delegate = coordinator
             pan.maximumNumberOfTouches = 1
             pan.cancelsTouchesInView = true
