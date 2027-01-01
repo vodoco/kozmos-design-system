@@ -15,12 +15,37 @@ Auto presentation gives the panel its place by the screen (decisions 336, 337 an
 place to everything it holds: browse, a place's details, a route's setup, its preview and the summary
 while walking.
 
-| The screen               | Where the panel stands                                                       | Where the turn stands (ManoeuvreCard in `topBar`) |
-| ------------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------- |
-| a phone held upright     | a sheet as wide as the map                                                   | across the top                                    |
-| a phone on its side      | a sheet 353 wide, 48 from the map's start edge                               | above the sheet, as wide                          |
-| a tablet, either way up  | a sheet 402 wide, in the middle                                              | at the top, in the middle, as wide                |
-| a desktop, from 1024     | a side panel, 42% of the region's width and 416 at most, where it is 720×160 | the panel's own top, joined to it                 |
+<table>
+  <thead>
+    <tr>
+      <th>The screen</th>
+      <th>Where the panel stands</th>
+      <th>Where the turn stands (ManoeuvreCard in <code>topBar</code>)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>a phone held upright</td>
+      <td>a sheet as wide as the map</td>
+      <td>across the top</td>
+    </tr>
+    <tr>
+      <td>a phone on its side</td>
+      <td>a sheet 353 wide, 48 from the map's start edge</td>
+      <td>above the sheet, as wide</td>
+    </tr>
+    <tr>
+      <td>a tablet, either way up</td>
+      <td>a sheet 402 wide, in the middle</td>
+      <td>at the top, in the middle, as wide</td>
+    </tr>
+    <tr>
+      <td>a desktop, from 1024</td>
+      <td>a side panel, 42% of the region's width and 416 at most, where it is 720×160</td>
+      <td>the panel's own top, joined to it</td>
+    </tr>
+  </tbody>
+</table>
 
 Every sheet stands on the shell's foot with its grip, and the map keeps the rest of the screen: the map
 itself never changes size. On a phone on its side a sheet pulled up takes the turn's place, and the turn
@@ -177,11 +202,32 @@ What they publish:
 `"bottom"`, or at the `"side"` of the map. `screen` is what kind of screen the shell is on, so that
 your own parts choose by one rule what the map holds:
 
-| `screen`    | The shell's own box                                                        | For example                                       |
-| ----------- | -------------------------------------------------------------------------- | ------------------------------------------------- |
-| `"phone"`   | under 600 wide, or under 480 tall and under 1024 wide: a phone on its side | 390 × 844, 874 × 402, 667 × 375                   |
-| `"tablet"`  | any other under 1024 wide                                                  | 834 × 1210, and a folding phone open, 951 × 669   |
-| `"desktop"` | from 1024 wide                                                             | 1210 × 834, and a short map across a page, 1200 × 400 |
+<table>
+  <thead>
+    <tr>
+      <th><code>screen</code></th>
+      <th>The shell's own box</th>
+      <th>For example</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>"phone"</code></td>
+      <td>under 600 wide, or under 480 tall and under 1024 wide: a phone on its side</td>
+      <td>390 × 844, 874 × 402, 667 × 375</td>
+    </tr>
+    <tr>
+      <td><code>"tablet"</code></td>
+      <td>any other under 1024 wide</td>
+      <td>834 × 1210, and a folding phone open, 951 × 669</td>
+    </tr>
+    <tr>
+      <td><code>"desktop"</code></td>
+      <td>from 1024 wide</td>
+      <td>1210 × 834, and a short map across a page, 1200 × 400</td>
+    </tr>
+  </tbody>
+</table>
 
 It is the shell's box, not the window's: a map in a column of a wide page can be a phone's. The same
 value is on the shell's element as `data-map-screen`, for a stylesheet of yours. Decide what the map
