@@ -820,7 +820,7 @@ const withExit = (exit: () => Nodes | null, info = true) => {
  * goes to the top end, above the map's information.
  */
 export const StatusAndTopCornersBesidePanel: Story = {
-  args: sized(1100, 600),
+  args: { ...sized(1100, 600), panelDetents: ["collapsed"] },
   render: (args) => ({
     setup() {
       const { onLayoutChange, controlsTopEnd } = withExit(exitMainMall);

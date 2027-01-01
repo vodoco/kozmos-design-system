@@ -3969,7 +3969,9 @@ final class InteractionTests: XCTestCase {
         }
         XCTAssertTrue(saturday.isHittable, "the month does not scroll sideways to Saturday")
         saturday.tap()
-        XCTAssertTrue(gone(saturday), "a choice left the calendar open")
+        // Chosen and still open is the calendar's fault; not chosen, the tap
+        // never reached the day.
+        XCTAssertTrue(gone(saturday), "the calendar is still open: Saturday at \(saturday.frame), \(saturday.isSelected ? "chosen" : "not chosen")")
         received("open|value 2026-05-30T12:00:00Z|close")
     }
 

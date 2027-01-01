@@ -129,9 +129,18 @@ export const RightToLeft: Story = {
 const plain = (words: string) =>
   words.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
+/** Each name on one line, in whichever font. */
+const SHORT = PLACES.map((each) =>
+  each.poi.id === "cardiology"
+    ? place(3, "cardiology", "Cardiology", "Level 1", 9)
+    : each,
+);
+
 /**
  * A kiosk's search: type on the screen, and the keys stay where they are as
- * the matches come and go.
+ * the matches come and go. A match that takes a second line makes the list
+ * taller: in a kiosk's map the card stands on its foot, so the keys stay then
+ * too.
  */
 export const WithTheKeyboard: Story = {
   render: () => ({
@@ -141,7 +150,7 @@ export const WithTheKeyboard: Story = {
       return () => {
         const typed = plain(query.value.trim());
         const items = typed
-          ? PLACES.filter(({ poi }) => plain(poi.name).includes(typed))
+          ? SHORT.filter(({ poi }) => plain(poi.name).includes(typed))
           : [];
         return h(KozmosStack, { gap: 2 }, () => [
           h(KozmosSearchBar, {
@@ -158,7 +167,7 @@ export const WithTheKeyboard: Story = {
             items,
             query: query.value,
             onSelect: (id: string) => {
-              query.value = PLACES.find(({ poi }) => poi.id === id)!.poi.name;
+              query.value = SHORT.find(({ poi }) => poi.id === id)!.poi.name;
             },
           }),
           h(KozmosOnScreenKeyboard, { target: field }),

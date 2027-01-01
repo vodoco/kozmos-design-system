@@ -815,7 +815,6 @@ export const StatusAndTopCornersBesidePanel: Story = {
   render: (args) => <MapWithExit {...args} exit={exitMainMall} />,
   args: {
     ...StatusAndTopCorners.args,
-    panelDetents: undefined,
     style: { width: 1100, height: 600, maxWidth: "100%" },
     panelHeader: <div className="px-4">{searchPlaces}</div>,
     status: <MapStatusPill tone="success">Route updated</MapStatusPill>,

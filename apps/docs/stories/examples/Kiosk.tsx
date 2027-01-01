@@ -40,6 +40,7 @@ import {
   MedicalCross,
   RouteExit,
   ShoppingBag01,
+  Users01,
   Utensils,
 } from "@kozmos-ds/icons";
 import { CampusMap, KIOSK_TIMES } from "./CampusMap";
@@ -62,11 +63,12 @@ const icon = (Icon: typeof Utensils) => <Icon className="h-8 w-8" />;
 const categories = [
   { id: "food", label: "Food & drink", colour: "orange", icon: icon(Utensils) },
   { id: "shops", label: "Shops", colour: "blue", icon: icon(ShoppingBag01) },
+  // Kozmos has no restroom icon of its own yet (GAP-676).
   {
     id: "restrooms",
     label: "Restrooms",
     colour: "turquoise",
-    icon: <span className="text-lg font-bold">WC</span>,
+    icon: icon(Users01),
   },
   {
     id: "elevators",
