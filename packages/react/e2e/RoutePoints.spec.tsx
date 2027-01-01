@@ -144,6 +144,7 @@ test("a press on the handle gives Move up and Move down, which stay while they a
     page
       .getByRole("listitem")
       .evaluateAll((all) => all.map((row) => row.getBoundingClientRect().top));
+  await expect(handle(page, "Library")).toBeVisible();
   const before = await rows();
   await handle(page, "Library").click();
   await expect(steps(page)).toHaveCount(2);
@@ -350,10 +351,11 @@ test("large text leaves a stop's two buttons side by side", async ({
     document.documentElement.style.fontSize = "200%";
   });
   await mount(<RoutePointsFixture stops={["coffee"]} />);
-  const tops = await page
-    .getByRole("button", { name: /^(Move|Remove) Coffee$/ })
-    .evaluateAll((both) => both.map((one) => one.getBoundingClientRect().top));
-  expect(tops).toHaveLength(2);
+  const both = page.getByRole("button", { name: /^(Move|Remove) Coffee$/ });
+  await expect(both).toHaveCount(2);
+  const tops = await both.evaluateAll((all) =>
+    all.map((one) => one.getBoundingClientRect().top),
+  );
   expect(tops[0]).toBe(tops[1]);
 });
 
@@ -365,6 +367,7 @@ test("the line, the marks and a lifted row are drawn in forced colours", async (
   test.skip(browserName === "webkit", "WebKit has no forced colours");
   await page.emulateMedia({ forcedColors: "active" });
   await mount(<RoutePointsFixture stops={STOPS} />);
+  await expect(handle(page, "Coffee")).toBeVisible();
   const edges = await page.evaluate(() =>
     [
       ...document.querySelectorAll('[role="listitem"] > [aria-hidden] > span'),
