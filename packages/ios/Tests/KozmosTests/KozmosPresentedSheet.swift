@@ -18,7 +18,23 @@ import XCTest
         sheet.view.frame = window.bounds
         sheet.view.layoutIfNeeded()
         try await Task.sleep(nanoseconds: 500_000_000)
+        // A busy machine still draws it on its way up after that: it is at
+        // rest when two pictures of it are alike.
+        let latest = Date().addingTimeInterval(10)
+        var last = picture(of: sheet.view)
+        while Date() < latest {
+            try await Task.sleep(nanoseconds: 100_000_000)
+            let now = picture(of: sheet.view)
+            if now == last { break }
+            last = now
+        }
         return sheet
+    }
+
+    private static func picture(of view: UIView) -> Data? {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(bounds: view.bounds, format: format).pngData { view.layer.render(in: $0.cgContext) }
     }
 }
 #endif
