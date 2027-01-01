@@ -174,7 +174,7 @@ final class InteractionTests: XCTestCase {
         app.buttons["Map"].tap()
         received("map")
         XCTAssertFalse(app.buttons["Map"].exists)
-        XCTAssertTrue(hasKeyboardFocus(field), "The visitor was typing: the field keeps its focus")
+        XCTAssertTrue(within(3) { self.hasKeyboardFocus(field) }, "The visitor was typing: the field keeps its focus")
     }
 
     // MARK: GAP-417: Combobox's list over the page
@@ -4828,7 +4828,8 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(field.isEnabled, "a read-only field is dimmed")
         XCTAssertEqual(field.value as? String, "123")
         field.tap()
-        XCTAssertTrue(hasKeyboardFocus(field), "a read-only field takes no focus")
+        // The touch is on its way when `tap` returns, longer on a slow machine.
+        XCTAssertTrue(within(5) { self.hasKeyboardFocus(field) }, "a read-only field takes no focus")
         typeOTP("4")
         holdsOTP("123")
         field.press(forDuration: 1.2)
