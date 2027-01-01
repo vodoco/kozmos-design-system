@@ -61,8 +61,8 @@ export const ON_SCREEN_KEYBOARD_ARABIC: OnScreenKeyboardLayout = {
   label: "العربية",
   rows: [
     "ض ص ث ق ف غ ع ه خ ح ج د",
-    "ش س ي ب ل ا ت ن م ك ط",
-    "ذ ء ؤ ر ى ة و ز ظ",
+    "ش س ي ب ل ا ت ن م ك ط ذ",
+    "ئ ء ؤ ر ى ة و ز ظ",
   ],
 };
 
@@ -148,16 +148,19 @@ export function onScreenKeys(
 /**
  * How many letters wide the keyboard is: its widest row, the third with room
  * for a letter and a half at each end. Every letter is as wide as every other,
- * whatever its row, and signs take the letters' width, so nothing moves as
- * they turn.
+ * whatever its row, and the keys at both ends keep their width as the letters
+ * turn to signs, so they stay under the finger.
  */
-export const onScreenKeyboardWidth = ({ rows }: OnScreenKeyboardLayout) =>
-  Math.max(
-    10,
-    ...rows.map(
-      (row, i) => row.split(" ").filter(Boolean).length + (i === 2 ? 3 : 0),
-    ),
-  );
+export function onScreenKeyboardWidths({ rows }: OnScreenKeyboardLayout) {
+  const letters = rows.map((row) => row.split(" ").filter(Boolean).length);
+  const keys = Math.max(10, letters[0], letters[1], letters[2] + 3);
+  return { "--kz-keys": keys, "--kz-side": (keys - letters[2]) / 2 };
+}
+
+/** A key's place among its row's, which is its own however the alphabet turns:
+ *  a key that turns it stays the same button, with the focus it had. */
+export const onScreenKeyId = ({ kind }: OnScreenKey, place: number) =>
+  kind === "text" ? place : kind;
 
 /* The field */
 

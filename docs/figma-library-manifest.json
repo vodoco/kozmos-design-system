@@ -15928,10 +15928,10 @@
   },
   "components": {
     "summary": {
-      "total": 140,
-      "stories": 140,
-      "tests": 140,
-      "exported": 140,
+      "total": 141,
+      "stories": 141,
+      "tests": 141,
+      "exported": 141,
       "codeConnectFiles": 126,
       "codeConnectScaffolds": 0,
       "codeConnectLinked": 126
@@ -19319,6 +19319,41 @@
           "unitLabel",
           "value",
           "wrapperClassName"
+        ],
+        "variants": {}
+      },
+      {
+        "name": "OnScreenKeyboard",
+        "source": "packages/react/src/components/OnScreenKeyboard/OnScreenKeyboard.tsx",
+        "story": "packages/react/src/components/OnScreenKeyboard/OnScreenKeyboard.stories.tsx",
+        "test": "packages/react/src/components/OnScreenKeyboard/OnScreenKeyboard.test.tsx",
+        "exported": true,
+        "codeConnect": {
+          "file": null,
+          "linked": false,
+          "figmaUrl": null,
+          "needsNodeId": false,
+          "status": "missing",
+          "issues": [],
+          "connectedComponents": [],
+          "mappedProps": [],
+          "unmappedProps": []
+        },
+        "props": [
+          "aria-describedby",
+          "aria-invalid",
+          "aria-label",
+          "children",
+          "defaultLayout",
+          "enterLabel",
+          "id",
+          "labels",
+          "layout",
+          "layouts",
+          "role",
+          "tabIndex",
+          "target",
+          "title"
         ],
         "variants": {}
       },

@@ -33,17 +33,17 @@ token was declined, so this is not a gap to close.
 
 | Measure                                   | Result |
 | ----------------------------------------- | ------ |
-| Components scanned                        | 140    |
+| Components scanned                        | 141    |
 | Declaring at least one React variant axis | 78     |
-| Variations that are compositional only    | 62     |
+| Variations that are compositional only    | 63     |
 | Components with variant gaps — iOS        | 8/78   |
 | Components with variant gaps — Android    | 9/78   |
 | Components with variant gaps — Figma      | 27/78  |
 | Components with variant gaps — Vue        | 0/78   |
-| Components absent entirely — iOS          | 1/140  |
-| Components absent entirely — Android      | 1/140  |
-| Components absent entirely — Figma        | 9/140  |
-| Components absent entirely — Vue          | 0/140  |
+| Components absent entirely — iOS          | 2/141  |
+| Components absent entirely — Android      | 2/141  |
+| Components absent entirely — Figma        | 10/141 |
+| Components absent entirely — Vue          | 0/141  |
 
 <!-- /generated:headline -->
 
@@ -205,19 +205,19 @@ The design-system contract here is the **spacing token**, not the container.
 
 <!-- generated:absent -->
 
-### iOS — 1 of 140
+### iOS — 2 of 141
 
-ResizeHandle.
+OnScreenKeyboard, ResizeHandle.
 
-### Android — 1 of 140
+### Android — 2 of 141
 
-ResizeHandle.
+OnScreenKeyboard, ResizeHandle.
 
-### Figma — 9 of 140
+### Figma — 10 of 141
 
-CameraViewfinder, CompletionBurst, FieldWrapper, Icon, MapHeaderScrim, NavigationAnnouncer, ScannerViewfinder, SignalMeter, ThemeProvider.
+CameraViewfinder, CompletionBurst, FieldWrapper, Icon, MapHeaderScrim, NavigationAnnouncer, OnScreenKeyboard, ScannerViewfinder, SignalMeter, ThemeProvider.
 
-### Vue — 0 of 140
+### Vue — 0 of 141
 
 None.
 

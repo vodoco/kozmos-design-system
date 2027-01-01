@@ -2017,6 +2017,21 @@ export const PORTS: Port[] = [
     sample: { target: { top: 0, left: 0, width: 0, height: 0 } },
   },
   {
+    vue: "KozmosOnScreenKeyboard",
+    react: "OnScreenKeyboard",
+    stories: "components/OnScreenKeyboard/OnScreenKeyboard.stories.tsx",
+    elsewhere: {
+      Default: "parity/on-screen-keyboard.parity.spec.ts",
+      OneAlphabet: "parity/on-screen-keyboard.parity.spec.ts",
+      RightToLeft: "parity/on-screen-keyboard.parity.spec.ts",
+    },
+    drawnIn: "parity/on-screen-keyboard.parity.spec.ts",
+    sample: { target: null },
+    events: {
+      "update:layout": "parity/on-screen-keyboard.parity.spec.ts",
+    },
+  },
+  {
     vue: "KozmosTourStep",
     react: "TourStep",
     stories: "components/TourStep/TourStep.stories.tsx",
@@ -3854,6 +3869,14 @@ export const CONSTANTS: { name: string; entry?: Entry }[] = [
   { name: "PANEL_DETENT_RULES" },
   { name: "PANEL_DRAG_SLOP" },
   { name: "panelPeekAnchorProps" },
+  // OnScreenKeyboard's alphabets.
+  { name: "ON_SCREEN_KEYBOARD_ARABIC" },
+  { name: "ON_SCREEN_KEYBOARD_ENGLISH" },
+  { name: "ON_SCREEN_KEYBOARD_FRENCH" },
+  { name: "ON_SCREEN_KEYBOARD_GERMAN" },
+  { name: "ON_SCREEN_KEYBOARD_RUSSIAN" },
+  { name: "ON_SCREEN_KEYBOARD_SPANISH" },
+  { name: "ON_SCREEN_KEYBOARD_TURKISH" },
   // The week's days, as OpeningHoursEditor's value names them, and a new
   // field's week.
   { name: "DEFAULT_OPENING_HOURS", entry: "dashboard" },

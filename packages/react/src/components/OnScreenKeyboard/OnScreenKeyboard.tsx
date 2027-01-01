@@ -15,8 +15,9 @@ import {
   ON_SCREEN_KEYBOARD_RUSSIAN,
   ON_SCREEN_KEYBOARD_SPANISH,
   ON_SCREEN_KEYBOARD_TURKISH,
-  onScreenKeyboardWidth,
+  onScreenKeyboardWidths,
   onScreenKeyClass,
+  onScreenKeyId,
   onScreenKeys,
   typeOnScreenKey,
   type OnScreenKey,
@@ -90,7 +91,8 @@ const OnScreenKeyboard = React.forwardRef<
     const [signs, setSigns] = React.useState(false);
     /** The key Tab comes to: where the focus last was. */
     const [stop, setStop] = React.useState("0.0");
-    const pressed = React.useRef(false);
+    /** The key a pointer went down on: its click has typed already. */
+    const pressed = React.useRef<HTMLElement | null>(null);
     const held = React.useRef<ReturnType<typeof setTimeout>>(undefined);
     const letGo = () => clearTimeout(held.current);
     React.useEffect(() => letGo, []);
@@ -135,12 +137,13 @@ const OnScreenKeyboard = React.forwardRef<
         className={cn(ON_SCREEN_KEYBOARD_CLASS, className)}
         style={
           {
-            "--kz-keys": onScreenKeyboardWidth(shown),
+            ...onScreenKeyboardWidths(shown),
             ...style,
           } as React.CSSProperties
         }
         onKeyDown={(event) => {
           onKeyDown?.(event);
+          pressed.current = null;
           if (event.defaultPrevented || !(event.target instanceof HTMLElement))
             return;
           const key = nextOnScreenKey(event.target, event.key);
@@ -154,7 +157,7 @@ const OnScreenKeyboard = React.forwardRef<
           <div key={r} className={ON_SCREEN_KEYBOARD_ROW_CLASS}>
             {row.map((key, c) => (
               <button
-                key={`${shown.id}.${signs}.${c}`}
+                key={onScreenKeyId(key, c)}
                 type="button"
                 className={onScreenKeyClass(key)}
                 aria-label={key.name}
@@ -172,7 +175,7 @@ const OnScreenKeyboard = React.forwardRef<
                 // second finger that lands before the first lifts is not lost.
                 onPointerDown={(event) => {
                   if (event.button !== 0) return;
-                  pressed.current = true;
+                  pressed.current = event.currentTarget;
                   press(key);
                   letGo();
                   if (key.kind === "delete") hold(key, ON_SCREEN_KEY_HOLD_MS);
@@ -182,8 +185,8 @@ const OnScreenKeyboard = React.forwardRef<
                 onPointerLeave={letGo}
                 // From a keyboard, or a screen reader, there is only a click.
                 onClick={(event) => {
-                  const typed = pressed.current && event.detail > 0;
-                  pressed.current = false;
+                  const typed = pressed.current === event.currentTarget;
+                  pressed.current = null;
                   if (!typed) press(key);
                 }}
               >

@@ -1054,6 +1054,15 @@ export const VUE_STORIES = {
   "vue-core-overlays-hotspot--default": { interaction: "hotspot" },
   "vue-core-overlays-hotspot--in-a-tour": { interaction: "tour-step" },
   "vue-core-overlays-hotspot--right-to-left": { interaction: "hotspot" },
+  "vue-core-inputs-onscreenkeyboard--default": {
+    interaction: "on-screen-keyboard",
+  },
+  "vue-core-inputs-onscreenkeyboard--one-alphabet": {
+    interaction: "on-screen-keyboard",
+  },
+  "vue-core-inputs-onscreenkeyboard--right-to-left": {
+    interaction: "on-screen-keyboard",
+  },
   "vue-core-feedback-toast--default": { interaction: "toast" },
   "vue-core-feedback-toast--open": { interaction: "toast" },
   "vue-core-feedback-toast--close-always-visible": { interaction: "toast" },

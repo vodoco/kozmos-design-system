@@ -161,6 +161,11 @@ export const EXCEPTIONS: Record<string, string> = {
   // Hotspot's target is Backdrop's target item too (GAP-324).
   "KozmosHotspot.target:type":
     "React's HotspotTarget, Backdrop's item with a RefObject, is Vue's KozmosBackdropTargetItem, with a component instance and a Vue ref beside React's { current } object: hotspot.parity.spec.ts marks a template ref on KozmosButton and a rect in both",
+  // OnScreenKeyboard's target is a ref to the field in React (decision 354).
+  "KozmosOnScreenKeyboard.layouts:default":
+    "React's default is `ENGLISH`, a list of ON_SCREEN_KEYBOARD_ENGLISH alone, and Vue's is the same list: on-screen-keyboard.parity.spec.ts draws both with no layouts given",
+  "KozmosOnScreenKeyboard.target:type":
+    "React's RefObject of an input or a textarea is, in Vue, the element, a component that draws one (KozmosSearchBar hands out no ref to its input), a Vue ref of either, or React's { current } object: on-screen-keyboard.parity.spec.ts types through a template ref on KozmosSearchBar and on a plain input",
   // Toast's swipe events carry Radix's SwipeEvent, whose originalEvent is
   // React's synthetic PointerEvent; Vue's carries the DOM's.
   "KozmosToast.onSwipeStart:payload":

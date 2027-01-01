@@ -22,7 +22,7 @@ This report does **not** prove visual fidelity, accessibility conformance, behav
 
 | Lane                   | Components | Web   | Web Tests | Web CCL | iOS   | iOS CCL | Android | Android CCL |
 | ---------------------- | ---------- | ----- | --------- | ------- | ----- | ------- | ------- | ----------- |
-| Core                   | 91         | 91/91 | 91/91     | 83/91   | 90/91 | 83/91   | 90/91   | 83/91       |
+| Core                   | 92         | 92/92 | 92/92     | 83/92   | 90/92 | 83/92   | 90/92   | 83/92       |
 | Code-Only / Utility    | 4          | 4/4   | 4/4       | —       | 4/4   | —       | 4/4     | —           |
 | Product / SDK          | 43         | 43/43 | 43/43     | 41/42   | 43/43 | 41/42   | 43/43   | 41/42       |
 | Platform / Form-Factor | 2          | 2/2   | 2/2       | 2/2     | 2/2   | 2/2     | 2/2     | 2/2         |
@@ -85,6 +85,7 @@ Domain-neutral design-system components expected to reach Figma, Code Connect, a
 | NavigationItem       | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Notice               | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | NumberInput          | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
+| OnScreenKeyboard     | ✅         | ✅          | ✅         | ❌                      | ❌                        | ✅           | ✅           | ❌         | ❌                      | ❌                        | ❌             | ❌                          | ❌                            |
 | OTPInput             | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | PageHeader           | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | Pagination           | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
@@ -237,18 +238,18 @@ Vue has BarChart, DonutChart, LineChart, MapChartLegend, each with a component a
 
 ## Summary
 
-- Web components: 152/152
-- Web stories: 152/152
-- Web tests: 152/152
-- Web Code Connect files: 134/147
-- Web Code Connect scaffolds: 0/147
-- Web Code Connect linked: 134/147
-- iOS components: 143/152
-- iOS Code Connect files: 126/147
-- iOS Code Connect scaffolds: 0/147
-- iOS Code Connect linked: 126/147
-- Android components: 143/152
-- Android Code Connect files: 126/147
-- Android Code Connect scaffolds: 0/147
-- Android Code Connect linked: 126/147
-- Code Connect not applicable: 5/152
+- Web components: 153/153
+- Web stories: 153/153
+- Web tests: 153/153
+- Web Code Connect files: 134/148
+- Web Code Connect scaffolds: 0/148
+- Web Code Connect linked: 134/148
+- iOS components: 143/153
+- iOS Code Connect files: 126/148
+- iOS Code Connect scaffolds: 0/148
+- iOS Code Connect linked: 126/148
+- Android components: 143/153
+- Android Code Connect files: 126/148
+- Android Code Connect scaffolds: 0/148
+- Android Code Connect linked: 126/148
+- Code Connect not applicable: 5/153

@@ -1,12 +1,16 @@
 /* OnScreenKeyboard (decisions 353 and 354). A letter is one of `--kz-keys`
    across the row, which is as many as its widest row has, so every letter is
-   as wide as every other. The keys that are not letters share what is left.
+   as wide as every other. The keys at both ends are `--kz-side` letters wide,
+   whatever stands between them, so Delete stays under the finger as the keys
+   turn to signs, and the third row's few signs share what is left.
    Those take the subtle neutral button's fill, and a letter half of it, which
    is background/50 in light and /100 in dark. */
 @kozmos-owned {
   .kozmos-keyboard {
     --kz-key: calc((100% + 6px) / var(--kz-keys));
+    container-type: inline-size;
     display: grid;
+    width: 100%;
     gap: 6px;
     user-select: none;
     touch-action: manipulation;
@@ -16,10 +20,13 @@
     justify-content: center;
     gap: 6px;
   }
-  /* Its corner is a panel's less the 12 it stands in from the edge. */
+  /* Its corner is a panel's less the 12 it stands in from the edge. Its letter
+     is 20, and smaller where a key is narrower than the widest letter is. */
   .kozmos-keyboard-key {
     @apply text-xl font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
     flex: 0 0 calc(var(--kz-key) - 6px);
+    font-size: min(1.25rem, 64cqi / var(--kz-keys));
+    position: relative;
     min-width: 0;
     min-height: 3rem;
     display: grid;
@@ -37,10 +44,19 @@
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
+  /* Half the gap on each side is the key's too: no press falls between two. */
+  .kozmos-keyboard-key::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+  }
   .kozmos-keyboard-side {
     @apply text-base;
-    flex: 1 0 calc(1.5 * var(--kz-key) - 6px);
+    flex: 0 0 calc(var(--kz-side) * var(--kz-key) - 6px);
     --kz-fill: var(--components-subtle-buttons-neutral-button-background-idle);
+  }
+  .kozmos-keyboard-row:nth-child(3) > :not(.kozmos-keyboard-side) {
+    flex-grow: 1;
   }
   .kozmos-keyboard-side svg {
     width: 1.375rem;

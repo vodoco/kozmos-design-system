@@ -280,6 +280,21 @@ export { KozmosTourStep } from "./components/TourStep/TourStep";
 export { KozmosTreeSelect } from "./components/TreeSelect/TreeSelect";
 export { KozmosHotspot } from "./components/Hotspot/Hotspot";
 export type { KozmosHotspotTarget } from "./components/Hotspot/types";
+export { KozmosOnScreenKeyboard } from "./components/OnScreenKeyboard/OnScreenKeyboard";
+export {
+  ON_SCREEN_KEYBOARD_ARABIC,
+  ON_SCREEN_KEYBOARD_ENGLISH,
+  ON_SCREEN_KEYBOARD_FRENCH,
+  ON_SCREEN_KEYBOARD_GERMAN,
+  ON_SCREEN_KEYBOARD_RUSSIAN,
+  ON_SCREEN_KEYBOARD_SPANISH,
+  ON_SCREEN_KEYBOARD_TURKISH,
+} from "./components/OnScreenKeyboard/layouts";
+export type {
+  KozmosOnScreenKeyboardLabels,
+  KozmosOnScreenKeyboardLayout,
+  KozmosOnScreenKeyboardTarget,
+} from "./components/OnScreenKeyboard/types";
 export { KozmosToggleButton } from "./components/ToggleButton/ToggleButton";
 export { KozmosCameraViewfinder } from "./components/CameraViewfinder/CameraViewfinder";
 export { KozmosScannerViewfinder } from "./components/ScannerViewfinder/ScannerViewfinder";

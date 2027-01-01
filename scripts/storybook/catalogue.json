@@ -938,6 +938,13 @@
       ]
     },
     {
+      "file": "packages/react/src/components/OnScreenKeyboard/OnScreenKeyboard.stories.tsx",
+      "id": "core-inputs-onscreenkeyboard",
+      "title": "Core/Inputs/OnScreenKeyboard",
+      "component": "OnScreenKeyboard",
+      "exports": ["Default", "OneAlphabet", "RightToLeft"]
+    },
+    {
       "file": "packages/react/src/components/OTPInput/OTPInput.stories.tsx",
       "id": "components-otpinput",
       "title": "Core/Inputs/OTPInput",

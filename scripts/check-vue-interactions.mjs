@@ -7292,6 +7292,90 @@ const INTERACTIONS = {
    * closes it; with none (the welcome card), Escape leaves it open.
    */
   /**
+   * OnScreenKeyboard (decision 354): a tap types at the caret of the field,
+   * which keeps the focus, in every alphabet the story has; Delete takes the
+   * character back; the keys turn to signs and back with Delete where it was;
+   * and the keyboard is one stop for Tab.
+   */
+  async "on-screen-keyboard"(page) {
+    const field = page.locator("#storybook-root input").first();
+    const keyboard = page.locator(".kozmos-keyboard");
+    const key = (row, place) =>
+      keyboard
+        .locator(".kozmos-keyboard-row")
+        .nth(row)
+        .locator("button")
+        .nth(place);
+    const start = await field.inputValue();
+    await field.focus();
+    await field.evaluate((input) =>
+      input.setSelectionRange(input.value.length, input.value.length),
+    );
+    const typed = [];
+    const has = async (want) => {
+      await settle(page);
+      assert.equal(await field.inputValue(), want, `the field after ${typed}`);
+      assert.equal(
+        await field.evaluate((input) => input === document.activeElement),
+        true,
+        `the field keeps the focus (it is on ${await focused(page)})`,
+      );
+    };
+    const remove = keyboard
+      .locator(".kozmos-keyboard-row")
+      .nth(2)
+      .locator("button")
+      .last();
+    const language = key(3, 0);
+    const alphabets =
+      (await keyboard.locator("button svg").count()) > 1 ? 3 : 1;
+    for (let i = 0; i < alphabets; i++) {
+      const letter = await key(0, 1).textContent();
+      await press(key(0, 1));
+      typed.push(letter);
+      await has(start + letter);
+      const before = await remove.boundingBox();
+      await press(key(2, 0));
+      await has(start + letter);
+      assert.equal(
+        await key(0, 0).textContent(),
+        "1",
+        "its keys turn to signs",
+      );
+      const after = await remove.boundingBox();
+      assert(
+        Math.abs(before.x - after.x) < 0.6 &&
+          Math.abs(before.width - after.width) < 0.6,
+        `Delete stays under the finger: ${before.x} then ${after.x}`,
+      );
+      await press(key(2, 0));
+      await press(remove);
+      typed.push("Delete");
+      await has(start);
+      if (alphabets > 1) {
+        await press(language);
+        typed.push("the next alphabet");
+        await has(start);
+      }
+    }
+    await keyboard.locator("button").first().focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    const second = await key(0, 1).textContent();
+    assert.equal(
+      await field.inputValue(),
+      start + second,
+      "Enter on a key types it",
+    );
+    assert.equal(
+      await keyboard.locator('button[tabindex="0"]').count(),
+      1,
+      "one stop for Tab",
+    );
+    return `${typed.join(", ")}, in the field, which keeps the focus; one stop for Tab`;
+  },
+
+  /**
    * Hotspot (GAP-324): a dot on the control's top corner at the line's end,
    * hidden from readers, that rests with a still circle, ripples once more
    * when the control is hovered or focused, and leaves the press to it.
