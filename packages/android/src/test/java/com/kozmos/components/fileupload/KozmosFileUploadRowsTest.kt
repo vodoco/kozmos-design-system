@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -46,6 +47,7 @@ import com.kozmos.tokens.KozmosColors
 import com.kozmos.tokens.KozmosColorsDark
 import com.kozmos.tokens.LocalKozmosUseDarkTokens
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import kotlin.math.abs
@@ -380,5 +382,103 @@ class KozmosFileUploadRowsTest {
             }
         }
         assertEquals("files held that are not React's rows", emptyList<String>(), wrong)
+    }
+
+    /** The parts of the image preview of the first document, as laid out and as drawn. */
+    private class PreviewRead(val name: Rect, val size: Rect, val change: Rect, val remove: Rect)
+
+    private fun previewOf(dark: Boolean, fontScale: Float = 1f): Pair<PreviewRead, DrawnPixels> {
+        var read: PreviewRead? = null
+        paparazzi.live(durationMillis = 4000, content = {
+            val base = LocalContext.current
+            val resolver = resolverAnswering(base, Documents())
+            val context = object : ContextWrapper(base) {
+                override fun getContentResolver(): ContentResolver = resolver
+            }
+            CompositionLocalProvider(
+                LocalContext provides context,
+                LocalActivityResultRegistryOwner provides picker,
+                LocalKozmosUseDarkTokens provides dark,
+                LocalDensity provides androidx.compose.ui.unit.Density(LocalDensity.current.density, fontScale)
+            ) {
+                KozmosMaterialTheme {
+                    Column(Modifier.fillMaxWidth().background(if (dark) KozmosColorsDark.semanticsSurface0 else KozmosColors.semanticsSurface0).padding(16.dp)) {
+                        KozmosFileUpload(preview = KozmosFileUploadPreview.Image) {}
+                    }
+                }
+            }
+        }) {
+            frames(2)
+            read().merged.first { it.click != null }.click!!.invoke()
+            repeat(60) {
+                if (read().unmerged.any { "2.0 KB" in it.texts }) return@repeat
+                Thread.sleep(10)
+                frames(1)
+            }
+            frames(2)
+            val nodes = read()
+            read = PreviewRead(
+                name = nodes.unmerged.single { it.texts == listOf("Lageplan.pdf") }.bounds,
+                size = nodes.unmerged.single { it.texts == listOf("2.0 KB") }.bounds,
+                change = nodes.merged.single { it.click != null && it.texts == listOf("Change") }.bounds,
+                remove = nodes.merged.single { it.description == "Remove file: Lageplan.pdf" }.bounds
+            )
+        }
+        return checkNotNull(read) to DrawnPixels(checkNotNull(frames.last) { "nothing was drawn" })
+    }
+
+    /**
+     * The image preview is a row of the list with the image where the file's
+     * mark is, as React's (`fileUploadPreviewClass` is `FILE_UPLOAD_ITEM_CLASS`
+     * and a status). Compose's stood 8 in from the part's sides, 72 tall with a
+     * control's corners, edged in background/300 with no fill, and its two
+     * buttons touched (GAP-631).
+     */
+    @Test fun theImagePreviewIsARowOfTheList() {
+        val wrong = mutableListOf<String>()
+        for (dark in listOf(false, true)) {
+            val at = if (dark) "dark" else "light"
+            val page = (if (dark) KozmosColorsDark.semanticsSurface0 else KozmosColors.semanticsSurface0).toArgb()
+            val border = (if (dark) KozmosColorsDark.semanticsBorderSubtle else KozmosColors.semanticsBorderSubtle).toArgb()
+            val muted = (if (dark) KozmosColorsDark.primitivesColorsBackground100 else KozmosColors.primitivesColorsBackground100).toArgb()
+            val (read, pixels) = previewOf(dark)
+            fun near(what: String, actual: Float, expected: Float, tolerance: Float = 0.5f) {
+                if (abs(actual - expected) > tolerance) wrong += "$at: $what is $actual, React's $expected"
+            }
+            val row = rowsDrawn(pixels, page, 0, 300).singleOrNull()
+            if (row == null) { wrong += "$at: no one row drawn"; continue }
+            near("the height", row.height, 62f)
+            near("the left", row.left, 16f)
+            near("the right", row.right, pixels.width - 16f)
+            val middle = row.center.x.toInt()
+            if (!DrawnPixels.matches(pixels.argb(middle, row.top.toInt()), border, 4)) {
+                wrong += "$at: the edge is ${DrawnPixels.hex(pixels.argb(middle, row.top.toInt()))}, the container border ${DrawnPixels.hex(border)}"
+            }
+            val cut = (row.left.toInt() until middle).first { !DrawnPixels.matches(pixels.argb(it, row.top.toInt()), page, 6) } - row.left
+            if (cut < 13f || cut > 18f) wrong += "$at: the top edge starts $cut in from the side, a 20 radius's some 16"
+            // The image's round place, 40, 13 in from the side.
+            val y = row.center.y.toInt()
+            val round = (row.left.toInt() + 4 until read.name.left.toInt()).filter { DrawnPixels.matches(pixels.argb(it, y), muted, 4) }
+            if (round.isEmpty()) wrong += "$at: the image's place is ${DrawnPixels.hex(pixels.argb(row.left.toInt() + 33, y))}, muted ${DrawnPixels.hex(muted)}"
+            else {
+                near("the image's left", round.first() - row.left, 13f, 1f)
+                near("the image's width", round.size.toFloat(), 40f, 1f)
+            }
+            near("the name's distance from the side", read.name.left - row.left, 65f)
+            near("the size's distance from the side", read.size.left - row.left, 65f)
+            near("between the name's room and Change", read.change.left - read.name.right, 12f, if (read.name.right < read.change.left - 12f) 400f else 0.5f)
+            near("between Change and Remove", read.remove.left - read.change.right, 12f)
+            near("Remove's distance from the side", row.right - read.remove.right, 13f)
+            near("Remove's distance from the top", read.remove.top - row.top, 9f)
+        }
+        assertEquals("the image preview is not React's row", emptyList<String>(), wrong)
+    }
+
+    /** At twice the text, on a phone of 360, the buttons go under the name, which is whole, as the iPhone's. */
+    @Test fun atALargeTextThePreviewsButtonsAreUnderItsName() {
+        val (read, _) = previewOf(dark = false, fontScale = 2f)
+        assertTrue("Change at ${read.change.str()} is under the size at ${read.size.str()}", read.change.top >= read.size.bottom)
+        assertTrue("Remove at ${read.remove.str()} is beside Change at ${read.change.str()}", abs(read.remove.center.y - read.change.center.y) < 1f)
+        assertTrue("the name, ${read.name.width} wide, is whole", read.name.width > 150f)
     }
 }

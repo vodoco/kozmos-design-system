@@ -24,6 +24,7 @@ import com.kozmos.components.aimessagelist.KozmosAssistantAnnouncement
 import com.kozmos.components.aimessagelist.KozmosAssistantTurnVoice
 import com.kozmos.components.aimessagelist.KozmosSentMessage
 import com.kozmos.components.aimessagelist.LocalKozmosThreadEnd
+import com.kozmos.components.aimessagelist.kozmosThreadTurn
 import com.kozmos.components.aimessagelist.kozmosTurnBubbleWidth
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.tokens.KozmosDimensions
@@ -82,7 +83,7 @@ fun KozmosUserMessage(
     }
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer)
     Box(
-        modifier.fillMaxWidth().onGloballyPositioned {
+        Modifier.kozmosThreadTurn().then(modifier).fillMaxWidth().onGloballyPositioned {
             sent.coordinates = it
             if (!sent.placed) {
                 sent.placed = true

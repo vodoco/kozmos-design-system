@@ -15,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.ImeAction
 import com.kozmos.components.fieldwrapper.KozmosFieldState
-import com.kozmos.components.fieldwrapper.kozmosFieldButton
 import com.kozmos.components.fieldwrapper.rememberKozmosHeldText
 
 import com.kozmos.components.fieldwrapper.kozmosFieldEdge
@@ -26,8 +25,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -43,6 +40,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.fieldwrapper.KozmosFieldFrame
+import com.kozmos.components.fieldwrapper.kozmosFieldName
 import com.kozmos.components.fieldwrapper.kozmosFieldModifier
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosInError
@@ -56,6 +54,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.tooling.preview.Preview
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
+import com.kozmos.components.input.KozmosAutoComplete
+import com.kozmos.components.input.kozmosAutofill
+import com.kozmos.components.fieldwrapper.KozmosFieldButton
+import com.kozmos.components.fieldwrapper.kozmosFieldButton
 
 /**
  * A search field. With [clearable], a clear button at its end while it holds
@@ -97,6 +99,11 @@ import com.kozmos.components.themeprovider.KozmosMaterialTheme
  * (GAP-473): React's `inputMode` is its `keyboardType`, `autoCapitalize`
  * its `capitalization`, `enterKeyHint` its `imeAction`, search by default,
  * as a `type="search"` field's key is, and while the caller's names none.
+ *
+ * [readOnly], it says [readOnlyLabel] in its state, as every field does
+ * (GAP-490): React's `readOnly` input is said by the browser.
+ * [autoComplete] is what it holds, for the phone to offer what it has saved
+ * (GAP-474).
  */
 @Composable
 fun KozmosSearch(
@@ -116,11 +123,13 @@ fun KozmosSearch(
     maxLength: Int? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    readOnlyLabel: String = KozmosFieldState.READ_ONLY_LABEL,
+    autoComplete: KozmosAutoComplete? = null,
     // Last, so a trailing lambda is still the clear's.
     onClear: (() -> Unit)? = null
 ) {
     val inError = kozmosInError(error, errorMessage)
-    val named = label?.takeIf { it.isNotBlank() }
+    val named = kozmosFieldName(label)
     val trackEvent = LocalKozmosAnalytics.current
     val focus = remember { FocusRequester() }
     // Whether the Escape now held down cleared the field: its release is ours too.
@@ -165,13 +174,14 @@ fun KozmosSearch(
         modifier = parts.semantics
             .fillMaxWidth()
             .focusRequester(focus)
+            .kozmosAutofill(autoComplete, enabled && !readOnly, held::fill)
             // Named by its label; required and in error said on the field
             // (GAP-236, GAP-375, GAP-469).
             .semantics {
                 if (named != null) contentDescription = named
                 kozmosFieldState(
-                    readOnly = false,
-                    readOnlyLabel = "",
+                    readOnly = readOnly && enabled,
+                    readOnlyLabel = readOnlyLabel,
                     inError = inError,
                     errorMessage = errorMessage,
                     required = required,
@@ -221,20 +231,40 @@ fun KozmosSearch(
                     inner()
                 }
                 if (canClear) {
-                    IconButton(
-                        onClick = clear,
-                        modifier = Modifier.kozmosFieldButton(),
-                        colors = IconButtonDefaults.iconButtonColors(contentColor = KozmosThemeTokens.primitivesColorsForeground400)
-                    ) {
-                        // Pointr's x-close at 16, as the web's (decision 253).
-                        Icon(KozmosPointrIcons.XClose, contentDescription = clearLabel, modifier = Modifier.size(16.dp))
-                    }
+                    // Pointr's x-close at 16, as the web's (decision 253).
+                    KozmosFieldButton(KozmosPointrIcons.XClose, clearLabel, clear, Modifier.kozmosFieldButton())
                 }
             }
         }
     )
     }
 }
+
+/** [KozmosSearch] as it was before its `readOnlyLabel` and `autoComplete`: a call that passes it all by position is this one. */
+@Composable
+fun KozmosSearch(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier,
+    enabled: Boolean,
+    readOnly: Boolean,
+    label: String?,
+    error: Boolean,
+    errorMessage: String?,
+    clearable: Boolean,
+    clearLabel: String,
+    required: Boolean,
+    requiredLabel: String,
+    maxLength: Int?,
+    keyboardOptions: KeyboardOptions,
+    keyboardActions: KeyboardActions,
+    onClear: (() -> Unit)?
+) = KozmosSearch(
+    value, onValueChange, placeholder, modifier, enabled, readOnly, label, error, errorMessage, clearable, clearLabel,
+    required, requiredLabel, maxLength, keyboardOptions, keyboardActions,
+    readOnlyLabel = KozmosFieldState.READ_ONLY_LABEL, autoComplete = null, onClear = onClear
+)
 
 @Preview(name = "In error, with words", widthDp = 360)
 @Composable

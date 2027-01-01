@@ -288,6 +288,44 @@ describe("Calendar", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps the pressed month button, and focus on it, as the month moves (GAP-332)", () => {
+    render(<Calendar {...base} defaultValue="2026-05-25" months={2} />);
+    const next = screen.getByRole("button", { name: "Next month" });
+    const title = screen.getByText("June 2026");
+    next.focus();
+    fireEvent.click(next);
+    expect(focused()).toBe(next);
+    fireEvent.click(next);
+    expect(focused()).toBe(next);
+    // The title is the same live region with the next month's words in it, so
+    // a screen reader says them: a region drawn anew says nothing.
+    expect(title).toBeInTheDocument();
+    expect(title).toHaveTextContent("August 2026");
+  });
+
+  it("gives focus to the day when the button pressed is the last month's, and disabled by it (GAP-332)", () => {
+    render(
+      <Calendar
+        {...base}
+        defaultValue="2026-05-25"
+        min="2026-04-10"
+        max="2026-06-20"
+      />,
+    );
+    const next = screen.getByRole("button", { name: "Next month" });
+    next.focus();
+    fireEvent.click(next);
+    expect(next).toBeDisabled();
+    expect(focused()).toBe(day("Saturday, June 20, 2026"));
+    const previous = screen.getByRole("button", { name: "Previous month" });
+    previous.focus();
+    fireEvent.click(previous);
+    expect(focused()).toBe(previous);
+    fireEvent.click(previous);
+    expect(previous).toBeDisabled();
+    expect(focused()).toBe(day("Monday, April 20, 2026"));
+  });
+
   it("shows a controlled month and reports the next one", () => {
     const onMonthChange = vi.fn();
     render(

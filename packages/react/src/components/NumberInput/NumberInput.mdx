@@ -209,14 +209,22 @@ fun WidthField(width: Double?, onWidthChange: (Double?) -> Unit) {
 
 On SwiftUI and Compose the field itself says it is read only and says its error (GAP-235, GAP-236): Compose
 puts "Read only" in the field's state description (`readOnlyLabel`, for the product's own words) and the error
-message as the field's `error`; SwiftUI says "Read only", then the error message, as the field's accessibility hint
-(`readOnlyLabel` too). SwiftUI draws a read-only field read only, not disabled (decision 222): its value at full
+message as the field's `error`; SwiftUI says the error right after the field's name and value, whatever the reader's
+"Speak Hints" setting (GAP-394; its name, "Error", is looked up in your app's strings), and "Read only" as its
+accessibility hint (`readOnlyLabel` too). The field is named by its `label`, never by its placeholder (GAP-492). SwiftUI draws a read-only field read only, not disabled (decision 222): its value at full
 strength and selectable, never dimmed, as React's and Compose's; so are its date and time pickers and ColorPicker.
 
 - Steppers are real buttons with accessible names, reachable by keyboard.
 - Arrow keys step the value; the field stays usable without the buttons.
 - Clamping happens on commit, not per keystroke, so typing "12" into a field
   with `min={10}` is not rewritten to "10" after the first character.
+
+## On a phone's keyboard
+
+SwiftUI and Compose open a number's keyboard, and take another. In SwiftUI it is `keyboardType` (GAP-496):
+`.decimalPad` for React's `inputMode="decimal"`, `.numberPad` for `numeric`. A pad has large keys, and no minus sign
+or return key, so keep the default where a number can be negative. A number is read as its region types it: "3,5" where
+the region writes a comma. In Compose it is `keyboardOptions`.
 
 ## In Safari
 
@@ -232,7 +240,9 @@ Fields in Safari has the detail.
 A number the selected features do not share is shown as "Multiple values" with `mixed`, until a typed
 number edits it. The steppers are disabled while it is mixed, on every platform and in Figma: a step
 would start from nothing and write that number over every selected feature's own. `onResetMixed`
-offers "Reset to multiple values" once edited. Input's page has the whole of it (GAP-153).
+offers "Reset to multiple values" once edited. Input's page has the whole of it (GAP-153). `maxLength`
+limits what is typed into it, as the field is text until it is left, on every platform (GAP-471); a
+number is bounded by `min` and `max`.
 
 <Canvas of={NumberInputStories.MixedValue} />
 

@@ -36,7 +36,7 @@ public struct KozmosPOIResultGroup: View {
     @State private var uncontrolledExpanded: Bool
     @State private var hovered = false
     @StateObject private var scroll: KozmosPOIResultGroupScroll
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
     @Environment(\.kozmosPanelScrollEnabled) private var scrollEnabled
     /// The list it is in, where that brings the selected result into view
     /// itself.

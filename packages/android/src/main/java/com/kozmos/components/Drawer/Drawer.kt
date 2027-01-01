@@ -1,24 +1,32 @@
 package com.kozmos.components.drawer
 
 import android.view.WindowManager
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.onConsumedWindowInsetsChanged
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -44,18 +52,28 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
+import androidx.core.view.WindowCompat
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosCorner
 import com.kozmos.components.surface.KozmosEdge
@@ -66,6 +84,8 @@ import com.kozmos.components.surface.kozmosCornerTitle
 import com.kozmos.components.surface.kozmosEdgeLine
 import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.components.surface.kozmosShadow
+import com.kozmos.providers.KozmosAnalyticsEvent
+import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
@@ -98,6 +118,13 @@ enum class KozmosDrawerPlacement {
 /** A floating inline drawer's widest, and its distance from every edge of its region. */
 internal val KozmosDrawerInlineMaxWidth = 420.dp
 internal val KozmosDrawerInlineEdge = KozmosDimensions.primitivesLayoutSpacing200
+
+/**
+ * How much of the page a drawer at a side always leaves beside it (decision
+ * 334): enough to press, which closes the drawer, and to see that the page is
+ * still there.
+ */
+internal val KozmosDrawerStrip = 48.dp
 
 /**
  * The close's words by default, and the scrim's, which closes a fixed drawer
@@ -161,13 +188,27 @@ fun KozmosDrawer(
     drawerContent: @Composable ColumnScope.() -> Unit,
     content: @Composable () -> Unit
 ) {
+    // Open from the start, it is there: a phone that is turned does not bring
+    // it in again. It moves as `open` changes (GAP-620).
+    val presence = remember { MutableTransitionState(open) }
+    presence.targetState = open
+    // It leaves the way it came, whatever the app says of a closed one.
+    val place = remember { arrayOf(side to placement) }
+    if (open) place[0] = side to placement
+    // Asked for once: on its way out it is closed already.
+    val isOpen by rememberUpdatedState(open)
+    val dismissed by rememberUpdatedState(drawerClosedBy(onDismissRequest))
+    val dismiss = remember { { if (isOpen) dismissed() } }
+
     Box(modifier = modifier.fillMaxSize()) {
         content()
 
-        if (open && placement == KozmosDrawerPlacement.Inline) {
-            InlineDrawer(side, showCloseButton, label, closeLabel, onDismissRequest, drawerContent)
-        } else if (open) {
-            // A window of its own while it is open, as KozmosDialog's
+        val move = if (presence.currentState || presence.targetState) rememberDrawerMove(presence) else null
+        val (from, where) = place[0]
+        if (move != null && where == KozmosDrawerPlacement.Inline) {
+            InlineDrawer(from, showCloseButton, label, closeLabel, dismiss, move, drawerContent)
+        } else if (move != null) {
+            // A window of its own while it is shown, as KozmosDialog's
             // (GAP-372): TalkBack walks the drawer alone, the page's controls
             // under its scrim left in the page's window, which this one
             // covers. It was drawn here, in the caller's box, where TalkBack
@@ -176,7 +217,7 @@ fun KozmosDrawer(
             // on back wherever it is shown, needing no back dispatcher of the
             // host's.
             Dialog(
-                onDismissRequest = onDismissRequest,
+                onDismissRequest = dismiss,
                 properties = DialogProperties(
                     dismissOnBackPress = dismissible,
                     dismissOnClickOutside = dismissible,
@@ -184,33 +225,58 @@ fun KozmosDrawer(
                     decorFitsSystemWindows = false
                 )
             ) {
-                KozmosDrawerWindowKeepsItsLook()
-                KozmosFixedDrawerLayer(side, showCloseButton, label, closeLabel, onDismissRequest, dismissible, drawerContent)
+                KozmosDrawerWindow(move.leaving, reachesTheFoot = from != KozmosDrawerSide.Top)
+                KozmosFixedDrawerLayer(from, showCloseButton, label, closeLabel, dismiss, dismissible, move, drawerContent)
             }
         }
     }
 }
 
 /**
- * The drawer's window adds nothing of its own: no dim, as the drawer draws
- * its own scrim, and no motion, as the drawer drawn in place had none. A
- * dialog window takes both from its theme.
+ * What the visitor's own closing does: it is counted, then the app is asked,
+ * as on the web. The app's own changes of `open` are not counted (GAP-648).
  */
 @Composable
-private fun KozmosDrawerWindowKeepsItsLook() {
-    val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+private fun drawerClosedBy(onDismissRequest: () -> Unit): () -> Unit {
+    val trackEvent = LocalKozmosAnalytics.current
+    return {
+        trackEvent(KozmosAnalyticsEvent(component = "Drawer", eventName = "drawer_closed"))
+        onDismissRequest()
+    }
+}
+
+/**
+ * The drawer's window adds nothing of its own: no dim and no motion, as the
+ * drawer draws its own scrim and its own way in. A dialog window takes both
+ * from its theme. While the drawer is [leaving] the page has its touches, its
+ * keys and back again, as if the window had gone. Where the drawer
+ * [reachesTheFoot] the phone's own buttons stand on it, so they are dark on a
+ * light one and light on a dark one.
+ */
+@Composable
+private fun KozmosDrawerWindow(leaving: Boolean, reachesTheFoot: Boolean) {
+    val view = LocalView.current
+    val window = (view.parent as? DialogWindowProvider)?.window
+    val light = KozmosThemeTokens.semanticsSurface0.luminance() > 0.5f
     SideEffect {
+        if (window != null && reachesTheFoot) WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = light
         window?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         window?.setWindowAnimations(0)
+        val asleep = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        window?.setFlags(if (leaving) asleep else 0, asleep)
     }
 }
 
 /**
  * What an open fixed drawer's window holds: the scrim over the whole window,
- * a button named by [closeLabel] that closes it, and inside the system bars
- * the panel at its side, a pane named by [label], with its close. Drawn apart
- * from the window so its layout can be read on its own, as
- * `KozmosDialogPanel` is.
+ * a button named by [closeLabel] that closes it, and the panel at its side, a
+ * pane named by [label], with its close. Drawn apart from the window so its
+ * layout can be read on its own, as `KozmosDialogPanel` is.
+ *
+ * A panel at a side starts 16 under the status bar, where the tall bottom
+ * sheet stops (decision 341), so its top faces the page too; with no bar there
+ * it is as tall as the window. One at a side or at the foot runs to the foot,
+ * under the navigation bar, and what it holds keeps clear of that bar.
  */
 @Composable
 internal fun KozmosFixedDrawerLayer(
@@ -220,13 +286,20 @@ internal fun KozmosFixedDrawerLayer(
     closeLabel: String,
     onDismissRequest: () -> Unit,
     dismissible: Boolean = true,
+    move: DrawerMove? = null,
     drawerContent: @Composable ColumnScope.() -> Unit
 ) {
-    Box(modifier = Modifier.fillMaxSize()) {
+    val scrim = KozmosThemeTokens.semanticsOverlayScrim
+    val bars = WindowInsets.systemBars
+    val sideways = side == KozmosDrawerSide.Left || side == KozmosDrawerSide.Right
+    val underBar = sideways && bars.getTop(LocalDensity.current) > 0
+    val outside = if (side == KozmosDrawerSide.Top) bars else bars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
+    val toPage = if (underBar) setOf(facingEdge(side), KozmosEdge.Top) else setOf(facingEdge(side))
+    Box(modifier = if (move?.leaving == true) Modifier.fillMaxSize().onlySeen() else Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(KozmosThemeTokens.semanticsOverlayScrim)
+                .drawBehind { drawRect(scrim, alpha = move?.shaded ?: 1f) }
                 .then(
                     if (dismissible) {
                         // A named action, as the close is: TalkBack reads
@@ -249,20 +322,30 @@ internal fun KozmosFixedDrawerLayer(
         )
 
         // The window reaches the screen's edges, so the scrim covers the
-        // system bars as the web's and SwiftUI's do; the panel and its close
-        // keep inside them.
-        Box(modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars)) {
+        // system bars as the web's and SwiftUI's do.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(outside)
+                .padding(top = if (underBar) KozmosDimensions.primitivesLayoutSpacing200 else 0.dp)
+        ) {
             Surface(
                 // A pane named by its title or label, as Compose's own sheets
                 // announce themselves.
-                modifier = drawerSurfaceModifier(side)
+                modifier = (if (move == null) Modifier else Modifier.onItsWay(move, side, outside))
+                    .then(drawerSurfaceModifier(side))
                     .semantics { if (label != null) paneTitle = label }
-                    .kozmosEdgeLine(facingEdge(side), drawerShape(side), KozmosThemeTokens.semanticsBorderSubtle),
+                    .kozmosEdgeLine(toPage, drawerShape(side), KozmosThemeTokens.semanticsBorderSubtle),
                 shape = drawerShape(side),
                 // Its shadow is the modifier's, one, from the role.
                 color = KozmosThemeTokens.semanticsSurface0
             ) {
-                Box(Modifier.kozmosInsideEdge(facingEdge(side))) {
+                Box(
+                    Modifier
+                        .kozmosInsideEdge(facingEdge(side))
+                        .then(if (underBar) Modifier.kozmosInsideEdge(KozmosEdge.Top) else Modifier)
+                        .windowInsetsPadding(bars.only(WindowInsetsSides.Bottom))
+                ) {
                     Column(
                         // As wide as the panel, and a side one's as tall: the
                         // box beside the close leaves both to it.
@@ -342,20 +425,24 @@ fun KozmosDrawer(
     modifier: Modifier = Modifier,
     screenContent: @Composable () -> Unit = {}
 ) {
+    // An app often empties the words as it closes the drawer, which leaves with those it had.
+    val held = remember { arrayOf(content) }
+    if (open) held[0] = content
+    val shown = held[0]
     KozmosDrawer(
         open = open,
         onDismissRequest = onDismissRequest,
         modifier = modifier,
-        side = content.side,
+        side = shown.side,
         // Inline, the close is the header's own, in its row: the panel's
         // title never runs under it.
-        showCloseButton = content.showCloseButton && content.placement == KozmosDrawerPlacement.Fixed,
-        placement = content.placement,
-        label = content.title,
-        closeLabel = content.closeLabel,
-        dismissible = content.dismissible,
+        showCloseButton = shown.showCloseButton && shown.placement == KozmosDrawerPlacement.Fixed,
+        placement = shown.placement,
+        label = shown.title,
+        closeLabel = shown.closeLabel,
+        dismissible = shown.dismissible,
         drawerContent = {
-            KozmosDrawerWords(content, onDismissRequest)
+            KozmosDrawerWords(shown, onDismissRequest)
         },
         content = screenContent
     )
@@ -596,7 +683,7 @@ fun KozmosDrawerHeader(
             // In the panel's corner, where a fixed drawer's is beside the
             // same title: past the header's end and top by 8, into the 16 a
             // drawer has round its content.
-            KozmosModalCloseButton(onDismissRequest, closeLabel, Modifier.kozmosCornerEnd(takesHeight = false))
+            KozmosModalCloseButton(drawerClosedBy(onDismissRequest), closeLabel, Modifier.kozmosCornerEnd(takesHeight = false))
         }
     }
 }
@@ -647,6 +734,7 @@ internal fun Modifier.takingNoHeight(middle: Dp = 0.dp): Modifier = layout { mea
     layout(placeable.width, 0) { placeable.place(0, middle.roundToPx() - placeable.height / 2) }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun KozmosDrawer(
     drawerContent: @Composable ColumnScope.() -> Unit,
@@ -654,16 +742,29 @@ fun KozmosDrawer(
     drawerState: DrawerState = rememberDrawerState(initialValue = DrawerValue.Closed),
     content: @Composable () -> Unit
 ) {
+    // 64 of the page beside it, or the strip clear of a bar or a cutout there (decision 334).
+    val more = KozmosDimensions.primitivesLayoutSpacing700 - KozmosDrawerStrip
+    val beside = WindowInsets(left = more, right = more)
+        .union(WindowInsets.systemBars.union(WindowInsets.displayCutout))
+        .only(WindowInsetsSides.End)
+    // 16 under the status bar (decision 341), but for one that stands under it already, in a page's own bars.
+    var kept by remember { mutableStateOf(WindowInsets(0)) }
+    val bar = WindowInsets.systemBars.only(WindowInsetsSides.Top)
+    val underBar = bar.exclude(kept).getTop(LocalDensity.current) > 0
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
             ModalDrawerSheet(
-                modifier = Modifier.padding(end = KozmosDimensions.primitivesLayoutSpacing700)
+                modifier = Modifier
+                    .windowInsetsPadding(beside)
+                    .padding(end = KozmosDrawerStrip)
+                    .windowInsetsPadding(bar)
+                    .padding(top = if (underBar) KozmosDimensions.primitivesLayoutSpacing200 else 0.dp)
             ) {
                 drawerContent()
             }
         },
-        modifier = modifier,
+        modifier = modifier.onConsumedWindowInsetsChanged { kept = it },
         content = content
     )
 }
@@ -683,6 +784,7 @@ private fun androidx.compose.foundation.layout.BoxScope.InlineDrawer(
     label: String?,
     closeLabel: String,
     onDismissRequest: () -> Unit,
+    move: DrawerMove,
     drawerContent: @Composable ColumnScope.() -> Unit
 ) {
     val floats = side == KozmosDrawerSide.Left || side == KozmosDrawerSide.Right
@@ -690,6 +792,8 @@ private fun androidx.compose.foundation.layout.BoxScope.InlineDrawer(
     val line = KozmosThemeTokens.semanticsBorderSubtle
     Surface(
         modifier = inlineDrawerModifier(side)
+            .onItsWay(move, side, if (floats) WindowInsets(KozmosDrawerInlineEdge, KozmosDrawerInlineEdge, KozmosDrawerInlineEdge, KozmosDrawerInlineEdge) else WindowInsets(0))
+            .then(if (move.leaving) Modifier.onlySeen() else Modifier)
             .kozmosShadow(KozmosShadowRole.Overlay, shape)
             // A floating one's line is all the way round; one at its edge has
             // it where it faces the page.
@@ -747,13 +851,13 @@ private fun androidx.compose.foundation.layout.BoxScope.drawerSurfaceModifier(si
     when (side) {
         KozmosDrawerSide.Left -> Modifier
             .fillMaxHeight()
-            .kozmosFixedDrawerWidth()
+            .kozmosFixedDrawerWidth(side)
             .align(Alignment.CenterStart)
             .kozmosShadow(KozmosShadowRole.Overlay, drawerShape(side))
 
         KozmosDrawerSide.Right -> Modifier
             .fillMaxHeight()
-            .kozmosFixedDrawerWidth()
+            .kozmosFixedDrawerWidth(side)
             .align(Alignment.CenterEnd)
             .kozmosShadow(KozmosShadowRole.Overlay, drawerShape(side))
 
@@ -765,21 +869,29 @@ private fun androidx.compose.foundation.layout.BoxScope.drawerSurfaceModifier(si
 
         KozmosDrawerSide.Bottom -> Modifier
             .fillMaxWidth()
-            .heightIn(max = drawerMostHeight())
+            .heightIn(max = drawerMostHeight() + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding())
             .align(Alignment.BottomCenter)
             .kozmosShadow(KozmosShadowRole.Overlay, drawerShape(side))
     }
 
 /**
- * A fixed side drawer's width: its window's, at most 384, as React's
- * `min(100vw, 24rem)`: a phone narrower than that gives it all it has. A cap
- * after a fill cannot undo it, so both are here.
+ * A fixed side drawer's width: 384, or its window's less [KozmosDrawerStrip]
+ * where that is narrower (decision 334): a phone 360 wide gives it 312. The
+ * box it is in keeps clear of the system's bars; a cutout on the page's side
+ * that reaches past them hides page too, so it is not counted in the strip.
  */
-private fun Modifier.kozmosFixedDrawerWidth(): Modifier = layout { measurable, constraints ->
-    val width = minOf(constraints.maxWidth, 384.dp.roundToPx())
-        .coerceAtLeast(constraints.minWidth)
-    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
-    layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
+@Composable
+private fun Modifier.kozmosFixedDrawerWidth(side: KozmosDrawerSide): Modifier {
+    val cutout = WindowInsets.displayCutout.exclude(WindowInsets.systemBars)
+    return layout { measurable, constraints ->
+        val pageAtTheRight = (side == KozmosDrawerSide.Left) == (layoutDirection == LayoutDirection.Ltr)
+        val hidden = if (pageAtTheRight) cutout.getRight(this, layoutDirection) else cutout.getLeft(this, layoutDirection)
+        // A cap after a fill cannot undo it, so both are here.
+        val width = minOf(constraints.maxWidth - hidden - KozmosDrawerStrip.roundToPx(), 384.dp.roundToPx())
+            .coerceAtLeast(constraints.minWidth)
+        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+        layout(placeable.width, placeable.height) { placeable.placeRelative(0, 0) }
+    }
 }
 
 /** How tall a top or bottom drawer grows with what it holds: 80% of the window, as React's `80vh`. */

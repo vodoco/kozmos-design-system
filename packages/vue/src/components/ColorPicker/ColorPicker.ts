@@ -15,6 +15,7 @@ import {
   cn,
   COLOR_PICKER_AREA_CLASS,
   COLOR_PICKER_AREA_THUMB_CLASS,
+  COLOR_PICKER_BOXES,
   COLOR_PICKER_CLASS,
   COLOR_PICKER_CONTROL_CLASS,
   COLOR_PICKER_DEFAULT_PRESETS,
@@ -24,6 +25,7 @@ import {
   COLOR_PICKER_HUE_PAINT,
   COLOR_PICKER_INPUT_CLASS,
   COLOR_PICKER_INPUT_ROOM_CLASS,
+  COLOR_PICKER_LABELS,
   COLOR_PICKER_PANEL_CLASS,
   COLOR_PICKER_PRESET_COLUMNS,
   COLOR_PICKER_PRESETS_CLASS,
@@ -36,7 +38,6 @@ import {
   COLOR_PICKER_TOGGLE_ICON_CLASS,
   COLOR_PICKER_VALUE_CLASS,
   COLOR_PICKER_VALUES_CLASS,
-  COLOR_PICKER_WORDS,
   colorPickerAreaBackground,
   colorPickerAreaKey,
   colorPickerAreaPoint,
@@ -76,13 +77,9 @@ import {
   KozmosSelectValue,
 } from "../Select/Select";
 import { KozmosSlider } from "../Slider/Slider";
-import type { KozmosColorPickerFormat } from "./types";
+import type { KozmosColorPickerFormat, KozmosColorPickerLabels } from "./types";
 
 type Rgb = { r: number; g: number; b: number };
-
-/** A value's box in the label that holds its touch target (GAP-523). */
-const inTarget = (box: VNode, className?: string) =>
-  h("label", { class: cn(COLOR_PICKER_TARGET_CLASS, className) }, [box]);
 
 const FORMATS = [
   ["hex", "HEX"],
@@ -124,6 +121,60 @@ const choice = ({
 
 const valueOf = (event: Event) =>
   (event.currentTarget as HTMLInputElement).value;
+
+/**
+ * A field's change, as React's onChange hears an `<input>`: on `input` or
+ * `change`, once for each new value (React's value tracker), the value it was
+ * drawn with being `drawn`.
+ */
+const changes = (drawn: unknown, handler: (event: Event) => void) => {
+  const heard = (event: Event) => {
+    if (valueOf(event) !== String(drawn)) handler(event);
+  };
+  return { onInput: heard, onChange: heard };
+};
+
+/**
+ * One of the panel's values, in the label that holds its touch target
+ * (GAP-523): a number up to `max`, or without one a text. What is typed counts
+ * with each key and stays as typed until the box is left, which then shows
+ * the colour that stands (GAP-622).
+ */
+const ValueBox = defineComponent({
+  name: "KozmosColorPickerValueBox",
+  inheritAttrs: false,
+  props: {
+    max: { type: Number, default: undefined },
+    targetClass: { type: String, default: undefined },
+    value: { type: [Number, String], required: true },
+  },
+  emits: { type: (_text: string) => true },
+  setup(props, { attrs, emit }) {
+    const typed = ref<string | null>(null);
+    return () => {
+      const shown = typed.value ?? props.value;
+      return h(
+        "label",
+        { class: cn(COLOR_PICKER_TARGET_CLASS, props.targetClass) },
+        [
+          h("input", {
+            ...(props.max === undefined
+              ? { type: "text" }
+              : { type: "number", min: 0, max: props.max }),
+            ...attrs,
+            class: cn(COLOR_PICKER_CONTROL_CLASS, normalizeClass(attrs.class)),
+            value: shown,
+            onBlur: () => (typed.value = null),
+            ...changes(shown, (event) => {
+              typed.value = valueOf(event);
+              emit("type", typed.value);
+            }),
+          }),
+        ],
+      );
+    };
+  },
+});
 
 /**
  * Vue's counterpart of React's ColorPicker: a hex field inside a
@@ -171,6 +222,11 @@ export const KozmosColorPicker = defineComponent({
     },
     helperText: { type: String, default: undefined },
     label: { type: String, default: undefined },
+    /** The picker's own words, in the app's language: those left out stay English. */
+    labels: {
+      type: Object as PropType<Partial<KozmosColorPickerLabels>>,
+      default: undefined,
+    },
     /** Whether the panel is open: `v-model:open`. */
     open: { type: Boolean, default: undefined },
     paletteLabel: { type: String, default: "Kozmos Design System 2.0" },
@@ -217,17 +273,14 @@ export const KozmosColorPicker = defineComponent({
     const internalOpen = ref(props.defaultOpen);
     const internalFormat = ref<KozmosColorPickerFormat>(props.defaultFormat);
 
-    // What a controlled field has had typed into it, kept while it is no
-    // colour yet (GAP-318): the field shows it, the colour stays the owner's.
+    // What the field has had typed into it, kept while it is no colour yet
+    // (GAP-318): the field shows it, the colour stays what it was.
     const draft = ref<ColorPickerDraft | null>(null);
 
     const isControlled = () => props.modelValue !== undefined;
     const textValue = () =>
       isControlled() ? props.modelValue || "" : internalValue.value;
-    const fieldText = () =>
-      isControlled()
-        ? colorPickerFieldText(textValue(), draft.value)
-        : internalValue.value;
+    const fieldText = () => colorPickerFieldText(textValue(), draft.value);
     // A draft the field no longer shows is dropped, as React's: the owner has
     // refused it or moved past it, and its colour coming back draws the colour.
     watch([draft, fieldText], () => {
@@ -236,8 +289,11 @@ export const KozmosColorPicker = defineComponent({
     const currentValue = () => normalizeHexColor(textValue());
     // The HSL last chosen, which its hex cannot always keep (GAP-319, 604).
     const chosenHsl = ref<ColorPickerHsl | null>(null);
+    // The hue last shown, which a grey after it keeps: written as it is drawn,
+    // so not a state to draw again for.
+    let shownHue: number | null = null;
     const currentHsl = () =>
-      colorPickerHeldHsl(currentValue(), chosenHsl.value);
+      colorPickerHeldHsl(currentValue(), chosenHsl.value, shownHue);
 
     /**
      * Each control is drawn from the state, as React's controlled ones: a
@@ -247,24 +303,33 @@ export const KozmosColorPicker = defineComponent({
      */
     const redraw = () => instance?.proxy?.$forceUpdate();
 
-    const commitValue = (nextValue: string) => {
-      const normalized = normalizeHexColor(nextValue, currentValue());
+    // A drag on the square or the hue: the colour it began on, and the one it
+    // is on. Analytics hears of it once, as it ends (GAP-625).
+    let drag: { from: string; to: string } | null = null;
+    const tell = (from: string, to: string) => {
+      if (to !== from)
+        trackEvent("ColorPicker", "color_changed", { value: to });
+    };
+    const startDrag = () => {
+      drag = { from: currentValue(), to: currentValue() };
+    };
+    const endDrag = () => {
+      const ended = drag;
+      drag = null;
+      if (ended) tell(ended.from, ended.to);
+    };
+
+    /** A colour chosen, or typed whole: kept, and said. */
+    const say = (normalized: string) => {
+      const from = currentValue();
       if (!isControlled()) internalValue.value = normalized;
-      draft.value = null;
-      trackEvent("ColorPicker", "color_changed", { value: normalized });
+      if (drag) drag.to = normalized;
+      else tell(from, normalized);
       emit("update:modelValue", normalized);
     };
-    /** Typed text: kept as typed, controlled too (GAP-318), said once it is a colour. */
-    const typed = (nextValue: string) => {
-      if (isControlled()) draft.value = { text: nextValue, over: textValue() };
-      else internalValue.value = nextValue;
-    };
-    const sayTyped = (nextValue: string) => {
-      if (isHexColor(nextValue)) {
-        const normalized = normalizeHexColor(nextValue);
-        trackEvent("ColorPicker", "color_changed", { value: normalized });
-        emit("update:modelValue", normalized);
-      }
+    const commitValue = (nextValue: string) => {
+      draft.value = null;
+      say(normalizeHexColor(nextValue, currentValue()));
     };
     const setOpen = (nextOpen: boolean) => {
       if (props.open === undefined) internalOpen.value = nextOpen;
@@ -306,38 +371,6 @@ export const KozmosColorPicker = defineComponent({
         handler(event);
         redraw();
       };
-    /**
-     * A field's change, as React's onChange hears an `<input>`: on `input`
-     * or `change`, once for each new value (React's value tracker), the
-     * value it was drawn with being `drawn`.
-     */
-    const changes = (drawn: unknown, handler: (event: Event) => void) => {
-      const heard = held((event: Event) => {
-        if (valueOf(event) !== String(drawn)) handler(event);
-      });
-      return { onInput: heard, onChange: heard };
-    };
-
-    const numberField = (
-      label: string,
-      max: number,
-      value: number,
-      disabled: boolean,
-      onChange: (value: number) => void,
-    ) =>
-      inTarget(
-        h("input", {
-          type: "number",
-          "aria-label": label,
-          class: COLOR_PICKER_CONTROL_CLASS,
-          min: 0,
-          max,
-          value,
-          disabled,
-          ...changes(value, (event) => onChange(Number(valueOf(event)))),
-        }),
-      );
-
     return () => {
       const {
         class: className,
@@ -365,6 +398,7 @@ export const KozmosColorPicker = defineComponent({
       const isOpen = Boolean(props.open ?? internalOpen.value);
       const rgb = hexToRgb(value);
       const hsl = currentHsl();
+      shownHue = hsl.h;
       const hueColor = colorPickerHueColor(hsl);
       const describedBy = colorPickerDescribedBy({
         hasDescription: !!slots.description,
@@ -378,16 +412,20 @@ export const KozmosColorPicker = defineComponent({
         normalizeHexColor(preset),
       );
       const pickerDisabled = disabled || readOnly;
+      const words = { ...COLOR_PICKER_LABELS, ...props.labels };
 
       const row = h("div", { class: COLOR_PICKER_ROW_CLASS }, [
         h("label", { class: COLOR_PICKER_SWATCH_LABEL_CLASS }, [
           h("input", {
             type: "color",
-            "aria-label": COLOR_PICKER_WORDS.swatch(props.label),
+            "aria-label": words.swatch(props.label),
             class: COLOR_PICKER_SWATCH_CLASS,
             value,
             disabled: pickerDisabled,
-            ...changes(value, (event) => commitValue(valueOf(event))),
+            ...changes(
+              value,
+              held((event: Event) => commitValue(valueOf(event))),
+            ),
           }),
         ]),
         h("input", {
@@ -417,12 +455,15 @@ export const KozmosColorPicker = defineComponent({
             onInput: listeners(field.onInput, onInput),
             onChange: field.onChange,
           }))(
-            changes(text, (event) => {
-              const nextValue = valueOf(event);
-              typed(nextValue);
-              emit("change", event);
-              sayTyped(nextValue);
-            }),
+            changes(
+              text,
+              held((event: Event) => {
+                const typed = valueOf(event);
+                draft.value = { text: typed, over: textValue() };
+                emit("change", event);
+                if (isHexColor(typed)) say(normalizeHexColor(typed));
+              }),
+            ),
           ),
         }),
         props.showPickerPanel
@@ -430,7 +471,7 @@ export const KozmosColorPicker = defineComponent({
               "button",
               {
                 type: "button",
-                "aria-label": COLOR_PICKER_WORDS.toggle(isOpen),
+                "aria-label": isOpen ? words.hide : words.show,
                 "aria-controls": panelId,
                 "aria-expanded": isOpen ? "true" : "false",
                 class: COLOR_PICKER_TOGGLE_CLASS,
@@ -447,64 +488,46 @@ export const KozmosColorPicker = defineComponent({
           : null,
       ]);
 
+      // The format's numbers, and one of them typed: an empty box says none.
+      const channels: Record<string, number> = {
+        ...(format === "rgb" ? rgb : hsl),
+      };
+      const typeChannel = (channel: string, typed: string) => {
+        if (typed === "") return;
+        const next = { [channel]: Number(typed) };
+        if (format === "rgb") commitRgb({ ...rgb, ...next });
+        else commitHsl({ ...hsl, ...next });
+      };
       const values =
         format === "hex"
           ? [
-              inTarget(
-                h("input", {
-                  type: "text",
-                  "aria-label": "Hex value",
-                  inputmode: "text",
-                  autocapitalize: "characters",
-                  spellcheck: false,
-                  value: text,
-                  disabled,
-                  readonly: readOnly,
-                  class: cn(
-                    COLOR_PICKER_CONTROL_CLASS,
-                    COLOR_PICKER_VALUE_CLASS,
-                  ),
-                  pattern: COLOR_PICKER_HEX_PATTERN,
-                  ...changes(text, (event) => {
-                    const nextValue = valueOf(event);
-                    typed(nextValue);
-                    sayTyped(nextValue);
-                  }),
-                }),
-                COLOR_PICKER_HEX_TARGET_CLASS,
-              ),
+              h(ValueBox, {
+                key: "hexValue",
+                "aria-label": words.hexValue,
+                inputmode: "text",
+                autocapitalize: "characters",
+                spellcheck: false,
+                value,
+                disabled,
+                readonly: readOnly,
+                class: COLOR_PICKER_VALUE_CLASS,
+                targetClass: COLOR_PICKER_HEX_TARGET_CLASS,
+                pattern: COLOR_PICKER_HEX_PATTERN,
+                onType: (typed) => {
+                  if (isHexColor(typed)) commitValue(typed);
+                },
+              }),
             ]
-          : format === "rgb"
-            ? [
-                numberField("Red value", 255, rgb.r, pickerDisabled, (r) =>
-                  commitRgb({ ...rgb, r }),
-                ),
-                numberField("Green value", 255, rgb.g, pickerDisabled, (g) =>
-                  commitRgb({ ...rgb, g }),
-                ),
-                numberField("Blue value", 255, rgb.b, pickerDisabled, (b) =>
-                  commitRgb({ ...rgb, b }),
-                ),
-              ]
-            : [
-                numberField("Hue value", 360, hsl.h, pickerDisabled, (h) =>
-                  commitHsl({ ...hsl, h }),
-                ),
-                numberField(
-                  "Saturation value",
-                  100,
-                  hsl.s,
-                  pickerDisabled,
-                  (s) => commitHsl({ ...hsl, s }),
-                ),
-                numberField(
-                  "Lightness value",
-                  100,
-                  hsl.l,
-                  pickerDisabled,
-                  (l) => commitHsl({ ...hsl, l }),
-                ),
-              ];
+          : COLOR_PICKER_BOXES[format].map(([word, channel, max]) =>
+              h(ValueBox, {
+                key: word,
+                "aria-label": words[word],
+                max,
+                value: channels[channel]!,
+                disabled: pickerDisabled,
+                onType: (typed) => typeChannel(channel, typed),
+              }),
+            );
 
       const panel =
         props.showPickerPanel && isOpen
@@ -513,11 +536,13 @@ export const KozmosColorPicker = defineComponent({
                 "button",
                 {
                   type: "button",
-                  "aria-label": COLOR_PICKER_WORDS.area,
+                  "aria-label": words.area,
                   class: COLOR_PICKER_AREA_CLASS,
                   disabled: pickerDisabled,
                   style: { background: colorPickerAreaBackground(hueColor) },
+                  onLostpointercapture: endDrag,
                   onPointerdown: (event: PointerEvent) => {
+                    startDrag();
                     updateFromColorArea(event);
                     (event.currentTarget as HTMLElement).setPointerCapture(
                       event.pointerId,
@@ -551,18 +576,20 @@ export const KozmosColorPicker = defineComponent({
                 ],
               ),
               h(KozmosSlider, {
-                label: "Hue",
+                label: words.hue,
                 min: 0,
                 max: 360,
                 modelValue: [hsl.h],
                 disabled: pickerDisabled,
                 class: COLOR_PICKER_SLIDER_CLASS,
                 style: COLOR_PICKER_HUE_PAINT,
+                onLostpointercapture: endDrag,
+                onPointerdown: startDrag,
                 "onUpdate:modelValue": ([hue]: number[]) =>
                   commitHsl({ ...hsl, h: hue ?? hsl.h }),
               }),
               h(KozmosSlider, {
-                label: "Opacity",
+                label: words.opacity,
                 min: 0,
                 max: 100,
                 modelValue: [alpha],
@@ -574,7 +601,7 @@ export const KozmosColorPicker = defineComponent({
               }),
               h("div", { class: COLOR_PICKER_VALUES_CLASS }, [
                 choice({
-                  name: "Color format",
+                  name: words.format,
                   value: format,
                   rows: FORMATS,
                   disabled: pickerDisabled,
@@ -584,16 +611,19 @@ export const KozmosColorPicker = defineComponent({
                     setFormat(next as KozmosColorPickerFormat),
                 }),
                 ...values,
-                numberField(
-                  "Opacity value",
-                  100,
-                  alpha,
-                  pickerDisabled,
-                  setAlpha,
-                ),
+                h(ValueBox, {
+                  key: "opacityValue",
+                  "aria-label": words.opacityValue,
+                  max: 100,
+                  value: alpha,
+                  disabled: pickerDisabled,
+                  onType: (typed) => {
+                    if (typed !== "") setAlpha(Number(typed));
+                  },
+                }),
               ]),
               choice({
-                name: "Color palette",
+                name: words.palette,
                 value: props.paletteLabel,
                 rows: [[props.paletteLabel, props.paletteLabel]],
                 disabled: pickerDisabled,
@@ -605,7 +635,7 @@ export const KozmosColorPicker = defineComponent({
                     {
                       class: COLOR_PICKER_PRESETS_CLASS,
                       role: "group",
-                      "aria-label": COLOR_PICKER_WORDS.presets(props.label),
+                      "aria-label": words.presets(props.label),
                       style: {
                         gridTemplateColumns: COLOR_PICKER_PRESET_COLUMNS,
                       },
@@ -614,7 +644,7 @@ export const KozmosColorPicker = defineComponent({
                       h("button", {
                         key: preset,
                         type: "button",
-                        "aria-label": COLOR_PICKER_WORDS.preset(preset),
+                        "aria-label": words.preset(preset),
                         "aria-pressed": preset === value ? "true" : "false",
                         class: colorPickerPresetClass(preset === value),
                         style: { backgroundColor: preset },

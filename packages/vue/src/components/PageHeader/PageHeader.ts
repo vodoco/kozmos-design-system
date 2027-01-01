@@ -12,6 +12,8 @@ import {
   PAGE_HEADER_BLOCK,
   PAGE_HEADER_BREADCRUMB_CLASS,
   PAGE_HEADER_INFO_CLASS,
+  PAGE_HEADER_LEAD_CLASS,
+  PAGE_HEADER_LEADING_CLASS,
   PAGE_HEADER_ROW_CLASS,
   PAGE_HEADER_TEXT_CLASS,
   PAGE_HEADER_TITLE_ADDON_CLASS,
@@ -50,6 +52,11 @@ export const KozmosPageHeader = defineComponent({
     title: () => VNode[];
     /** Above the title: the page's place, a KozmosBreadcrumb. */
     breadcrumb?: () => VNode[];
+    /**
+     * Before the title, outside the `h1`, on its line's middle: a client's
+     * logo or a KozmosAvatar (GAP-327).
+     */
+    leading?: () => VNode[];
     /** Beside the title, outside the `h1`: a status Tag (decision 210). */
     titleAddon?: () => VNode[];
     /** Beside the title: a button that says more about the page. */
@@ -65,10 +72,45 @@ export const KozmosPageHeader = defineComponent({
     return () => {
       const { class: className, ...rest } = attrs;
       const breadcrumb = drawn(slots.breadcrumb?.());
+      const leading = drawn(slots.leading?.());
       const titleAddon = drawn(slots.titleAddon?.());
       const info = drawn(slots.info?.());
       const description = drawn(slots.description?.());
       const actions = drawn(slots.actions?.());
+      const titleLine = h(
+        "div",
+        {
+          class: PAGE_HEADER_TITLE_CLASS,
+          "data-addon": titleAddon ? "" : undefined,
+        },
+        [
+          h(
+            KozmosHeading,
+            { as: "h1", level: pageHeaderTitleLevel(props.size) },
+            () => slots.title?.(),
+          ),
+          titleAddon
+            ? h(
+                "div",
+                {
+                  "data-slot": "page-header-title-addon",
+                  class: PAGE_HEADER_TITLE_ADDON_CLASS,
+                },
+                titleAddon,
+              )
+            : null,
+          info
+            ? h(
+                "div",
+                {
+                  "data-slot": "page-header-info",
+                  class: PAGE_HEADER_INFO_CLASS,
+                },
+                info,
+              )
+            : null,
+        ],
+      );
       return h(
         "div",
         {
@@ -100,66 +142,52 @@ export const KozmosPageHeader = defineComponent({
                     breadcrumb,
                   )
                 : null,
-              h("div", { class: PAGE_HEADER_ROW_CLASS }, [
-                h("div", { class: PAGE_HEADER_TEXT_CLASS }, [
-                  h(
-                    "div",
-                    {
-                      class: PAGE_HEADER_TITLE_CLASS,
-                      "data-addon": titleAddon ? "" : undefined,
-                    },
-                    [
-                      h(
-                        KozmosHeading,
-                        { as: "h1", level: pageHeaderTitleLevel(props.size) },
-                        () => slots.title?.(),
-                      ),
-                      titleAddon
-                        ? h(
+              h(
+                "div",
+                {
+                  class: PAGE_HEADER_ROW_CLASS,
+                  "data-leading": leading ? "" : undefined,
+                },
+                [
+                  h("div", { class: PAGE_HEADER_TEXT_CLASS }, [
+                    leading
+                      ? h("div", { class: PAGE_HEADER_LEAD_CLASS }, [
+                          h(
                             "div",
                             {
-                              "data-slot": "page-header-title-addon",
-                              class: PAGE_HEADER_TITLE_ADDON_CLASS,
+                              "data-slot": "page-header-leading",
+                              class: PAGE_HEADER_LEADING_CLASS,
                             },
-                            titleAddon,
-                          )
-                        : null,
-                      info
-                        ? h(
-                            "div",
-                            {
-                              "data-slot": "page-header-info",
-                              class: PAGE_HEADER_INFO_CLASS,
-                            },
-                            info,
-                          )
-                        : null,
-                    ],
-                  ),
-                  description
+                            leading,
+                          ),
+                          titleLine,
+                        ])
+                      : titleLine,
+                    description
+                      ? h(
+                          KozmosText,
+                          {
+                            as: "p",
+                            size: "sm",
+                            color: "muted",
+                            "data-slot": "page-header-description",
+                          },
+                          () => description,
+                        )
+                      : null,
+                  ]),
+                  actions
                     ? h(
-                        KozmosText,
+                        "div",
                         {
-                          as: "p",
-                          size: "sm",
-                          color: "muted",
-                          "data-slot": "page-header-description",
+                          "data-slot": "page-header-actions",
+                          class: PAGE_HEADER_ACTIONS_CLASS,
                         },
-                        () => description,
+                        actions,
                       )
                     : null,
-                ]),
-                actions
-                  ? h(
-                      "div",
-                      {
-                        "data-slot": "page-header-actions",
-                        class: PAGE_HEADER_ACTIONS_CLASS,
-                      },
-                      actions,
-                    )
-                  : null,
-              ]),
+                ],
+              ),
             ],
           ),
         ],

@@ -43,7 +43,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.KozmosFillStates
 import com.kozmos.components.KozmosClickableSurface
+import com.kozmos.components.button.kozmosButtonClick
 import com.kozmos.components.motion.KozmosTransitions
+import com.kozmos.components.motion.kozmosMoving
 import com.kozmos.components.spinner.KozmosSpinner
 import com.kozmos.components.spinner.KozmosSpinnerSize
 import com.kozmos.components.surface.KozmosInk
@@ -270,7 +272,7 @@ fun KozmosMapControlButton(
     val widthFollowsContent = labelState.currentState || labelState.targetState
     val horizontalPadding by animateDpAsState(
         targetValue = if (labelled) KozmosDimensions.primitivesLayoutSpacing150 else 0.dp,
-        animationSpec = KozmosTransitions.standard(),
+        animationSpec = kozmosMoving(KozmosTransitions.standard()),
         label = "MapControlButtonPadding"
     )
     // One style for both lines, the SDK's "Focus⏎Off": the type scale's 16,
@@ -297,8 +299,10 @@ fun KozmosMapControlButton(
     val look = KozmosFillStates.themed.lookFor(source, enabled = !inert, busy = enabled && isLoading)
     val iconColor = if (disabled) look.content else appearance.icon.color()
 
+    // React's names for its two tiers: filled it is the primary's, tinted the ghost's.
+    val tier = if (emphasis == KozmosMapControlButtonEmphasis.Filled && pressed == true) "default" else "ghost"
     KozmosClickableSurface(
-        onClick = onClick,
+        onClick = kozmosButtonClick(tier, enabled = !inert, onClick = onClick),
         modifier = modifier
             .then(
                 if (widthFollowsContent) {
@@ -362,10 +366,10 @@ fun KozmosMapControlButton(
                 visibleState = labelState,
                 // Uncovered from its start, as React's max-width reveals it: the
                 // name is read first, not the tail of the state.
-                enter = expandHorizontally(KozmosTransitions.standard(), expandFrom = Alignment.Start) +
-                    fadeIn(KozmosTransitions.standard()),
-                exit = shrinkHorizontally(KozmosTransitions.standard(), shrinkTowards = Alignment.Start) +
-                    fadeOut(KozmosTransitions.standard())
+                enter = expandHorizontally(kozmosMoving(KozmosTransitions.standard()), expandFrom = Alignment.Start) +
+                    fadeIn(kozmosMoving(KozmosTransitions.standard())),
+                exit = shrinkHorizontally(kozmosMoving(KozmosTransitions.standard()), shrinkTowards = Alignment.Start) +
+                    fadeOut(kozmosMoving(KozmosTransitions.standard()))
             ) {
                 // The gap from the icon travels with the label, so nothing
                 // jumps when it arrives or leaves.

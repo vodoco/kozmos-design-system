@@ -55,3 +55,30 @@ export const Default: Story = {
     `,
   }),
 };
+
+/**
+ * GAP-331: a long value shows its first three lines and a link that shows
+ * the rest; a value that fits in them has none.
+ */
+export const LongValue: Story = {
+  render: () => ({
+    components: { KozmosDescriptionList, KozmosDescriptionListItem },
+    template: `
+      <div style="max-width: 320px">
+        <KozmosDescriptionList aria-label="Unit">
+          <KozmosDescriptionListItem :max-lines="3">
+            <template #label>Name</template>
+            <template #value>Bean &amp; Leaf Café</template>
+          </KozmosDescriptionListItem>
+          <KozmosDescriptionListItem :max-lines="3">
+            <template #label>Notes</template>
+            <template #value>Merged on 12 March from units 104, 105 and 106 after the wall between them came down. Unit 104 keeps its name and its opening hours; the other two were closed. The sign over the north door still says 105, and the fire plan on the east wall is the old one until the next inspection.</template>
+          </KozmosDescriptionListItem>
+          <KozmosDescriptionListItem :value="true">
+            <template #label>Featured</template>
+          </KozmosDescriptionListItem>
+        </KozmosDescriptionList>
+      </div>
+    `,
+  }),
+};

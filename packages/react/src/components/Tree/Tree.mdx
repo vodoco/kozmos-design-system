@@ -25,6 +25,25 @@ tree container.
   <Story of={TreeStories.WithRowActions} />
 </Canvas>
 
+## Actions that are always there
+
+A row's actions are drawn while the row is under a pointer, holds the focus or
+is selected: `actionsVisibility="auto"`, the default. They keep their room at
+rest, and a screen reader finds them at any time.
+
+`actionsVisibility="always"` on `Tree` draws them at rest too (GAP-608), on
+every row it draws and every row composed in it. Ask for it where nothing
+hovers, as on a touch screen, and where a person has to see that a row can be
+acted on. A row composed as a child can say otherwise for itself with its own
+`actionsVisibility`.
+
+<Canvas>
+  <Story of={TreeStories.ActionsAlways} />
+</Canvas>
+
+On SwiftUI and Compose the tree takes the same two values, and `always` is
+their default.
+
 ## Composing a tree
 
 Every row is a treeitem, whether `Tree` draws it from `data` or you compose it.
@@ -173,7 +192,8 @@ Pointr Cloud's Map Content tree holds thousands of items under a level, in secti
 - **Meta below the name:** `metaPlacement="below"` (on Tree, or a row of its own) draws a row's `meta` on a line under
   its name, so the name keeps the row's width: 'Bean & Leaf Café' whole, with 'Changes awaiting publish' under it
   (GAP-107). `"inline"`, the default, keeps the meta after the name. The line stands 4 under the name at every density,
-  so a Tag there does not touch it. Compose's stand so too.
+  so a Tag there does not touch it. Compose's stand so too. In SwiftUI, at the accessibility text sizes, a `meta` with
+  no room beside its name goes under it on its own.
 
 <Canvas>
   <Story of={TreeStories.SectionsAndRanges} />
@@ -467,6 +487,15 @@ as an item of its own: a tap, Space and Return open and close it. VoiceOver hear
 Collapsed" after its name and TalkBack "Not checked, Disabled, Collapsed", and both can still open it. VoiceOver does not
 say it is dimmed, as the web's is: on iOS a dimmed row takes no double tap, and this one opens at it.
 
+SwiftUI has no state of its own for an open or a mixed row, so VoiceOver hears it in words, English by default. Give
+the app's own with `stateLabels: KozmosTreeStateLabels(checked:unchecked:mixed:checkDisabled:expanded:collapsed:expand:collapse:)`;
+`expand` and `collapse` name a checkable parent's action.
+
+Compose takes the same `stateLabels`, on `KozmosTree`, `KozmosTreeItem` and `KozmosTreeSelect`, with `selected` too, which
+TalkBack hears as "Selected, Expanded" on a parent, and `showMenu`, the name of the long press that opens a row's
+`contextMenu`. Given, every row says them. Without them a parent says its own in English,
+"Not checked, Collapsed", and any other row what Android says of a checkbox, in the phone's language.
+
 <Canvas>
   <Story of={TreeStories.CheckDisabled} />
 </Canvas>
@@ -615,6 +644,15 @@ SwiftUI's `KozmosTree(rowFill: .band)` and Compose's `KozmosTree(rowFill = Kozmo
 their default is the same inset pill on the control radius (16), inside the bleed. Until 0.17.0 Compose drew a selected
 row square and across the bleed; it now draws React's pill unless asked for the band. In Figma, the tree row sets'
 `RowFill` axis is Inset or Band (Band for the Hover and Selected states).
+
+With `divided`, an open row stands on a surface of its own, and the selected fill is only 1.13:1 against it in light and
+1.49:1 in dark. So a divided tree's selected band also has a mark at its start (GAP-329): NavigationItem's bar on a rail, 2
+wide and the row's height, in the theme's colour, 5.57:1 against an open row in light and 5.72:1 in dark. The fill stays
+what it is everywhere else (decision 173). Every platform draws the mark.
+
+<Canvas>
+  <Story of={TreeStories.BandRows} />
+</Canvas>
 
 <PlatformSnippets
     react={`

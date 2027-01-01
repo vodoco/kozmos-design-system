@@ -8,8 +8,10 @@ const DOCS_DIR = join(__dirname, "..");
  * (`../.storybook-vue/main.ts`): the `react` and `react-dom` apps/docs
  * declares, resolved from apps/docs itself. To move both Storybooks to
  * another React, change `react` and `react-dom` in apps/docs/package.json,
- * and this file follows. The checks that load a Storybook page hold its
- * renderer to the same react-dom (scripts/lib/storybook-react-pin.mjs).
+ * and this file follows. Vue's stories load no React: there it draws the docs
+ * pages, and a React part an app's own story would mount through the bridge.
+ * The audit of React's Storybook holds its renderer to the same react-dom, and
+ * Vue's smoke test its stories to none (scripts/lib/storybook-react-pin.mjs).
  *
  * Storybook's addon-docs aliases `react` and `react-dom` for every import in
  * the preview, the parts' own included, to this preset value. Storybook core

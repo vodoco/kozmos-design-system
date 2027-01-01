@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.sp
 import com.kozmos.components.surface.KozmosEdge
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.kozmosEdgeLine
+import com.kozmos.providers.KozmosAnalyticsEvent
+import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.kozmosTextStyle
@@ -61,6 +63,7 @@ fun KozmosBottomNavigation(
     modifier: Modifier = Modifier,
     inset: Boolean = false
 ) {
+    val trackEvent = LocalKozmosAnalytics.current
     // A surface, so a press between two places does not reach the page.
     Surface(
         modifier = modifier.fillMaxWidth().kozmosEdgeLine(KozmosEdge.Top, RectangleShape, KozmosThemeTokens.semanticsBorderSubtle),
@@ -80,7 +83,10 @@ fun KozmosBottomNavigation(
                 Place(
                     item,
                     selected = currentRoute == item.route,
-                    onClick = { onNavigate(item.route) },
+                    onClick = {
+                        trackEvent(KozmosAnalyticsEvent(component = "BottomNavigation", eventName = "bottom_nav_item_clicked", properties = mapOf("label" to item.title)))
+                        onNavigate(item.route)
+                    },
                     modifier = Modifier.weight(1f).fillMaxHeight()
                 )
             }

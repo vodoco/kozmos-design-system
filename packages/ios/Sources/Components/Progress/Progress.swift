@@ -45,7 +45,7 @@ public struct KozmosProgressTrack: View {
     /// (decision 237).
     private(set) var thickness: CGFloat = 6
     @Environment(\.layoutDirection) private var direction
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     public init(activeRange: KozmosProgressRange?, value: Double?, appearance: KozmosProgressTrackAppearance = .theme,
                 positionMode: KozmosProgressPositionMode = .live, motion: KozmosProgressMotion = .none) {
@@ -83,7 +83,8 @@ public struct KozmosProgressTrack: View {
                         appearance == .gradient ? KozmosColors.primitivesColorsEmotionalSuccess600 : KozmosColors.primitivesColorsTheme600],
                         startPoint: UnitPoint(x: direction == .rightToLeft ? 1 - range.start : range.start, y: 0.5),
                         endPoint: UnitPoint(x: direction == .rightToLeft ? 1 - range.end : range.end, y: 0.5))
-                    gradient.mask(bar(range.start, range.end))
+                    // Turned above for the direction, and macOS 27 would turn it again.
+                    gradient.mask(bar(range.start, range.end)).environment(\.layoutDirection, .leftToRight)
                 }
                 if motion == .directional, let range = activeRange?.flow(value, mode: positionMode) {
                     line(range.start, range.end)
@@ -295,7 +296,7 @@ public struct KozmosProgress: View {
     let spokenLabel: String
     let accessibilityName: String
     let getValueLabel: ((Double, Double) -> String)?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
     /// This bar's wait, while it is indeterminate: kept in the bar's own
     /// state object, so it outlives the bar leaving the screen and coming
     /// back, and leaves the registry when the bar goes for good.
@@ -552,7 +553,7 @@ extension KozmosProgress {
 struct KozmosIndeterminateBar: View {
     let placement: KozmosProgressPlacement
     @Environment(\.layoutDirection) private var direction
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {

@@ -25,3 +25,35 @@ export const DESCRIPTION_LIST_ACTION_CLASS = "kozmos-description-list-action";
  * least 10rem wide, wrapping onto the next.
  */
 export type DescriptionListLayout = "stack" | "row";
+
+/**
+ * A value held to its first lines (GAP-331): the box round its words and the
+ * link under them that shows the rest.
+ */
+export const DESCRIPTION_LIST_LONG_CLASS = "kozmos-description-list-long";
+export const DESCRIPTION_LIST_MORE_CLASS = "kozmos-description-list-more";
+
+/**
+ * Tells whether a value's words run past their first lines: now, and each
+ * time their box is sized again. `measure` reads them again, for new words.
+ * Words that are all shown are held to their lines while they are read, and
+ * let go before anything is drawn.
+ */
+export function watchDescriptionListWords(
+  words: HTMLElement,
+  tell: (runsPast: boolean) => void,
+) {
+  const measure = () => {
+    const held = words.hasAttribute("data-clamped");
+    words.setAttribute("data-clamped", "");
+    // Each is rounded on its own, so a fraction of a line is not a line.
+    const runsPast = words.scrollHeight > words.clientHeight + 1;
+    if (!held) words.removeAttribute("data-clamped");
+    tell(runsPast);
+  };
+  measure();
+  const observer =
+    typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+  observer?.observe(words);
+  return { measure, stop: () => observer?.disconnect() };
+}

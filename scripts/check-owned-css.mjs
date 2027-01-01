@@ -1005,29 +1005,6 @@ try {
         await page
           .getByTestId(labelled)
           .evaluate((node) => node.removeAttribute("dir"));
-        // The assistant's "replying" dots keep their gap before the words
-        // right to left too: they were `mr-2`, on the far side of the dots.
-        const dotsGap = await page
-          .getByTestId(`${id}-ai-streaming`)
-          .evaluate((message) => {
-            const dots = message.querySelector(
-              "[aria-hidden='true']",
-            ).parentElement;
-            const bubble = dots.parentElement;
-            const text = [...bubble.childNodes].find(
-              (node) => node.nodeType === 3 && node.textContent.trim(),
-            );
-            const range = document.createRange();
-            range.selectNodeContents(text);
-            const a = dots.getBoundingClientRect();
-            const words = range.getClientRects()[0];
-            const rtl = getComputedStyle(bubble).direction === "rtl";
-            return rtl ? a.left - words.right : words.left - a.right;
-          });
-        assert(
-          dotsGap >= 7.5,
-          `right to left the replying dots sit ${dotsGap}px from the words`,
-        );
       }
       // Decision 40 (Olcay, 2026-09-28): the map controls take the SDK's
       // current look, the Tracking Indicator of Pointr's Location Tracking

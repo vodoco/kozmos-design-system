@@ -1,22 +1,76 @@
 import SwiftUI
 
+/// What an app asks of its sheet: `KozmosBottomSheet`'s options.
+struct KozmosBottomSheetOptions {
+    var detents: Set<KozmosBottomSheetDetent>
+    var dragIndicator: Visibility
+    /// False refuses every dismissal but the caller's own (decision 273): a
+    /// drag down and a tap outside leave the sheet open, and the caller's
+    /// `isPresented` still closes it. With true a caller's own
+    /// `interactiveDismissDisabled` in the content still holds.
+    var dismissible: Bool
+    var header: KozmosSheetHeader.Words
+    var handleLabel: String
+    var handleHint: String
+    var detentLabel: ((KozmosBottomSheetDetent) -> String)?
+
+    /// `heights` is how many it can be dragged between.
+    func showsGrip(of heights: Int) -> Bool {
+        switch dragIndicator {
+        case .visible: return true
+        case .hidden: return false
+        case .automatic: return heights > 1
+        }
+    }
+}
+
 public struct KozmosBottomSheetModifier<SheetContent: View>: ViewModifier {
     @Binding var isPresented: Bool
-    let detents: Set<PresentationDetent>
-    let dragIndicator: Visibility
-    /// False refuses every dismissal but the caller's own (decision 273): a
-    /// drag down and a tap outside leave the sheet open, as the system's
-    /// `interactiveDismissDisabled` does, and the caller's `isPresented`
-    /// still closes it. True writes nothing, so a caller's own
-    /// `interactiveDismissDisabled` in the content still holds.
-    let dismissible: Bool
-    let header: KozmosSheetHeader.Words
+    let options: KozmosBottomSheetOptions
     let sheetContent: SheetContent
+
+    init(isPresented: Binding<Bool>, options: KozmosBottomSheetOptions, sheetContent: SheetContent) {
+        self._isPresented = isPresented
+        self.options = options
+        self.sheetContent = sheetContent
+    }
 
     /// The sheet's options are `KozmosBottomSheet`'s, which says what each is.
     public init(
         isPresented: Binding<Bool>,
-        detents: Set<PresentationDetent> = [.medium, .large],
+        detents: Set<KozmosBottomSheetDetent> = [.medium, .large],
+        dragIndicator: Visibility = .visible,
+        dismissible: Bool = true,
+        title: String? = nil,
+        label: String? = nil,
+        showsCloseButton: Bool = false,
+        closeLabel: String = "Close bottom sheet",
+        handleLabel: String = "Sheet height",
+        handleHint: String = "Swipe up or down to resize the sheet",
+        detentLabel: ((KozmosBottomSheetDetent) -> String)? = nil,
+        @ViewBuilder content: () -> SheetContent
+    ) {
+        self._isPresented = isPresented
+        self.options = .init(
+            detents: detents,
+            dragIndicator: dragIndicator,
+            dismissible: dismissible,
+            header: .init(title: title, label: label, closeLabel: showsCloseButton ? closeLabel : nil),
+            handleLabel: handleLabel,
+            handleHint: handleHint,
+            detentLabel: detentLabel
+        )
+        self.sheetContent = content()
+    }
+
+    /// The sheet's heights as the system's, which can be compared and not
+    /// read: `.medium`, `.large`, a whole per cent and a whole number of points
+    /// are kept, and any other, a `.custom` one among them, stands at medium.
+    @available(*, deprecated, message: "Write the heights as KozmosBottomSheetDetent: .medium, .large, .fraction(_:), .height(_:) or .content, for a custom one the nearest of them (decision 335)")
+    @_disfavoredOverload
+    public init(
+        isPresented: Binding<Bool>,
+        detents: Set<PresentationDetent>,
         dragIndicator: Visibility = .visible,
         dismissible: Bool = true,
         title: String? = nil,
@@ -25,12 +79,17 @@ public struct KozmosBottomSheetModifier<SheetContent: View>: ViewModifier {
         closeLabel: String = "Close bottom sheet",
         @ViewBuilder content: () -> SheetContent
     ) {
-        self._isPresented = isPresented
-        self.detents = detents
-        self.dragIndicator = dragIndicator
-        self.dismissible = dismissible
-        self.header = .init(title: title, label: label, closeLabel: showsCloseButton ? closeLabel : nil)
-        self.sheetContent = content()
+        self.init(
+            isPresented: isPresented,
+            detents: KozmosBottomSheetDetent.reading(detents),
+            dragIndicator: dragIndicator,
+            dismissible: dismissible,
+            title: title,
+            label: label,
+            showsCloseButton: showsCloseButton,
+            closeLabel: closeLabel,
+            content: content
+        )
     }
 
     /// The sheet's refusal by its old name: `interactiveDismissDisabled:
@@ -46,7 +105,7 @@ public struct KozmosBottomSheetModifier<SheetContent: View>: ViewModifier {
     ) {
         self.init(
             isPresented: isPresented,
-            detents: detents,
+            detents: KozmosBottomSheetDetent.reading(detents),
             dragIndicator: dragIndicator,
             dismissible: !interactiveDismissDisabled,
             content: content
@@ -54,25 +113,45 @@ public struct KozmosBottomSheetModifier<SheetContent: View>: ViewModifier {
     }
 
     public func body(content host: Content) -> some View {
-        host.sheet(isPresented: $isPresented) {
-            KozmosSheetBody(header: header, close: { isPresented = false }) { sheetContent }
+        #if os(iOS)
+        host.modifier(KozmosBottomSheetPresenter(isPresented: $isPresented, options: options, sheetContent: sheetContent))
+        #else
+        // A Mac has no full-screen cover to draw ours in: the system's sheet,
+        // which stands in the window as Mac sheets do.
+        host.sheet(isPresented: Binding(get: { isPresented }, set: { if !$0 { close() } })) {
+            KozmosSheetBody(header: options.header, close: close) { sheetContent }
                 .modifier(KozmosSheetSurface())
-                .presentationDetents(detents)
-                .presentationDragIndicator(dragIndicator)
-                .kozmosRefusesInteractiveDismiss(!dismissible)
+                .presentationDetents(KozmosBottomSheetDetent.systems(options.detents))
+                .presentationDragIndicator(options.dragIndicator)
+                .kozmosRefusesInteractiveDismiss(!options.dismissible)
         }
+        #endif
     }
+
+    #if !os(iOS)
+    @Environment(\.kozmosAnalytics) private var trackEvent
+
+    /// Its close, and the system's own dismissal, which does not say whether
+    /// the visitor asked for it or what the sheet holds did.
+    private func close() {
+        guard isPresented else { return }
+        trackEvent(KozmosAnalyticsEvent(eventName: "drawer_closed", component: "Drawer"))
+        isPresented = false
+    }
+    #endif
 }
 
 public struct KozmosBottomSheet<SheetContent: View>: View {
     @Binding var isPresented: Bool
-    let detents: Set<PresentationDetent>
-    let dragIndicator: Visibility
-    let dismissible: Bool
-    let header: KozmosSheetHeader.Words
+    let options: KozmosBottomSheetOptions
     let sheetContent: SheetContent
 
     /// - Parameters:
+    ///   - detents: The heights the sheet can be dragged between; it opens at
+    ///     the smallest. `[.content]` stands it as tall as what it holds, as
+    ///     the web's and Android's.
+    ///   - dragIndicator: The grip at its top. `.automatic` draws it where
+    ///     there is more than one height to drag to.
     ///   - dismissible: false refuses every dismissal but the sheet's close
     ///     and the caller's own: a drag down and a tap outside leave the sheet
     ///     open (decision 273).
@@ -89,9 +168,46 @@ public struct KozmosBottomSheet<SheetContent: View>: View {
     ///     With no title it has a row of its own, 52 tall. It closes a sheet
     ///     that is not `dismissible` too.
     ///   - closeLabel: The close's name to VoiceOver.
+    ///   - handleLabel: The grip's name to VoiceOver, which changes the
+    ///     sheet's height with a swipe up or down on it.
+    ///   - handleHint: What VoiceOver says of that.
+    ///   - detentLabel: What VoiceOver calls each height. Nil: "Half height",
+    ///     "Expanded", "Fitted to content", "40 percent" or "320 points".
     public init(
         isPresented: Binding<Bool>,
-        detents: Set<PresentationDetent> = [.medium, .large],
+        detents: Set<KozmosBottomSheetDetent> = [.medium, .large],
+        dragIndicator: Visibility = .visible,
+        dismissible: Bool = true,
+        title: String? = nil,
+        label: String? = nil,
+        showsCloseButton: Bool = false,
+        closeLabel: String = "Close bottom sheet",
+        handleLabel: String = "Sheet height",
+        handleHint: String = "Swipe up or down to resize the sheet",
+        detentLabel: ((KozmosBottomSheetDetent) -> String)? = nil,
+        @ViewBuilder content: () -> SheetContent
+    ) {
+        self._isPresented = isPresented
+        self.options = .init(
+            detents: detents,
+            dragIndicator: dragIndicator,
+            dismissible: dismissible,
+            header: .init(title: title, label: label, closeLabel: showsCloseButton ? closeLabel : nil),
+            handleLabel: handleLabel,
+            handleHint: handleHint,
+            detentLabel: detentLabel
+        )
+        self.sheetContent = content()
+    }
+
+    /// The sheet's heights as the system's, which can be compared and not
+    /// read: `.medium`, `.large`, a whole per cent and a whole number of points
+    /// are kept, and any other, a `.custom` one among them, stands at medium.
+    @available(*, deprecated, message: "Write the heights as KozmosBottomSheetDetent: .medium, .large, .fraction(_:), .height(_:) or .content, for a custom one the nearest of them (decision 335)")
+    @_disfavoredOverload
+    public init(
+        isPresented: Binding<Bool>,
+        detents: Set<PresentationDetent>,
         dragIndicator: Visibility = .visible,
         dismissible: Bool = true,
         title: String? = nil,
@@ -100,12 +216,17 @@ public struct KozmosBottomSheet<SheetContent: View>: View {
         closeLabel: String = "Close bottom sheet",
         @ViewBuilder content: () -> SheetContent
     ) {
-        self._isPresented = isPresented
-        self.detents = detents
-        self.dragIndicator = dragIndicator
-        self.dismissible = dismissible
-        self.header = .init(title: title, label: label, closeLabel: showsCloseButton ? closeLabel : nil)
-        self.sheetContent = content()
+        self.init(
+            isPresented: isPresented,
+            detents: KozmosBottomSheetDetent.reading(detents),
+            dragIndicator: dragIndicator,
+            dismissible: dismissible,
+            title: title,
+            label: label,
+            showsCloseButton: showsCloseButton,
+            closeLabel: closeLabel,
+            content: content
+        )
     }
 
     /// `interactiveDismissDisabled: true` is `dismissible: false` (decision
@@ -120,7 +241,7 @@ public struct KozmosBottomSheet<SheetContent: View>: View {
     ) {
         self.init(
             isPresented: isPresented,
-            detents: detents,
+            detents: KozmosBottomSheetDetent.reading(detents),
             dragIndicator: dragIndicator,
             dismissible: !interactiveDismissDisabled,
             content: content
@@ -132,34 +253,26 @@ public struct KozmosBottomSheet<SheetContent: View>: View {
             .frame(width: 0, height: 0)
             .accessibilityHidden(true)
             .modifier(
-                KozmosBottomSheetModifier(
-                    isPresented: $isPresented,
-                    detents: detents,
-                    dragIndicator: dragIndicator,
-                    dismissible: dismissible,
-                    title: header.title,
-                    label: header.label,
-                    showsCloseButton: header.closeLabel != nil,
-                    closeLabel: header.closeLabel ?? ""
-                ) {
-                    sheetContent
-                }
+                KozmosBottomSheetModifier(isPresented: $isPresented, options: options, sheetContent: sheetContent)
             )
     }
 }
 
 public extension View {
-    /// The system's sheet in Kozmos's look. Its options are
-    /// `KozmosBottomSheet`'s, which says what each is.
+    /// Kozmos's own sheet, over the whole app from wherever this view is. Its
+    /// options are `KozmosBottomSheet`'s, which says what each is.
     func kozmosBottomSheet<SheetContent: View>(
         isPresented: Binding<Bool>,
-        detents: Set<PresentationDetent> = [.medium, .large],
+        detents: Set<KozmosBottomSheetDetent> = [.medium, .large],
         dragIndicator: Visibility = .visible,
         dismissible: Bool = true,
         title: String? = nil,
         label: String? = nil,
         showsCloseButton: Bool = false,
         closeLabel: String = "Close bottom sheet",
+        handleLabel: String = "Sheet height",
+        handleHint: String = "Swipe up or down to resize the sheet",
+        detentLabel: ((KozmosBottomSheetDetent) -> String)? = nil,
         @ViewBuilder content: () -> SheetContent
     ) -> some View {
         modifier(
@@ -172,8 +285,40 @@ public extension View {
                 label: label,
                 showsCloseButton: showsCloseButton,
                 closeLabel: closeLabel,
+                handleLabel: handleLabel,
+                handleHint: handleHint,
+                detentLabel: detentLabel,
                 content: content
             )
+        )
+    }
+
+    /// The sheet's heights as the system's, which can be compared and not
+    /// read: `.medium`, `.large`, a whole per cent and a whole number of points
+    /// are kept, and any other, a `.custom` one among them, stands at medium.
+    @available(*, deprecated, message: "Write the heights as KozmosBottomSheetDetent: .medium, .large, .fraction(_:), .height(_:) or .content, for a custom one the nearest of them (decision 335)")
+    @_disfavoredOverload
+    func kozmosBottomSheet<SheetContent: View>(
+        isPresented: Binding<Bool>,
+        detents: Set<PresentationDetent>,
+        dragIndicator: Visibility = .visible,
+        dismissible: Bool = true,
+        title: String? = nil,
+        label: String? = nil,
+        showsCloseButton: Bool = false,
+        closeLabel: String = "Close bottom sheet",
+        @ViewBuilder content: () -> SheetContent
+    ) -> some View {
+        kozmosBottomSheet(
+            isPresented: isPresented,
+            detents: KozmosBottomSheetDetent.reading(detents),
+            dragIndicator: dragIndicator,
+            dismissible: dismissible,
+            title: title,
+            label: label,
+            showsCloseButton: showsCloseButton,
+            closeLabel: closeLabel,
+            content: content
         )
     }
 
@@ -189,7 +334,7 @@ public extension View {
     ) -> some View {
         kozmosBottomSheet(
             isPresented: isPresented,
-            detents: detents,
+            detents: KozmosBottomSheetDetent.reading(detents),
             dragIndicator: dragIndicator,
             dismissible: !interactiveDismissDisabled,
             content: content
@@ -199,7 +344,7 @@ public extension View {
 
 /// What a sheet holds, under its own title and close where it has them. With
 /// neither, and no name, it is what the app gave and nothing round it.
-private struct KozmosSheetBody<Content: View>: View {
+struct KozmosSheetBody<Content: View>: View {
     let header: KozmosSheetHeader.Words
     let close: () -> Void
     @ViewBuilder let content: () -> Content
@@ -210,7 +355,7 @@ private struct KozmosSheetBody<Content: View>: View {
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 if header.isDrawn { KozmosSheetHeader(words: header, close: close) }
-                content().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                content().frame(maxWidth: .infinity, alignment: .topLeading)
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text(verbatim: header.name))
@@ -218,7 +363,7 @@ private struct KozmosSheetBody<Content: View>: View {
     }
 }
 
-/// A sheet's title and its close, at its top on either side of the system's
+/// A sheet's title and its close, at its top on either side of its
 /// grip (decision 316), by the corner rule the other panels keep (decision
 /// 313): the close 8 from the top and the end, and the title's first line, 16
 /// in, level with it, whether it is there or not.
@@ -266,9 +411,10 @@ struct KozmosSheetHeader: View {
     }
 }
 
-/// The sheet's one surface, Kozmos's background from top to bottom, with what
-/// it holds at the top. Behind that alone it was a band across the system's
-/// grey sheet.
+#if !os(iOS)
+/// The one surface of a Mac's sheet, Kozmos's background from top to bottom,
+/// with what it holds at the top. Behind that alone it was a band across the
+/// system's grey sheet.
 private struct KozmosSheetSurface: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 16.4, macOS 13.3, *) {
@@ -282,3 +428,4 @@ private struct KozmosSheetSurface: ViewModifier {
         }
     }
 }
+#endif

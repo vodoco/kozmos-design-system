@@ -142,6 +142,30 @@ It forwards its ref to `HTMLDivElement`. Its props are `AICompanionPanelProps`, 
   where a product puts it inside a section. It looks the same at every
   level — the level is the document's, not the type's.
 
+- `density`: `"touch" | "compact" | "inherit"`, optional, default `"touch"`.
+
+  How large the assistant's controls are (GAP-500): the panel's, its
+  thread's and its AIInputBar's, and what they open in a portal. `touch`,
+  the SDK's 44, on any page (decision 89) unless the product asks. A
+  desktop product may ask for `compact`, or for `inherit`: the page's
+  density, or the DensityScope's it is in.
+
+- `headerVariant`: `"default" | "panel"`, optional, default `"default"`.
+
+  `panel` heads it as a product's own side panel is headed (GAP-506), for
+  an assistant that takes its turn with others beside a map or a page: no
+  assistant's mark, no line under the header, and the title in a level 5
+  Heading's type on `Container`'s panel inset, so the title and the close
+  stand where the other panels' do.
+
+- `actions`: `React.ReactNode`, optional.
+
+  At the header's end, before the close (GAP-501), as CardHeader has it:
+  one or two ghost IconButtons or small Buttons, New conversation say.
+  They are the panel's size, and focus reaches them before the close. A
+  long title is cut short before them; with text large for the panel they
+  stand under it.
+
 - `onClose`: `() => void`, optional.
 - `closeLabel`: `string`, optional, default `"Close assistant"`.
 - `children`: `React.ReactNode`, optional.

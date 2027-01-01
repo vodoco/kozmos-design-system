@@ -6,6 +6,9 @@ import * as KozmosReact from "@kozmos-ds/react";
 import { h, ref, type VNode } from "vue";
 import {
   KozmosButton,
+  KozmosPopover,
+  KozmosPopoverContent,
+  KozmosPopoverTrigger,
   KozmosToast,
   KozmosToastAction,
   KozmosToastClose,
@@ -227,14 +230,6 @@ const TWO: Spec = {
 };
 const li = (n = 0) => document.querySelectorAll<HTMLElement>("ol > li")[n];
 
-/*
- * Not matched, and left for the lead's shared fix of layer branches after
- * wave V3: Radix's ToastViewport is a DismissableLayer.Branch, so a press on
- * a toast is never outside an open layer (a non-modal Popover stays open).
- * Reka keeps its layers' branches internal (no export to join), so in Vue a
- * press on a toast is outside an open Popover, which closes. No spec here
- * holds that press to React's until the shared fix lands.
- */
 useOverlayPage();
 // Radix's swipe captures the pointer, which jsdom cannot.
 beforeAll(() => {
@@ -530,6 +525,20 @@ describe(
       await press(button("Undo")!);
       await settle();
       expect(read(events.vue)).toEqual(read(events.react));
+      // Each toast once, and none of its words.
+      expect(
+        events.vue.map(({ component, eventName, properties }) => ({
+          component,
+          eventName,
+          properties,
+        })),
+      ).toEqual(
+        OPEN.items.map(() => ({
+          component: "Toast",
+          eventName: "toast_shown",
+          properties: undefined,
+        })),
+      );
     });
   },
 );
@@ -657,6 +666,85 @@ describe("KozmosToaster and toast() draw what React's draw", () => {
       "inset-inline-end:468px",
     );
     expect(seen.vue).toEqual(seen.react);
+  });
+
+  // Radix's viewport is a branch of every layer (GAP-300): a press on a toast,
+  // and the focus it moves there, is outside no open popover.
+  it("a press on a toast is outside no open popover, and a press on the page is", async () => {
+    const tell: Record<string, string[]> = { react: [], vue: [] };
+    for (const side of ["react", "vue"] as const) {
+      const hear = (what: string) => () => void tell[side].push(what);
+      if (side === "react")
+        await mountReact(
+          e(
+            React.Fragment,
+            null,
+            e(KozmosReact.Toaster, { key: "toaster" }),
+            e(
+              KozmosReact.Popover,
+              { key: "popover", onOpenChange: (o) => hear(`open ${o}`)() },
+              e(KozmosReact.PopoverTrigger, { key: "t" }, "Filters"),
+              e(
+                KozmosReact.PopoverContent,
+                {
+                  key: "c",
+                  onPointerDownOutside: hear("press outside"),
+                  onFocusOutside: hear("focus outside"),
+                  onInteractOutside: hear("outside"),
+                },
+                "Only step-free",
+              ),
+            ),
+          ),
+        );
+      else
+        await mountVue(() => [
+          h(KozmosToaster),
+          h(
+            KozmosPopover,
+            { "onUpdate:open": (o: boolean) => hear(`open ${o}`)() },
+            () => [
+              h(KozmosPopoverTrigger, null, () => "Filters"),
+              h(
+                KozmosPopoverContent,
+                {
+                  onPointerDownOutside: hear("press outside"),
+                  onFocusOutside: hear("focus outside"),
+                  onInteractOutside: hear("outside"),
+                },
+                () => "Only step-free",
+              ),
+            ],
+          ),
+        ]);
+      const step = async (what: () => unknown) => {
+        const run = async () => {
+          await what();
+          await pass(60);
+        };
+        await (side === "react" ? act(run) : run());
+        await settle();
+      };
+      await step(() => press(button("Filters")!));
+      await step(() =>
+        (side === "react" ? KozmosReact.toast : toast)("Saved", {
+          duration: Infinity,
+        }),
+      );
+      tell[side].push("the toast is pressed");
+      await step(() => press(li()));
+      await step(() => press(button("Dismiss notification")!));
+      expect(document.body.textContent).toContain("Only step-free");
+      tell[side].push("the page is pressed");
+      await step(() => press(document.body));
+      expect(document.body.textContent).not.toContain("Only step-free");
+    }
+    expect(tell.react.slice(0, 3)).toEqual([
+      "open true",
+      "the toast is pressed",
+      "the page is pressed",
+    ]);
+    expect(tell.vue).toEqual(tell.react);
   });
 
   it("a press on a toast's close lets it go and draws the next in its place", async () => {

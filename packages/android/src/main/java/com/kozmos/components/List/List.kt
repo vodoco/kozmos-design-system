@@ -62,7 +62,8 @@ import kotlin.math.roundToInt
 /**
  * Rows in a frame, React's `List`: background/0 on the control's corner with a
  * subtle line round them. A [KozmosListItem] draws the line under itself; the
- * last one's is the frame's own.
+ * last one's is the frame's own. A list of words, numbered or bulleted, is the
+ * KozmosList that takes a [KozmosListMarker].
  */
 @Composable
 fun KozmosList(
@@ -71,7 +72,7 @@ fun KozmosList(
 ) {
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
     Layout(
-        content = { Column { content() } },
+        content = { CompositionLocalProvider(LocalKozmosWordList provides null) { Column { content() } } },
         modifier = modifier
             .clip(shape)
             .background(KozmosThemeTokens.primitivesColorsBackground0)
@@ -100,6 +101,10 @@ private val RowDivider = HorizontalAlignmentLine(::max)
  * before the title. [selected] tints the row theme 0, as a ticked persona's
  * row is; it is drawn only: the row's control says it is checked.
  *
+ * In a list of words, a KozmosList with a marker (GAP-502), the item is [text]
+ * after its number or bullet and [content] under it. The other slots are a
+ * row's, and are not drawn there.
+ *
  * @param text The row's text, or its title once it has slots.
  * @param description Under the title, in the muted colour.
  * @param meta Under the description, smaller, in the muted colour.
@@ -107,6 +112,8 @@ private val RowDivider = HorizontalAlignmentLine(::max)
  * @param leading At the start: a [KozmosListItemStatus], an icon, a mark.
  * @param titleAddon Beside the title: a role tag, an info button.
  * @param metaContent Under the description, in place of [meta]'s words.
+ * @param content Under the item's words: in a list of words, a list of its
+ *   own, 4 under them.
  * @param trailing At the end, centred on the row: its one control.
  */
 @Composable
@@ -120,13 +127,46 @@ fun KozmosListItem(
     leading: (@Composable () -> Unit)? = null,
     titleAddon: (@Composable () -> Unit)? = null,
     metaContent: (@Composable () -> Unit)? = null,
+    content: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null
 ) {
+    val words = LocalKozmosWordList.current
+    if (words != null) {
+        KozmosWordListItem(words, text, modifier, content)
+        return
+    }
     KozmosListItemRow(
         text, modifier, showDivider, description, meta, selected, leading, titleAddon, metaContent, trailing,
-        ink = KozmosInk.Default
+        ink = KozmosInk.Default, content = content
     )
 }
+
+/** The signature before `content`, kept for a call that passes everything by position. */
+@Composable
+fun KozmosListItem(
+    text: String,
+    modifier: Modifier,
+    showDivider: Boolean,
+    description: String?,
+    meta: String?,
+    selected: Boolean,
+    leading: (@Composable () -> Unit)?,
+    titleAddon: (@Composable () -> Unit)?,
+    metaContent: (@Composable () -> Unit)?,
+    trailing: (@Composable () -> Unit)?
+) = KozmosListItem(
+    text = text,
+    modifier = modifier,
+    showDivider = showDivider,
+    description = description,
+    meta = meta,
+    selected = selected,
+    leading = leading,
+    titleAddon = titleAddon,
+    metaContent = metaContent,
+    content = null,
+    trailing = trailing
+)
 
 /** [KozmosListItem]'s row with its title in [ink]: a disabled settings row's is muted, as React's. */
 @Composable
@@ -141,11 +181,12 @@ internal fun KozmosListItemRow(
     titleAddon: (@Composable () -> Unit)?,
     metaContent: (@Composable () -> Unit)?,
     trailing: (@Composable () -> Unit)?,
-    ink: Color
+    ink: Color,
+    content: (@Composable () -> Unit)? = null
 ) {
     // Selected with nothing beside its words, a row is the plain one, tinted, as React's.
     val slotted = description != null || meta != null || leading != null ||
-        titleAddon != null || metaContent != null || trailing != null
+        titleAddon != null || metaContent != null || content != null || trailing != null
     // 48 with the line under it, as React's.
     val leastHeight = if (showDivider) 47.dp else 48.dp
     Column(modifier = modifier.fillMaxWidth()) {
@@ -159,6 +200,7 @@ internal fun KozmosListItemRow(
                 leading = leading,
                 titleAddon = titleAddon,
                 metaContent = metaContent,
+                content = content,
                 trailing = trailing,
                 leastHeight = leastHeight
             )
@@ -238,6 +280,7 @@ private fun KozmosListItemSlots(
     leading: (@Composable () -> Unit)?,
     titleAddon: (@Composable () -> Unit)?,
     metaContent: (@Composable () -> Unit)?,
+    content: (@Composable () -> Unit)?,
     trailing: (@Composable () -> Unit)?,
     leastHeight: Dp
 ) {
@@ -294,6 +337,7 @@ private fun KozmosListItemSlots(
                         )
                     }
                 }
+                if (content != null) Box { content() }
             }
         }
         if (trailing != null) {

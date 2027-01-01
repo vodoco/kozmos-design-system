@@ -44,10 +44,10 @@ It forwards its ref to `HTMLButtonElement`. Its props are `ButtonProps`, which e
   under its words, and `emotion="danger"` is the destructive tone of
   Pointr Cloud's Delete Feature (decision 139).
 
-  `glass` takes no emotion.
+  `glass` and `ai` take no emotion.
 
 - `size`: `"sm" | "lg" | "default" | "icon" | null`, optional, default `"default"`.
-- `variant`: `"link" | "default" | "destructive" | "outline" | "secondary" | "ghost" | "glass" | "subtle" | null`, optional, default `"default"`.
+- `variant`: `"link" | "default" | "destructive" | "outline" | "secondary" | "ghost" | "glass" | "subtle" | "ai" | null`, optional, default `"default"`.
 - `children`: `ReactNode`, optional.
 
 It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).
@@ -80,6 +80,7 @@ type ButtonEmotion = (typeof BUTTON_EMOTIONS)[number];
             | "ghost"
             | "glass"
             | "subtle"
+            | "ai"
             | null
             | undefined;
           size?: "sm" | "lg" | "default" | "icon" | null | undefined;

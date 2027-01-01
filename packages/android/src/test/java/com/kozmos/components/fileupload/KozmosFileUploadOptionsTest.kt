@@ -17,11 +17,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityOptionsCompat
 import com.kozmos.components.KeptFrames
 import com.kozmos.components.LiveSemantics
 import com.kozmos.components.PartDrawing
 import com.kozmos.components.drawPart
+import com.kozmos.components.heardNodes
+import com.kozmos.components.heardOn
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.live
 import com.kozmos.components.pixelsPaparazzi
@@ -36,7 +40,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** GAP-425: the files an app holds, the types and the words React's FileUpload takes and Compose's did not. */
+/** GAP-425 and GAP-400: the files an app holds, the types, the names and the words React's FileUpload has and Compose's did not. */
 class KozmosFileUploadOptionsTest {
     private val frames = KeptFrames()
 
@@ -69,6 +73,38 @@ class KozmosFileUploadOptionsTest {
     private fun LiveSemantics.names() = read().unmerged.flatMap { it.texts }.filter { it.endsWith(".pdf") }
     private fun LiveSemantics.remove(name: String) = read().merged.single { it.description == "Remove file: $name" }.click!!()
 
+    /** GAP-400: React's Change says which file it changes, once, and the preview how large it is. */
+    @Test fun anImagesChangeIsNamedForItsFile() {
+        val heard = paparazzi.heardNodes({ Part { KozmosFileUpload(preview = KozmosFileUploadPreview.Image, defaultFiles = listOf(known("Logo.png"))) {} } })
+        val buttons = heard.filter { it.clicks }.map { heard.heardOn(it) }
+        assertEquals("$heard", listOf(listOf("Change: Logo.png"), listOf("Remove file: Logo.png")), buttons)
+        val theirs = paparazzi.heardNodes({ Part { KozmosFileUpload(preview = KozmosFileUploadPreview.Image, changeLabel = "Ändern", defaultFiles = listOf(known("Logo.png"))) {} } })
+        assertEquals(listOf("Ändern: Logo.png"), theirs.heardOn(theirs.first { it.clicks }))
+    }
+
+    @Test fun anImagesSizeIsUnderItsName() {
+        for (dark in listOf(false, true)) {
+            var words = 0
+            var muted = 0
+            val part = drawn(dark) {
+                words = KozmosThemeTokens.primitivesColorsForeground0.toArgb()
+                muted = KozmosThemeTokens.primitivesColorsForeground400.toArgb()
+                KozmosFileUpload(preview = KozmosFileUploadPreview.Image, previewAlt = "Our logo", defaultFiles = listOf(known("Logo.png"))) {}
+            }
+            val name = part.words("Logo.png")
+            val size = part.words("1.0 KB")
+            assertEquals("dark $dark: right under the name", name.bottom, size.top, 0.5f)
+            assertEquals("dark $dark: from where it starts", name.left, size.left, 0.5f)
+            assertEquals("dark $dark: the two in the picture's middle", part.boxOf(part.tree.unmerged.single { it.description == "Our logo" }).center.y, (name.top + size.bottom) / 2, 0.5f)
+            fun style(text: String) = checkNotNull(part.tree.unmerged.first { it.texts == listOf(text) }.textLayout).layoutInput.style
+            style("Logo.png").let { assertEquals("dark $dark", listOf<Any?>(14.sp, 20.sp, FontWeight.Medium, words), listOf(it.fontSize, it.lineHeight, it.fontWeight, it.color.toArgb())) }
+            style("1.0 KB").let { assertEquals("dark $dark", listOf<Any?>(12.sp, 16.sp, muted), listOf(it.fontSize, it.lineHeight, it.color.toArgb())) }
+        }
+        // A provider that gives no size leaves the name alone.
+        val unknown = drawn { KozmosFileUpload(preview = KozmosFileUploadPreview.Image, defaultFiles = listOf(KozmosFileUploadFile(file("Logo.png"), "Logo.png", null))) {} }
+        assertEquals(listOf("Logo.png", "Change"), unknown.tree.unmerged.flatMap { it.texts })
+    }
+
     @Test fun aDescriptionIsBetweenTheLabelAndThePart() {
         for (variant in KozmosFileUploadVariant.values()) {
             val part = drawn { KozmosFileUpload(label = "Plans", description = "One for each floor.", variant = variant, browseLabel = "Add", status = KozmosInputStatus.Error) {} }
@@ -85,6 +121,15 @@ class KozmosFileUploadOptionsTest {
         assertEquals("no limit, no line", listOf("Tap to upload file"), said { KozmosFileUpload(maxSizeLabel = ::kozmosFileUploadMaxSize) {} })
         assertEquals("the app's words win", listOf("Tap to upload file", "PDF"), said { KozmosFileUpload(maxSize = 2_097_152, maxSizeLabel = ::kozmosFileUploadMaxSize, emptyDescription = "PDF") {} })
         assertEquals("the button has no room for one", listOf("Choose file"), said { KozmosFileUpload(variant = KozmosFileUploadVariant.Button, emptyDescription = "PDF") {} })
+    }
+
+    /** GAP-579: the line is drawn in the button, whose name hides it, so the button says it after its name. */
+    @Test fun theDropAreaSaysItsSecondLine() {
+        fun state(content: @Composable () -> Unit) = drawn(content = content).tree.merged.single { it.description?.startsWith("Add") == true }.stateDescription
+        assertEquals("Max 2.0 MB", state { KozmosFileUpload(label = "Plans", browseLabel = "Add", maxSize = 2_097_152, maxSizeLabel = ::kozmosFileUploadMaxSize) {} })
+        assertEquals("PDF", state { KozmosFileUpload(browseLabel = "Add", emptyDescription = "PDF", errorMessage = "Add a plan.", error = true) {} })
+        assertEquals("nothing drawn, nothing said", null, state { KozmosFileUpload(browseLabel = "Add") {} })
+        assertEquals("the button draws no line", null, state { KozmosFileUpload(browseLabel = "Add", variant = KozmosFileUploadVariant.Button, emptyDescription = "PDF") {} })
     }
 
     /** React's hint class: 4 under the words, 12 on a 20 line, muted; the disabled grey, disabled. */

@@ -161,10 +161,6 @@ export const KozmosPaginationLink = defineComponent({
 /** What Previous and Next take beside a page link's own. */
 const STEP_PROPS = {
   isActive: { type: Boolean, default: undefined },
-  size: {
-    type: String as PropType<KozmosPaginationLinkSize>,
-    default: undefined,
-  },
 } as const;
 
 /**
@@ -190,10 +186,11 @@ export const KozmosPaginationPrevious = defineComponent({
         KozmosPaginationLink,
         {
           "aria-label": props.ariaLabel,
-          size: props.size ?? PAGINATION_STEP_SIZE,
           class: cn(PAGINATION_PREVIOUS_CLASS, normalizeClass(className)),
           ...(props.isActive === undefined ? {} : { isActive: props.isActive }),
           ...rest,
+          // After the app's attributes: a step has the one size (GAP-488).
+          size: PAGINATION_STEP_SIZE,
         },
         () => [
           h(ChevronLeft, { class: PAGINATION_CHEVRON_CLASS }),
@@ -226,10 +223,11 @@ export const KozmosPaginationNext = defineComponent({
         KozmosPaginationLink,
         {
           "aria-label": props.ariaLabel,
-          size: props.size ?? PAGINATION_STEP_SIZE,
           class: cn(PAGINATION_NEXT_CLASS, normalizeClass(className)),
           ...(props.isActive === undefined ? {} : { isActive: props.isActive }),
           ...rest,
+          // After the app's attributes: a step has the one size (GAP-488).
+          size: PAGINATION_STEP_SIZE,
         },
         () => [
           h("span", null, props.label),

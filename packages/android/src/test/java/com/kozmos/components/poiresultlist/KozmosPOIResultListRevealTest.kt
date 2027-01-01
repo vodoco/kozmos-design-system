@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.verticalScroll
@@ -58,6 +59,7 @@ class KozmosPOIResultListRevealTest {
         var items by mutableStateOf<List<KozmosPOIResultListEntry>>((0 until count).map(::item))
         var height by mutableStateOf(500.dp)
         var redrawn by mutableStateOf(0)
+        var under by mutableStateOf(0.dp)
         val column = ScrollState(0)
         val lazy = LazyListState()
         val page = ScrollState(0)
@@ -65,7 +67,8 @@ class KozmosPOIResultListRevealTest {
 
         @Composable
         private fun Results() = KozmosPOIResultList(
-            items, "$redrawn results", { selected = it }, selectedPoiId = selected, scrollSelectedIntoView = on, onAction = { _, _ -> }
+            items, "$redrawn results", { selected = it }, Modifier.padding(bottom = under), selectedPoiId = selected, scrollSelectedIntoView = on,
+            onAction = { _, _ -> }
         )
 
         @Composable
@@ -141,6 +144,25 @@ class KozmosPOIResultListRevealTest {
             scene.selected = "0"
             settle()
             assertEquals(0, scene.column.value)
+        }
+    }
+
+    /**
+     * GAP-628: Compose does not tell a part in one item of a lazy list whether
+     * more comes after it, and a scroll asked for where nothing does moves the
+     * page round it. So the last result comes to the foot, the page stays, and
+     * room under the list in its own item is counted.
+     */
+    @Test fun theLastInALazyItemComesToTheFootOrToTheRoomUnderIt() {
+        for (under in listOf(0, 12)) {
+            val scene = Scene(In.LazyColumn)
+            scene.under = under.dp
+            run(scene) {
+                scene.selected = "13"
+                settle()
+                assertEquals("$under under the list", 500f - under, place("13").bottom, 1f)
+                assertTrue("there is more below", scene.lazy.canScrollForward)
+            }
         }
     }
 

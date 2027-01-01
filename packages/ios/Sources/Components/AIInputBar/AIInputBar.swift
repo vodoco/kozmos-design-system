@@ -38,6 +38,7 @@ public struct KozmosAIInputBar<Trailing: View>: View {
 
     @FocusState private var ownFocus: Bool
     @Environment(\.kozmosAssistantSay) private var say
+    @KozmosGenericClick private var tellClick
     @Environment(\.isEnabled) private var isEnabled
 
     /// Drawn disabled: by its own argument, or from outside it.
@@ -159,6 +160,7 @@ public struct KozmosAIInputBar<Trailing: View>: View {
                 .padding(-3)
                 .opacity(hasFocus ? 1 : 0)
         )
+        .kozmosOverKeyboard(hasFocus)
     }
 
     @ViewBuilder private func field(_ rules: KozmosAIInputBarRules) -> some View {
@@ -179,7 +181,11 @@ public struct KozmosAIInputBar<Trailing: View>: View {
         .tint(KozmosColors.primitivesColorsTheme600)
         .disabled(drawsDisabled)
         .submitLabel(.send)
-        .onSubmit(submit)
+        // The keyboard's Send is a press of the bar's, as Enter is on the web.
+        .onSubmit {
+            if rules.canSend { tellClick("default") }
+            submit()
+        }
         .frame(maxWidth: .infinity)
         .accessibilityLabel(Text(inputLabel))
         if let focused {

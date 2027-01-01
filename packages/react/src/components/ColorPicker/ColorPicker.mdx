@@ -32,6 +32,18 @@ chooses, and its format and palette are `Select`s, so they take the keys and the
 touch targets those parts do. An arrow key always moves the hue, the saturation
 or the lightness by one, on a dark or a pale colour too.
 
+What is typed in one of the panel's boxes counts with each key and stays as typed
+until the box is left, which then shows the colour that stands: an emptied box
+changes nothing, 500 is taken as 255, and half a hex goes. In the field above the
+panel half a hex stays, so a form can say what is wrong with it.
+
+A drag on the square or the hue calls `onValueChange` (Vue's `update:modelValue`)
+all along, and sends analytics one `color_changed`, as it ends.
+
+The picker's own words, "Hue", "Opacity" and the names a screen reader reads, are
+English. `labels` gives them in your app's language, one or all; `swatch`,
+`presets` and `preset` are functions, of the field's `label` and of the colour.
+
 ## Implementation
 
 import { PlatformSnippets } from '../PlatformSnippets';
@@ -138,6 +150,24 @@ beside `open`, a binding in SwiftUI and `expanded` in Compose. `format` is where
 with `onFormatChange` it is followed as the app changes it too. The field is a button that opens the
 panel, so its hex is typed only where `showPickerPanel` is false: a whole colour is reported, "#FFF"
 as "#FFFFFF", and half of one stays in the field.
+
+In SwiftUI the panel is the web's, its parts held to a finger's 44. A finger on the square has it until it
+lifts, whatever scrolls round it: `value` follows, and `color_changed` is sent once, at the end. VoiceOver
+moves the saturation by ten, and has Lighter, Darker, More saturated and Less saturated as actions.
+`labels` gives the picker's words in your language, by the web's names, with the square's value, its four
+actions and Done; `field` is what a picker without a `label` is called. A number is typed on the number pad, which Done puts
+away, and a hardware keyboard's up and down arrows step it by one. Give a picker that opens low on a screen a `ScrollView`, so that the box typed in can be brought over
+the keyboard. A grey, whichever control or your app chose it, keeps the hue that was shown; any other
+colour your app sets is read afresh.
+
+In Compose the panel is laid out as the web's, and its format and palette are the phone's own
+Select. An arrow key moves the hue or the opacity by one, and a TalkBack swipe by a twentieth of the
+way. A grey or a black keeps the hue there was, which comes back with the next change. The square takes
+a press and a drag, which scroll nothing behind it, and the arrow keys, by one or with Shift by ten;
+TalkBack moves it by ten. `labels` gives the picker's words in your language, by the web's names, with the
+square's value and its four actions; `field` is what a picker without a `label` is called. Each value is
+typed in its box, and what was typed stays there until the box is left. Give a page that holds an open
+picker `imePadding()`, or a window that resizes, and the box typed in stays above the keyboard.
 
 ## Accessibility
 

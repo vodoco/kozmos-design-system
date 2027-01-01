@@ -1104,7 +1104,7 @@ private struct KozmosTourStepModifier<Card: View>: ViewModifier {
     /// each new step, as React draws its card anew.
     @State private var arrival: CGFloat = 1
     @Environment(\.layoutDirection) private var direction
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
     @Environment(\.kozmosTourMotion) private var motion
     @Environment(\.kozmosTourArrivalProbe) private var arrivalProbe
     @Environment(\.kozmosTourCutoutProbe) private var cutoutProbe
@@ -1176,6 +1176,9 @@ private struct KozmosTourStepModifier<Card: View>: ViewModifier {
                     .environment(\.kozmosTourReturnFocus) {
                         focusReturn = KozmosTourFocusReturn(id: returnTo, request: focusReturn.request + 1)
                     }
+                    // Over a hotspot on what it points at, which its dim is under.
+                    .kozmosOverHotspotCover()
+                    .kozmosCoversHotspots(corner: KozmosCorner.card)
                     // React's zoom-in-95 and fade-in, round the card's middle.
                     .scaleEffect(KozmosTourStepLayout.scale(arrival))
                     .opacity(arrival)

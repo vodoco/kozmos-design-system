@@ -1,4 +1,5 @@
 #if os(iOS)
+import Accessibility
 import Darwin
 import SwiftUI
 import UIKit
@@ -91,6 +92,31 @@ extension XCTestCase {
             + "\(type(of: node)) traits=\(node.accessibilityTraits.rawValue) element=\(node.isAccessibilityElement) label=\(node.accessibilityLabel ?? "-")"
         let below = (accessibilityChildren(node) ?? []).map { describeAccessibility($0, depth: depth + 1) }
         return ([line] + below).joined(separator: "\n")
+    }
+
+    /// The element's custom content however it offers it: the protocol, the
+    /// property by name, or iOS 17's block, which SwiftUI's elements use.
+    @MainActor func accessibilityCustomContent(of element: NSObject) -> [AXCustomContent] {
+        if let provider = element as? AXCustomContentProvider, let content = provider.accessibilityCustomContent {
+            return content
+        }
+        if element.responds(to: NSSelectorFromString("accessibilityCustomContent")),
+           let content = element.value(forKey: "accessibilityCustomContent") as? [AXCustomContent] {
+            return content
+        }
+        if element.responds(to: NSSelectorFromString("accessibilityCustomContentBlock")),
+           let block = element.value(forKey: "accessibilityCustomContentBlock") {
+            typealias Block = @convention(block) () -> NSArray?
+            let call = unsafeBitCast(block as AnyObject, to: Block.self)
+            return (call() as? [AXCustomContent]) ?? []
+        }
+        return []
+    }
+
+    /// The error a field says on itself whatever the reader's "Speak Hints"
+    /// setting: its high-importance custom content named "Error" (GAP-394).
+    @MainActor func accessibilityError(of element: NSObject) -> String? {
+        accessibilityCustomContent(of: element).first { $0.label == "Error" && $0.importance == .high }?.value
     }
 }
 #endif

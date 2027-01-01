@@ -112,7 +112,10 @@ export const KozmosSplitButton = defineComponent({
       return h(
         "div",
         {
-          class: cn(splitButtonClass(props.variant), normalizeClass(className)),
+          class: cn(
+            splitButtonClass(props.variant, props.size),
+            normalizeClass(className),
+          ),
           ...rest,
         },
         [

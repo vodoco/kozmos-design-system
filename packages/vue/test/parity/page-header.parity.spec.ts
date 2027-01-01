@@ -3,6 +3,8 @@ import * as React from "react";
 import { h, type VNode } from "vue";
 import * as KozmosReact from "@kozmos-ds/react";
 import {
+  KozmosAvatar,
+  KozmosAvatarFallback,
   KozmosBreadcrumb,
   KozmosBreadcrumbItem,
   KozmosBreadcrumbLink,
@@ -265,6 +267,79 @@ describe("KozmosPageHeader draws what React's PageHeader draws", () => {
           ...(addon ? { titleAddon: () => [tag.vue()] } : {}),
         }),
     );
+    expect(vue).toBe(react);
+  });
+});
+
+describe("KozmosPageHeader's leading (GAP-327)", () => {
+  const avatar = {
+    react: () =>
+      R(
+        KozmosReact.Avatar,
+        { "aria-hidden": "true" },
+        R(KozmosReact.AvatarFallback, null, "NH"),
+      ),
+    vue: () =>
+      h(KozmosAvatar, { "aria-hidden": "true" }, () => [
+        h(KozmosAvatarFallback, null, () => "NH"),
+      ]),
+  };
+
+  it("WithLeading: draws what React's story draws", async () => {
+    const { react, vue } = await pair(
+      () =>
+        R(KozmosReact.PageHeader, {
+          size: "lg",
+          leading: avatar.react(),
+          title: "Northgate Health",
+          description: "Three sites, forty buildings.",
+          actions: R(KozmosReact.Button, null, "New site"),
+        }),
+      () =>
+        h(
+          KozmosPageHeader,
+          { size: "lg" },
+          {
+            leading: () => [avatar.vue()],
+            title: () => "Northgate Health",
+            description: () => "Three sites, forty buildings.",
+            actions: () => [h(KozmosButton, null, () => "New site")],
+          },
+        ),
+    );
+    expect(vue).toContain('data-slot="page-header-leading"');
+    expect(vue).toBe(react);
+  });
+
+  it("beside an addon and an info button, and none for an empty slot", async () => {
+    const tag = plain("span", { class: "tag" }, "Live");
+    const { react, vue } = await pair(
+      () =>
+        R(
+          React.Fragment,
+          null,
+          R(KozmosReact.PageHeader, {
+            leading: avatar.react(),
+            title: "Northgate Health",
+            titleAddon: tag.react(),
+            info: tag.react(),
+          }),
+          R(KozmosReact.PageHeader, { leading: null, title: "Home" }),
+        ),
+      () => [
+        h(KozmosPageHeader, null, {
+          leading: () => [avatar.vue()],
+          title: () => "Northgate Health",
+          titleAddon: () => [tag.vue()],
+          info: () => [tag.vue()],
+        }),
+        h(KozmosPageHeader, null, {
+          leading: () => [],
+          title: () => "Home",
+        }),
+      ],
+    );
+    expect(vue.match(/data-slot="page-header-leading"/g)).toHaveLength(1);
     expect(vue).toBe(react);
   });
 });

@@ -414,9 +414,9 @@ try {
     }
     checked += 1;
   }
-  // Toast: the close sits 20 from the inline end, its cross 24 in, the
-  // toast keeps 56 there for it and 24 at the start, and its words and
-  // action are 16 apart. A
+  // Toast, from its edge, the 1px line in it: the close sits 20 from the
+  // inline end, its cross 24 in, the toast keeps 56 there for it and 24 at
+  // the start, and its words and action are 16 apart. A
   // physical pr-8 / right-2 put the close and its room at the inline start
   // of a right-to-left toast, and space-x-4's left margin put the space
   // outside the action, which touched the words.
@@ -434,14 +434,13 @@ try {
         .find((button) => button.textContent === "Undo")
         .getBoundingClientRect();
       const style = getComputedStyle(root);
-      // From the padding edge, which `end-5` is measured from, inside the
-      // toast's 1px border.
       return {
-        closeLeft: close.left - box.left - parseFloat(style.borderLeftWidth),
-        closeRight:
-          box.right - parseFloat(style.borderRightWidth) - close.right,
-        paddingLeft: parseFloat(style.paddingLeft),
-        paddingRight: parseFloat(style.paddingRight),
+        closeLeft: close.left - box.left,
+        closeRight: box.right - close.right,
+        paddingLeft:
+          parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft),
+        paddingRight:
+          parseFloat(style.borderRightWidth) + parseFloat(style.paddingRight),
         // Along the reading direction: from the words to the action.
         between:
           getComputedStyle(root).direction === "rtl"

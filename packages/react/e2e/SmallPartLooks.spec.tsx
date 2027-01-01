@@ -76,7 +76,7 @@ const WHERE: Record<string, Where> = {
   Chip: { box: ".rounded-pill.border", words: ".truncate", mark: "svg" },
   ChipGroup: { box: ".kozmos-chip-group" },
   SegmentedControl: {
-    box: ".rounded-\\[16px\\]",
+    box: ":has(> .kozmos-segment)",
     words: "[data-state=off]",
   },
   "SegmentedControl chosen": {
@@ -838,7 +838,7 @@ for (const theme of ["light", "dark"] as const)
     const fill = async (target: Locator, x: number, y: number) =>
       nearest((await coloursAt(target, [[x, y]]))[0]);
     const segment = (state: string) =>
-      component.locator(`.rounded-\\[12px\\][data-state=${state}]`);
+      component.locator(`.kozmos-segment[data-state=${state}]`);
     const bar = component.getByTestId("progress");
     expect
       .soft({

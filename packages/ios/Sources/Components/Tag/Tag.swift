@@ -54,6 +54,7 @@ public struct KozmosTag: View {
     /// product that translates passes its own.
     let removeLabel: String
     let onRemove: (() -> Void)?
+    @Environment(\.kozmosAnalytics) private var trackEvent
     
     public enum KozmosTagVariant {
         case `default`, secondary, destructive, outline, success
@@ -141,7 +142,10 @@ public struct KozmosTag: View {
                 // own "Close". The glyph is drawn about 12pt; SwiftUI's hit
                 // testing already gives it a 24pt target, which
                 // testTagRemoveIsNamedRemoveWithA24PointTarget taps.
-                Button(action: onRemove) {
+                Button {
+                    trackEvent(KozmosAnalyticsEvent(eventName: "tag_removed", component: "Tag", properties: ["label": text]))
+                    onRemove()
+                } label: {
                     // Pointr's x-close at 12, as the web's (decision 253).
                     KozmosCloseMark(size: 12)
                         .foregroundColor(resolvedForeground)
@@ -166,9 +170,9 @@ public struct KozmosTag: View {
         .background(resolvedBackground)
         // Round ends whatever the text's size, as the web's: a radius of 12
         // was a pill's at 24 tall and no taller.
-        .clipShape(Capsule(style: .circular))
+        .clipShape(Capsule())
         .overlay(
-            Capsule(style: .circular)
+            Capsule()
                 .strokeBorder(resolvedEdge, lineWidth: variant == .outline ? 1 : 0)
         )
     }

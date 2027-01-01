@@ -63,6 +63,7 @@ export const VUE_STORIES = {
   "vue-core-actions-button--loading": { interaction: "button-loading" },
   "vue-core-actions-button--disabled": { interaction: "button-disabled" },
   "vue-core-actions-button--emotions": { interaction: "buttons-in-order" },
+  "vue-core-actions-button--ai": { interaction: "buttons-in-order" },
   "vue-core-data-display-badge--default": {
     interaction: null,
     exempt: {
@@ -516,6 +517,7 @@ export const VUE_STORIES = {
   "vue-core-layout-pageheader--default": { interaction: "controls-in-order" },
   "vue-core-layout-pageheader--landing": { interaction: "button" },
   "vue-core-layout-pageheader--with-info": { interaction: "controls-in-order" },
+  "vue-core-layout-pageheader--with-leading": { interaction: "button" },
   "vue-core-layout-breadcrumb--default": { interaction: "controls-in-order" },
   "vue-core-layout-breadcrumb--separator": {
     interaction: "controls-in-order",
@@ -539,6 +541,7 @@ export const VUE_STORIES = {
   },
   "vue-core-feedback-emptystate--download-progress": { interaction: "button" },
   "vue-core-feedback-emptystate--with-list": { interaction: "button" },
+  "vue-core-feedback-emptystate--title-level": { interaction: "button" },
   "vue-core-data-display-list--default": {
     interaction: null,
     exempt: {
@@ -580,12 +583,36 @@ export const VUE_STORIES = {
         "A list of steps, each its status mark and its name (GAP-357, decision 244): nothing to focus or press, so there is no interaction; axe scans it",
     },
   },
+  "vue-core-data-display-list--numbered": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A list of words (GAP-502): nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-data-display-list--numbered-from": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A list of words (GAP-502): nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-data-display-list--bulleted": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A list of words (GAP-502): nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
   "vue-core-data-display-descriptionlist--default": {
     interaction: null,
     exempt: {
       interactions:
         "A read-only record (decision 199): values under labels, nothing to focus or press; axe scans it",
     },
+  },
+  "vue-core-data-display-descriptionlist--long-value": {
+    interaction: "read-more",
   },
   "vue-core-data-display-metastrip--default": {
     interaction: "meta-strip-focus",
@@ -854,6 +881,7 @@ export const VUE_STORIES = {
   },
   "vue-core-inputs-slider--default": { interaction: "slider" },
   "vue-core-inputs-slider--range": { interaction: "slider" },
+  "vue-core-inputs-slider--error": { interaction: "slider" },
   "vue-core-inputs-slider--with-readout": { interaction: "slider" },
   "vue-core-inputs-listbox--grouped-and-ungrouped": { interaction: "listbox" },
   "vue-core-inputs-listbox--single": { interaction: "listbox" },
@@ -894,6 +922,13 @@ export const VUE_STORIES = {
     interaction: "multiselect",
   },
   "vue-core-inputs-multiselect--grouped": { interaction: "multiselect" },
+  "vue-core-inputs-treeselect--default": { interaction: "tree-select" },
+  "vue-core-inputs-treeselect--with-value": { interaction: "tree-select" },
+  "vue-core-inputs-treeselect--long-path": { interaction: "tree-select" },
+  "vue-core-inputs-treeselect--open": { interaction: "tree-select" },
+  "vue-core-inputs-treeselect--leaves-only": { interaction: "tree-select" },
+  "vue-core-inputs-treeselect--states": { interaction: "tree-select" },
+  "vue-core-inputs-treeselect--right-to-left": { interaction: "tree-select" },
   "vue-core-inputs-chipinput--default": { interaction: "chip-input" },
   "vue-core-overlays-dialog--default": { interaction: "dialog" },
   "vue-core-overlays-dialog--without-close": {
@@ -973,6 +1008,9 @@ export const VUE_STORIES = {
   "vue-core-overlays-tourstep--with-content": { interaction: "tour-step" },
   "vue-core-overlays-tourstep--coachmark": { interaction: "tour-step" },
   "vue-core-overlays-tourstep--right-to-left": { interaction: "tour-step" },
+  "vue-core-overlays-hotspot--default": { interaction: "hotspot" },
+  "vue-core-overlays-hotspot--in-a-tour": { interaction: "tour-step" },
+  "vue-core-overlays-hotspot--right-to-left": { interaction: "hotspot" },
   "vue-core-feedback-toast--default": { interaction: "toast" },
   "vue-core-feedback-toast--open": { interaction: "toast" },
   "vue-core-feedback-toast--close-always-visible": { interaction: "toast" },
@@ -1092,6 +1130,7 @@ export const VUE_STORIES = {
   "vue-core-data-display-settingsrow--compact": { interaction: "settings-row" },
   "vue-core-inputs-fileupload--default": { interaction: "file-upload" },
   "vue-core-inputs-fileupload--multiple": { interaction: "file-upload" },
+  "vue-core-inputs-fileupload--held-files": { interaction: "file-upload" },
   "vue-core-inputs-fileupload--error": { interaction: "file-upload" },
   "vue-core-inputs-fileupload--image-preview": { interaction: "file-upload" },
   "vue-core-inputs-fileupload--image-preview-empty": {
@@ -1106,6 +1145,7 @@ export const VUE_STORIES = {
   },
   "vue-core-data-display-tree--default": { interaction: "tree" },
   "vue-core-data-display-tree--with-row-actions": { interaction: "tree" },
+  "vue-core-data-display-tree--actions-always": { interaction: "tree" },
   "vue-core-data-display-tree--composed": {
     interaction: null,
     exempt: {
@@ -1117,6 +1157,7 @@ export const VUE_STORIES = {
     interaction: "buttons-in-order",
   },
   "vue-core-data-display-tree--divided": { interaction: "tree" },
+  "vue-core-data-display-tree--band-rows": { interaction: "tree" },
   "vue-core-data-display-tree--sections-and-ranges": {
     interaction: "tree-multiple",
   },
@@ -1840,6 +1881,13 @@ export const VUE_STORIES = {
         "AIMessage, the assistant's turn, holds content and takes no input of its own: nothing to focus or press, so there is no interaction; axe scans it",
     },
   },
+  "vue-sdk-assistant-aimessage--steps": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "AIMessage, the assistant's turn, holds content and takes no input of its own: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
   "vue-sdk-assistant-aimessage--timed-out": {
     interaction: null,
     exempt: {
@@ -1886,6 +1934,9 @@ export const VUE_STORIES = {
   "vue-sdk-assistant-aiinputbar--voice-error": {
     interaction: "assistant-voice",
   },
+  "vue-sdk-assistant-aiinputbar--compact": {
+    interaction: "assistant-voice",
+  },
   "vue-sdk-assistant-aiinputbar--voice-conversation": {
     interaction: "assistant-conversation",
   },
@@ -1899,6 +1950,15 @@ export const VUE_STORIES = {
     interaction: "assistant-panel",
   },
   "vue-sdk-assistant-aicompanionpanel--timed-out": {
+    interaction: "assistant-panel",
+  },
+  "vue-sdk-assistant-aicompanionpanel--header-actions": {
+    interaction: "assistant-panel",
+  },
+  "vue-sdk-assistant-aicompanionpanel--side-panel": {
+    interaction: "assistant-panel",
+  },
+  "vue-sdk-assistant-aicompanionpanel--compact": {
     interaction: "assistant-panel",
   },
   "vue-sdk-assistant-aicompanionpanel--open-and-close": {
@@ -2357,6 +2417,12 @@ export const VUE_STORIES = {
     interaction: "map-edit-toolbar",
   },
   "vue-dashboard-mapedittoolbar--create": { interaction: "map-edit-toolbar" },
+  "vue-dashboard-mapedittoolbar--tooltip-shown": {
+    interaction: "map-edit-toolbar-tooltip",
+  },
+  "vue-dashboard-mapedittoolbar--tour-step-on-an-item": {
+    interaction: "tour-step",
+  },
   "vue-dashboard-mapedittoolbar--draw-polygon": {
     interaction: "map-edit-toolbar",
   },

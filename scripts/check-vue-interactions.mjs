@@ -1464,6 +1464,43 @@ const INTERACTIONS = {
     assert.deepEqual(problems, [], "every end part is concentric");
     return `${measured} end parts concentric with their pills' ends`;
   },
+  /**
+   * A value held to its first lines (GAP-331): the link under it, there for
+   * the long value alone, shows the rest by keyboard and folds it by
+   * pointer, and keeps the focus as its words change.
+   */
+  async "read-more"(page) {
+    const link = controls(page, "button");
+    assert.equal(await link.count(), 1, "only the long value has a link");
+    const value = page.locator(
+      `[id="${await link.getAttribute("aria-controls")}"]`,
+    );
+    const read = async () => {
+      await settle(page);
+      return {
+        tall: await value.evaluate((el) => el.clientHeight),
+        name: (await link.textContent()).trim(),
+        expanded: await link.getAttribute("aria-expanded"),
+        focused: await link.evaluate((el) => el === document.activeElement),
+      };
+    };
+    const folded = await read();
+    assert.equal(folded.name, "Read more");
+    assert.equal(folded.expanded, "false");
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    const open = await read();
+    assert(open.tall > folded.tall, "the rest of the value shows");
+    assert.equal(open.name, "Read less");
+    assert.equal(open.expanded, "true");
+    assert.equal(open.focused, true, "the focus stays on the link");
+    await press(link);
+    const again = await read();
+    assert.equal(again.tall, folded.tall, "it is folded as it was");
+    assert.equal(again.name, "Read more");
+    return `${folded.tall} tall, ${open.tall} by Tab and Enter, ${again.tall} by a press`;
+  },
   /** The story's one button, by keyboard and pointer. */
   async button(page) {
     const buttons = controls(page, "button");
@@ -2245,6 +2282,82 @@ const INTERACTIONS = {
    * replaces it, and a second one puts the caret (GAP-593). A field that
    * ignores a key or a press fails.
    */
+  /**
+   * TreeSelect (GAP-322): its field opens a tree at the choice, or the first
+   * row. The arrows move and never choose; Escape closes, a row chosen shows
+   * its path, and both give focus back; a press opens it, one outside closes.
+   */
+  async "tree-select"(page) {
+    const field = controls(page, "[role=combobox][aria-haspopup=tree]").first();
+    const tree = page.locator("[role=tree]");
+    const words = async () => (await field.textContent()).trim();
+    const onField = async (when) =>
+      assert.equal(
+        await field.evaluate((el) => el === document.activeElement),
+        true,
+        `${when} gives focus to the field (focus is on ${await focused(page)})`,
+      );
+    const active = () =>
+      page.evaluate(() => {
+        const row = document.activeElement?.closest("[role=treeitem]");
+        return (
+          row && {
+            words: row.textContent.trim(),
+            chosen: row.getAttribute("aria-selected") === "true",
+          }
+        );
+      });
+    if (await tree.count()) {
+      assert.equal((await active())?.chosen, true, "it starts at the choice");
+      await page.keyboard.press("Escape");
+      await settle(page);
+      assert.equal(await tree.count(), 0, "Escape closes the list");
+      await onField("Escape");
+    } else {
+      await focusStart(page);
+      await page.keyboard.press("Tab");
+      await settle(page);
+      await onField("Tab");
+    }
+    const before = await words();
+    const whole = await arriving(page, ".kozmos-popover");
+    await page.keyboard.press("Enter");
+    await settle(page);
+    assert.equal(await tree.count(), 1, "Enter opens the list");
+    await whole("the list");
+    const first = await active();
+    assert(first, `focus is on a row (it is on ${await focused(page)})`);
+    if (first.chosen)
+      assert(before.endsWith(first.words), `the row is the choice, ${before}`);
+    await page.keyboard.press("End");
+    await settle(page);
+    assert.notEqual((await active()).words, first.words, "End moves");
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await tree.count(), 0, "Escape closes the list");
+    await onField("Escape");
+    assert.equal(await words(), before, "moving chose nothing");
+    await page.keyboard.press("ArrowDown");
+    await settle(page);
+    await page.keyboard.press("Home");
+    await settle(page);
+    const top = await active();
+    if (!top.chosen) {
+      await page.keyboard.press("Enter");
+      await settle(page);
+      assert.equal(await tree.count(), 0, "Enter on a row closes the list");
+      await onField("a choice");
+      assert.equal(await words(), top.words, "the field shows the choice");
+    }
+    await press(field);
+    await settle(page);
+    assert.equal(await tree.count(), 1, "a press opens the list");
+    await page.mouse.click(2, page.viewportSize().height - 2);
+    await settle(page);
+    assert.equal(await tree.count(), 0, "a press outside closes it");
+    return `opened at ${first.words}, chose ${top.words}, closed by Escape and a press outside`;
+  },
+
   async combobox(page) {
     const field = controls(page, "input[role=combobox]").first();
     const list = page.locator("[role=listbox]");
@@ -6594,6 +6707,74 @@ const INTERACTIONS = {
    * Next or on the card; the cut-out lit beside it. With a Close, Escape
    * closes it; with none (the welcome card), Escape leaves it open.
    */
+  /**
+   * Hotspot (GAP-324): a dot on the control's top corner at the line's end,
+   * hidden from readers, that rests with a still circle, ripples once more
+   * when the control is hovered or focused, and leaves the press to it.
+   */
+  async hotspot(page) {
+    const layer = page.locator(".kozmos-hotspot");
+    const dot = layer.locator(".kozmos-hotspot-dot");
+    const control = controls(page, "button").nth(1);
+    assert.equal(await layer.count(), 1, "one dot is drawn");
+    assert.equal(await layer.getAttribute("aria-hidden"), "true");
+    const middle = async () => {
+      const [mark, box] = [
+        await dot.boundingBox(),
+        await control.boundingBox(),
+      ];
+      const rtl = await control.evaluate(
+        (el) => getComputedStyle(el).direction === "rtl",
+      );
+      return {
+        x: mark.x + mark.width / 2 - (rtl ? box.x : box.x + box.width),
+        y: mark.y + mark.height / 2 - box.y,
+      };
+    };
+    const { x, y } = await middle();
+    assert(Math.abs(x) < 0.6 && Math.abs(y) < 0.6, `on the corner: ${x}, ${y}`);
+    const ripples = () => dot.getAttribute("data-ripples");
+    const finish = async () => {
+      await dot.evaluate((mark) => {
+        for (const ripple of mark.getAnimations({ subtree: true }))
+          ripple.finish();
+      });
+      await settle(page);
+    };
+    await finish();
+    assert.equal(await ripples(), null, "it rests after three ripples");
+    assert.equal(
+      await dot.evaluate((mark) => getComputedStyle(mark, "::before").opacity),
+      "0.25",
+      "the still circle is drawn",
+    );
+    const moves = await page.evaluate(
+      () => !matchMedia("(prefers-reduced-motion: reduce)").matches,
+    );
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    assert.equal(
+      await control.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the control, and never the dot (focus is on ${await focused(page)})`,
+    );
+    assert.equal(
+      await ripples(),
+      moves ? "1" : null,
+      "focus asks for one more",
+    );
+    await finish();
+    await control.hover();
+    assert.equal(
+      await ripples(),
+      moves ? "1" : null,
+      "hover asks for one more",
+    );
+    await finish();
+    return `a dot on the control's corner, ${moves ? "one ripple more on focus and on hover" : "still, motion reduced"}`;
+  },
+
   async "tour-step"(page) {
     const step = page.locator("[role=dialog].kozmos-tour-step");
     if ((await step.count()) === 0) {
@@ -10612,6 +10793,35 @@ const INTERACTIONS = {
       did.push(`${now.id} chosen and let go`);
     }
     return did.join("; ");
+  },
+
+  /**
+   * MapEditToolbar with one item's tooltip held open (GAP-328): shown at
+   * rest beside its item, with no pointer or focus on it, until Escape.
+   */
+  async "map-edit-toolbar-tooltip"(page) {
+    const merge = controls(page, '[data-item="merge"]');
+    const tip = page.locator("[data-side]:has([role=tooltip])");
+    await tip.waitFor();
+    await settle(page);
+    const reason = await merge.locator("[hidden]").textContent();
+    assert((await tip.textContent()).includes(reason), `it says "${reason}"`);
+    const at = await merge.boundingBox();
+    const box = await tip.boundingBox();
+    assert(
+      Math.abs(box.x + box.width / 2 - (at.x + at.width / 2)) < 2 &&
+        box.y + box.height <= at.y,
+      `it stands over its item: ${JSON.stringify({ at, box })}`,
+    );
+    await focusStart(page);
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await tip.count(), 0, "Escape puts it away");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("End");
+    await settle(page);
+    assert.equal(await tip.count(), 0, "and focus elsewhere leaves it away");
+    return `"${reason}" shown at rest over its item; Escape put it away`;
   },
 
   /**

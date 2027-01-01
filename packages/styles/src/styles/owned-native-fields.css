@@ -90,6 +90,13 @@
   .kozmos-combobox-action:enabled:hover::before {
     background-color: var(--semantics-hover-fill);
   }
+  /* In light that grey is the one a read-only field is filled with: on it
+     the hover is the next, which dark's already is. No more specific than
+     the rule above, so a toggle that is on keeps its own. */
+  :where(.kozmos-input[readonly])
+    ~ :is(.kozmos-input-action, .kozmos-password-toggle):enabled:hover::before {
+    background-color: var(--primitives-colors-background-200);
+  }
   /* Input's toggle action (GAP-154): the product's icon at the copy icon's
      16. Pressed, the fill above is the theme fill under the icon, in the
      fill's foreground, as a pressed ToggleButton is drawn and the MAP-64
@@ -224,9 +231,10 @@
    land on a field in WebKit; only these rules do. Measured by
    scripts/check-field-styles.mjs in all three engines. */
 @kozmos-owned {
-  /* OTPInput: each cell a 44 square at any density, the digit centred. */
+  /* OTPInput: each cell a square as tall as a field is at the density, 44
+     and 40 in compact (GAP-146), the digit centred. */
   .kozmos-input.kozmos-otp-cell {
-    @apply h-11 w-11 shrink-0 p-0 text-center text-lg;
+    @apply h-field w-field shrink-0 p-0 text-center text-lg;
   }
   /* ColorPicker: the swatch over the field's start, 10 from its inline start
      (a physical left-2 left it at the end of a right-to-left field, over the
@@ -273,9 +281,9 @@
   .kozmos-color-picker-value {
     @apply uppercase tabular-nums;
   }
-  /* The panel's value boxes. */
+  /* The panel's value boxes, their focus ring a field's (GAP-622). */
   .kozmos-color-picker-control {
-    @apply h-9 min-w-0 rounded-control border border-input bg-background px-2 text-sm;
+    @apply h-9 min-w-0 rounded-control border border-input bg-background px-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
   }
   /* Each box fills the label that holds it. */
   .kozmos-color-picker-target > .kozmos-color-picker-control {
@@ -296,11 +304,8 @@
     @apply grid gap-2;
     justify-content: space-between;
   }
-  /* What the preflight gave the panel's controls before they were reset:
-     Firefox's own focus ring, a disabled cursor. */
-  .kozmos-color-picker-control:-moz-focusring {
-    outline: auto;
-  }
+  /* What the preflight gave the panel's controls before they were reset: a
+     disabled cursor. */
   .kozmos-color-picker-control:disabled {
     cursor: default;
     @apply bg-disabled text-disabled-foreground opacity-100;

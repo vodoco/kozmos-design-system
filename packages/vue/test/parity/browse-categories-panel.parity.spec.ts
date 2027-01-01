@@ -294,7 +294,14 @@ describe(
       ]);
       expect(orders[1]).toEqual(orders[0]);
       expect(react.heard).toEqual(["favourites", "shopping"]);
-      expect(react.events).toEqual([]);
+      expect(react.events).toEqual(
+        ["favourites", "shopping"].map((categoryId) =>
+          expect.objectContaining({
+            eventName: "category_selected",
+            properties: { categoryId },
+          }),
+        ),
+      );
       expect(vue).toEqual(react);
     });
   },

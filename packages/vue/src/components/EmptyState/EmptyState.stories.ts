@@ -118,3 +118,24 @@ export const WithList: Story = {
       </div>`,
   }),
 };
+
+/**
+ * GAP-326: a page's main message, its title the page's heading at level 2.
+ * It looks as it does without one.
+ */
+export const TitleLevel: Story = {
+  render: () => ({
+    components,
+    template: `
+      <div class="w-[360px] h-[400px] border rounded-container bg-card flex">
+        <KozmosEmptyState
+          :title-level="2"
+          title="No client access"
+          description="Your account is not in any client yet. Ask an administrator to add you."
+        >
+          <template #icon><Search class="h-8 w-8 text-muted-foreground" /></template>
+          <template #action><KozmosButton variant="outline">Sign out</KozmosButton></template>
+        </KozmosEmptyState>
+      </div>`,
+  }),
+};

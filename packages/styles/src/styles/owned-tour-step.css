@@ -90,16 +90,20 @@
      (owned-corner.css), which leaves its focus ring room inside the
      sections, which clip it. */
   .kozmos-tour-step .kozmos-tour-step-header {
+    --kozmos-corner-pad: calc(var(--primitives-layout-spacing-200) * 1px);
     display: flex;
     flex-direction: column;
     gap: calc(var(--primitives-layout-spacing-100) * 1px);
   }
-  /* With a Close, and only then, the words wrap before it, and the eyebrow is
-     level with it; a title with no eyebrow over it already is. */
+  /* With a Close, and only then, the words wrap before it, and the first of
+     them, the eyebrow or the title alone, is level with it. */
   .kozmos-tour-step .kozmos-tour-step-header:has(> .kozmos-tour-step-close) {
     padding-inline-end: var(--kozmos-corner-room);
   }
-  .kozmos-tour-step .kozmos-tour-step-eyebrow:has(+ .kozmos-tour-step-close) {
+  .kozmos-tour-step .kozmos-tour-step-eyebrow:has(+ .kozmos-tour-step-close),
+  .kozmos-tour-step
+    .kozmos-tour-step-close:first-child
+    + .kozmos-tour-step-title {
     margin-block-start: var(--kozmos-corner-lead);
   }
   /* At compact, Close ends where a title under the eyebrow starts, so that

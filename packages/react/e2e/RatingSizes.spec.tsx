@@ -39,9 +39,10 @@ for (const [density, side] of [
     expect(
       await sizeOf(page.getByTestId("thumbs").locator("span").first()),
     ).toEqual([28, 28]);
-    // The one with no size is as it was, 44 at either density.
+    // The one with no size is an IconButton of no size's, its mark 24.
+    const regular = density === "touch" ? 44 : 32;
     const plain = page.getByTestId("plain").getByRole("radio").first();
-    expect(await sizeOf(plain)).toEqual([44, 44]);
+    expect(await sizeOf(plain)).toEqual([regular, regular]);
     expect(await sizeOf(plain.locator("svg"))).toEqual([24, 24]);
   });
 

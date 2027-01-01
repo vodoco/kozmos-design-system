@@ -82,8 +82,10 @@ It forwards its ref to `HTMLDivElement`. Its props are `TreeProps`, which extend
   row, for a navigation tree; `"band"`, a band with no corners that runs
   the tree's full width, and its `bleed` past it, for a list of records
   such as the Dashboard's Map Content tree. Selected is the hover fill at
-  full strength and hover is half of it (decision 173), as inset. Rows
-  composed as children take it from here too.
+  full strength and hover is half of it (decision 173), as inset. With
+  `divided`, a selected band has a mark at its start too, so it is told
+  from an open row (GAP-329). Rows composed as children take it from here
+  too.
 
 - `indent`: `number`, optional, default `20`.
 - `activationMode`: `TreeActivationMode`, optional, default `"select-toggle"`.
@@ -140,6 +142,13 @@ It forwards its ref to `HTMLDivElement`. Its props are `TreeProps`, which extend
   Where each row's meta goes: `"inline"`, after the name (the default), or
   `"below"`, on a line of its own under it, so the name keeps the row's
   width (GAP-107). Rows composed as children take it from here too.
+
+- `actionsVisibility`: `TreeActionsVisibility`, optional, default `"auto"`.
+
+  When each row's actions are drawn: `"auto"`, the default, while the row
+  is under a pointer, holds the focus or is selected; `"always"`, at rest
+  too, so an action nobody hovers over is still seen (GAP-608). Rows
+  composed as children take it from here too.
 
 - `virtualized`: `boolean`, optional, default `false`.
 
@@ -205,7 +214,10 @@ It forwards its ref to `HTMLDivElement`. Its props are `TreeChildItemRowProps`, 
   and is `aria-checked="mixed"` (GAP-279).
 
 - `actions`: `React.ReactNode`, optional.
-- `actionsVisibility`: `"auto" | "always"`, optional.
+- `actionsVisibility`: `TreeActionsVisibility`, optional.
+
+  As Tree's `actionsVisibility`, which the row takes when left out.
+
 - `count`: `React.ReactNode`, optional.
 - `density`: `TreeDensity`, optional.
 - `depth`: `number`, optional.
@@ -271,7 +283,10 @@ It forwards its ref to `HTMLDivElement`. Its props are `TreeItemRowProps`, which
 
 - `name`: `React.ReactNode`, **required**.
 - `actions`: `React.ReactNode`, optional.
-- `actionsVisibility`: `"auto" | "always"`, optional, default `"auto"`.
+- `actionsVisibility`: `TreeActionsVisibility`, optional.
+
+  As Tree's `actionsVisibility`, which the row takes when left out.
+
 - `count`: `React.ReactNode`, optional.
 - `density`: `TreeDensity`, optional, default `"default"`.
 - `depth`: `number`, optional, default `0`.
@@ -366,7 +381,10 @@ It forwards its ref to `HTMLDivElement`. Its props are `TreeParentItemRowProps`,
   Whether a row with children shows them: its `aria-expanded`.
 
 - `actions`: `React.ReactNode`, optional.
-- `actionsVisibility`: `"auto" | "always"`, optional.
+- `actionsVisibility`: `TreeActionsVisibility`, optional.
+
+  As Tree's `actionsVisibility`, which the row takes when left out.
+
 - `count`: `React.ReactNode`, optional.
 - `density`: `TreeDensity`, optional.
 - `depth`: `number`, optional.
@@ -545,6 +563,15 @@ From `@kozmos-ds/react`.
 ```ts
 /** Where a row's meta goes: after the name, or on a line under it (GAP-107). */
 type TreeMetaPlacement = "inline" | "below";
+```
+
+### TreeActionsVisibility
+
+From `@kozmos-ds/react`.
+
+```ts
+/** When a row's actions are drawn: see `TreeProps.actionsVisibility`. */
+type TreeActionsVisibility = "auto" | "always";
 ```
 
 ### TreeItemRenderContext

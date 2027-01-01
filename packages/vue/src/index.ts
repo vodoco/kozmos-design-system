@@ -102,6 +102,7 @@ export {
 export type {
   KozmosListDensity,
   KozmosListItemStatusValue,
+  KozmosListMarker,
 } from "./components/List/types";
 export {
   KozmosDescriptionList,
@@ -275,6 +276,9 @@ export { KozmosMultiSelect } from "./components/MultiSelect/MultiSelect";
 export { KozmosChipInput } from "./components/ChipInput/ChipInput";
 export { KozmosBackdrop } from "./components/Backdrop/Backdrop";
 export { KozmosTourStep } from "./components/TourStep/TourStep";
+export { KozmosTreeSelect } from "./components/TreeSelect/TreeSelect";
+export { KozmosHotspot } from "./components/Hotspot/Hotspot";
+export type { KozmosHotspotTarget } from "./components/Hotspot/types";
 export { KozmosToggleButton } from "./components/ToggleButton/ToggleButton";
 export { KozmosScrollArea } from "./components/ScrollArea/ScrollArea";
 export type {
@@ -474,6 +478,7 @@ export {
   KozmosTreeSectionRow,
 } from "./components/Tree/Tree";
 export type {
+  KozmosTreeActionsVisibility,
   KozmosTreeActivationMode,
   KozmosTreeCheckRule,
   KozmosTreeDensity,
@@ -580,7 +585,10 @@ export type {
   KozmosPanelDetentRules,
   KozmosPanelDragKind,
 } from "./components/AdaptiveMapShell/types";
-export type { KozmosColorPickerFormat } from "./components/ColorPicker/types";
+export type {
+  KozmosColorPickerFormat,
+  KozmosColorPickerLabels,
+} from "./components/ColorPicker/types";
 export type {
   KozmosImageCropperCrop,
   KozmosImageCropperStatus,

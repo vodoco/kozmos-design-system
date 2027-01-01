@@ -27,6 +27,14 @@ A popup that displays information related to an element when the element receive
 Shown by the app, a press anywhere else or Escape closes it. `TooltipContent`'s `aria-label` is read in place of its words,
 for words that read badly: `accessibilityLabel` on SwiftUI and `contentDescription` on Compose.
 
+## Where it is drawn
+
+On the web an open tooltip is drawn at the end of its `ThemeProvider`, over everything it opens
+from, a popover's list included, and outside the page's landmarks. A screen reader hears its words
+as the control's description wherever it is drawn. A checker that wants everything in a landmark
+(axe's `region`) reports it while it is open: a tooltip the app keeps open takes the landmark it
+belongs to as its `portalContainer`, and is drawn there.
+
 ## Implementation
 
 <div className="subheading">Code</div>
@@ -81,7 +89,7 @@ import {
 import SwiftUI
 import Kozmos
 
-// The bubble shows on hover, or when a finger holds the view down. Its text
+// The bubble shows on hover, or while a finger holds the view down. Its text
 // is VoiceOver's hint too; pass isAccessibilityHint: false where it repeats
 // the view's own label. side: .right is the view's right in every language,
 // as React's side is; .trailing is after it in the reading direction.

@@ -113,6 +113,7 @@ export const PORTS: Port[] = [
       Emotions: "parity/button.parity.spec.ts",
       Subtle: "parity/button.parity.spec.ts",
       SubtleEmotions: "parity/button.parity.spec.ts",
+      AI: "parity/button.parity.spec.ts",
     },
   },
   {
@@ -448,6 +449,7 @@ export const PORTS: Port[] = [
       Default: "parity/page-header.parity.spec.ts",
       Landing: "parity/page-header.parity.spec.ts",
       WithInfo: "parity/page-header.parity.spec.ts",
+      WithLeading: "parity/page-header.parity.spec.ts",
     },
     drawnIn: "parity/page-header.parity.spec.ts",
     sample: { title: "Settings", description: "Manage the site's map." },
@@ -524,6 +526,7 @@ export const PORTS: Port[] = [
       Compact: "parity/empty-state.parity.spec.ts",
       DownloadProgress: "parity/empty-state.parity.spec.ts",
       WithList: "parity/empty-state.parity.spec.ts",
+      TitleLevel: "parity/empty-state.parity.spec.ts",
     },
     drawnIn: "parity/empty-state.parity.spec.ts",
     sample: {
@@ -548,6 +551,10 @@ export const PORTS: Port[] = [
       StepStatus: "parity/list.parity.spec.ts",
       StepStatusFailed: "parity/list.parity.spec.ts",
       AllStatuses: "parity/list.parity.spec.ts",
+      // GAP-502: lists of words.
+      Numbered: "parity/list.parity.spec.ts",
+      NumberedFrom: "parity/list.parity.spec.ts",
+      Bulleted: "parity/list.parity.spec.ts",
     },
     drawnIn: "parity/list.parity.spec.ts",
     sample: { density: "compact", children: "First item" },
@@ -573,6 +580,7 @@ export const PORTS: Port[] = [
     elsewhere: {
       // Its items, with Badges and a yes and a no, drawn by its own render.
       Default: "parity/description-list.parity.spec.ts",
+      LongValue: "parity/description-list.parity.spec.ts",
     },
     drawnIn: "parity/description-list.parity.spec.ts",
     sample: { layout: "row", children: "Unit" },
@@ -1915,6 +1923,39 @@ export const PORTS: Port[] = [
     sample: { placement: "inline" },
   },
   {
+    vue: "KozmosTreeSelect",
+    react: "TreeSelect",
+    stories: "components/TreeSelect/TreeSelect.stories.tsx",
+    elsewhere: {
+      Default: "parity/tree-select.parity.spec.ts",
+      WithValue: "parity/tree-select.parity.spec.ts",
+      LongPath: "parity/tree-select.parity.spec.ts",
+      Open: "parity/tree-select.parity.spec.ts",
+      LeavesOnly: "parity/tree-select.parity.spec.ts",
+      States: "parity/tree-select.parity.spec.ts",
+      RightToLeft: "parity/tree-select.parity.spec.ts",
+    },
+    drawnIn: "parity/tree-select.parity.spec.ts",
+    sample: { label: "Type", data: [{ id: "a", name: "A" }] },
+    events: {
+      "update:modelValue": "parity/tree-select.parity.spec.ts",
+      "update:open": "parity/tree-select.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosHotspot",
+    react: "Hotspot",
+    stories: "components/Hotspot/Hotspot.stories.tsx",
+    elsewhere: {
+      Default: "parity/hotspot.parity.spec.ts",
+      InATour: "parity/hotspot.parity.spec.ts",
+      RightToLeft: "parity/hotspot.parity.spec.ts",
+    },
+    // In the theme's portal, where an app's attributes are seen mounted.
+    drawnIn: "parity/hotspot.parity.spec.ts",
+    sample: { target: { top: 0, left: 0, width: 0, height: 0 } },
+  },
+  {
     vue: "KozmosTourStep",
     react: "TourStep",
     stories: "components/TourStep/TourStep.stories.tsx",
@@ -2314,6 +2355,7 @@ export const PORTS: Port[] = [
     elsewhere: {
       Default: "parity/file-upload.parity.spec.ts",
       Multiple: "parity/file-upload.parity.spec.ts",
+      HeldFiles: "parity/file-upload.parity.spec.ts",
       Error: "parity/file-upload.parity.spec.ts",
       ImagePreview: "parity/file-upload.parity.spec.ts",
       ImagePreviewEmpty: "parity/file-upload.parity.spec.ts",
@@ -2431,9 +2473,11 @@ export const PORTS: Port[] = [
     elsewhere: {
       Default: "parity/tree.parity.spec.ts",
       WithRowActions: "parity/tree.parity.spec.ts",
+      ActionsAlways: "parity/tree.parity.spec.ts",
       Composed: "parity/tree.parity.spec.ts",
       RowPrimitive: "parity/tree.parity.spec.ts",
       Divided: "parity/tree.parity.spec.ts",
+      BandRows: "parity/tree.parity.spec.ts",
       SectionsAndRanges: "parity/tree.parity.spec.ts",
       MetaBelow: "parity/tree.parity.spec.ts",
       Virtualized: "parity/tree.parity.spec.ts",
@@ -3280,6 +3324,8 @@ export const PORTS: Port[] = [
     vue: "KozmosAIMessage",
     react: "AIMessage",
     stories: "components/AIMessage/AIMessage.stories.tsx",
+    // Its reply holds a List: drawn in both by its own render.
+    elsewhere: { Steps: "parity/aimessage.parity.spec.ts" },
   },
   {
     vue: "KozmosAIMessageList",
@@ -3308,6 +3354,7 @@ export const PORTS: Port[] = [
       VoiceUnavailable: "parity/aiinput-bar.parity.spec.ts",
       VoiceError: "parity/aiinput-bar.parity.spec.ts",
       VoiceConversation: "parity/aiinput-bar.parity.spec.ts",
+      Compact: "parity/aiinput-bar.parity.spec.ts",
     },
     drawnIn: "parity/aiinput-bar.parity.spec.ts",
     sample: { value: "" },
@@ -3328,6 +3375,9 @@ export const PORTS: Port[] = [
       OpenAndClose: "parity/aicompanion-panel.parity.spec.ts",
       VoiceConversation: "parity/aicompanion-panel.parity.spec.ts",
       TimedOut: "parity/aicompanion-panel.parity.spec.ts",
+      HeaderActions: "parity/aicompanion-panel.parity.spec.ts",
+      SidePanel: "parity/aicompanion-panel.parity.spec.ts",
+      Compact: "parity/aicompanion-panel.parity.spec.ts",
     },
     drawnIn: "parity/aicompanion-panel.parity.spec.ts",
     sample: { open: true, children: "The thread" },
@@ -3544,6 +3594,8 @@ export const PORTS: Port[] = [
       GeometrySet: "parity/map-edit-toolbar.parity.spec.ts",
       Json: "parity/map-edit-toolbar.parity.spec.ts",
       EditExisting: "parity/map-edit-toolbar.parity.spec.ts",
+      TooltipShown: "parity/map-edit-toolbar.parity.spec.ts",
+      TourStepOnAnItem: "parity/map-edit-toolbar.parity.spec.ts",
     },
     drawnIn: "parity/map-edit-toolbar.parity.spec.ts",
     sample: {
@@ -3696,6 +3748,13 @@ export const FUNCTIONS: {
     entry: "dashboard" as const,
     drawnIn: "parity/rating-editor.parity.spec.ts",
   })),
+  // One item of a drawn toolbar, for a tour step to point at (GAP-328).
+  {
+    vue: "mapEditToolbarItem",
+    react: "mapEditToolbarItem",
+    entry: "dashboard",
+    drawnIn: "parity/map-edit-toolbar.parity.spec.ts",
+  },
 ];
 
 /**

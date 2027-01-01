@@ -61,11 +61,14 @@ test("a Button's icon keeps its size beside a wrapped label, and an IconButton i
   const component = await mount(<ButtonWidths density="compact" />);
   const long = component.getByTestId("icon-long");
   expect((await wordLines(long)).length).toBeGreaterThan(1);
-  const { width, height } = await boxOf(long.locator("svg"));
-  const alone = await boxOf(
-    component.getByTestId("square-default").locator("svg"),
-  );
-  expect([width, height]).toEqual([alone.width, alone.height]);
+  // Compact's most for a button of 40, and for a square of 32 (decision 340).
+  for (const [id, side] of [
+    ["icon-long", 20],
+    ["square-default", 16],
+  ] as const) {
+    const symbol = await boxOf(component.getByTestId(id).locator("svg"));
+    expect([symbol.width, symbol.height], id).toEqual([side, side]);
+  }
   for (const [size, side] of [
     ["sm", 28],
     ["default", 32],

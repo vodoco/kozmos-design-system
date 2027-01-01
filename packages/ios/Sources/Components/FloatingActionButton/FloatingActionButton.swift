@@ -63,6 +63,8 @@ public struct KozmosFloatingActionButton: View {
         self.action = action
     }
 
+    @KozmosGenericClick private var tellClick
+
     /// The button's side: React's `h-14 w-14` and `h-12 w-12`.
     var side: CGFloat {
         size == .sm ? KozmosDimensions.primitivesLayoutSizing600 : KozmosDimensions.primitivesLayoutSizing700
@@ -88,7 +90,10 @@ public struct KozmosFloatingActionButton: View {
     }
 
     public var body: some View {
-        Button(action: action) {
+        Button {
+            tellClick("\(variant)", emotion)
+            action()
+        } label: {
             KozmosButtonInteractionReader { isPressed, isFocused in
                 mark(isEnabled
                     ? KozmosFillStates.foreground(fillEmotion, isPressed: isPressed, isFocused: isFocused)

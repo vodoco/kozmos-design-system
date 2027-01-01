@@ -218,6 +218,35 @@ describe("KozmosEmptyState draws what React's EmptyState draws", () => {
     expect(vue).toBe(react);
   });
 
+  it("TitleLevel: draws what React's story draws, its title a heading", async () => {
+    const part = emptyState(
+      {
+        titleLevel: 2,
+        title: "No client access",
+        description:
+          "Your account is not in any client yet. Ask an administrator to add you.",
+      },
+      { withIcon: true, action: "Sign out" },
+    );
+    const { react, vue } = await pair(
+      () => R("div", { className: frame("h-[400px]") }, part.react()),
+      () => h("div", { class: frame("h-[400px]") }, [part.vue()]),
+    );
+    expect(vue).toMatch(/<h2[^>]*>\s*"No client access"/);
+    expect(vue).toBe(react);
+  });
+
+  it.each([undefined, 3, 4, 5, 6])(
+    "a title of level %s (GAP-326)",
+    async (titleLevel) => {
+      const part = emptyState({ title: "Page not found", titleLevel });
+      const { react, vue } = await pair(part.react, part.vue);
+      const tag = titleLevel ? `h${titleLevel}` : "p";
+      expect(vue).toMatch(new RegExp(`<${tag} [^>]*>\\s*"Page not found"`));
+      expect(vue).toBe(react);
+    },
+  );
+
   it("an empty list draws none, and an item may be a link", async () => {
     const { react, vue } = await pair(
       () =>

@@ -43,12 +43,15 @@ final class KozmosFileUploadPreviewTests: XCTestCase {
         }
         defer { window.isHidden = true }
         let shown = elements(in: window)
-        // The thumbnail by its alt, the file's name, then Change and Remove.
-        XCTAssertEqual(shown.compactMap(\.accessibilityLabel), ["Acme logo", logo.lastPathComponent, "Change", "Remove file: \(logo.lastPathComponent)"])
+        // The thumbnail by its alt, the file's name, its size, then Change and
+        // Remove, each named with its file, as React's (GAP-400).
+        let size = try sizeOnDisk()
+        XCTAssertEqual(shown.compactMap(\.accessibilityLabel),
+                       ["Acme logo", logo.lastPathComponent, size, "Change: \(logo.lastPathComponent)", "Remove file: \(logo.lastPathComponent)"])
         let thumbnail = try XCTUnwrap(shown.first { $0.accessibilityLabel == "Acme logo" })
         XCTAssertTrue(thumbnail.accessibilityTraits.contains(.image), "the thumbnail is not an image to VoiceOver")
         let buttons = shown.filter { $0.accessibilityTraits.contains(.button) }.compactMap(\.accessibilityLabel)
-        XCTAssertEqual(buttons, ["Change", "Remove file: \(logo.lastPathComponent)"])
+        XCTAssertEqual(buttons, ["Change: \(logo.lastPathComponent)", "Remove file: \(logo.lastPathComponent)"])
         let remove = try XCTUnwrap(shown.first { $0.accessibilityLabel == "Remove file: \(logo.lastPathComponent)" })
         XCTAssertTrue(remove.accessibilityActivate(), "the remove button took no press")
         try await Task.sleep(nanoseconds: 350_000_000)
@@ -65,7 +68,77 @@ final class KozmosFileUploadPreviewTests: XCTestCase {
         defer { window.isHidden = true }
         XCTAssertEqual(
             elements(in: window).compactMap(\.accessibilityLabel),
-            [logo.lastPathComponent, logo.lastPathComponent, "Ändern", "Entfernen: \(logo.lastPathComponent)"])
+            [logo.lastPathComponent, logo.lastPathComponent, try sizeOnDisk(), "Ändern: \(logo.lastPathComponent)", "Entfernen: \(logo.lastPathComponent)"])
+    }
+
+    /// GAP-400: the size is under the name and starts where it does, 12 on 16
+    /// and muted, as a listed file's is; a size the app gives is written, as
+    /// it is in the list.
+    @MainActor func testTheImagesSizeIsUnderItsName() async throws {
+        let old = try XCTUnwrap(setAutomation(1))
+        defer { _ = setAutomation(old) }
+        let window = try await show {
+            KozmosFileUpload(preview: .image, value: [KozmosFileUploadFile(url: logo, name: "Acme", size: 1_258_291)])
+        }
+        defer { window.isHidden = true }
+        let shown = elements(in: window)
+        let size = try XCTUnwrap(shown.first { $0.accessibilityLabel == "1.2 MB" }, "\(shown.compactMap(\.accessibilityLabel))")
+        let name = try XCTUnwrap(shown.first { $0.accessibilityLabel == "Acme" && $0.accessibilityTraits.contains(.staticText) })
+        // A line of 16 right under one of 20: their middles are 18 apart.
+        XCTAssertEqual(size.accessibilityFrame.midY - name.accessibilityFrame.midY, 18, accuracy: 0.5)
+        XCTAssertEqual(size.accessibilityFrame.minX, name.accessibilityFrame.minX, accuracy: 0.5)
+    }
+
+    /// The size as written on disk, in React's words: "161 B".
+    private func sizeOnDisk() throws -> String {
+        let bytes = try XCTUnwrap(FileManager.default.attributesOfItem(atPath: logo.path)[.size] as? NSNumber).int64Value
+        return KozmosFileUpload.formatBytes(bytes)
+    }
+
+    /// The preview stands on what the file's row in the list does, the web's
+    /// `bg-card` in its edge with a container's corners, and Change is as wide
+    /// as its word, which broke in two on a narrow phone, at every text size.
+    @MainActor func testThePreviewIsARowOfTheListsAndChangeKeepsItsWordWhole() async throws {
+        let old = try XCTUnwrap(setAutomation(1))
+        defer { _ = setAutomation(old) }
+        for size in [DynamicTypeSize.large, .accessibility5] {
+            let window = try await show {
+                KozmosFileUpload(holding: logo, preview: .image, previewAlt: "Acme logo")
+                    .frame(width: 312).environment(\.dynamicTypeSize, size)
+            }
+            defer { window.isHidden = true }
+            let change = try XCTUnwrap(elements(in: window).first { $0.accessibilityLabel?.hasPrefix("Change") == true })
+            let alone = UIHostingController(rootView: KozmosButton("Change", variant: .outline, size: .sm) {}.fixedSize().environment(\.dynamicTypeSize, size))
+                .sizeThatFits(in: CGSize(width: 1000, height: 1000))
+            XCTAssertEqual(change.accessibilityFrame.width, alone.width, accuracy: 0.7, "\(size): Change is not as wide as its word")
+            let name = try XCTUnwrap(elements(in: window).first { $0.accessibilityLabel == logo.lastPathComponent })
+            XCTAssertGreaterThan(name.accessibilityFrame.width, 60, "\(size): the name has no room")
+            for part in elements(in: window) {
+                XCTAssertGreaterThanOrEqual(part.accessibilityFrame.minX, 39, "\(size): \(part.accessibilityLabel ?? "")")
+                XCTAssertLessThanOrEqual(part.accessibilityFrame.maxX, 351, "\(size): \(part.accessibilityLabel ?? "")")
+            }
+        }
+        for scheme in [ColorScheme.light, .dark] {
+            func row(_ preview: KozmosFileUploadPreview, _ status: KozmosInputStatus = .default) async throws -> DrawnPixels {
+                let picture = try await RenderedPixels.render(
+                    KozmosFileUpload(holding: [logo], preview: preview, status: status).frame(width: 312)
+                        .frame(maxHeight: .infinity, alignment: .bottom).background(Color(red: 1, green: 0, blue: 1)).environment(\.colorScheme, scheme),
+                    size: CGSize(width: 312, height: 320))
+                return try DrawnPixels(XCTUnwrap(picture.image.cgImage), scale: picture.scale)
+            }
+            let list = try await row(.none), image = try await row(.image)
+            // Its edge, just inside it, and how far its corner cuts in.
+            for x in [0.5, 2.5, 6] as [CGFloat] {
+                let at = CGPoint(x: x, y: 320 - 26)
+                XCTAssertTrue(image.pixel(at: at) == list.pixel(at: at), "\(scheme): \(x) from the side")
+            }
+            for y in [1, 3, 6] as [CGFloat] {
+                let at = CGPoint(x: 6, y: 320 - y)
+                XCTAssertTrue(image.pixel(at: at) == list.pixel(at: at), "\(scheme): the corner, \(y) up")
+            }
+            let wrong = try await row(.image, .error)
+            XCTAssertFalse(wrong.pixel(at: CGPoint(x: 0.5, y: 320 - 26)) == image.pixel(at: CGPoint(x: 0.5, y: 320 - 26)), "\(scheme): no edge in its status")
+        }
     }
 
     /// Without a preview the file is a row under the drop area: its name,
@@ -73,9 +146,7 @@ final class KozmosFileUploadPreviewTests: XCTestCase {
     @MainActor func testWithoutAPreviewTheFileIsItsName() async throws {
         let old = try XCTUnwrap(setAutomation(1))
         defer { _ = setAutomation(old) }
-        // The size as written on disk, in React's words: "161 B".
-        let bytes = try XCTUnwrap(FileManager.default.attributesOfItem(atPath: logo.path)[.size] as? NSNumber).int64Value
-        let size = KozmosFileUpload.formatBytes(bytes)
+        let size = try sizeOnDisk()
         let window = try await show { KozmosFileUpload(holding: logo) }
         defer { window.isHidden = true }
         // The drop area stays, with the file under it, as React's (GAP-376).

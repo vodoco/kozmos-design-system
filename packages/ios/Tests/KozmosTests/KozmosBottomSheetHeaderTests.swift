@@ -8,29 +8,16 @@ import XCTest
 /// close, as React's `BottomSheetTitle`, `showClose` and `closeLabel` draw
 /// them, by the corner rule (decisions 313 and 316).
 final class KozmosBottomSheetHeaderTests: XCTestCase {
-    private static let size = CGSize(width: 390, height: 437)
+    private static let size = CGSize(width: 390, height: 874)
+    /// Inside the line of a sheet at half of that.
+    private static let top: CGFloat = 438
     private typealias Look = (sheet: UIView, texts: [DrawnText], pixels: RenderedPixels)
 
-    /// The sheet, put on the screen by hand: a window with no scene does not
-    /// run its arrival.
     @MainActor private func present<V: View>(_ host: V, at textSize: DynamicTypeSize = .large, _ direction: LayoutDirection = .leftToRight,
                                              check: (UIWindow, Look) async throws -> Void) async throws {
-        try await inspectAccessibility(host, size: Self.size) { window in
-            let deadline = Date().addingTimeInterval(5)
-            while window.rootViewController?.presentedViewController == nil, Date() < deadline { try await Task.sleep(nanoseconds: 50_000_000) }
-            let presented = try XCTUnwrap(window.rootViewController?.presentedViewController, "no sheet")
-            // A sheet takes both from its own traits, and not from the page's
-            // environment.
-            presented.overrideUserInterfaceStyle = .light
-            if #available(iOS 17.0, *) {
-                presented.traitOverrides.preferredContentSizeCategory = UIContentSizeCategory(textSize)
-                presented.traitOverrides.layoutDirection = direction == .rightToLeft ? .rightToLeft : .leftToRight
-            }
-            let sheet = try XCTUnwrap(presented.view)
-            window.addSubview(sheet)
-            sheet.frame = CGRect(origin: .zero, size: Self.size)
-            sheet.layoutIfNeeded()
-            try await Task.sleep(nanoseconds: 300_000_000)
+        try await inspectAccessibility(host.environment(\.layoutDirection, direction), size: Self.size) { window in
+            window.overrideUserInterfaceStyle = .light
+            let sheet = try await KozmosPresentedSheet.show(in: window, at: textSize).view!
             let image = UIGraphicsImageRenderer(bounds: sheet.bounds).image { sheet.layer.render(in: $0.cgContext) }
             try await check(window, (sheet, DrawnTexts.read(layersOf: window), RenderedPixels(image, pointWidth: Self.size.width)))
         }
@@ -38,20 +25,21 @@ final class KozmosBottomSheetHeaderTests: XCTestCase {
 
     private var block: some View { Color(.sRGB, red: 0, green: 0, blue: 1, opacity: 1).frame(height: 40) }
 
-    /// Where the contents start.
+    /// Where the contents start, from the sheet's top.
     private func top(_ look: Look) throws -> CGFloat {
-        try XCTUnwrap(look.pixels.boundingBox(in: CGRect(origin: .zero, size: Self.size)) { r, g, b in r < 20 && g < 20 && b > 235 }, "no contents").minY
+        try XCTUnwrap(look.pixels.boundingBox(in: CGRect(origin: .zero, size: Self.size)) { r, g, b in r < 20 && g < 20 && b > 235 }, "no contents").minY - Self.top
     }
 
     /// The title is 18 on 24, semibold, its first line in the middle of the
     /// close's 44, which is 8 from the top and the end; the contents start
-    /// where the title ends.
+    /// where the title ends. It reads the way the app does where the sheet is
+    /// asked for, which a presentation does not take over by itself.
     @MainActor func testTheTitleIsLevelWithTheCloseInTheSheetsCorner() async throws {
         for direction in [LayoutDirection.leftToRight, .rightToLeft] {
             try await present(Color.white.kozmosBottomSheet(isPresented: .constant(true), title: "Reception", showsCloseButton: true) { self.block }, direction) { window, look in
                 let close = try self.accessibilityElement(named: "Close bottom sheet", in: window).accessibilityFrame
                 XCTAssertEqual(close.size, CGSize(width: 44, height: 44))
-                XCTAssertEqual(close.minY, 8, accuracy: 0.5)
+                XCTAssertEqual(close.minY - Self.top, 8, accuracy: 0.5)
                 XCTAssertEqual(direction == .leftToRight ? Self.size.width - close.maxX : close.minX, 8, accuracy: 0.5, "\(direction)")
                 let title = try XCTUnwrap(look.texts.first { $0.words == "Reception" }, "\(look.texts)")
                 XCTAssertEqual(title.size, 18)
@@ -68,7 +56,7 @@ final class KozmosBottomSheetHeaderTests: XCTestCase {
     /// ends 12 before the close.
     @MainActor func testTheTitleStandsAloneAndWrapsBeforeTheClose() async throws {
         try await present(Color.white.kozmosBottomSheet(isPresented: .constant(true), title: "Reception") { self.block }) { window, look in
-            XCTAssertEqual(try self.accessibilityElement(named: "Reception", in: window).accessibilityFrame.midY, 30, accuracy: 0.6)
+            XCTAssertEqual(try self.accessibilityElement(named: "Reception", in: window).accessibilityFrame.midY - Self.top, 30, accuracy: 0.6)
             XCTAssertEqual(try self.top(look), 42, accuracy: 0.6)
             XCTAssertFalse(self.accessibilityElements(window).contains { $0.accessibilityTraits.contains(.button) }, "no close was asked for")
         }
@@ -86,7 +74,7 @@ final class KozmosBottomSheetHeaderTests: XCTestCase {
     @MainActor func testACloseAloneHasARowOfItsOwn() async throws {
         try await present(Color.white.kozmosBottomSheet(isPresented: .constant(true), showsCloseButton: true) { self.block }) { window, look in
             XCTAssertEqual(try self.accessibilityElement(named: "Close bottom sheet", in: window).accessibilityFrame,
-                           CGRect(x: Self.size.width - 52, y: 8, width: 44, height: 44))
+                           CGRect(x: Self.size.width - 52, y: Self.top + 8, width: 44, height: 44))
             XCTAssertEqual(try self.top(look), 52, accuracy: 0.6)
         }
     }
@@ -147,8 +135,8 @@ final class KozmosBottomSheetHeaderTests: XCTestCase {
             let close = try self.accessibilityElement(named: "Close bottom sheet", in: window).accessibilityFrame
             XCTAssertGreaterThan(title.height, 60)
             XCTAssertLessThanOrEqual(title.maxX, close.minX - 11.5)
-            XCTAssertGreaterThanOrEqual(title.minY, 7.5)
-            XCTAssertEqual(try self.top(look), title.maxY, accuracy: 3, "the line's own room under the words")
+            XCTAssertGreaterThanOrEqual(title.minY - Self.top, 7.5)
+            XCTAssertEqual(try self.top(look), title.maxY - Self.top, accuracy: 3, "the line's own room under the words")
         }
     }
 

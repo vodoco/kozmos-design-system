@@ -7,7 +7,10 @@ import {
   shallowRef,
   useId,
   watch,
+  unref,
+  type ComponentPublicInstance,
   type PropType,
+  type Ref,
   type SlotsType,
   type VNode,
 } from "vue";
@@ -16,6 +19,8 @@ import {
   MAP_EDIT_TOOLBAR_MORE as MORE,
   mapEditToolbarCount,
   mapEditToolbarExplained,
+  mapEditToolbarFind,
+  mapEditToolbarHeld,
   mapEditToolbarHint,
   mapEditToolbarMove,
   mapEditToolbarSignature,
@@ -56,6 +61,70 @@ const elementOf = (drawn: unknown) =>
   drawn && typeof drawn === "object"
     ? (("$el" in drawn ? drawn.$el : drawn) as HTMLElement)
     : null;
+
+/**
+ * One item of a toolbar, for a KozmosTourStep's `target` or `anchor` or a
+ * KozmosBackdrop's `target` to point at (GAP-328), with no looking in the
+ * page: `:target="mapEditToolbarItem(toolbar, 'merge')"`, where `toolbar` is
+ * the template ref on the KozmosMapEditToolbar. It is read as the toolbar
+ * stands: while the item is in the More menu it is the More button, and with
+ * no such item it is nothing.
+ */
+export function mapEditToolbarItem(
+  toolbar:
+    | Element
+    | ComponentPublicInstance
+    | Ref<Element | ComponentPublicInstance | null | undefined>
+    | null
+    | undefined,
+  id: string,
+): { readonly current: HTMLElement | null } {
+  return {
+    get current() {
+      return mapEditToolbarFind(elementOf(unref(toolbar)), id);
+    },
+  };
+}
+
+/** An item and its tooltip: on hover and focus, or held open (GAP-328). */
+const ItemTooltip = defineComponent({
+  props: {
+    held: { type: Boolean, required: true },
+    hint: { type: String, required: true },
+  },
+  setup(props, { slots }) {
+    const open = shallowRef(false);
+    const away = shallowRef(false);
+    watch(
+      () => props.held,
+      () => {
+        away.value = false;
+      },
+    );
+    return () =>
+      h(
+        KozmosTooltip,
+        {
+          open: open.value || (props.held && !away.value),
+          "onUpdate:open": (next: boolean) => {
+            open.value = next;
+          },
+        },
+        () => [
+          h(KozmosTooltipTrigger, { asChild: true }, slots.default),
+          h(
+            KozmosTooltipContent,
+            {
+              onEscapeKeyDown: () => {
+                away.value = true;
+              },
+            },
+            () => props.hint,
+          ),
+        ],
+      );
+  },
+});
 
 /**
  * Vue's counterpart of React's MapEditToolbar, Pointr Cloud's map edit
@@ -104,6 +173,16 @@ export const KozmosMapEditToolbar = defineComponent({
     defaultValue: { type: String as PropType<string | null>, default: null },
     /** The overflow menu's button's label. */
     moreLabel: { type: String, default: "More" },
+    /**
+     * The id of one item whose tooltip is shown open, with no pointer or
+     * focus on it (GAP-328): its `disabledReason` while it is disabled, else
+     * its `tooltip`. Escape puts it away until another id is given. An item
+     * with neither, or one in the More menu, shows nothing.
+     */
+    openTooltip: {
+      type: String as PropType<string | null>,
+      default: undefined,
+    },
   },
   emits: {
     /**
@@ -282,10 +361,15 @@ export const KozmosMapEditToolbar = defineComponent({
         // The button is the trigger: a pressed tool's look reads
         // aria-pressed, which the trigger's data-state leaves alone
         // (GAP-261).
-        return h(KozmosTooltip, { key: item.id }, () => [
-          h(KozmosTooltipTrigger, { asChild: true }, () => [button]),
-          h(KozmosTooltipContent, null, () => hint.words),
-        ]);
+        return h(
+          ItemTooltip,
+          {
+            key: item.id,
+            held: props.openTooltip === item.id,
+            hint: hint.words,
+          },
+          () => [button],
+        );
       };
 
       /** What did not fit, in the More menu's rows. */
@@ -379,6 +463,7 @@ export const KozmosMapEditToolbar = defineComponent({
                                 focused.value = MORE;
                               },
                               "data-item": "more",
+                              "data-items": mapEditToolbarHeld(hidden),
                             },
                             () => face(DotsHorizontal, props.moreLabel),
                           ),

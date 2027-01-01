@@ -245,7 +245,7 @@ public struct KozmosNavigationItem: View {
         // style drew that at half again.
         .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: shape))
         // Inside `.disabled`, which what stands in for the item is under too.
-        .modifier(KozmosNavigationItemName(label: label, mark: markOnIcon ? badge : nil, action: action))
+        .modifier(KozmosNavigationItemName(label: label, badge: drawsBadge ? badge : nil, action: action))
         .disabled(isDisabled)
         // The selected item has the platform's selected state, which
         // VoiceOver says in the person's language, as React's item is
@@ -356,6 +356,12 @@ public struct KozmosNavigationItem: View {
         placement == .rail && badgeVariant != .pill && shouldRenderIcon && shouldRenderBadge
     }
 
+    /// A badge that is drawn is heard: on the icon, or as the pill, which no
+    /// rail draws.
+    private var drawsBadge: Bool {
+        markOnIcon || (placement != .rail && shouldRenderBadge)
+    }
+
     private var isSelected: Bool {
         selected || state == .selected
     }
@@ -458,16 +464,16 @@ public struct KozmosNavigationItem: View {
 /// its icon, "Alerts, 12" (GAP-504), whatever views the badge is.
 private struct KozmosNavigationItemName: ViewModifier {
     let label: String?
-    let mark: AnyView?
+    let badge: AnyView?
     let action: () -> Void
 
     func body(content: Content) -> some View {
-        if let mark {
+        if let badge {
             content.accessibilityRepresentation {
                 Button(action: action) {
                     HStack {
                         Text(label ?? "")
-                        mark
+                        badge
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }

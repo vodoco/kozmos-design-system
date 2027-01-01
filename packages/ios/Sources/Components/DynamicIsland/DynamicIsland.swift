@@ -37,6 +37,8 @@ public struct KozmosDynamicIsland<Expanded: View, CompactLeading: View, CompactT
     }
     
     public let state: IslandState
+    /// Whether a new state is said to VoiceOver (GAP-333).
+    let live: Bool
     public let expandedContent: () -> Expanded
     public let compactLeading: () -> CompactLeading
     public let compactTrailing: () -> CompactTrailing
@@ -46,16 +48,26 @@ public struct KozmosDynamicIsland<Expanded: View, CompactLeading: View, CompactT
     let compactLeadingIsIcon: Bool
 
     /// GAP-344: under Reduce Motion the island changes state at once.
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    
+    @KozmosReduceMotion private var reduceMotion
+    /// On the elements of the state that comes in, while its words are read.
+    @State private var mark: String?
+
+    /// `live`, on by default, has VoiceOver say a new state's words, politely
+    /// and once: the island stands away from its focus. Words that change
+    /// while the state stays, a distance counting down, are not said. Pass
+    /// false where the app says its turns itself, with
+    /// `KozmosNavigationAnnouncer`, so nothing is said twice: React's
+    /// `aria-live="off"`.
     public init(
         state: IslandState = .compact,
+        live: Bool = true,
         @ViewBuilder expandedContent: @escaping () -> Expanded,
         @ViewBuilder compactLeading: @escaping () -> CompactLeading,
         @ViewBuilder compactTrailing: @escaping () -> CompactTrailing,
         @ViewBuilder minimalContent: @escaping () -> Minimal
     ) {
         self.state = state
+        self.live = live
         self.expandedContent = expandedContent
         self.compactLeading = compactLeading
         self.compactTrailing = compactTrailing
@@ -77,6 +89,7 @@ public struct KozmosDynamicIsland<Expanded: View, CompactLeading: View, CompactT
             // clipped, as iOS clips it. The content keeps 16 from the edge.
             if state == .expanded {
                 expandedContent()
+                    .kozmosDynamicIslandMark(mark)
                     .padding(m.padding)
                     .frame(maxWidth: .infinity, alignment: .topLeading)
                     // The content at its own height for the card's width…
@@ -101,6 +114,7 @@ public struct KozmosDynamicIsland<Expanded: View, CompactLeading: View, CompactT
                     Spacer()
                     compactTrailing()
                 }
+                .kozmosDynamicIslandMark(mark)
                 // An icon at the start, `compactLeadingIcon`, is concentric
                 // with the capsule's round end, (36.67 - 16) / 2 from it
                 // (GAP-341, decision 238). A view of the caller's may be
@@ -118,6 +132,7 @@ public struct KozmosDynamicIsland<Expanded: View, CompactLeading: View, CompactT
             // It was a 56 circle until 9 Dec 2026.
             if state == .minimal {
                 minimalContent()
+                    .kozmosDynamicIslandMark(mark)
                     .fixedSize()
                     .frame(minWidth: m.minimalMinWidth, maxWidth: m.minimalMaxWidth)
                     .fixedSize(horizontal: true, vertical: false)
@@ -128,6 +143,7 @@ public struct KozmosDynamicIsland<Expanded: View, CompactLeading: View, CompactT
             }
         }
         .animation(Self.stateAnimation(reduceMotion: reduceMotion), value: state)
+        .modifier(KozmosDynamicIslandSaid(state: state, live: live, mark: $mark))
         // The island is black in both themes, so what sits in it reads from
         // the dark scheme. Scoped through the environment: until 2026-09-22
         // this was `.preferredColorScheme(.dark)`, which sets the scheme of
@@ -188,6 +204,7 @@ extension KozmosDynamicIsland {
     /// width, last. Pass `{ EmptyView() }` for a region you leave out.
     public init<Leading: View, Trailing: View, Center: View, Bottom: View>(
         state: IslandState = .compact,
+        live: Bool = true,
         @ViewBuilder expandedLeading: @escaping () -> Leading,
         @ViewBuilder expandedTrailing: @escaping () -> Trailing,
         @ViewBuilder expandedCenter: @escaping () -> Center,
@@ -198,6 +215,7 @@ extension KozmosDynamicIsland {
     ) where Expanded == KozmosDynamicIslandExpandedRegions<Leading, Trailing, Center, Bottom> {
         self.init(
             state: state,
+            live: live,
             expandedContent: {
                 KozmosDynamicIslandExpandedRegions(
                     leading: expandedLeading,
@@ -219,11 +237,13 @@ extension KozmosDynamicIsland where CompactLeading == KozmosIcon {
     public init(
         state: IslandState = .compact,
         compactLeadingIcon: String,
+        live: Bool = true,
         @ViewBuilder expandedContent: @escaping () -> Expanded,
         @ViewBuilder compactTrailing: @escaping () -> CompactTrailing,
         @ViewBuilder minimalContent: @escaping () -> Minimal
     ) {
         self.state = state
+        self.live = live
         self.expandedContent = expandedContent
         self.compactLeading = { KozmosIcon(compactLeadingIcon, size: .sm) }
         self.compactTrailing = compactTrailing
@@ -235,6 +255,7 @@ extension KozmosDynamicIsland where CompactLeading == KozmosIcon {
     public init<Leading: View, Trailing: View, Center: View, Bottom: View>(
         state: IslandState = .compact,
         compactLeadingIcon: String,
+        live: Bool = true,
         @ViewBuilder expandedLeading: @escaping () -> Leading,
         @ViewBuilder expandedTrailing: @escaping () -> Trailing,
         @ViewBuilder expandedCenter: @escaping () -> Center,
@@ -245,6 +266,7 @@ extension KozmosDynamicIsland where CompactLeading == KozmosIcon {
         self.init(
             state: state,
             compactLeadingIcon: compactLeadingIcon,
+            live: live,
             expandedContent: {
                 KozmosDynamicIslandExpandedRegions(
                     leading: expandedLeading,

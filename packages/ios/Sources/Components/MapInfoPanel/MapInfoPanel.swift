@@ -53,7 +53,7 @@ public struct KozmosMapInfoPanel: View {
     let collapsedLabel: String
     private var selection: Binding<String?> { expandedFAQ ?? $localSelection }
     @AccessibilityFocusState private var closeFocused: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
     public init(content: KozmosMapInfoContent, brand: AnyView? = nil, closeLabel: String = "Close information", faqLabel: String = "Frequently asked questions", copyrightLabel: String = "Copyright", minimumHeight: CGFloat = 0, expandedFAQ: Binding<String?>? = nil, expandedLabel: String = "Expanded", collapsedLabel: String = "Collapsed", onClose: @escaping () -> Void) {
         self.content = content; self.brand = brand; self.closeLabel = closeLabel; self.faqLabel = faqLabel; self.copyrightLabel = copyrightLabel; self.minimumHeight = minimumHeight; self.onClose = onClose
         self.expandedFAQ = expandedFAQ; self.expandedLabel = expandedLabel; self.collapsedLabel = collapsedLabel
@@ -139,6 +139,7 @@ public struct KozmosMapInfoPanel: View {
                 Text(verbatim: entry.label).underline().foregroundColor(KozmosColors.primitivesColorsTheme600)
                     .kozmosFont(.small, weight: .medium)
             }
+                .modifier(KozmosToldLink())
                 .accessibilityAddTraits(.isLink).accessibilityRemoveTraits(.isButton)
         } else { Text(verbatim: entry.label).kozmosFont(.small) }
     }

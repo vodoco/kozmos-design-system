@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.icon.KozmosPartMarks
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.providers.KozmosAnalyticsEvent
+import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 
@@ -87,6 +89,7 @@ fun KozmosRating(
     val steps = if (thumbs) 2 else max
     val options = (1..steps).toList().let { if (thumbs && thumbsUpFirst) it.reversed() else it }
     val filled: (Int) -> Boolean = { item -> if (thumbs) item == value else item <= value }
+    val trackEvent = LocalKozmosAnalytics.current
 
     // Read-only is not a control: it reads as one thing whose description is
     // the rating, rather than as a row of options nobody can take.
@@ -113,7 +116,14 @@ fun KozmosRating(
                     role = Role.RadioButton,
                     onClick = {
                         // Choosing what is already chosen clears it.
-                        onValueChange(if (item == value) 0 else item)
+                        val next = if (item == value) 0 else item
+                        trackEvent(
+                            KozmosAnalyticsEvent(
+                                component = "Rating", eventName = "rating_changed",
+                                properties = mapOf("value" to next.toString(), "max" to steps.toString(), "variant" to if (thumbs) "thumbs" else "stars")
+                            )
+                        )
+                        onValueChange(next)
                     }
                 ).semantics { contentDescription = itemLabel(item, steps, variant) }
             }

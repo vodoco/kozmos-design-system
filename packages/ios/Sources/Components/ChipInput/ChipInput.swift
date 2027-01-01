@@ -102,6 +102,7 @@ public struct KozmosChipInput: View {
     @State private var ownText: String
     @Environment(\.kozmosAnalytics) private var trackEvent
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.kozmosHiddenFieldLabel) private var hiddenLabel
 
     /// Drawn disabled: by its own argument, or from outside it.
     private var drawsDisabled: Bool { disabled || !isEnabled }
@@ -166,6 +167,7 @@ public struct KozmosChipInput: View {
                     .readOnly(readOnly && !drawsDisabled)
                 }
                 entryField
+                    .kozmosTakesHiddenLabel(unless: label)
                     .frame(minHeight: 44)
                     .padding(.leading, KozmosChipFieldLayout.typingInset)
             }
@@ -178,6 +180,7 @@ public struct KozmosChipInput: View {
                 RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                     .strokeBorder(fieldBorderColor, lineWidth: 1)
             )
+            .kozmosOverKeyboard()
 
             if let supportingText, !supportingText.isEmpty {
                 Text(supportingText)
@@ -198,15 +201,18 @@ public struct KozmosChipInput: View {
 
     var locked: Bool { disabled || readOnly }
 
-    /// What VoiceOver hears after the field: "Required" (GAP-469), then its
-    /// message.
+    /// The field's hint: "Required" (GAP-469), then its helper text, where
+    /// no error's words take its place.
     var fieldHint: String {
-        KozmosFieldState.hint(readOnly: false, readOnlyLabel: "", inError: false, errorMessage: nil,
-                              leading: [supportingText ?? ""], required: required, requiredLabel: requiredLabel)
+        KozmosFieldState.hint(leading: [errorMessage == nil ? helperText ?? "" : ""], required: required, requiredLabel: requiredLabel)
     }
 
-    /// The text field's VoiceOver name: the label, or the placeholder.
-    var fieldName: String { label ?? placeholder }
+    /// The error's words, said on the field (GAP-394).
+    var fieldError: String? { KozmosFieldState.errorWords(inError: true, message: errorMessage) }
+
+    /// The text field's VoiceOver name: the label, a wrapper's hidden one
+    /// (GAP-493), or the placeholder.
+    var fieldName: String { KozmosFieldState.name(label, orHidden: hiddenLabel) ?? label ?? placeholder }
 
     @ViewBuilder
     private var entryField: some View {
@@ -218,6 +224,7 @@ public struct KozmosChipInput: View {
             readOnly: readOnly,
             label: fieldName,
             hint: fieldHint,
+            error: fieldError,
             textColor: UIColor(textColor),
             hintColor: UIColor(hintColor),
             onReturn: submit,
@@ -233,6 +240,7 @@ public struct KozmosChipInput: View {
             .modifier(KozmosChipInputDeleteKey(enabled: !locked, isEmpty: text.isEmpty, removeLast: removeLast))
             .accessibilityLabel(fieldName)
             .accessibilityHint(fieldHint)
+            .kozmosFieldError(fieldError)
         #endif
     }
 
@@ -360,6 +368,7 @@ struct KozmosChipInputTextField: UIViewRepresentable {
     let readOnly: Bool
     let label: String
     let hint: String
+    let error: String?
     let textColor: UIColor
     let hintColor: UIColor
     let onReturn: () -> Bool
@@ -404,6 +413,7 @@ struct KozmosChipInputTextField: UIViewRepresentable {
         field.accessibilityLabel = label
         field.accessibilityValue = text
         field.accessibilityHint = hint.isEmpty ? nil : hint
+        field.errorWords = error
     }
 
     /// As wide as it is offered, one line tall, 44 at least: a text field
@@ -439,7 +449,7 @@ struct KozmosChipInputTextField: UIViewRepresentable {
 }
 
 /// Hears Delete in the empty field, which `UITextField` otherwise ignores.
-final class KozmosChipInputUITextField: UITextField {
+final class KozmosChipInputUITextField: KozmosErrorTextField {
     var onDeleteInEmptyField: (() -> Void)?
     var isReadOnly = false {
         didSet {

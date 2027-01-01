@@ -77,7 +77,7 @@ const actionButton = (label: string, child: VNode) =>
       type: "button",
       "aria-label": label,
       class:
-        "inline-flex h-7 w-7 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-hover-fill hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "inline-flex h-7 w-7 items-center justify-center rounded-icon-control-sm text-muted-foreground transition-colors hover:bg-hover-fill hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
     },
     [child],
   );
@@ -146,6 +146,31 @@ export const WithRowActions: Story = {
         ],
         activationMode: "select",
       }),
+  }),
+};
+
+/**
+ * Every row's actions at rest (GAP-608): for a screen with no pointer to
+ * hover with, or an action a person has to know is there. A row selected or
+ * not looks the same but for its fill.
+ */
+export const ActionsAlways: Story = {
+  render: () => ({
+    setup: () => () =>
+      h("div", { style: { width: "100%", maxWidth: "360px" } }, [
+        h(KozmosTree, {
+          ariaLabel: "Map content",
+          data: dashboardTree,
+          defaultExpandedIds: [
+            "outdoor",
+            "terminal-c",
+            "ground-floor",
+            "fast-food",
+          ],
+          activationMode: "select",
+          actionsVisibility: "always",
+        }),
+      ]),
   }),
 };
 
@@ -296,6 +321,33 @@ export const Divided: Story = {
             defaultExpandedIds: ["terminal-a"],
             defaultSelectedId: "terminal-a-2",
             divided: true,
+            bleed: 16,
+          }),
+        ],
+      ),
+  }),
+};
+
+// GAP-217 and GAP-329: the same tree with its fills as bands to the panel's
+// edges. The selected building stands between open ones, on whose surface its
+// fill alone is hard to see, so it has a mark at its start.
+export const BandRows: Story = {
+  render: () => ({
+    setup: () => () =>
+      h(
+        "div",
+        {
+          class: "border bg-background",
+          style: { maxWidth: "440px", paddingInline: "16px" },
+        },
+        [
+          h(KozmosTree, {
+            ariaLabel: "Map content",
+            data: venueTree,
+            defaultExpandedIds: ["terminal-a", "terminal-b"],
+            defaultSelectedId: "terminal-b",
+            divided: true,
+            rowFill: "band",
             bleed: 16,
           }),
         ],

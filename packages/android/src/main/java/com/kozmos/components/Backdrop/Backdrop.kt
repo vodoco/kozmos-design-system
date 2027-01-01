@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -212,65 +213,41 @@ internal fun DrawScope.drawKozmosCutout(hole: KozmosCutoutHole?, colors: KozmosC
 }
 
 /**
- * The four bands round the hole that take the dim's taps, each the box's
- * size, placed by [placeKozmosCutoutBands]: a tap inside the hole meets none
- * of them and reaches what is under it.
+ * What takes the dim's taps, the box's size, placed by [placeKozmosCutoutTaps]:
+ * a tap inside the hole does not meet it and reaches what is under it.
  */
 @Composable
-internal fun KozmosCutoutBands(onTap: () -> Unit) {
-    repeat(4) {
-        Spacer(Modifier.pointerInput(Unit) { detectTapGestures { onTap() } })
-    }
+internal fun KozmosCutoutTaps(onTap: () -> Unit) {
+    Spacer(Modifier.pointerInput(Unit) { detectTapGestures { onTap() } })
 }
 
 /**
  * Where the dim takes a tap round [hole], in a box [width] by [height], in
  * pixels from the left (a cut-out is where it is on the screen, whichever way
- * the words run): above it, below it, and to its left and right, the full
- * height, each kept inside the box. A hole partly or wholly off the box (a
- * target scrolled away) leaves none of the box outside the hole uncovered, and
- * no band past the box.
- * With no hole, the box. A tap in the hole's box reaches what it lights, its
- * rounded corners included (GAP-383).
+ * the words run): the box less the hole and its rounded corners, as React's
+ * scrim is clipped, so a tap in a sliver between a corner's curve and the
+ * hole's box is the dim's (GAP-383). A hole partly or wholly off the box (a
+ * target scrolled away) leaves all of the box outside it, and nothing past the
+ * box. With no hole, the box.
  */
-internal fun kozmosCutoutBandRects(hole: Rect?, width: Float, height: Float): List<Rect> {
-    if (hole == null) return List(4) { Rect(0f, 0f, width, height) }
-    val top = hole.top.coerceIn(0f, height)
-    val bottom = hole.bottom.coerceIn(0f, height)
-    val left = hole.left.coerceIn(0f, width)
-    val right = hole.right.coerceIn(0f, width)
-    return listOf(
-        Rect(0f, 0f, width, top),
-        Rect(0f, bottom, width, height),
-        Rect(0f, 0f, left, height),
-        Rect(right, 0f, width, height)
-    )
+internal fun kozmosCutoutDim(hole: KozmosCutoutHole?, width: Float, height: Float): Path {
+    val box = Path().apply { addRect(Rect(0f, 0f, width, height)) }
+    if (hole == null) return box
+    val cut = Path().apply { addRoundRect(RoundRect(hole.rect, CornerRadius(hole.radius))) }
+    return Path.combine(PathOperation.Difference, box, cut)
 }
 
-/** A band's part of the box: a clipped layer takes a tap only inside its outline. */
-private data class KozmosCutoutBandShape(val area: Rect) : Shape {
+/** The dim's part of the box: a clipped layer takes a tap only inside its outline. */
+private data class KozmosCutoutDimShape(val hole: KozmosCutoutHole?) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
-        Outline.Rectangle(area)
+        Outline.Generic(kozmosCutoutDim(hole, size.width, size.height))
 }
 
-/**
- * Places [bands], each the box's size, over the box, each clipped to its own
- * part round [hole] ([kozmosCutoutBandRects]), set as it is placed, so it
- * follows the hole frame by frame.
- */
-internal fun Placeable.PlacementScope.placeKozmosCutoutBands(
-    bands: List<Placeable>,
-    hole: KozmosCutoutHole?,
-    width: Int,
-    height: Int
-) {
-    val areas = kozmosCutoutBandRects(hole?.rect, width.toFloat(), height.toFloat())
-    bands.forEachIndexed { index, band ->
-        val area = areas.getOrNull(index) ?: return@forEachIndexed
-        band.placeWithLayer(0, 0) {
-            clip = true
-            shape = KozmosCutoutBandShape(area)
-        }
+/** Places [taps] over the box, clipped to the dim round [hole] as it is placed, so it follows the hole frame by frame. */
+internal fun Placeable.PlacementScope.placeKozmosCutoutTaps(taps: Placeable, hole: KozmosCutoutHole?) {
+    taps.placeWithLayer(0, 0) {
+        clip = true
+        shape = KozmosCutoutDimShape(hole)
     }
 }
 
@@ -284,17 +261,17 @@ private fun KozmosBackdropCutout(hole: () -> KozmosCutoutHole?, onTap: () -> Uni
             // The dim and its ring cover their box and no more, as React's:
             // a hole off the box is otherwise filled even-odd where it lies.
             Spacer(Modifier.fillMaxSize().clipToBounds().drawBehind { drawKozmosCutout(hole(), colors) })
-            KozmosCutoutBands(onTap)
+            KozmosCutoutTaps(onTap)
         },
         modifier = modifier.fillMaxSize()
     ) { measurables, constraints ->
         val width = constraints.maxWidth
         val height = constraints.maxHeight
         val fixed = Constraints.fixed(width, height)
-        val placeables = measurables.map { it.measure(fixed) }
+        val (dim, taps) = measurables.map { it.measure(fixed) }
         layout(width, height) {
-            placeables.first().place(0, 0)
-            placeKozmosCutoutBands(placeables.drop(1), hole(), width, height)
+            dim.place(0, 0)
+            placeKozmosCutoutTaps(taps, hole())
         }
     }
 }

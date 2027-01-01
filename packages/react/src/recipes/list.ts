@@ -10,12 +10,41 @@
 export const LIST_CLASS =
   "m-0 flex w-full list-none flex-col overflow-hidden rounded-control border bg-background p-0 text-sm text-foreground";
 
+/** What stands before each item of a list of words (GAP-502). */
+export type ListMarker = "number" | "bullet";
+
+/**
+ * A list of words, not of rows: no frame, its numbers or bullets the
+ * browser's own, in the colour of the text around it. Owned by the
+ * stylesheet, which gives the items their marks back.
+ */
+export const LIST_TEXT_CLASS = "kozmos-text-list text-sm";
+
 export type ListDensity = "default" | "compact";
 
 /** Each row's height and inset, by the list's density. */
 export const listDensityClasses: Record<ListDensity, string> = {
   default: "[&>li]:min-h-12 [&>li]:px-4 [&>li]:py-3",
   compact: "[&>li]:min-h-10 [&>li]:px-4 [&>li]:py-2",
+};
+
+/** The list's classes, and what each kind of list says on its element. */
+export const listParts = (
+  marker: ListMarker | undefined,
+  density: ListDensity,
+  start: number | undefined,
+) => {
+  const numbered = marker === "number";
+  return {
+    tag: (numbered ? "ol" : "ul") as "ol" | "ul",
+    classes: marker
+      ? [LIST_TEXT_CLASS]
+      : [LIST_CLASS, listDensityClasses[density]],
+    attributes: {
+      "data-density": marker ? undefined : density,
+      start: numbered ? start : undefined,
+    },
+  };
 };
 
 /** A row: a line under every row but the last. */

@@ -58,6 +58,7 @@ import com.kozmos.components.fieldwrapper.KozmosMixedValue
 import com.kozmos.components.fieldwrapper.KozmosFieldState
 import com.kozmos.components.fieldwrapper.KozmosUnseenWords
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.components.motion.kozmosMoving
 import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.KozmosDimensions
@@ -457,9 +458,9 @@ private fun KozmosRadioBox(
 @Composable
 private fun KozmosRadioMark(selected: Boolean, ring: Color, dot: Color, enabled: Boolean) {
     val fill = if (selected && !enabled) KozmosDisabled.Fill else Color.Transparent
-    val dotRadius by animateDpAsState(if (selected) 5.dp else 0.dp, tween(100), label = "kozmos-radio-dot")
-    val ringColor by animateColorAsState(ring, tween(100), label = "kozmos-radio-ring")
-    val dotColor by animateColorAsState(dot, tween(100), label = "kozmos-radio-dot-colour")
+    val dotRadius by animateDpAsState(if (selected) 5.dp else 0.dp, kozmosMoving(tween(100)), label = "kozmos-radio-dot")
+    val ringColor by animateColorAsState(ring, kozmosMoving(tween(100)), label = "kozmos-radio-ring")
+    val dotColor by animateColorAsState(dot, kozmosMoving(tween(100)), label = "kozmos-radio-dot-colour")
     Canvas(Modifier.wrapContentSize(Alignment.Center).padding(vertical = 2.dp).requiredSize(20.dp)) {
         val stroke = 1.dp.toPx()
         drawCircle(fill, radius = 10.dp.toPx() - stroke / 2)

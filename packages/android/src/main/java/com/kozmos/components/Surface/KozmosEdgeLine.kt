@@ -25,8 +25,11 @@ internal enum class KozmosEdge { Start, End, Top, Bottom }
  * `border-t` draws it: 1 along the edge, and running out round the corners at
  * its two ends. A border all round drew a line along the screen's own edges.
  */
-internal fun Modifier.kozmosEdgeLine(edge: KozmosEdge, shape: Shape, color: Color): Modifier = drawWithCache {
-    val line = edgeLine(edge, shape, size)
+internal fun Modifier.kozmosEdgeLine(edge: KozmosEdge, shape: Shape, color: Color): Modifier = kozmosEdgeLine(setOf(edge), shape, color)
+
+/** The same on each of [edges], where more than one faces the page. */
+internal fun Modifier.kozmosEdgeLine(edges: Set<KozmosEdge>, shape: Shape, color: Color): Modifier = drawWithCache {
+    val line = edgeLine(edges, shape, size)
     onDrawWithContent {
         drawContent()
         drawPath(line, color)
@@ -34,13 +37,15 @@ internal fun Modifier.kozmosEdgeLine(edge: KozmosEdge, shape: Shape, color: Colo
 }
 
 /** That line for a panel [size] large, from the corner of what draws it. */
-internal fun CacheDrawScope.edgeLine(edge: KozmosEdge, shape: Shape, size: Size): Path {
+internal fun CacheDrawScope.edgeLine(edge: KozmosEdge, shape: Shape, size: Size): Path = edgeLine(setOf(edge), shape, size)
+
+private fun CacheDrawScope.edgeLine(edges: Set<KozmosEdge>, shape: Shape, size: Size): Path {
     val thick = ceil(1.dp.toPx())
     val rtl = layoutDirection == LayoutDirection.Rtl
-    val left = if (edge == (if (rtl) KozmosEdge.End else KozmosEdge.Start)) thick else 0f
-    val right = if (edge == (if (rtl) KozmosEdge.Start else KozmosEdge.End)) thick else 0f
-    val top = if (edge == KozmosEdge.Top) thick else 0f
-    val bottom = if (edge == KozmosEdge.Bottom) thick else 0f
+    val left = if ((if (rtl) KozmosEdge.End else KozmosEdge.Start) in edges) thick else 0f
+    val right = if ((if (rtl) KozmosEdge.Start else KozmosEdge.End) in edges) thick else 0f
+    val top = if (KozmosEdge.Top in edges) thick else 0f
+    val bottom = if (KozmosEdge.Bottom in edges) thick else 0f
 
     val outline = shape.createOutline(size, layoutDirection, this)
     val outer = when (outline) {

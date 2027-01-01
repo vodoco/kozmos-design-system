@@ -3,6 +3,8 @@ import { Tag } from "../src/components/Tag/Tag";
 import { ThemeProvider } from "../src/components/ThemeProvider/ThemeProvider";
 import {
   Tree,
+  TreeItemRow,
+  type TreeActionsVisibility,
   type TreeDensity,
   type TreeItem,
 } from "../src/components/Tree/Tree";
@@ -70,6 +72,32 @@ export function CheckDisabledTree({
           style={virtualized ? { height: 300 } : undefined}
           virtualized={virtualized}
         />
+      </div>
+    </ThemeProvider>
+  );
+}
+
+/** A tree's rows with an action each (GAP-608), drawn from data and composed. */
+export function RowActionsTree({
+  actionsVisibility,
+}: {
+  actionsVisibility?: TreeActionsVisibility;
+}) {
+  const edit = <button type="button">Edit</button>;
+  return (
+    <ThemeProvider theme="light">
+      <div style={{ width: 320 }}>
+        <Tree
+          actionsVisibility={actionsVisibility}
+          ariaLabel="From data"
+          data={[
+            { id: "a", name: "Terminal A", actions: edit },
+            { id: "b", name: "Terminal B", actions: edit },
+          ]}
+        />
+        <Tree actionsVisibility={actionsVisibility} ariaLabel="Composed">
+          <TreeItemRow name="Terminal C" actions={edit} />
+        </Tree>
       </div>
     </ThemeProvider>
   );

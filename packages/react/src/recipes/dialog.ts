@@ -33,8 +33,8 @@ export const dialogContentSizeClass = (size: string | undefined) =>
 /**
  * The close, shown unless `showClose` is false: Drawer's and BottomSheet's
  * borderless grey close (decision 245, GAP-360), `MODAL_CLOSE_CLASS`, in the
- * panel's corner (decision 313): 8 from its top and its end at 44, and 14 at
- * 32, on the same middle (decision 82), level with the title's first line.
+ * panel's corner (decision 313): 8 from its top and its end at 44, and 12 at
+ * 32 (decision 333), level with the title's first line.
  */
 export const DIALOG_CLOSE_CLASS = `kozmos-dialog-close kozmos-corner-close ${MODAL_CLOSE_CLASS}`;
 

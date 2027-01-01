@@ -41,7 +41,10 @@ export type {
   KozmosKeyValueRow,
   KozmosKeyValueType,
 } from "./KeyValueList/types";
-export { KozmosMapEditToolbar } from "./MapEditToolbar/MapEditToolbar";
+export {
+  KozmosMapEditToolbar,
+  mapEditToolbarItem,
+} from "./MapEditToolbar/MapEditToolbar";
 export type {
   KozmosMapEditToolbarAction,
   KozmosMapEditToolbarDivider,

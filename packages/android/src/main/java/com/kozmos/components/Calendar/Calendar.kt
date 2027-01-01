@@ -86,6 +86,8 @@ import com.kozmos.components.kozmosFocusRing
 import com.kozmos.components.surface.KozmosDisabled
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
+import com.kozmos.providers.KozmosAnalyticsEvent
+import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import java.time.LocalDate
@@ -407,6 +409,7 @@ private fun CalendarCore(
         .let { (it.year - model.first.year) * 12 + it.monthValue - model.first.monthValue }
         .coerceIn(0, shownMonths - 1)
     val handoff = remember { CalendarHandoff() }
+    val trackEvent = LocalKozmosAnalytics.current
     val monthsInView = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
 
@@ -419,7 +422,12 @@ private fun CalendarCore(
     fun choose(day: LocalDate) {
         val choice = model.choosing(day, disabled, readOnly) ?: return
         focusedDay = day
-        onChoose(choice.first, choice.second)
+        val (from, to) = choice
+        trackEvent(
+            if (range) KozmosAnalyticsEvent(component = "Calendar", eventName = "date_range_changed", properties = listOfNotNull("start" to from.toString(), to?.let { "end" to it.toString() }).toMap())
+            else KozmosAnalyticsEvent(component = "Calendar", eventName = "date_selected", properties = mapOf("value" to from.toString()))
+        )
+        onChoose(from, to)
     }
 
     // A day tapped or clicked takes the keyboard's day, chosen or not, as

@@ -119,10 +119,11 @@ public struct KozmosMapControlButton<Icon: View>: View {
 
     /// Someone who has asked iOS to reduce motion still needs to read the new
     /// state; they just should not watch the control grow to show it.
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
     /// False under a `.disabled` set round the control: drawn as
     /// `isDisabled` is.
     @Environment(\.isEnabled) private var isEnabled
+    @KozmosGenericClick private var tellClick
 
     @StateObject private var reveal = KozmosRevealOnChange()
 
@@ -305,7 +306,10 @@ public struct KozmosMapControlButton<Icon: View>: View {
         let shown = shownPresentation
         let shape = surfaceShape
 
-        Button(action: action) {
+        Button {
+            tellClick(emphasis == .filled && pressed == true ? "default" : "ghost")
+            action()
+        } label: {
             KozmosButtonInteractionReader { isPressed, isFocused in
                 let surface = surfaceColor(isPressed: isPressed, isFocused: isFocused)
                 // As wide as its mark and its words, in either presentation,
@@ -362,7 +366,7 @@ public struct KozmosMapControlButton<Icon: View>: View {
         // draw the pair at half.
         // Reduce Motion stops the control growing, not the reveal: the new
         // state is still said, and still said for as long.
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: shown == .labelled)
+        .animation(KozmosPartMotion.name(reduceMotion: reduceMotion), value: shown == .labelled)
         .accessibilityLabel(accessibleLabel)
         .accessibilityAddTraits(pressed == true ? [.isButton, .isSelected] : .isButton)
         // The first value only sets the baseline; see `KozmosRevealOnChange`.

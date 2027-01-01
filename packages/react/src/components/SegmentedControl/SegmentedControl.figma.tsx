@@ -23,11 +23,15 @@ figma.connect(
         Error: undefined,
         Mixed: undefined,
       }),
+      // Show Error Text says why under it: `error` as words (GAP-378).
       error: figma.enum("State", {
         Default: undefined,
         Focus: undefined,
         Disabled: undefined,
-        Error: true,
+        Error: figma.boolean("Show Error Text", {
+          true: figma.string("Error Text"),
+          false: true,
+        }),
         Mixed: undefined,
       }),
       // Decision 191: no option chosen, whatever Active says, and the

@@ -158,6 +158,9 @@ export const EXCEPTIONS: Record<string, string> = {
     "React's TourStepTarget, Backdrop's item with a RefObject, is Vue's KozmosBackdropTargetItem, with a component instance and a Vue ref beside React's { current } object: tour-step.parity.spec.ts lights a template ref on KozmosButton and a rect in both",
   "KozmosTourStep.anchor:type":
     "React's TourStepTarget, Backdrop's item with a RefObject, is Vue's KozmosBackdropTargetItem, with a component instance and a Vue ref beside React's { current } object, as `target` takes (decision 198)",
+  // Hotspot's target is Backdrop's target item too (GAP-324).
+  "KozmosHotspot.target:type":
+    "React's HotspotTarget, Backdrop's item with a RefObject, is Vue's KozmosBackdropTargetItem, with a component instance and a Vue ref beside React's { current } object: hotspot.parity.spec.ts marks a template ref on KozmosButton and a rect in both",
   // Toast's swipe events carry Radix's SwipeEvent, whose originalEvent is
   // React's synthetic PointerEvent; Vue's carries the DOM's.
   "KozmosToast.onSwipeStart:payload":
@@ -247,6 +250,10 @@ export const EXCEPTIONS: Record<string, string> = {
   // every React story's data in both.
   "KozmosTree.data:type":
     "Vue's KozmosTreeItem is React's TreeItem but for its name and slots, text, a number or a VNode (or a function of the row's context returning one) where React's are ReactNodes; tree.parity.spec.ts draws every story's data in both",
+  "KozmosTreeSelect.data:type":
+    "KozmosTree's data (GAP-322), whose name and slots are Vue's nodes where React's TreeItem's are ReactNodes; tree-select.parity.spec.ts draws one tree in both",
+  "KozmosTreeSelect.update:modelValue:payload":
+    "The id, the same in both, and the KozmosTreeItem chosen, React's TreeItem with Vue's nodes; tree-select.parity.spec.ts hears the same item chosen in both",
   "KozmosTree.onSelectionChange:payload":
     "Vue's selectionChange is given the KozmosTreeItem chosen, React's TreeItem with Vue's nodes; tree.parity.spec.ts hears the same item chosen in both",
   "KozmosTree.onItemContextMenu:payload":

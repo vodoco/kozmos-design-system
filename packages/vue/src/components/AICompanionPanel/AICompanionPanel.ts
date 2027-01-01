@@ -8,6 +8,7 @@ import {
   onMounted,
   onUnmounted,
   onUpdated,
+  provide,
   useId,
   watch,
   type PropType,
@@ -16,12 +17,14 @@ import {
 } from "vue";
 import { Stars01, XClose } from "@kozmos-ds/icons/vue";
 import {
+  AI_COMPANION_PANEL_ACTIONS_CLASS,
   AI_COMPANION_PANEL_BANNER_CLASS,
   AI_COMPANION_PANEL_CLASS,
   AI_COMPANION_PANEL_CLOSE_CLASS,
   AI_COMPANION_PANEL_CLOSE_ICON_SIZE,
   AI_COMPANION_PANEL_CLOSE_LOOK,
-  AI_COMPANION_PANEL_HEADER_CLASS,
+  AI_COMPANION_PANEL_HEAD_CLASS,
+  AI_COMPANION_PANEL_HEADER,
   AI_COMPANION_PANEL_MARK_CLASS,
   AI_COMPANION_PANEL_MARK_ICON_CLASS,
   AI_COMPANION_PANEL_TITLE_CLASS,
@@ -39,14 +42,21 @@ import {
   type MapShellPanelFill,
 } from "../shared/mapShell";
 import { KozmosText } from "../Text/Text";
+import {
+  AssistantDensityKey,
+  useAssistantDensity,
+} from "../../theme/injection";
 
 /**
  * Vue's counterpart of React's AICompanionPanel: the assistant's surface, a
  * region named by its title that covers the frame it is laid over, drawn
- * from the same recipe (`recipes/ai-companion-panel.ts`) under a touch
- * KozmosDensityScope (decision 89). The default slot is the thread and its
+ * from the same recipe (`recipes/ai-companion-panel.ts`) under a
+ * KozmosDensityScope, touch (decision 89) unless `density` asks for another
+ * (GAP-500), which its thread and its bar follow. The default slot is the
+ * thread and its
  * input; `#banner` stands above them, and `#title` is the title's words,
- * "Assistant" when it draws nothing.
+ * "Assistant" when it draws nothing. `#actions` stands at the header's end,
+ * before the close (GAP-501).
  *
  * Keep it mounted and turn `open` on when the visitor opens it: it takes
  * focus then, unless a part inside already has, and hands it back as it
@@ -75,6 +85,23 @@ export const KozmosAICompanionPanel = defineComponent({
     /** The heading level the title takes; it looks the same at each. */
     titleLevel: { type: Number as PropType<2 | 3 | 4 | 5 | 6>, default: 2 },
     closeLabel: { type: String, default: "Close assistant" },
+    /**
+     * How large the assistant's controls are (GAP-500), its thread's and its
+     * AIInputBar's with them; `inherit` follows the page or the scope it is
+     * in.
+     */
+    density: {
+      type: String as PropType<"touch" | "compact" | "inherit">,
+      default: "touch",
+    },
+    /**
+     * `panel` heads it as a product's own side panel is headed (GAP-506): no
+     * mark, no line, and the title where theirs stands, in their type.
+     */
+    headerVariant: {
+      type: String as PropType<"default" | "panel">,
+      default: "default",
+    },
   },
   emits: {
     /** React's onClose: listening for it draws the close button. */
@@ -89,12 +116,16 @@ export const KozmosAICompanionPanel = defineComponent({
     default?: () => VNode[];
     /** The title's words, as React's `title`. */
     title?: () => VNode[];
+    /** At the header's end, before the close: New conversation, say. */
+    actions?: () => VNode[];
     /** Above the thread: a notice, an offline EmptyState. */
     banner?: () => VNode[];
   }>,
   setup(props, { attrs, emit, slots }) {
     const titleId = useId();
     const closes = useListens("onClose");
+    const density = useAssistantDensity(() => props.density);
+    provide(AssistantDensityKey, density);
     const isOpen = computed(() => props.open ?? true);
     let root: HTMLElement | null = null;
     const setRoot = (node: unknown) => {
@@ -166,8 +197,11 @@ export const KozmosAICompanionPanel = defineComponent({
         "aria-labelledby": labelledBy,
         ...rest
       } = attrs;
-      return h(KozmosDensityScope, { density: "touch", asChild: true }, () => {
+      const scope = { density: density.value, asChild: true };
+      return h(KozmosDensityScope, scope, () => {
         const banner = slots.banner?.();
+        const actions = slots.actions?.();
+        const header = AI_COMPANION_PANEL_HEADER[props.headerVariant];
         return [
           h(
             "div",
@@ -195,47 +229,64 @@ export const KozmosAICompanionPanel = defineComponent({
               ref: setRoot,
             },
             [
-              h("div", { class: AI_COMPANION_PANEL_HEADER_CLASS }, [
-                h(
-                  "span",
-                  {
-                    "aria-hidden": "true",
-                    class: AI_COMPANION_PANEL_MARK_CLASS,
-                  },
-                  [h(Stars01, { class: AI_COMPANION_PANEL_MARK_ICON_CLASS })],
-                ),
-                h(
-                  KozmosText,
-                  {
-                    as: `h${props.titleLevel}`,
-                    class: AI_COMPANION_PANEL_TITLE_CLASS,
-                    id: titleId,
-                    size: "base",
-                    truncate: true,
-                    weight: "semibold",
-                  },
-                  () => {
-                    const title = slots.title?.();
-                    return drawsSomething(title) ? title : "Assistant";
-                  },
-                ),
-                closes()
-                  ? h(
-                      KozmosIconButton,
-                      {
-                        "aria-label": props.closeLabel,
-                        class: AI_COMPANION_PANEL_CLOSE_CLASS,
-                        onClick: () => emit("close"),
-                        type: "button",
-                        ...AI_COMPANION_PANEL_CLOSE_LOOK,
-                      },
-                      () =>
-                        h(XClose, {
+              h("div", { class: AI_COMPANION_PANEL_HEAD_CLASS }, [
+                h("div", { class: header.class }, [
+                  props.headerVariant === "default"
+                    ? h(
+                        "span",
+                        {
                           "aria-hidden": "true",
-                          size: AI_COMPANION_PANEL_CLOSE_ICON_SIZE,
-                        }),
-                    )
-                  : null,
+                          class: AI_COMPANION_PANEL_MARK_CLASS,
+                        },
+                        [
+                          h(Stars01, {
+                            class: AI_COMPANION_PANEL_MARK_ICON_CLASS,
+                          }),
+                        ],
+                      )
+                    : null,
+                  h(
+                    KozmosText,
+                    {
+                      as: `h${props.titleLevel}`,
+                      class: AI_COMPANION_PANEL_TITLE_CLASS,
+                      id: titleId,
+                      truncate: true,
+                      ...header.title,
+                    },
+                    () => {
+                      const title = slots.title?.();
+                      return drawsSomething(title) ? title : "Assistant";
+                    },
+                  ),
+                  drawsSomething(actions)
+                    ? h(
+                        "div",
+                        {
+                          class: AI_COMPANION_PANEL_ACTIONS_CLASS,
+                          "data-slot": "ai-companion-actions",
+                        },
+                        actions,
+                      )
+                    : null,
+                  closes()
+                    ? h(
+                        KozmosIconButton,
+                        {
+                          "aria-label": props.closeLabel,
+                          class: AI_COMPANION_PANEL_CLOSE_CLASS,
+                          onClick: () => emit("close"),
+                          type: "button",
+                          ...AI_COMPANION_PANEL_CLOSE_LOOK,
+                        },
+                        () =>
+                          h(XClose, {
+                            "aria-hidden": "true",
+                            size: AI_COMPANION_PANEL_CLOSE_ICON_SIZE,
+                          }),
+                      )
+                    : null,
+                ]),
               ]),
               drawsSomething(banner)
                 ? h(

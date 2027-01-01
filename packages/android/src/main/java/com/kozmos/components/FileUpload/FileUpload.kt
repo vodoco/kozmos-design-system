@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,6 +53,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.Role
@@ -68,9 +68,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.kozmos.components.kozmosNamedRegion
+import com.kozmos.components.daterangepicker.STACKED_FROM
 import com.kozmos.components.fieldwrapper.KozmosFieldFrame
 import com.kozmos.components.fieldwrapper.kozmosFieldLook
 import com.kozmos.components.fieldwrapper.kozmosFieldModifier
+import com.kozmos.components.fieldwrapper.kozmosFieldName
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.input.fieldEdge
@@ -84,8 +86,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.iconbutton.KozmosIconButton
+import com.kozmos.components.surface.kozmosDrawnHeight
 import androidx.compose.ui.tooling.preview.Preview
+import com.kozmos.components.button.KozmosWithoutGenericClick
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
+import com.kozmos.providers.KozmosAnalyticsEvent
+import com.kozmos.providers.LocalKozmosAnalytics
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.NonCancellable
 
 /** What FileUpload shows of the file it holds, as React's `preview` prop. */
 enum class KozmosFileUploadPreview {
@@ -196,6 +204,10 @@ internal data class FileUploadPicked(val name: String, val size: Long?)
  */
 private data class HeldFile(val uri: Uri, val name: String, val size: Long?)
 
+/** What analytics is told a file is called: its [name], as React's File says it. With none, nothing: a provider's URI ends in an ID, which is no name. */
+private fun toldName(uri: Uri, name: String?): String =
+    name ?: uri.lastPathSegment.takeIf { uri.scheme == ContentResolver.SCHEME_FILE }.orEmpty()
+
 /**
  * Why a pick is turned away, or null: past the count first, then the first
  * file over [maxSize], as React checks them. A size that cannot be read
@@ -238,11 +250,12 @@ internal fun fileUploadMessage(refusal: String?, errorMessage: String?, helperTe
     listOf(refusal, errorMessage, helperText).firstOrNull { !it.isNullOrBlank() }
 
 /**
- * A remove button's spoken name, as React's `${removeLabel}: ${file.name}`:
- * the word alone for a file the provider gave no name and no segment.
+ * The spoken name of what is done to a file, Remove and an image's Change, as
+ * React's `${removeLabel}: ${file.name}`: the word alone for a file the
+ * provider gave no name and no segment.
  */
-internal fun fileUploadRemoveName(removeLabel: String, fileName: String): String =
-    if (fileName.isBlank()) removeLabel else "$removeLabel: $fileName"
+internal fun fileUploadFileActionName(action: String, fileName: String): String =
+    if (fileName.isBlank()) action else "$action: $fileName"
 
 /** The drop area's and the button's spoken name, as React's `aria-label`. */
 internal fun fileUploadTriggerName(words: String, label: String?): String =
@@ -404,6 +417,9 @@ fun KozmosFileUpload(
     var picked by remember { mutableStateOf(defaultFiles) }
     // What each file's provider says it is called and how large it is.
     val read = remember { mutableStateMapOf<Uri, Pair<String?, Long?>>() }
+    // Those a pick is asking it for already.
+    val asked = remember { mutableSetOf<Uri>() }
+    val trackEvent = LocalKozmosAnalytics.current
     // The files held, each with the name and the size shown for it: the
     // file's own name, as React shows a File's name. The URI's last segment
     // shows until it arrives, and stays where the provider gives none: for a
@@ -428,7 +444,7 @@ fun KozmosFileUpload(
     // The provider is asked for what the app did not say of a file, off the
     // main thread: it may answer over the network. The size, as React's row
     // says a File's, comes with the name.
-    (value ?: picked).filter { (it.name == null || it.size == null) && it.uri !in read }.map { it.uri }.distinct().forEach { uri ->
+    (value ?: picked).filter { (it.name == null || it.size == null) && it.uri !in read && it.uri !in asked }.map { it.uri }.distinct().forEach { uri ->
         key(uri) { LaunchedEffect(uri) { read[uri] = withContext(Dispatchers.IO) { metadataOf(context.contentResolver, uri) } } }
     }
 
@@ -440,6 +456,11 @@ fun KozmosFileUpload(
         onFileSelected(uris.first())
     }
 
+    val tellPicked = { uris: List<Uri>, answers: List<Pair<String?, Long?>> ->
+        val names = uris.zip(answers) { uri, (name, _) -> toldName(uri, name) }
+        trackEvent(KozmosAnalyticsEvent(component = "FileUpload", eventName = "files_selected", properties = mapOf("count" to uris.size.toString(), "names" to names.joinToString(","))))
+    }
+
     val receive: (List<Uri>) -> Unit = receive@{ uris ->
         // A picker still open when the field was disabled brings nothing.
         if (uris.isEmpty() || !enabled) return@receive
@@ -449,7 +470,19 @@ fun KozmosFileUpload(
         }
         if (maxSize == null) {
             uris.forEach(read::remove)
+            asked += uris
             hold(uris)
+            // The event has the files' names, which their provider gives: told
+            // even where the app leaves the page for the pick.
+            scope.launch(start = CoroutineStart.UNDISPATCHED) {
+                withContext(NonCancellable) {
+                    val resolver = context.contentResolver
+                    val answers = withContext(Dispatchers.IO) { uris.map { uri -> metadataOf(resolver, uri) } }
+                    read.putAll(uris.zip(answers))
+                    asked -= uris.toSet()
+                    tellPicked(uris, answers)
+                }
+            }
             return@receive
         }
         // The sizes, and the names a refusal says, from the provider, off
@@ -467,6 +500,7 @@ fun KozmosFileUpload(
                 // Held with what was read: the provider is asked once a file.
                 read.putAll(uris.zip(answers))
                 hold(uris)
+                tellPicked(uris, answers)
             }
         }
     }
@@ -484,6 +518,8 @@ fun KozmosFileUpload(
     val removeFile: (Uri) -> Unit = removeFile@{ removed ->
         if (!enabled) return@removeFile
         latest.incrementAndGet()
+        val name = (value ?: picked).firstOrNull { it.uri == removed }?.name ?: read[removed]?.first
+        trackEvent(KozmosAnalyticsEvent(component = "FileUpload", eventName = "file_removed", properties = mapOf("name" to toldName(removed, name))))
         val left = (value ?: picked).filterNot { it.uri == removed }
         if (value == null) picked = left
         refusal = null
@@ -615,7 +651,8 @@ private fun FileUploadBody(
     enabled: Boolean
 ) {
     val first = held.firstOrNull()
-    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
+    // Named by its label; the image preview, which is several things, is not.
+    val named = if (preview == KozmosFileUploadPreview.Image && first != null) null else kozmosFieldName(label)
     val statusEdge = status.fieldEdge
     val inError = status == KozmosInputStatus.Error
     // In error, said on Change (GAP-236, GAP-376).
@@ -625,38 +662,34 @@ private fun FileUploadBody(
     // The drop area and the button are each one node to TalkBack, as React's
     // <button>: named the browse words and the label, as its `aria-label`,
     // or the browse words alone, a button, its click, and in error its error
-    // (GAP-236, GAP-376). What is drawn in it is not said again. Not a
+    // (GAP-236, GAP-376). What is drawn in it is not said again, but for the
+    // drop area's second line, its state here, as React's describes the
+    // button by it (GAP-579). Not a
     // description over the drawn words: Compose 1.6 leaves a merging node's
     // description and role out of its own info once it has children and
     // gives each to TalkBack as a node of its own.
     // A caller's name or test tag is the trigger's, outermost, as it was.
     val trigger = callerSemantics.clearAndSetSemantics {
-        contentDescription = fileUploadTriggerName(words, label)
+        contentDescription = fileUploadTriggerName(words, named)
         role = Role.Button
         if (enabled) onClick { openPicker(); true } else disabled()
-        kozmosFieldState(readOnly = false, readOnlyLabel = "", inError = inError, errorMessage = errorWords)
+        kozmosFieldState(
+            readOnly = false, readOnlyLabel = "", inError = inError, errorMessage = errorWords,
+            stateParts = listOfNotNull(hint.takeIf { variant == KozmosFileUploadVariant.Dropzone })
+        )
     }
     if (preview == KozmosFileUploadPreview.Image && first != null) {
         val shown = first.uri
         val fileName = first.name
         val remove = { removeFile(shown) }
-        Row(
-            modifier = callerSemantics
-                .fillMaxWidth()
-                .padding(KozmosDimensions.primitivesLayoutSpacing100)
-                // In a status, edged in the status's colour, as React's
-                // preview row.
-                .border(1.dp, statusEdge ?: KozmosThemeTokens.primitivesColorsBackground300, shape)
-                .padding(KozmosDimensions.primitivesLayoutSpacing150),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        val image: @Composable () -> Unit = {
             // Avatar-sized and round, as KozmosAvatar: the muted fill shows
             // until the image has drawn over it.
             Box(
                 modifier = Modifier
                     .size(KozmosDimensions.primitivesLayoutSizing500)
                     .clip(CircleShape)
-                    .background(KozmosThemeTokens.primitivesColorsBackground300)
+                    .background(KozmosThemeTokens.primitivesColorsBackground100)
             ) {
                 AsyncImage(
                     model = shown,
@@ -665,50 +698,73 @@ private fun FileUploadBody(
                     modifier = Modifier.matchParentSize()
                 )
             }
-            Spacer(modifier = Modifier.width(KozmosDimensions.primitivesLayoutSpacing150))
-            Text(
-                text = fileName,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium,
-                color = KozmosInk.Default,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.width(KozmosDimensions.primitivesLayoutSpacing100))
-            KozmosButton(
-                onClick = openPicker,
-                modifier = said,
-                variant = KozmosButtonVariant.Outline,
-                size = KozmosButtonSize.Sm,
-                enabled = enabled
-            ) {
-                Text(changeLabel)
+        }
+        val changeAndRemove: @Composable () -> Unit = {
+            KozmosWithoutGenericClick {
+                KozmosButton(
+                    onClick = openPicker,
+                    // Its 48 target reaches into the row's padding, so the row is
+                    // as tall as the remove button makes it.
+                    modifier = said.kozmosDrawnHeight(),
+                    variant = KozmosButtonVariant.Outline,
+                    size = KozmosButtonSize.Sm,
+                    enabled = enabled
+                ) {
+                    // Named for its file, as the web's and the remove button beside
+                    // it (GAP-400). On its words, which it stands in place of: on
+                    // the button TalkBack would say the word again after it.
+                    Text(changeLabel, Modifier.semantics { contentDescription = fileUploadFileActionName(changeLabel, fileName) })
+                }
             }
             // Pointr's x-close at 16 in the ghost icon button, as the web's
             // remove (decision 253).
-            KozmosIconButton(KozmosPointrIcons.XClose, onClick = remove, enabled = enabled, contentDescription = fileUploadRemoveName(removeLabel, fileName))
+            KozmosWithoutGenericClick {
+                KozmosIconButton(KozmosPointrIcons.XClose, onClick = remove, enabled = enabled, contentDescription = fileUploadFileActionName(removeLabel, fileName))
+            }
+        }
+        // The list's row with the image where a file's mark is; in a status,
+        // edged in the status's colour, as React's preview row.
+        val row = callerSemantics.fileUploadRowSurface(statusEdge ?: KozmosThemeTokens.semanticsBorderSubtle)
+        val apart = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)
+        if (LocalDensity.current.fontScale >= STACKED_FROM) {
+            // The two buttons would leave the name nothing: they go under it.
+            Column(row, verticalArrangement = apart) {
+                Row(horizontalArrangement = apart, verticalAlignment = Alignment.CenterVertically) {
+                    image()
+                    FileUploadFileText(first, Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = apart, verticalAlignment = Alignment.CenterVertically) { changeAndRemove() }
+            }
+        } else {
+            Row(row, horizontalArrangement = apart, verticalAlignment = Alignment.CenterVertically) {
+                image()
+                FileUploadFileText(first, Modifier.weight(1f))
+                changeAndRemove()
+            }
         }
     } else if (variant == KozmosFileUploadVariant.Button) {
         // In place of the drop area: the outline Button, opening the same
         // picker for the same files (GAP-274). In a status its own outline
         // is the status's colour, as React's `border-destructive` swaps it:
         // one edge, the 44dp button's, never a second round its 48dp target.
-        KozmosButton(
-            onClick = openPicker,
-            modifier = trigger,
-            variant = KozmosButtonVariant.Outline,
-            enabled = enabled,
-            outlineEdge = statusEdge
-        ) {
-            // Pointr's upload-01 at 16, as React's `Upload01`
-            // (`FILE_UPLOAD_BUTTON_ICON_CLASS`).
-            Icon(
-                KozmosPointrIcons.Upload01,
-                contentDescription = null,
-                modifier = Modifier.size(KozmosDimensions.primitivesLayoutSizing200)
-            )
-            // The Button's own row spaces the icon 8 from the words.
-            Text(words)
+        KozmosWithoutGenericClick {
+            KozmosButton(
+                onClick = openPicker,
+                modifier = trigger,
+                variant = KozmosButtonVariant.Outline,
+                enabled = enabled,
+                outlineEdge = statusEdge
+            ) {
+                // Pointr's upload-01 at 16, as React's `Upload01`
+                // (`FILE_UPLOAD_BUTTON_ICON_CLASS`).
+                Icon(
+                    KozmosPointrIcons.Upload01,
+                    contentDescription = null,
+                    modifier = Modifier.size(KozmosDimensions.primitivesLayoutSizing200)
+                )
+                // The Button's own row spaces the icon 8 from the words.
+                Text(words)
+            }
         }
     } else {
         // React's drop area (`fileUploadDropzoneClass`): at least 144 tall
@@ -788,24 +844,31 @@ private fun Modifier.dashedEdge(color: Color, radius: Dp): Modifier = drawBehind
 }
 
 /**
- * One file held, as React's row (`FILE_UPLOAD_ITEM_CLASS`): at least 44
- * tall, edged 1 in the container border on the card, at the container
- * radius, 12 in from its sides and 8 from its top and bottom inside the
- * edge, its children 12 apart: the 20 icon, the name over its size, and the
- * remove button.
+ * What a held file stands on, in the list and as the image's preview, as
+ * React's rows (`FILE_UPLOAD_ITEM_CLASS`, `fileUploadPreviewClass`): at least
+ * 44 tall, edged 1 in [edge] on the card, at the container radius, 12 in from
+ * its sides and 8 from its top and bottom inside the edge.
+ */
+@Composable
+private fun Modifier.fileUploadRowSurface(edge: Color): Modifier {
+    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer)
+    return fillMaxWidth()
+        .heightIn(min = 44.dp)
+        .background(KozmosThemeTokens.primitivesColorsBackground0, shape)
+        .border(1.dp, edge, shape)
+        // Inside the edge, as CSS pads inside its border.
+        .padding(1.dp)
+        .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing150, vertical = KozmosDimensions.primitivesLayoutSpacing100)
+}
+
+/**
+ * One file held, as React's row, its children 12 apart: the 20 icon, the name
+ * over its size, and the remove button.
  */
 @Composable
 private fun FileUploadRow(modifier: Modifier, file: HeldFile, removeLabel: String, enabled: Boolean, remove: () -> Unit) {
-    val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusContainer)
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 44.dp)
-            .background(KozmosThemeTokens.primitivesColorsBackground0, shape)
-            .border(1.dp, KozmosThemeTokens.semanticsBorderSubtle, shape)
-            // Inside the edge, as CSS pads inside its border.
-            .padding(1.dp)
-            .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing150, vertical = KozmosDimensions.primitivesLayoutSpacing100),
+        modifier = modifier.fileUploadRowSurface(KozmosThemeTokens.semanticsBorderSubtle),
         horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -817,29 +880,41 @@ private fun FileUploadRow(modifier: Modifier, file: HeldFile, removeLabel: Strin
             tint = KozmosThemeTokens.primitivesColorsTheme600,
             modifier = Modifier.size(20.dp)
         )
-        // The name on one line, cut short at its end as React's `truncate`,
-        // and its size under it, muted, as React's
-        // (`FILE_UPLOAD_FILE_NAME_CLASS`, `FILE_UPLOAD_FILE_SIZE_CLASS`).
-        Column(modifier = Modifier.weight(1f)) {
+        FileUploadFileText(file, Modifier.weight(1f))
+        // Pointr's x-close at 16 in the ghost icon button, as the web's
+        // remove (decision 253).
+        KozmosWithoutGenericClick {
+            KozmosIconButton(KozmosPointrIcons.XClose, onClick = remove, enabled = enabled, contentDescription = fileUploadFileActionName(removeLabel, file.name))
+        }
+    }
+}
+
+/**
+ * A held file's words, in the image preview and in its row: the name on one
+ * line, cut short at its end as React's `truncate`, and its size under it,
+ * muted, as React's (`FILE_UPLOAD_FILE_NAME_CLASS`,
+ * `FILE_UPLOAD_FILE_SIZE_CLASS`), where its provider gives one.
+ */
+@Composable
+private fun FileUploadFileText(file: HeldFile, modifier: Modifier) {
+    Column(modifier = modifier) {
+        Text(
+            text = file.name,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            color = KozmosInk.Default,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (file.size != null) {
             Text(
-                text = file.name,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Medium,
-                color = KozmosInk.Default,
+                text = fileUploadFormatBytes(file.size),
+                style = MaterialTheme.typography.bodySmall,
+                color = KozmosThemeTokens.primitivesColorsForeground400,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (file.size != null) {
-                Text(
-                    text = fileUploadFormatBytes(file.size),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = KozmosThemeTokens.primitivesColorsForeground400
-                )
-            }
         }
-        // Pointr's x-close at 16 in the ghost icon button, as the web's
-        // remove (decision 253).
-        KozmosIconButton(KozmosPointrIcons.XClose, onClick = remove, enabled = enabled, contentDescription = fileUploadRemoveName(removeLabel, file.name))
     }
 }
 

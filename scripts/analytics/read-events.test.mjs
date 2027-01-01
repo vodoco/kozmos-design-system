@@ -4,7 +4,13 @@
 // skip rule matching "/__" anywhere in the absolute path skipped every file,
 // so every platform read 0 events (#582's first CI run).
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -50,5 +56,46 @@ test("tests, stories, snippets and Code Connect files are still skipped", () => 
       file,
       /\.(test|spec|stories|figma)\.|(^|\/)(test|Tests|__tests__|DocSnippets|docsnippets)\//,
       file,
+    );
+});
+
+test("a name a condition chooses is read, each one it can be", () => {
+  const root = join(sandbox, "conditional");
+  const parts = join(root, "packages/react/src/components");
+  mkdirSync(parts, { recursive: true });
+  writeFileSync(
+    join(parts, "Panel.tsx"),
+    `
+    trackEvent("Panel", open ? "panel_opened" : "panel_closed");
+    trackEvent(
+      "Tray",
+      // Which way it went.
+      way === "slid_away" ? "tray_hidden" : "tray_shown",
+      { reason: "not_a_name" },
+    );
+    trackEvent("Plain", "plain_pressed", { value: pick("not_one_either") });
+  `,
+  );
+  const read = readReact(root);
+  assert.deepEqual([...read.keys()].sort(), [
+    "panel_closed",
+    "panel_opened",
+    "plain_pressed",
+    "tray_hidden",
+    "tray_shown",
+  ]);
+  assert.deepEqual([...read.get("tray_hidden").components], ["Tray"]);
+  // The two parts whose events no reader saw until 2026-12-31.
+  const sent = readReact(repo);
+  for (const [name, component] of [
+    ["dialog_opened", "Dialog"],
+    ["dialog_closed", "Dialog"],
+    ["drawer_opened", "Drawer"],
+    ["drawer_closed", "Drawer"],
+  ])
+    assert.deepEqual(
+      [...(sent.get(name)?.components ?? [])],
+      [component],
+      name,
     );
 });

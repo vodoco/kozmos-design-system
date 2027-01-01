@@ -33,17 +33,17 @@ token was declined, so this is not a gap to close.
 
 | Measure                                   | Result |
 | ----------------------------------------- | ------ |
-| Components scanned                        | 133    |
-| Declaring at least one React variant axis | 76     |
+| Components scanned                        | 135    |
+| Declaring at least one React variant axis | 78     |
 | Variations that are compositional only    | 57     |
-| Components with variant gaps — iOS        | 6/76   |
-| Components with variant gaps — Android    | 7/76   |
-| Components with variant gaps — Figma      | 28/76  |
-| Components with variant gaps — Vue        | 0/76   |
-| Components absent entirely — iOS          | 1/133  |
-| Components absent entirely — Android      | 1/133  |
-| Components absent entirely — Figma        | 5/133  |
-| Components absent entirely — Vue          | 0/133  |
+| Components with variant gaps — iOS        | 8/78   |
+| Components with variant gaps — Android    | 9/78   |
+| Components with variant gaps — Figma      | 27/78  |
+| Components with variant gaps — Vue        | 0/78   |
+| Components absent entirely — iOS          | 1/135  |
+| Components absent entirely — Android      | 1/135  |
+| Components absent entirely — Figma        | 4/135  |
+| Components absent entirely — Vue          | 0/135  |
 
 <!-- /generated:headline -->
 
@@ -62,6 +62,14 @@ component gains an axis on one platform before another.
 <!-- generated:gaps -->
 
 ```
+AICompanionPanel
+  - ios missing axes -> density (touch, compact, inherit)
+  - android missing axes -> density (touch, compact, inherit)
+  - figma missing axes -> density (touch, compact, inherit); headerVariant (default, panel)
+AIInputBar
+  - ios missing axes -> density (touch, compact, inherit)
+  - android missing axes -> density (touch, compact, inherit)
+  - figma missing axes -> density (touch, compact, inherit)
 AdaptiveMapShell
   - ios missing axes -> panelSizing (fraction, content)
   - android missing axes -> panelSizing (fraction, content)
@@ -100,18 +108,13 @@ MapControlsGroup
   - figma missing axes -> locationLabelPlacement (inline, stacked)
 MapView
   - figma missing axes -> variant (framed, fill)
-NavigationItem
-  - figma missing axes -> badgeVariant (pill, count, dot)
 Notice
   - figma missing axes -> live (off, polite, assertive); iconAlign (start, center)
 POIResultCard
   - figma missing axes -> presentationStyle (legacy, sdk)
-Rating
-  - figma missing axes -> size (default, sm)
 ResizeHandle
   - ios: component/set absent
   - android: component/set absent
-  - figma: component/set absent
 RouteProgressRail
   - figma missing axes -> appearance (theme, gradient); positionMode (static, live); motion (none, directional); traveller (walking, wheelchair)
 RouteSetupPanel
@@ -202,19 +205,19 @@ The design-system contract here is the **spacing token**, not the container.
 
 <!-- generated:absent -->
 
-### iOS — 1 of 133
+### iOS — 1 of 135
 
 ResizeHandle.
 
-### Android — 1 of 133
+### Android — 1 of 135
 
 ResizeHandle.
 
-### Figma — 5 of 133
+### Figma — 4 of 135
 
-FieldWrapper, Icon, NavigationAnnouncer, ResizeHandle, ThemeProvider.
+FieldWrapper, Icon, NavigationAnnouncer, ThemeProvider.
 
-### Vue — 0 of 133
+### Vue — 0 of 135
 
 None.
 

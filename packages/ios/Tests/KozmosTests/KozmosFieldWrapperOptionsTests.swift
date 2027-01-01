@@ -70,12 +70,13 @@ final class KozmosFieldWrapperOptionsTests: XCTestCase {
         }
     }
 
-    /// Out of sight, a label leaves its action where it was, as the web's does.
+    /// Out of sight, a label leaves its action where it was, as the web's
+    /// does, and is still read, before it (GAP-493).
     @MainActor func testAnActionStaysWhereTheLabelIsHidden() async throws {
         for label in ["Hours", nil] {
             let all = try await heard(KozmosFieldWrapper(label: label, required: true, hideLabel: true) { control }.labelAction { Button("Copy") {} })
-            XCTAssertEqual(all.map(\.name), ["Copy"])
-            XCTAssertEqual(try XCTUnwrap(all.first).frame.maxX, 328, accuracy: 0.5)
+            XCTAssertEqual(all.map(\.name), [label, "Copy"].compactMap { $0 })
+            XCTAssertEqual(try XCTUnwrap(all.last).frame.maxX, 328, accuracy: 0.5)
         }
     }
 

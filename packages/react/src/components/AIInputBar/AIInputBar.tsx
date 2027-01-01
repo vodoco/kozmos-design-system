@@ -13,6 +13,7 @@ import {
   AI_INPUT_BAR_ICON_CLASS,
   AI_INPUT_BAR_INPUT_CLASS,
   AI_INPUT_BAR_SEND_CLASS,
+  AI_INPUT_BAR_SEND_SIZE,
   AI_INPUT_BAR_SPINNER_SIZE,
   AI_INPUT_BAR_STATUS_CLASS,
   aiInputBarFieldClass,
@@ -23,6 +24,7 @@ import {
 } from "../../recipes/ai-input-bar";
 import { SpinnerArc } from "../Spinner/SpinnerArc";
 import { DensityScope } from "../../theme/DensityScope";
+import { useAssistantDensity } from "../../theme/assistant-density";
 import type { AIVoiceState } from "@kozmos-ds/product-contracts";
 
 // The voice state is a shared contract (`@kozmos-ds/product-contracts`), so
@@ -48,6 +50,14 @@ export interface AIInputBarProps extends Omit<
    * one can always be ended.
    */
   disabled?: boolean;
+  /**
+   * How large its controls are (GAP-500). Left out, the bar is its
+   * AICompanionPanel's, and touch outside one, whatever the page is: 44, as
+   * the SDK draws it. A desktop product may ask for `compact`: a field, a
+   * microphone and a send of 40 in a slimmer bar. `inherit` follows the page,
+   * or the DensityScope it is in.
+   */
+  density?: "touch" | "compact" | "inherit";
   /** Inside the field, at its end: a control of the product's own. */
   trailing?: React.ReactNode;
   /**
@@ -138,6 +148,7 @@ const AIInputBar = React.forwardRef<HTMLFormElement, AIInputBarProps>(
       sendLabel = "Send",
       inputLabel = "Ask the assistant",
       disabled,
+      density: asked,
       trailing,
       inputRef,
       onVoiceStart,
@@ -155,6 +166,7 @@ const AIInputBar = React.forwardRef<HTMLFormElement, AIInputBarProps>(
     },
     ref,
   ) => {
+    const density = useAssistantDensity(asked);
     const trimmed = value.trim();
     const canSend = !disabled && trimmed.length > 0;
 
@@ -182,10 +194,11 @@ const AIInputBar = React.forwardRef<HTMLFormElement, AIInputBarProps>(
 
     return (
       // The SDK's geometry under any density (decision 89): a compact
-      // ThemeProvider leaves the bar touch, its 44 send included.
-      <DensityScope density="touch" asChild>
+      // ThemeProvider leaves the bar touch, its 44 send included, unless the
+      // product asks (GAP-500).
+      <DensityScope density={density} asChild>
         <form
-          className={cn(AI_INPUT_BAR_CLASS, className)}
+          className={cn(AI_INPUT_BAR_CLASS[density], className)}
           onSubmit={(event) => {
             event.preventDefault();
             if (!canSend) return;
@@ -251,6 +264,7 @@ const AIInputBar = React.forwardRef<HTMLFormElement, AIInputBarProps>(
             variant="default"
             className={AI_INPUT_BAR_SEND_CLASS}
             disabled={!canSend}
+            size={AI_INPUT_BAR_SEND_SIZE[density]}
             type="submit"
           >
             <Send01 aria-hidden="true" className={AI_INPUT_BAR_ICON_CLASS} />

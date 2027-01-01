@@ -129,7 +129,7 @@ public struct KozmosPOIResultList<EmptyStateContent: View>: View {
     @State private var openGroups: [String: Bool] = [:]
     @StateObject private var reveal = KozmosPOIResultListReveal()
     @Environment(\.kozmosPanelClearanceTop) private var panelClearanceTop
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
 
     public init(
         items: [KozmosPOIResultListItem],

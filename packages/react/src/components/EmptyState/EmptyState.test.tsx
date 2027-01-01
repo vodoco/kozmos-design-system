@@ -355,3 +355,29 @@ describe("EmptyState tone", () => {
     );
   });
 });
+
+// GAP-326: where the empty state is a page's main message, a reader going by
+// headings finds it.
+describe("EmptyState titleLevel", () => {
+  it("draws the title as text, with no heading, when unset", () => {
+    render(<EmptyState title="No client access" />);
+    expect(screen.queryByRole("heading")).toBeNull();
+    expect(screen.getByText("No client access").tagName).toBe("P");
+  });
+
+  it.each([2, 3, 4, 5, 6] as const)(
+    "draws the title as an h%s, in the title's own type",
+    (titleLevel) => {
+      const { rerender } = render(<EmptyState title="No client access" />);
+      const plain = screen.getByText("No client access").className;
+
+      rerender(<EmptyState title="No client access" titleLevel={titleLevel} />);
+      const heading = screen.getByRole("heading", {
+        level: titleLevel,
+        name: "No client access",
+      });
+      expect(heading.tagName).toBe(`H${titleLevel}`);
+      expect(heading.className).toBe(plain);
+    },
+  );
+});

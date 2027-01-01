@@ -5,8 +5,8 @@ import SwiftUI
 import Kozmos
 
 // Given words, the field is in error: its edge is danger 600, and the words
-// are drawn under it in the danger text role and said after the field, as
-// VoiceOver's hint. error: true is the look alone, as React's error={true}.
+// are drawn under it in the danger text role and said after the field's
+// value. error: true is the look alone, as React's error={true}.
 struct FloorChoice: View {
     @State private var floor: String?
     let problem: String?

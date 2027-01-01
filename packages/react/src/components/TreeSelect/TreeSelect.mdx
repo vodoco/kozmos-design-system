@@ -1,0 +1,211 @@
+import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Controls } from "../DocumentationControls";
+import * as TreeSelectStories from "./TreeSelect.stories";
+import { PlatformSnippets } from "../PlatformSnippets";
+
+<Meta of={TreeSelectStories} />
+
+# TreeSelect
+
+A field that picks one item of a tree: a client's type under its sector, a place under its building.
+It is Select's field, showing the path to the choice, and a Tree in the list it opens.
+
+<Canvas>
+  <Story of={TreeSelectStories.Default} />
+</Canvas>
+
+<Controls />
+
+## When to use it
+
+- One choice, from things that sit under other things: TreeSelect.
+- One choice from a flat list, or a list under a few headings: Select, or Combobox to search it.
+- A tree that stays on the page: Tree.
+
+It has no search. For a tree of hundreds of rows, use a Combobox whose options say their path.
+
+## The path
+
+The closed field shows the names from the top of the tree to the choice, with a mark between them. A
+path longer than the field is cut at its start, so the choice itself stays in view. Each name is the
+item's `name`, or its `textValue` when the name is not plain text.
+
+<Canvas>
+  <Story of={TreeSelectStories.LongPath} />
+</Canvas>
+
+A `value` that is not in the tree shows the placeholder, and a form is sent no choice.
+
+## The list
+
+It opens at the choice, with its branch open and the row in view. A row's icon is drawn when its
+item has one; TreeSelect adds no folder or file. The chosen row ends in a check, as a Select's does,
+after the item's `meta`. Every row keeps the check's place, so nothing moves when the choice does.
+
+By default every row can be chosen, and a parent opens by its arrow. With `leavesOnly`, only a row
+with nothing under it can be chosen, and a press anywhere on a parent opens or closes it. An item
+that is `disabled` is never chosen.
+
+With `readOnly` the field has a read-only field's grey, its words stay in full ink, and its list does
+not open.
+
+<Canvas>
+  <Story of={TreeSelectStories.LeavesOnly} />
+</Canvas>
+
+## In a form
+
+With a `name`, the choice's `id` is sent with the form, and `required` holds the form back while
+nothing is chosen. `value=""` is no choice.
+
+<Canvas>
+  <Story of={TreeSelectStories.States} />
+</Canvas>
+
+In SwiftUI the choice is a binding, `value`, and there is no form: say what is wrong with `errorMessage`, or
+with `error` for the edge alone. `disabled` is `.disabled()`.
+
+On Compose the choice is always the app's: there is no `defaultValue`, `name` or form. `required` is said
+and marked. `error` draws the error edge alone, and `errorMessage` writes the words under it.
+
+## Accessibility
+
+The field is a combobox named by its `label`, or by your `aria-label` when it draws none. Its list is
+a tree with the same name.
+
+| Key                                     | What it does                                                              |
+| --------------------------------------- | ------------------------------------------------------------------------- |
+| Enter, Space, Down or Up, on the field  | Opens the list, at the choice                                             |
+| Down, Up, Home, End                     | Moves through the rows shown                                              |
+| Right, Left (the other way in Arabic)   | Opens or closes a branch, or goes into or out of it                       |
+| Letters                                 | Goes to the next row that starts with them                                |
+| Enter or Space, on a row                | Chooses it; with `leavesOnly`, opens or closes a parent                   |
+| Escape                                  | Closes the list, with focus back on the field                             |
+
+Moving never chooses. On a touch screen each row is 44 tall. While the list is open the page behind
+it is out of reach, as it is behind a Select's.
+
+In SwiftUI the field is one button named by its `label`, and VoiceOver says the path as its value,
+"Healthcare, Clinic". As the list opens VoiceOver goes to the choice, and a parent opens by its Expand
+action. A keyboard opens the field with Space, not with Down or Up, and from iOS 17 moves through the
+rows as above.
+
+On Compose TalkBack hears one drop-down named by its `label`, with the path as its value: "Healthcare,
+Clinic". In the list it opens and closes a branch by the row's own Expand and Collapse, so the arrow is
+no stop of its own. A parent's state is in English until you give `stateLabels`, as a Tree's. Enter or
+Space on the field opens the list, as they do a Select's, and Back closes it.
+
+<PlatformSnippets
+    react={`
+import * as React from "react";
+import { TreeSelect } from "@kozmos-ds/react";
+const types = [
+  { id: "aviation", name: "Aviation" },
+  {
+    id: "healthcare",
+    name: "Healthcare",
+    children: [
+      { id: "clinic", name: "Clinic" },
+      { id: "hospital", name: "Hospital" },
+    ],
+  },
+];
+export function Example() {
+  const [type, setType] = React.useState("clinic");
+  return (
+    <TreeSelect
+      label="Client type"
+      placeholder="Choose a type"
+      data={types}
+      value={type}
+      onValueChange={setType}
+    />
+  );
+}
+    `}
+    vue={`
+<script setup>
+import { ref } from "vue"
+import { KozmosTreeSelect } from "@kozmos-ds/vue"
+
+const type = ref("clinic")
+const types = [
+  { id: "aviation", name: "Aviation" },
+  {
+    id: "healthcare",
+    name: "Healthcare",
+    children: [
+      { id: "clinic", name: "Clinic" },
+      { id: "hospital", name: "Hospital" },
+    ],
+  },
+]
+</script>
+
+<template>
+  <KozmosTreeSelect
+    v-model="type"
+    label="Client type"
+    placeholder="Choose a type"
+    :data="types"
+  />
+</template>
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+struct ClientTypeField: View {
+    @State private var type = "clinic"
+    private let types = [
+        KozmosTreeNode(id: "aviation", value: "Aviation"),
+        KozmosTreeNode(id: "healthcare", value: "Healthcare", children: [
+            KozmosTreeNode(id: "clinic", value: "Clinic"),
+            KozmosTreeNode(id: "hospital", value: "Hospital")
+        ])
+    ]
+
+    var body: some View {
+        KozmosTreeSelect(
+            nodes: types,
+            value: $type,
+            label: "Client type",
+            placeholder: "Choose a type"
+        )
+    }
+}
+`}
+    kotlin={`
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.kozmos.components.tree.KozmosTreeNode
+import com.kozmos.components.treeselect.KozmosTreeSelect
+
+private val types = listOf(
+    KozmosTreeNode("aviation", "Aviation"),
+    KozmosTreeNode(
+        "healthcare", "Healthcare",
+        children = listOf(
+            KozmosTreeNode("clinic", "Clinic"),
+            KozmosTreeNode("hospital", "Hospital")
+        )
+    )
+)
+
+@Composable
+fun ClientTypeField() {
+    var type by rememberSaveable { mutableStateOf("clinic") }
+    KozmosTreeSelect(
+        data = types,
+        value = type,
+        onValueChange = { id, _ -> type = id },
+        label = "Client type",
+        placeholder = "Choose a type"
+    )
+}
+    `}
+
+/>

@@ -129,3 +129,13 @@ export const VoiceConversation: Story = {
     },
   }),
 };
+
+/**
+ * On a compact desktop page (GAP-500): the field, the microphone and send are
+ * the page's own 40, in a bar 12 slimmer. The microphone only where the
+ * product has a voice model.
+ */
+export const Compact: Story = {
+  args: { density: "compact", modelValue: "", onVoiceStart: () => {} },
+  render: (args) => ({ setup: () => () => framed(args) }),
+};

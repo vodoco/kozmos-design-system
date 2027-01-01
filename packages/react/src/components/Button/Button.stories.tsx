@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { fn } from "@storybook/test";
+import { ChevronRight, Stars01 as Stars } from "@kozmos-ds/icons";
 import { Button, BUTTON_EMOTIONS } from "./Button";
 
 const meta: Meta<typeof Button> = {
@@ -22,6 +23,7 @@ const meta: Meta<typeof Button> = {
         "link",
         "glass",
         "subtle",
+        "ai",
       ],
     },
     size: {
@@ -127,6 +129,51 @@ export const SubtleEmotions: Story = {
             {emotion}
           </Button>
         ))}
+      </div>
+    </div>
+  ),
+};
+
+/**
+ * What calls the assistant (GAP-532): the ordinary words on no fill, in an
+ * edge of AISearchButton's own colours, which stands still, with the icon in
+ * the same colours. The icon is any the app has, drawn in `currentColor`; the
+ * app draws nothing. Every size and state is a Button's.
+ */
+export const AI: Story = {
+  parameters: { layout: "padded" },
+  render: () => (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="ai" size="sm">
+          <Stars className="h-4 w-4" />
+          Shorten
+        </Button>
+        <Button variant="ai">
+          <Stars className="h-5 w-5" />
+          Summarise
+        </Button>
+        <Button variant="ai" size="lg">
+          <Stars className="h-5 w-5" />
+          Ask the assistant
+        </Button>
+        <Button variant="ai" size="icon" aria-label="Ask the assistant">
+          <Stars className="h-5 w-5" />
+        </Button>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="ai">
+          Write it for me
+          <ChevronRight className="h-4 w-4" />
+        </Button>
+        <Button variant="ai" isLoading>
+          <Stars className="h-5 w-5" />
+          Writing
+        </Button>
+        <Button variant="ai" disabled>
+          <Stars className="h-5 w-5" />
+          Summarise
+        </Button>
       </div>
     </div>
   ),

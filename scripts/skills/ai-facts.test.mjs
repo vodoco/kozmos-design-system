@@ -87,6 +87,7 @@ test("Button's axes include emotion, an indexed-access union", () => {
         "link",
         "glass",
         "subtle",
+        "ai",
       ],
       size: ["default", "sm", "lg", "icon"],
       emotion: EMOTIONS,

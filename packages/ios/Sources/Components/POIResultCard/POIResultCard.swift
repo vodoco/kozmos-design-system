@@ -878,6 +878,7 @@ private struct KozmosPOIResultHostActionButton: View {
             isDisabled: !enabled,
             leadingIconName: entry.iconName.flatMap { KozmosIcon.drawsArtwork(for: $0) ? $0 : nil },
             action: action)
+            .kozmosWithoutGenericClick()
             .accessibilityIdentifier("poi-result-host-action-\(entry.id)")
     }
 }
@@ -902,6 +903,7 @@ private struct KozmosPOIResultActionButton: View {
             isDisabled: !enabled,
             leadingIconName: showsNavigationIcon ? "navigation-pointer-01" : nil,
             action: action)
+            .kozmosWithoutGenericClick()
             // Each action its own target, in a list row too: KozmosButton
             // sets its own style, the fill's or the borderless one, never
             // the plain one, which would draw a disabled Button, drawn from

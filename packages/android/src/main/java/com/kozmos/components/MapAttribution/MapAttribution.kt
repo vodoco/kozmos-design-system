@@ -25,6 +25,7 @@ import com.kozmos.components.surface.KozmosInk
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import com.kozmos.components.link.kozmosLinkClick
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.tokens.kozmosTextStyle
@@ -157,7 +158,7 @@ fun KozmosMapAttribution(
                     val words = kozmosTextStyle(11.sp, weight = if (destination == null) FontWeight.Normal else FontWeight.Medium)
                     Box(
                         modifier = Modifier
-                            .then(if (destination != null) Modifier.clickable(role = Role.Button) { uriHandler.openUri(destination) } else Modifier),
+                            .then(if (destination != null) Modifier.clickable(role = Role.Button, onClick = kozmosLinkClick(destination) { uriHandler.openUri(destination) }) else Modifier),
                         contentAlignment = Alignment.Center
                     ) {
                         // Decorative copies share the foreground's measured bounds,

@@ -33,7 +33,9 @@ class KozmosPOIResultCardConnect {
         "Default" to true, "Selected" to true, "Featured" to true, "Unavailable" to false
     )
 
-    // Host Action is one of `hostActions` (GAP-028), which `onHostAction` runs.
+    // Hours Open, Soon and Closed are the place's `availability` and its label,
+    // and Travel Time and Nearby the result's `travelEstimate` (GAP-381). Host
+    // Action is one of `hostActions` (GAP-028), which `onHostAction` runs.
     @Composable
     fun ComponentExample() {
         KozmosPOIResultCard(

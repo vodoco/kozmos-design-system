@@ -553,12 +553,13 @@ describe.each(FRAMEWORKS)("%s's thread", (framework) => {
       expect(box.top, "the question 16 below the top").toBe(1084);
     });
 
-    it("is not sent by older history inserted above: a reader at the top stays there", async () => {
+    it("is not sent by older history inserted above: a reader at the top reads on from the same turn", async () => {
       await open(first);
       const latest = visitor("Is it step free?", 1000);
       await grow([...first, latest, reply("Yes")], 1100);
       expect(box.top, "the send").toBe(700);
       await scrollTo(0);
+      // 300 of older history above: the latest question moves down with it.
       await grow(
         [
           visitor("Where is the pharmacy?", 16),
@@ -569,7 +570,7 @@ describe.each(FRAMEWORKS)("%s's thread", (framework) => {
         ],
         1400,
       );
-      expect(box.top).toBe(0);
+      expect(box.top, "down with what they read (GAP-393)").toBe(300);
     });
 
     it("is not sent by a message mounted again where it was, its key changed", async () => {
@@ -1002,7 +1003,9 @@ describe("a reply that streams into a Vue slot", () => {
   it("is said once: each word changes the same text, in the one live region, and the list follows it", async () => {
     const { app, words, status } = await stream();
     const bubble = log().lastElementChild!.querySelector(".rounded-container")!;
-    expect(bubble.textContent).toBe("Assistant said Assistant is replying");
+    expect(bubble.textContent).toBe(
+      "Assistant said Assistant is replying Thinking",
+    );
     const changes: { type: string; target: Node; says: string }[] = [];
     const observer = new MutationObserver((records) => {
       for (const { type, target } of records)
@@ -1024,18 +1027,23 @@ describe("a reply that streams into a Vue slot", () => {
       expect(box.top, `followed to ${content}`).toBe(content - 400);
     }
     observer.disconnect();
-    expect(changes.map(({ type, says }) => [type, says])).toEqual([
-      ["characterData", "Yes,"],
-      ["characterData", "Yes, by the"],
-      ["characterData", "Yes, by the north entrance."],
+    // The first word takes the place of what the assistant was doing, and the
+    // words after it grow the one text it is in.
+    const grown = changes.filter(({ type }) => type === "characterData");
+    expect(
+      changes.slice(0, -grown.length).every(({ target }) => target === bubble),
+    ).toBe(true);
+    expect(grown.map(({ says }) => says)).toEqual([
+      "Yes, by the",
+      "Yes, by the north entrance.",
     ]);
-    expect(new Set(changes.map(({ target }) => target)).size).toBe(1);
+    expect(new Set(grown.map(({ target }) => target)).size).toBe(1);
     expect(
       [...document.querySelectorAll("[aria-live], [role=status]")].filter(
         (region) => region.contains(bubble) || bubble.contains(region),
       ),
     ).toEqual([log()]);
-    // Complete, the dots and their words go and nothing else moves.
+    // Complete, the words read for them go and nothing else moves.
     status.value = "complete";
     await wait();
     expect(bubble.isConnected).toBe(true);

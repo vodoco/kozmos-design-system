@@ -95,7 +95,10 @@ const PaginationLink = ({
 };
 PaginationLink.displayName = "PaginationLink";
 
-type PaginationPreviousProps = React.ComponentProps<typeof PaginationLink> & {
+type PaginationPreviousProps = Omit<
+  React.ComponentProps<typeof PaginationLink>,
+  "size"
+> & {
   /**
    * The word drawn beside the chevron. "Previous" by default; a product that
    * translates passes its own, and an `aria-label` in the same language.
@@ -117,11 +120,12 @@ const PaginationPrevious = ({
 }: PaginationPreviousProps) => (
   <PaginationLink
     aria-label={ariaLabel}
-    // As tall as the page links at either density (decision 82): 44 in
-    // touch, 32 in compact; the end keeps the default size's 16.
-    size={PAGINATION_STEP_SIZE}
     className={cn(PAGINATION_PREVIOUS_CLASS, className)}
     {...props}
+    // As tall as the page links at either density (decision 82): 44 in
+    // touch, 32 in compact; the end keeps the default size's 16. After the
+    // app's props: a step has the one size (GAP-488).
+    size={PAGINATION_STEP_SIZE}
   >
     <ChevronLeft className={PAGINATION_CHEVRON_CLASS} />
     <span>{label}</span>
@@ -129,7 +133,10 @@ const PaginationPrevious = ({
 );
 PaginationPrevious.displayName = "PaginationPrevious";
 
-type PaginationNextProps = React.ComponentProps<typeof PaginationLink> & {
+type PaginationNextProps = Omit<
+  React.ComponentProps<typeof PaginationLink>,
+  "size"
+> & {
   /**
    * The word drawn beside the chevron. "Next" by default; a product that
    * translates passes its own, and an `aria-label` in the same language.
@@ -151,10 +158,10 @@ const PaginationNext = ({
 }: PaginationNextProps) => (
   <PaginationLink
     aria-label={ariaLabel}
-    // As tall as the page links (decision 82); the start keeps 16.
-    size={PAGINATION_STEP_SIZE}
     className={cn(PAGINATION_NEXT_CLASS, className)}
     {...props}
+    // As tall as the page links (decision 82); the start keeps 16.
+    size={PAGINATION_STEP_SIZE}
   >
     <span>{label}</span>
     <ChevronRight className={PAGINATION_CHEVRON_CLASS} />

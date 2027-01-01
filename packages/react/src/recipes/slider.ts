@@ -15,17 +15,14 @@ import { cn } from "../utils";
  * `disabled:` never matches.
  */
 export function sliderClass({
-  hasError,
   showValue,
   className,
 }: {
-  hasError: boolean;
   showValue: boolean;
   className?: string;
 }) {
   return cn(
     "kozmos-slider relative flex w-full touch-none select-none items-center",
-    hasError && "ring-1 ring-destructive rounded-pill",
     showValue ? "min-w-0 flex-1" : className,
   );
 }
@@ -45,9 +42,17 @@ export const SLIDER_READOUT_CLASS = "kozmos-reset kozmos-slider-readout";
 /** Between a range's two ends in the readout: "20 – 80". */
 export const SLIDER_READOUT_SEPARATOR = " – ";
 
-/** The track the range fills. */
-export const SLIDER_TRACK_CLASS =
-  "kozmos-slider-track relative h-2 w-full grow overflow-hidden rounded-pill border border-input bg-secondary data-[disabled]:border-border data-[disabled]:bg-disabled";
+/**
+ * The track the range fills. In error its own line is the danger colour, as
+ * its range and its thumb's ring are, and nothing stands round the slider
+ * (GAP-397). Disabled, it is the disabled greys whatever its status.
+ */
+export function sliderTrackClass(hasError: boolean) {
+  return cn(
+    "kozmos-slider-track relative h-2 w-full grow overflow-hidden rounded-pill border border-input bg-secondary data-[disabled]:border-border data-[disabled]:bg-disabled",
+    hasError && "border-destructive",
+  );
+}
 
 /** The range: the track filled from the start, or between a range's thumbs. */
 export function sliderRangeClass(hasError: boolean) {

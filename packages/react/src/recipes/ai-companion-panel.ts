@@ -16,11 +16,36 @@ export const AI_COMPANION_PANEL_CLASS =
   "flex h-full min-h-0 w-full flex-col bg-background text-foreground focus-visible:outline-none";
 
 /**
- * The header. Its top padding is owned (owned-components.css): in a map
- * shell's panel it tops its 12 up to what the shell leaves.
+ * How the header draws, and the title on its Text. `default` stands the
+ * assistant's mark before the title and a line under the two. `panel` is the
+ * header of a product's own side panel (GAP-506): no mark and no line, its
+ * title a level 5 Heading's type, 16 from the panel's top and side as in a
+ * Container on the panel's inset. The top padding is owned
+ * (owned-components.css): in a map shell's panel it tops the 12, or the 16,
+ * up to what the shell leaves.
  */
-export const AI_COMPANION_PANEL_HEADER_CLASS =
-  "kozmos-ai-companion-header kozmos-place-actions flex shrink-0 items-center gap-2 border-b border-border px-4 pb-3";
+export type AICompanionPanelHeaderVariant = "default" | "panel";
+export const AI_COMPANION_PANEL_HEADER = {
+  default: {
+    class:
+      "kozmos-ai-companion-header kozmos-place-actions flex shrink-0 items-center gap-2 border-b border-border px-4 pb-3",
+    title: { size: "base", weight: "semibold" },
+  },
+  panel: {
+    class:
+      "kozmos-ai-companion-panel-header kozmos-place-actions flex shrink-0 items-center gap-2 px-4 pb-3",
+    title: { size: "lg", weight: "bold" },
+  },
+} as const;
+
+/**
+ * What holds the header: the size container its stylesheet asks. Where the
+ * panel is under 18rem, as a phone's is once text is half as large again, the
+ * actions stand on a line of their own under the title and the close, as on
+ * the phones; beside it they left it no letter (owned-components.css).
+ */
+export const AI_COMPANION_PANEL_HEAD_CLASS =
+  "kozmos-ai-companion-head shrink-0";
 
 /** The assistant's mark, and the stars in it. */
 export const AI_COMPANION_PANEL_MARK_CLASS =
@@ -29,6 +54,14 @@ export const AI_COMPANION_PANEL_MARK_ICON_CLASS = "h-4 w-4";
 
 /** The title, on its Text. */
 export const AI_COMPANION_PANEL_TITLE_CLASS = "min-w-0 flex-1";
+
+/**
+ * The header's actions, before the close (GAP-501): as wide as they are, so
+ * it is the title that gives way; in a panel too narrow for them all they
+ * wrap at its end, and none leaves it.
+ */
+export const AI_COMPANION_PANEL_ACTIONS_CLASS =
+  "kozmos-ai-companion-actions flex min-w-0 flex-wrap items-center justify-end gap-2";
 
 /**
  * The close, on its IconButton: a place's (decisions 73 and 319, GAP-145),

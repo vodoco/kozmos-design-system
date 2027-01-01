@@ -118,14 +118,59 @@ struct KozmosFieldDescription: View {
 /// the field, the label, or no traits added, which changes nothing, so the
 /// field is the same view as a label comes or goes, never a view of each
 /// (`testEachPartIsOneViewWhateverItsWords`).
+///
+/// With no label of its own it takes the hidden one of the wrapper it is in
+/// (GAP-493), and only then `fallback`.
 struct KozmosFieldName: ViewModifier {
     let label: String?
+    var fallback: String? = nil
+    @Environment(\.kozmosHiddenFieldLabel) private var hidden
 
-    func body(content: Content) -> ModifiedContent<Content, AccessibilityAttachmentModifier> {
-        if let label, !label.isEmpty {
-            return content.accessibilityLabel(Text(label))
+    func body(content: Content) -> some View {
+        let named: ModifiedContent<Content, AccessibilityAttachmentModifier>
+        if let name = KozmosFieldState.name(label, orHidden: hidden) ?? fallback, !name.isEmpty {
+            named = content.accessibilityLabel(Text(name))
+        } else {
+            named = content.accessibilityAddTraits([])
         }
-        return content.accessibilityAddTraits([])
+        return named.kozmosTakesHiddenLabel(unless: label)
+    }
+}
+
+private struct KozmosHiddenFieldLabelKey: EnvironmentKey {
+    static let defaultValue: String? = nil
+}
+
+extension EnvironmentValues {
+    /// The label a FieldWrapper does not draw, for the field in it to be
+    /// named by, as React's hidden `<label htmlFor>` names its input
+    /// (GAP-493). Nil where it is drawn, and in a group, which has the name.
+    var kozmosHiddenFieldLabel: String? {
+        get { self[KozmosHiddenFieldLabelKey.self] }
+        set { self[KozmosHiddenFieldLabelKey.self] = newValue }
+    }
+}
+
+/// Whether a field in a FieldWrapper took its hidden label as its own name.
+/// One that did not, a control of the app's own, has it said before it.
+struct KozmosHiddenLabelTaken: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
+extension View {
+    /// Tells the wrapper its hidden label is this field's name, unless the
+    /// field has a label of its own.
+    func kozmosTakesHiddenLabel(unless label: String?) -> some View {
+        preference(key: KozmosHiddenLabelTaken.self, value: (label ?? "").isEmpty)
+    }
+}
+
+extension KozmosFieldState {
+    /// What names a field: its label, or where it says nothing the hidden
+    /// label of the wrapper it is in (GAP-493).
+    static func name(_ label: String?, orHidden hidden: String?) -> String? {
+        label.flatMap { $0.isEmpty ? nil : $0 } ?? hidden
     }
 }
 

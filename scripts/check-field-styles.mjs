@@ -129,12 +129,13 @@ const CALLER_PARTS = new Set([
 // right-to-left board). `enabled` holds only while the field is enabled.
 const ALL = "all";
 const PROMISES = [
-  // Six cells, each a 44 square with the digit centred at 18/28.
+  // Six cells, each a square as tall as a field is at the density, 44 and 40
+  // (GAP-146), with the digit centred at 18/28.
   {
     part: "otp-input",
     field: ALL,
-    width: 44,
-    height: 44,
+    width: [44, 40],
+    height: [44, 40],
     paddingTop: 0,
     paddingRight: 0,
     paddingBottom: 0,

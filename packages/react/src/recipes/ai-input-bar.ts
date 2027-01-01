@@ -13,21 +13,29 @@ import {
   type Emotion,
 } from "./emotion";
 
-/** The form, before a caller's class. */
-export const AI_INPUT_BAR_CLASS =
-  "flex items-center gap-2 border-t border-border px-4 py-3";
+/**
+ * The form at each density, before a caller's class (GAP-500): 12 above and
+ * below its 44 controls on touch, 8 above and below 40 on a compact page.
+ * `min-w-0`: in a row or a grid it may be narrower than the twenty characters
+ * its field asks for.
+ */
+export const AI_INPUT_BAR_CLASS = {
+  touch: "flex min-w-0 items-center gap-2 border-t border-border px-4 py-3",
+  compact: "flex min-w-0 items-center gap-2 border-t border-border px-4 py-2",
+} as const;
 
 /**
  * The pill draws the focus the input cannot. The input is outline-none, and
  * until row 59 nothing showed in its place (WCAG 2.4.7); focus-within, as
- * SearchBar draws it, rings the whole field, `trailing` included. At least 44
- * tall, level with send, as the prototype draws the two. Disabled, it has the
+ * SearchBar draws it, rings the whole field, `trailing` included. At least a
+ * field's height, 44 on touch and 40 compact, level with send, as the
+ * prototype draws the two. Disabled, it has the
  * Input family's look, one grey rather than a fade, on the field as well as
  * the button.
  */
 export const aiInputBarFieldClass = (disabled: boolean | undefined) =>
   cn(
-    "flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-pill border border-border px-4 py-2 ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
+    "flex min-h-field min-w-0 flex-1 items-center gap-2 rounded-pill border border-border px-4 py-2 ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
     disabled ? "cursor-not-allowed bg-disabled" : "bg-card",
   );
 
@@ -37,8 +45,15 @@ export const aiInputBarFieldClass = (disabled: boolean | undefined) =>
  */
 export const AI_INPUT_BAR_INPUT_CLASS = "kozmos-reset kozmos-ai-input";
 
-/** Send, on its icon button. */
+/**
+ * Send, on its icon button, and the size that is a field's height: the
+ * default is 44 on touch, and the large one 40 compact.
+ */
 export const AI_INPUT_BAR_SEND_CLASS = "shrink-0 rounded-pill";
+export const AI_INPUT_BAR_SEND_SIZE = {
+  touch: "default",
+  compact: "lg",
+} as const;
 
 /** The marks of send and of the microphone, and the spinner's own size. */
 export const AI_INPUT_BAR_ICON_CLASS = "h-5 w-5";
@@ -99,7 +114,7 @@ export function aiVoice(
         ? words.end
         : words.start,
     className: cn(
-      "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-pill border ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+      "inline-flex h-field w-field shrink-0 items-center justify-center rounded-pill border ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
       unavailable
         ? // The field's own disabled look.
           "cursor-not-allowed border-border bg-disabled text-disabled-foreground"

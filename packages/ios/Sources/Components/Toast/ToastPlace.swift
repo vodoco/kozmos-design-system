@@ -14,7 +14,7 @@ struct KozmosToastPlace<Toast: View>: View {
     @State private var room: CGRect = .zero
     @State private var window: AnyObject?
     @ObservedObject private var shown = KozmosShownToasts.shared
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
 
     private static var edge: CGFloat { KozmosDimensions.primitivesLayoutSpacing200 }
 

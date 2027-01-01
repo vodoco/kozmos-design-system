@@ -5,8 +5,9 @@ import XCTest
 
 /// Where an overlay stands on a phone, with its clock and home indicator: a
 /// drawer's words are clear of both while its surface reaches the screen's
-/// edge, one from the top or the foot is as tall as what it holds, and a
-/// sheet is one surface from top to bottom, what it holds at its top.
+/// edge, but for a side one's top, 16 under the clock (decision 341); one from
+/// the top or the foot is as tall as what it holds, and a sheet is one surface
+/// from top to bottom, what it holds at its top.
 final class KozmosOverlayRoomTests: XCTestCase {
     private static let screen = CGSize(width: 402, height: 874)
     private typealias Match = (UInt8, UInt8, UInt8) -> Bool
@@ -40,14 +41,14 @@ final class KozmosOverlayRoomTests: XCTestCase {
                 try XCTUnwrap(drawn.boundingBox(in: whole, where: words), "\(side): no title"), window.safeAreaInsets)
     }
 
-    /// The surface runs under the clock and past the home indicator; the
-    /// title does not. Read inside the surface's 1 edge.
+    /// The surface starts 16 under the clock, inside its line, and runs past
+    /// the home indicator; the title is under its top.
     @MainActor func testASideDrawersTitleIsClearOfTheClock() async throws {
         for side in [KozmosDrawerSide.left, .right] {
             let (surface, words, safe) = try await drawer(side)
-            XCTAssertLessThan(surface.minY, 2, "\(side)")
+            XCTAssertEqual(surface.minY, safe.top + 17, accuracy: 0.7, "\(side)")
             XCTAssertGreaterThan(surface.maxY, Self.screen.height - 2, "\(side)")
-            XCTAssertGreaterThan(words.minY, safe.top + 20, "\(side): the title is under the clock")
+            XCTAssertGreaterThan(words.minY, surface.minY + 12, "\(side): the title is on its top")
         }
     }
 
@@ -103,30 +104,22 @@ final class KozmosOverlayRoomTests: XCTestCase {
         for scheme in [ColorScheme.light, .dark] {
             let drawn = try await sheet(scheme) { Text("Reception").padding() }
             let want = try DrawnPixels.resolved(KozmosColors.primitivesColorsBackground0, in: scheme)
-            for y in stride(from: 40.0, to: Self.sheetHeight - 2, by: 40) {
+            for y in stride(from: Self.sheetTop + 40, to: Self.screen.height - 2, by: 40) {
                 let c = drawn.color(at: CGPoint(x: 6, y: y))
                 XCTAssertTrue(abs(Int(c.r) - Int(want.r)) <= 2 && abs(Int(c.g) - Int(want.g)) <= 2 && abs(Int(c.b) - Int(want.b)) <= 2,
-                              "\(scheme), \(y) of \(Self.sheetHeight) down: \(c), not \(want)")
+                              "\(scheme), \(y) down: \(c), not \(want)")
             }
         }
     }
 
-    /// The sheet's room, at its middle.
-    private static let sheetHeight = 437.0
+    /// Inside the line of a sheet at half the screen.
+    private static let sheetTop = 438.0
 
     @MainActor private func sheet<V: View>(_ scheme: ColorScheme = .light, @ViewBuilder _ content: @escaping () -> V) async throws -> RenderedPixels {
         let window = try await window(Color.red.kozmosBottomSheet(isPresented: .constant(true), content: content), scheme)
         defer { window.isHidden = true }
-        let deadline = Date().addingTimeInterval(5)
-        while window.rootViewController?.presentedViewController == nil, Date() < deadline { try await Task.sleep(nanoseconds: 50_000_000) }
-        let sheet = try XCTUnwrap(window.rootViewController?.presentedViewController?.view, "no sheet")
-        // A window with no scene does not run the sheet's arrival: put it on
-        // the screen by hand.
-        window.addSubview(sheet)
-        sheet.frame = CGRect(x: 0, y: 0, width: Self.screen.width, height: Self.sheetHeight)
-        sheet.layoutIfNeeded()
-        try await Task.sleep(nanoseconds: 300_000_000)
-        return try pixels(sheet)
+        try await KozmosPresentedSheet.show(in: window)
+        return try pixels(window)
     }
 
     /// Short content is at the sheet's top, offered its whole width, as in
@@ -135,14 +128,16 @@ final class KozmosOverlayRoomTests: XCTestCase {
     @MainActor func testWhatABottomSheetHoldsIsAtItsTop() async throws {
         let blue: Match = { r, g, b in r < 20 && g < 20 && b > 235 }
         let block = Color(.sRGB, red: 0, green: 0, blue: 1, opacity: 1)
-        let width = Self.screen.width, height = Self.sheetHeight
-        let whole = CGRect(x: 0, y: 0, width: width, height: height)
+        let width = Self.screen.width, whole = CGRect(x: 0, y: Self.sheetTop, width: width, height: Self.screen.height - Self.sheetTop)
+        // What fills it ends over the home indicator; what scrolls runs under.
+        var clear = whole
+        clear.size.height -= 34
         let states: [(name: String, view: AnyView, want: CGRect)] = [
-            ("a small block", AnyView(block.frame(width: 60, height: 40)), CGRect(x: 0, y: 0, width: 60, height: 40)),
-            ("a row of the sheet's width", AnyView(block.frame(height: 40)), CGRect(x: 0, y: 0, width: width, height: 40)),
+            ("a small block", AnyView(block.frame(width: 60, height: 40)), CGRect(x: 0, y: Self.sheetTop, width: 60, height: 40)),
+            ("a row of the sheet's width", AnyView(block.frame(height: 40)), CGRect(x: 0, y: Self.sheetTop, width: width, height: 40)),
             ("a block its caller centres", AnyView(block.frame(width: 60, height: 40).frame(maxWidth: .infinity)),
-             CGRect(x: width / 2 - 30, y: 0, width: 60, height: 40)),
-            ("a fill", AnyView(block), whole),
+             CGRect(x: width / 2 - 30, y: Self.sheetTop, width: 60, height: 40)),
+            ("a fill", AnyView(block), clear),
             ("a scroll view", AnyView(ScrollView { block.frame(height: 2000) }), whole),
         ]
         for state in states {

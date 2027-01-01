@@ -557,6 +557,8 @@ const files = {
     "packages/android/src/main/java/com/kozmos/components/Listbox/Listbox.figma.kt",
   androidPasswordInput:
     "packages/android/src/main/java/com/kozmos/components/PasswordInput/PasswordInput.kt",
+  androidFieldButton:
+    "packages/android/src/main/java/com/kozmos/components/FieldWrapper/FieldButton.kt",
   androidPasswordInputFigma:
     "packages/android/src/main/java/com/kozmos/components/PasswordInput/PasswordInput.figma.kt",
   androidNumberInput:
@@ -936,17 +938,18 @@ const ownedCss = read(ownedCssPath);
 // density's keys, and the touch tokens hold the native platforms' 44 and 48,
 // so a product's touch Button is the SwiftUI and Compose one.
 // A size is the least a Button is tall: a label with no room for one line
-// wraps inside it, as SwiftUI's and Compose's do.
-for (const [size, classes, height] of [
-  ["default", "px-4 py-2", "md"],
-  ["sm", "rounded-control px-3 py-1", "sm"],
-  ["lg", "rounded-control px-8 py-2", "lg"],
+// wraps inside it, as SwiftUI's and Compose's do. An edge stands inside the
+// side padding, so an outline Button is as wide as a filled one (GAP-626).
+for (const [size, classes, side, height] of [
+  ["default", "rounded-control-md py-2", "1rem", "md"],
+  ["sm", "rounded-control-sm py-1", "0\\.75rem", "sm"],
+  ["lg", "rounded-control py-2", "2rem", "lg"],
 ]) {
   assertContains(
     ownedCssPath,
     ownedCss,
     new RegExp(
-      `\\.kozmos-button-size-${size}\\s*\\{\\s*@apply ${classes};\\s*height: fit-content;\\s*min-height: var\\(--density-control-height-${height}, 2\\.75rem\\);`,
+      `\\.kozmos-button-size-${size}\\s*\\{\\s*@apply ${classes};\\s*padding-inline: calc\\(${side} - var\\(--kz-button-edge, 0px\\)\\)\\s*calc\\(${side} - var\\(--kz-button-edge-end, var\\(--kz-button-edge, 0px\\)\\)\\);\\s*height: fit-content;\\s*min-height: var\\(--density-control-height-${height}, 2\\.75rem\\);`,
     ),
     `density ${size} Button recipe`,
   );
@@ -954,27 +957,46 @@ for (const [size, classes, height] of [
 assertContains(
   ownedCssPath,
   ownedCss,
-  /\.kozmos-button-size-icon\s*\{\s*@apply h-icon-control w-icon-control;/,
+  /\.kozmos-button-size-icon\s*\{\s*@apply h-icon-control w-icon-control rounded-icon-control;/,
   "density icon Button recipe",
 );
 assertContains(
   files.reactIconButtonRecipe,
   source.reactIconButtonRecipe,
-  'return "h-icon-control w-icon-control px-0 min-h-0"',
+  'return "h-icon-control w-icon-control rounded-icon-control px-0 min-h-0"',
   "IconButton root class at the density's size",
 );
 assertContains(
   files.reactIconButtonRecipe,
   source.reactIconButtonRecipe,
-  '"h-icon-control-lg w-icon-control-lg px-0 min-h-0',
+  '"h-icon-control-lg w-icon-control-lg rounded-icon-control-lg px-0 min-h-0',
   "IconButton large size at the density's size",
 );
 const densityTokens = (density) =>
   JSON.parse(read(`packages/tokens/src/tokens-density-${density}.json`))
     .Density;
+// The corners are shares of the control role's 16 (decision 333), 1 in touch.
 for (const [density, expected] of [
-  ["touch", { control: [44, 44, 44], iconControl: [44, 44, 48], field: 44 }],
-  ["compact", { control: [32, 40, 48], iconControl: [28, 32, 40], field: 40 }],
+  [
+    "touch",
+    {
+      control: [44, 44, 44],
+      iconControl: [44, 44, 48],
+      field: 44,
+      controlCorner: [16, 16],
+      iconControlCorner: [16, 16, 16, 16],
+    },
+  ],
+  [
+    "compact",
+    {
+      control: [32, 40, 48],
+      iconControl: [28, 32, 40],
+      field: 40,
+      controlCorner: [12, 14],
+      iconControlCorner: [8, 10, 12, 14],
+    },
+  ],
 ]) {
   const tokens = densityTokens(density);
   // In rem, so a control follows the reader's font size; 16 to the rem.
@@ -989,10 +1011,16 @@ for (const [density, expected] of [
     control: ["sm", "md", "lg"].map((k) => px(tokens.Control.Height[k])),
     iconControl: ["sm", "md", "lg"].map((k) => px(tokens.IconControl.Size[k])),
     field: px(tokens.Field.Height.md),
+    controlCorner: ["sm", "md"].map(
+      (k) => tokens.Control.RadiusShare[k].$value * 16,
+    ),
+    iconControlCorner: ["xs", "sm", "md", "lg"].map(
+      (k) => tokens.IconControl.RadiusShare[k].$value * 16,
+    ),
   };
   if (JSON.stringify(got) !== JSON.stringify(expected))
     fail(
-      `packages/tokens/src/tokens-density-${density}.json: ${JSON.stringify(got)}, expected ${JSON.stringify(expected)} (decision 82)`,
+      `packages/tokens/src/tokens-density-${density}.json: ${JSON.stringify(got)}, expected ${JSON.stringify(expected)} (decisions 82 and 333)`,
     );
 }
 assertContains(
@@ -1099,8 +1127,8 @@ assertContains(
 assertContains(
   files.reactCheckboxRecipe,
   source.reactCheckboxRecipe,
-  "min-h-11",
-  "React Checkbox 44px row target",
+  "min-h-icon-control",
+  "React Checkbox row target: 44 on touch, 32 compact",
 );
 assertContains(
   files.reactCheckboxRecipe,
@@ -1117,8 +1145,8 @@ assertContains(
 assertContains(
   files.reactRadioRecipe,
   source.reactRadioRecipe,
-  "min-h-11",
-  "React Radio 44px row target",
+  "min-h-icon-control",
+  "React Radio row target: 44 on touch, 32 compact",
 );
 assertContains(
   files.reactRadioRecipe,
@@ -1141,8 +1169,8 @@ assertContains(
 assertContains(
   files.reactSwitchRecipe,
   source.reactSwitchRecipe,
-  "min-h-11",
-  "React Switch 44px row target",
+  "min-h-icon-control",
+  "React Switch row target: 44 on touch, 32 compact",
 );
 assertContains(
   files.reactSwitchRecipe,
@@ -2735,7 +2763,7 @@ for (const [folder, parts] of [
     assertContains(
       files.reactIconButtonRecipe,
       source.reactIconButtonRecipe,
-      'return "h-icon-control w-icon-control px-0 min-h-0"',
+      'return "h-icon-control w-icon-control rounded-icon-control px-0 min-h-0"',
       "Core IconButton supplies CategoryField clear target at the density's size",
     );
     assertContains(
@@ -3093,7 +3121,6 @@ for (const tokenName of [
   "Input/field/height",
   "Search/field/height",
   "Select/trigger/height",
-  "Slider/height/default",
 ]) {
   // The large icon button is the one size above the touch target: 48, the
   // prototype's Filters and AI search beside a 44 field (2026-09-21).
@@ -3108,6 +3135,14 @@ for (const tokenName of [
     `${tokenName} token at ${expected}px`,
   );
 }
+// Slider's control is drawn its thumb's 20, 6 under its label; the target is
+// the code's hit area.
+assertContains(
+  files.figma,
+  source.figma,
+  tokenValuePattern("Slider/height/default", 20),
+  "Slider/height/default token at 20px",
+);
 assertContains(
   files.figma,
   source.figma,
@@ -6373,13 +6408,13 @@ assertNotContains(
 assertContains(
   files.reactSegmentedControlRecipe,
   source.reactSegmentedControlRecipe,
-  "rounded-[12px] font-medium",
+  "rounded-[calc(var(--semantics-radius-control)_*_1px_-_4px)] font-medium",
   "React SegmentedControl selected item radius",
 );
 assertContains(
   files.reactSegmentedControlRecipe,
   source.reactSegmentedControlRecipe,
-  "rounded-[16px] border",
+  "rounded-control border",
   "React SegmentedControl base radius",
 );
 assertNotContains(
@@ -6388,29 +6423,31 @@ assertNotContains(
   "var(--primitives-radius-md)",
   "React SegmentedControl radius must not inherit the 16px primitive md radius",
 );
+// The track is as tall as its segments and 8 (e2e/CompactControls.spec.tsx
+// measures it at both densities).
 assertContains(
   files.reactSegmentedControlRecipe,
   source.reactSegmentedControlRecipe,
-  'sm: "min-h-[52px]"',
-  "React SegmentedControl small outer height",
+  "border bg-muted p-[3px]",
+  "React SegmentedControl 1 of edge and 3 of room round its segments",
 );
 assertContains(
   files.reactSegmentedControlRecipe,
   source.reactSegmentedControlRecipe,
-  'default: "min-h-[52px]"',
-  "React SegmentedControl default outer height",
+  'sm: "min-h-icon-control-sm px-3 text-xs ',
+  "React SegmentedControl small item target: 44 on touch, 28 compact",
 );
 assertContains(
   files.reactSegmentedControlRecipe,
   source.reactSegmentedControlRecipe,
-  'lg: "min-h-[56px]"',
-  "React SegmentedControl large outer height",
+  'default: "min-h-icon-control px-4 text-sm"',
+  "React SegmentedControl default item target: 44 on touch, 32 compact",
 );
 assertContains(
   files.reactSegmentedControlRecipe,
   source.reactSegmentedControlRecipe,
-  'sm: "min-h-11 px-3 text-xs"',
-  "React SegmentedControl small item target",
+  'lg: "min-h-icon-control-lg px-5 text-sm"',
+  "React SegmentedControl large item target: 48 on touch, 40 compact",
 );
 assertContains(
   files.reactSegmentedControlRecipe,
@@ -7652,9 +7689,23 @@ assertContains(
 assertContains(
   files.androidPasswordInput,
   source.androidPasswordInput,
-  "modifier = Modifier.size(44.dp)",
-  "Android PasswordInput visibility toggle keeps 44dp target",
+  "KozmosFieldButton(",
+  "Android PasswordInput visibility toggle is the fields' own button",
 );
+for (const [words, what] of [
+  ["private val FieldHeight = 44.dp", "is as tall as the field, 44"],
+  [
+    "modifier: Modifier = Modifier.size(FieldHeight)",
+    "keeps a 44dp target where nothing sizes it",
+  ],
+]) {
+  assertContains(
+    files.androidFieldButton,
+    source.androidFieldButton,
+    words,
+    `Android's button at a field's end ${what}`,
+  );
+}
 assertContains(
   files.reactMultiSelect,
   source.reactMultiSelect,
@@ -9430,8 +9481,14 @@ assertContains(
 assertContains(
   files.reactColorPicker,
   source.reactColorPicker,
-  'aria-label="Hex value"',
+  "aria-label={words.hexValue}",
   "React ColorPicker popover exposes a HEX value field",
+);
+assertContains(
+  files.reactColorPickerRecipe,
+  source.reactColorPickerRecipe,
+  'hexValue: "Hex value"',
+  "React ColorPicker names its HEX value field in English unless an app does",
 );
 assertContains(
   files.reactColorPicker,
@@ -12218,11 +12275,18 @@ assertContains(
     /semanticsEmotion(Danger|Alert|Success)Text/,
     "Compose selectionFieldColors' value takes the status (Combobox, MultiSelect, ChipInput and Select; decision 255)",
   );
+  // The toggle is the fields' own button, which knows no status.
   has(
-    compose("PasswordInput"),
-    read(compose("PasswordInput")),
-    "val toggleColor = look.mark",
-    "Compose PasswordInput's toggle takes the status (decision 255: foreground 400)",
+    files.androidFieldButton,
+    source.androidFieldButton,
+    "else -> KozmosThemeTokens.primitivesColorsForeground400",
+    "Compose's button at a field's end, PasswordInput's toggle with it, is not foreground 400 (decision 255)",
+  );
+  lacks(
+    files.androidFieldButton,
+    source.androidFieldButton,
+    /semanticsEmotion|fieldWords|statusColor/,
+    "Compose's button at a field's end, PasswordInput's toggle with it, takes the status (decision 255: foreground 400)",
   );
   lacks(
     compose("NumberInput"),

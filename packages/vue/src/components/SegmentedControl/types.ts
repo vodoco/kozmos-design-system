@@ -6,7 +6,10 @@ import type { VNode } from "vue";
  * shared recipe's own type.
  */
 
-/** A control's size: `sm` and `default` are 52 tall, `lg` 56. */
+/**
+ * A control's size: `sm` and `default` are 52 tall, `lg` 56; in compact
+ * density 36, 40 and 48.
+ */
 export type KozmosSegmentedControlSize = "sm" | "default" | "lg";
 
 /**

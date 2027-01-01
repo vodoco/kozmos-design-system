@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -139,7 +140,7 @@ internal fun selectTriggerLook(
 }
 
 /** The web's `max-h-96`: eight rows. */
-private val SelectListHeight = 384.dp
+internal val SelectListHeight = 384.dp
 
 /**
  * A [trigger] and the list of options it opens, as React's `Select` and
@@ -178,6 +179,39 @@ internal fun KozmosSelectBox(
     modifier: Modifier,
     listHeight: Dp,
     content: @Composable ColumnScope.() -> Unit
+) = KozmosSelectPanel(expanded, onExpandedChange, trigger, modifier) { surface, _ ->
+    Column(Modifier.widthIn(min = KozmosPanelMinWidth).width(IntrinsicSize.Max)) {
+        // The trigger's width, which Material gives only as a size to
+        // be: on a line with no height it is the least the list is.
+        Spacer(Modifier.exposedDropdownSize().height(0.dp))
+        CompositionLocalProvider(LocalContentColor provides KozmosInk.Default) {
+            Column(
+                modifier = surface
+                    .fillMaxWidth()
+                    .exposedDropdownSize(matchTextFieldWidth = false)
+                    .heightIn(max = listHeight)
+                    .kozmosOptionPanel()
+                    .kozmosOptionScroll(),
+                verticalArrangement = Arrangement.spacedBy(KozmosOptionRowsApart),
+                content = content
+            )
+        }
+    }
+}
+
+/**
+ * A [trigger] and the window it opens, a select's, whatever [panel] draws in
+ * it, on the modifier it is given: TreeSelect's is a tree. It is told where
+ * the trigger's field is, in the window, once that is known.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun KozmosSelectPanel(
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    trigger: @Composable ExposedDropdownMenuBoxScope.(Boolean) -> Unit,
+    modifier: Modifier,
+    panel: @Composable ExposedDropdownMenuBoxScope.(surface: Modifier, field: IntRect?) -> Unit
 ) {
     // Material's anchor keeps the first handler it is given, with what it knew
     // then: drawn open, it asked to close for good. So this one never changes,
@@ -203,25 +237,7 @@ internal fun KozmosSelectBox(
             // gap is out of that.
             margin = KozmosPanelWindowMargin - gap,
             anchor = remember(link) { { link.field } }
-        ) { surface ->
-            Column(Modifier.widthIn(min = KozmosPanelMinWidth).width(IntrinsicSize.Max)) {
-                // The trigger's width, which Material gives only as a size to
-                // be: on a line with no height it is the least the list is.
-                Spacer(Modifier.exposedDropdownSize().height(0.dp))
-                CompositionLocalProvider(LocalContentColor provides KozmosInk.Default) {
-                    Column(
-                        modifier = surface
-                            .fillMaxWidth()
-                            .exposedDropdownSize(matchTextFieldWidth = false)
-                            .heightIn(max = listHeight)
-                            .kozmosOptionPanel()
-                            .kozmosOptionScroll(),
-                        verticalArrangement = Arrangement.spacedBy(KozmosOptionRowsApart),
-                        content = content
-                    )
-                }
-            }
-        }
+        ) { surface -> panel(surface, link.field) }
     }
 }
 
@@ -290,23 +306,60 @@ fun ExposedDropdownMenuBoxScope.KozmosSelectTrigger(
     errorMessage: String? = null,
     required: Boolean = false,
     requiredLabel: String = KozmosFieldState.REQUIRED_LABEL
+) = SelectTriggerField(
+    value, placeholder, modifier, enabled, readOnly = false, error, mixed, mixedLabel, onResetMixed, resetMixedLabel,
+    variant, errorMessage, required, requiredLabel,
+    height = Modifier.height(44.dp),
+    padding = PaddingValues(horizontal = KozmosDimensions.primitivesLayoutSpacing150)
+)
+
+/**
+ * [KozmosSelectTrigger], with what only Kozmos's own parts ask of it: how tall
+ * it is, what it keeps round its words, and [readOnly], which opens nothing
+ * and leaves its words their ink. ColorPicker's panel has two such, 36 tall.
+ * With a [readOnlyLabel] TalkBack hears that it is read only, not disabled.
+ * [words] draws the [value] in the colour it is given, where one line of text
+ * cut at its end is not it: TreeSelect's path.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ExposedDropdownMenuBoxScope.SelectTriggerField(
+    value: String?,
+    placeholder: String,
+    modifier: Modifier,
+    enabled: Boolean,
+    readOnly: Boolean,
+    error: Boolean = false,
+    mixed: Boolean = false,
+    mixedLabel: String = KozmosMixedValue.LABEL,
+    onResetMixed: (() -> Unit)? = null,
+    resetMixedLabel: String = KozmosMixedValue.RESET_LABEL,
+    variant: KozmosSelectTriggerVariant = KozmosSelectTriggerVariant.Default,
+    errorMessage: String? = null,
+    required: Boolean = false,
+    requiredLabel: String = KozmosFieldState.REQUIRED_LABEL,
+    height: Modifier,
+    padding: PaddingValues,
+    readOnlyLabel: String? = null,
+    words: (@Composable (Color) -> Unit)? = null
 ) {
+    val opens = enabled && !readOnly
     val inError = kozmosInError(error, errorMessage)
     val message = errorMessage?.takeIf { it.isNotBlank() }
     val colors = selectionFieldColors(
         status = if (inError) KozmosInputStatus.Error else KozmosInputStatus.Default,
         enabled = enabled,
-        readOnly = false
+        readOnly = readOnly
     )
     val link = LocalKozmosSelectLink.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val hovered by interaction.collectIsHoveredAsState()
     val shape = RoundedCornerShape(KozmosDimensions.semanticsRadiusControl)
-    val look = selectTriggerLook(variant, colors.background, colors.border, focused, hovered, enabled, inError)
+    val look = selectTriggerLook(variant, colors.background, colors.border, focused, hovered, opens, inError)
 
     val shown = if (mixed) null else value
-    val showsReset = KozmosMixedValue.showsReset(mixed, onResetMixed, enabled)
+    val showsReset = KozmosMixedValue.showsReset(mixed, onResetMixed, opens)
     val fieldFocus = remember { FocusRequester() }
     // The caller's modifier is the field's, as it always was: its tag and
     // size are the one TalkBack stop's, and its description is said there.
@@ -315,35 +368,38 @@ fun ExposedDropdownMenuBoxScope.KozmosSelectTrigger(
     Row(
         modifier = modifier
             // Disabled, it is no anchor: Material's would still open on a tap.
-            .then(if (enabled) Modifier.menuAnchor() else Modifier)
-            .onGloballyPositioned { link?.field = IntRect(it.positionInWindow().round(), it.size) }
+            .then(if (opens) Modifier.menuAnchor() else Modifier)
             .then(if (look.hugs) Modifier.width(IntrinsicSize.Max) else Modifier.fillMaxWidth())
-            .height(44.dp)
+            .then(height)
+            // As it is drawn, which is what its list stands under.
+            .onGloballyPositioned { link?.field = IntRect(it.positionInWindow().round(), it.size) }
             .background(look.fill, shape)
             .border(1.dp, look.edge, shape)
-            .hoverable(interaction, enabled = enabled)
+            .hoverable(interaction, enabled = opens)
             .semantics(mergeDescendants = true) {
                 role = Role.DropdownList
-                if (!enabled) disabled()
+                val reads = enabled && readOnlyLabel != null
+                if (!opens && !reads) disabled()
                 // In error, said on the trigger with its words (GAP-377), as
                 // KozmosInput says its own.
-                kozmosFieldState(readOnly = false, readOnlyLabel = "", inError = inError, errorMessage = message)
+                kozmosFieldState(readOnly = readOnly && reads, readOnlyLabel = readOnlyLabel.orEmpty(), inError = inError, errorMessage = message)
             }
             .onKeyEvent { event ->
-                val opens = enabled && event.type == KeyEventType.KeyUp &&
+                val pressed = opens && event.type == KeyEventType.KeyUp &&
                     event.key in setOf(Key.Enter, Key.NumPadEnter, Key.Spacebar, Key.DirectionCenter)
-                if (opens) link?.toggle?.invoke()
-                opens
+                if (pressed) link?.toggle?.invoke()
+                pressed
             }
             .focusRequester(fieldFocus)
-            .focusable(enabled = enabled, interactionSource = interaction)
-            .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing150),
+            .focusable(enabled = opens, interactionSource = interaction)
+            .padding(padding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
     ) {
         // A ghost is as wide as its words; the field gives them its room.
         Box(modifier = if (look.hugs) Modifier.weight(1f, fill = false) else Modifier.weight(1f)) {
-            Text(
+            if (shown != null && words != null) words(colors.text)
+            else Text(
                 text = if (mixed) mixedLabel else shown ?: placeholder,
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (shown != null) colors.text else colors.placeholder,

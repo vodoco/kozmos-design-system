@@ -66,7 +66,8 @@ no radio. Name the choice with `.accessibilityLabel("Search in")` on the group.
 
 A chip with an action is a toggle, and says whether it is on: `aria-pressed` on the web, a
 selected button to VoiceOver, and selected or not selected to TalkBack, following the state the
-product keeps. A chip with no action is a tag, text and never a button, whatever its colours say.
+product keeps. A chip with no action is a tag, text and never a button, whatever its colours say. In
+SwiftUI a selected one is still said to be selected, as its colour shows.
 `onRemove` adds a remove button beside the chip, never inside it, named "Remove" and the chip's
 words: the chip's own press is always its action. Disabled, the chip and its remove are announced
 as disabled, and neither runs.

@@ -5,8 +5,26 @@ import SwiftUI
 /// system's separators. With `scrolls: false` it stands in a page that
 /// scrolls, as tall as its rows, in React's frame: the subtle border with the
 /// control radius, a line between two rows, and each row at least 48 tall.
+///
+/// With a `marker` it is a list of words in place of a list of rows (GAP-502):
+/// steps in their order, or things in none.
+///
+/// ```swift
+/// KozmosList(marker: .number) {
+///     KozmosListItem("Choose the second floor on the map.")
+///     KozmosListItem("Press a desk that is free. You can ask for:") {
+///         KozmosList(marker: .bullet) {
+///             KozmosListItem("a window seat;")
+///             KozmosListItem("two screens.")
+///         }
+///     }
+///     KozmosListItem("Press Book.")
+/// }
+/// ```
 public struct KozmosList<Content: View>: View {
     let scrolls: Bool
+    let marker: KozmosListMarker?
+    let start: Int
     let content: Content
 
     public init(@ViewBuilder content: () -> Content) {
@@ -18,11 +36,37 @@ public struct KozmosList<Content: View>: View {
     ///   its rows.
     public init(scrolls: Bool, @ViewBuilder content: () -> Content) {
         self.scrolls = scrolls
+        self.marker = nil
+        self.start = 1
+        self.content = content()
+    }
+
+    /// A list of words, numbered or bulleted: no frame, no row height and no
+    /// scrolling of its own, at 14 on 20 in the colour of the text around it.
+    /// The numbers stand dot under dot to 99, and a wrapped line hangs under
+    /// its words; right to left they stand on the right. All of it grows with
+    /// the reader's text size.
+    ///
+    /// VoiceOver reads a number with its item, "2. Press Book.", and no
+    /// bullet. Never type the number into the words.
+    ///
+    /// - Parameters:
+    ///   - marker: What stands before each item.
+    ///   - start: The first number, for steps that go on after a picture or a
+    ///     sentence. A bulleted list has none.
+    ///   - content: A `KozmosListItem` for each item. One that holds a list
+    ///     of its own takes it at its end.
+    public init(marker: KozmosListMarker, start: Int = 1, @ViewBuilder content: () -> Content) {
+        self.scrolls = false
+        self.marker = marker
+        self.start = start
         self.content = content()
     }
 
     public var body: some View {
-        if scrolls {
+        if let marker {
+            KozmosListOfWords(marker: marker, start: start, content: content)
+        } else if scrolls {
             List { content }
                 .listStyle(PlainListStyle())
         } else {
@@ -70,6 +114,9 @@ private extension EnvironmentValues {
 /// VoiceOver reads the slots in their order, so a status at the start is
 /// heard before the title. `selected` tints the row theme 0, as a ticked
 /// persona's row is; it is drawn only: the row's control says it is checked.
+///
+/// In a list with a `marker` it is an item of words: its text after its number
+/// or its bullet, with a list of its own under it where it has one.
 public struct KozmosListItem: View {
     let text: String
     let descriptionText: String?
@@ -79,12 +126,17 @@ public struct KozmosListItem: View {
     var titleAddonView: AnyView?
     var metaView: AnyView?
     var trailingView: AnyView?
+    /// Under the row's words: a list of its own.
+    var contentView: AnyView?
     /// The title in the muted grey: a disabled setting's name.
     var titleMuted = false
     /// Whether the leading status is running: its title is semibold then
     /// (decision 244). The status says so through a preference.
     @State private var leadingRunning = false
     @Environment(\.kozmosListIsFramed) private var framed
+    /// The list of words it is an item of, and which of them it is.
+    @Environment(\.kozmosListOfWords) private var list
+    @State private var item = UUID()
     /// One line of the title, at the reader's text size.
     @ScaledMetric(wrappedValue: KozmosTextStep.small.line, relativeTo: KozmosTextStep.small.curve) private var titleLine: CGFloat
 
@@ -103,6 +155,15 @@ public struct KozmosListItem: View {
         self.descriptionText = description
         self.metaText = meta
         self.selected = selected
+    }
+
+    /// An item with a list of its own, 4 under its words.
+    ///
+    /// - Parameter content: What stands under the words, a
+    ///   `KozmosList(marker:)`.
+    public init<V: View>(_ text: String, @ViewBuilder content: () -> V) {
+        self.init(text)
+        self.contentView = AnyView(content())
     }
 
     /// At the start, centred on the title's line: a `KozmosListItemStatus`,
@@ -141,7 +202,7 @@ public struct KozmosListItem: View {
     }
 
     public var body: some View {
-        if framed {
+        if list == nil, framed {
             row
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing200)
@@ -157,8 +218,28 @@ public struct KozmosListItem: View {
     }
 
     @ViewBuilder private var row: some View {
+        if let contentView {
+            VStack(alignment: .leading, spacing: KozmosListOfWordsLook.between) {
+                ownRow
+                // Its rows are not this list's: only a list of words inside
+                // gives them a mark, and only a framed one a frame.
+                contentView
+                    .environment(\.kozmosListOfWords, nil)
+                    .environment(\.kozmosListIsFramed, false)
+            }
+        } else {
+            ownRow
+        }
+    }
+
+    @ViewBuilder private var ownRow: some View {
         if isSlotted {
             slotted
+        } else if list != nil {
+            Text(text)
+                .kozmosFont(.small)
+                .fixedSize(horizontal: false, vertical: true)
+                .modifier(KozmosSaysItsPlace(list: list, item: item, words: text))
         } else {
             Text(text).kozmosFont(.small)
         }
@@ -201,6 +282,7 @@ public struct KozmosListItem: View {
             .kozmosFont(.small, weight: titleWeight)
             .foregroundColor(titleMuted ? KozmosColors.primitivesColorsForeground400 : KozmosInk.default)
             .fixedSize(horizontal: false, vertical: true)
+            .modifier(KozmosSaysItsPlace(list: list, item: item, words: text))
             // Where the mark at the row's start stands.
             .alignmentGuide(.kozmosTitleLine) { _ in titleLine / 2 }
     }
