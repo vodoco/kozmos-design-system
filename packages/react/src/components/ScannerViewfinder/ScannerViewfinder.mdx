@@ -1,0 +1,122 @@
+import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Controls } from "../DocumentationControls";
+import * as ScannerViewfinderStories from "./ScannerViewfinder.stories";
+import { PlatformSnippets } from "../PlatformSnippets";
+
+<Meta of={ScannerViewfinderStories} />
+
+# ScannerViewfinder
+
+What is drawn over a camera while a person scans a code: the picture dimmed but for a clear square, a
+way out, and what to do.
+
+It draws and does nothing else. It never opens the camera, never asks for it and never reads a code.
+Your app asks for permission, puts the camera's picture in as a child, reads the code and passes
+`detected` when it has one. To take a photo, use CameraViewfinder.
+
+<Canvas>
+  <Story of={ScannerViewfinderStories.Default} />
+</Canvas>
+
+<Controls />
+
+## What it draws
+
+- **Your picture**, a `<video>` you start and stop. It fills the part, cut at its sides and never
+  squeezed. Until there is one the part is dark.
+- **A clear square**, 250 wide with a corner of 24, in a white edge 3 wide. The rest of the picture is
+  dimmed by 45% black.
+- **A close button and a title**, in white over the picture. A shade behind the words keeps them
+  readable over a white wall.
+- **A card at the foot** with your `hint` and one `action`: the way on without the camera, such as a
+  link Button that opens a field for the code.
+
+It fills the box it is put in, so give that box a height: the window, or a Dialog's. The square's
+centre stands a little above the middle and stays there when the hint changes, so it never moves under
+a person's aim. In a low box it moves up to the title, then grows smaller. On a phone 320 by 568 it is
+whole and nothing meets.
+
+## When a code is read
+
+Pass `detected`, and change the `hint` with it. The square's edge turns green, a tick stands in its
+middle, and the new hint is read out. The part does nothing more: your app closes it or goes on.
+
+<Canvas>
+  <Story of={ScannerViewfinderStories.Detected} />
+</Canvas>
+
+## When there is no picture
+
+Leave the viewfinder out until your app has permission. When it is refused, or there is no camera, show
+an EmptyState with the way on without one: a dark square says nothing.
+
+## Accessibility
+
+- Every word is yours. `closeLabel` names the close button; `frameLabel` names the square for a screen
+  reader. Leave `frameLabel` out when the hint already says it.
+- The hint is a status, so a new one is read out where the reader is. Keep it to what changed.
+- The title is an `h1`. Pass `titleLevel={2}` in a Dialog, or under a page's own title.
+- A person who can't aim a camera needs the `action`. Don't leave it out.
+- In forced colours nothing is dimmed, and the square keeps its edge.
+
+<PlatformSnippets
+    react={`
+import type { Ref } from "react";
+import { Button, ScannerViewfinder } from "@kozmos-ds/react";
+
+export function Example({
+  video,
+  read,
+  onClose,
+  onEnter,
+}: {
+  // Yours: you start the camera on it, and stop it.
+  video: Ref<HTMLVideoElement>;
+  // Your scanner has read a code.
+  read: boolean;
+  onClose: () => void;
+  onEnter: () => void;
+}) {
+  return (
+    <div style={{ position: "fixed", inset: 0 }}>
+      <ScannerViewfinder
+        title="Scan a code"
+        closeLabel="Close the scanner"
+        onClose={onClose}
+        hint={read ? "Code found." : "Point the camera at the code on the wall."}
+        detected={read}
+        action={<Button variant="link" onClick={onEnter}>Enter a code instead</Button>}
+      >
+        <video ref={video} autoPlay muted playsInline />
+      </ScannerViewfinder>
+    </div>
+  );
+}
+    `}
+    vue={`
+<script setup>
+import { KozmosButton, KozmosScannerViewfinder } from "@kozmos-ds/vue"
+
+defineProps({ read: Boolean })
+defineEmits(["close", "enter"])
+</script>
+
+<template>
+  <div style="position: fixed; inset: 0">
+    <KozmosScannerViewfinder
+      title="Scan a code"
+      close-label="Close the scanner"
+      :hint="read ? 'Code found.' : 'Point the camera at the code on the wall.'"
+      :detected="read"
+      @close="$emit('close')"
+    >
+      <video ref="video" autoplay muted playsinline />
+      <template #action>
+        <KozmosButton variant="link" @click="$emit('enter')">Enter a code instead</KozmosButton>
+      </template>
+    </KozmosScannerViewfinder>
+  </div>
+</template>
+    `}
+
+/>

@@ -138,7 +138,6 @@
       "DrawerOverlay": "KozmosDrawer",
       "DrawerTitle": "KozmosDrawer",
       "EmptyStateDensity": "KozmosEmptyState",
-      "Hotspot": "kozmosHotspot",
       "MenuCheckboxItem": ["KozmosMenuItem", "KozmosMenu"],
       "MenuGroup": "KozmosMenu",
       "MenuLabel": "KozmosMenu",
@@ -178,7 +177,8 @@
       "TooltipProvider": "KozmosTooltip",
       "TreeChildItemRow": ["KozmosTreeItem", "KozmosTreeNode"],
       "TreeItemRow": ["KozmosTreeItem", "KozmosTreeNode"],
-      "TreeParentItemRow": ["KozmosTreeItem", "KozmosTreeNode"]
+      "TreeParentItemRow": ["KozmosTreeItem", "KozmosTreeNode"],
+      "Hotspot": "kozmosHotspot"
     }
   },
   "notCompared": {
@@ -186,6 +186,14 @@
       "BottomSheetClose": "React's closer, Radix's wrapper round the caller's own control: KozmosBottomSheet closes from `isPresented`, which the caller's own control sets, or by its close or a pull down",
       "BottomSheetTrigger": "React's opener, Radix's wrapper round the caller's own control: KozmosBottomSheet opens from `isPresented`, which the caller's own control sets, and that control takes its own `.disabled()`",
       "BrandLoader": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
+      "CameraViewfinder": {
+        "why": "what is drawn over a camera while a person takes a photo: React and Vue build it first, and the phones' is to come",
+        "row": "GAP-246"
+      },
+      "CompletionBurst": {
+        "why": "the moment a long piece of work is done, a mark and its sparks: React and Vue build it first, and the phones' is to come",
+        "row": "GAP-244"
+      },
       "ContextMenuPortal": "Radix's portal, which renders its content into another DOM node (`container`); a native presents its own window or overlay",
       "DensityScope": "decision 82: density is the web's alone, and SwiftUI and Compose stay touch; DensityScope sets it for one region",
       "DialogClose": "React's closer, Radix's wrapper round the caller's own control: KozmosDialog closes from `isPresented`, which the caller's own control sets (its built-in close is `showsCloseButton`)",
@@ -199,7 +207,15 @@
       "ImageField": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "KeyValueList": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "KozmosTheme": "React's compatibility name for DesignConfigProvider (`KozmosTheme(props)` renders `<DesignConfigProvider {...props} />`), which is compared under that name",
+      "LocationPinMove": {
+        "why": "where a thing stood before it was moved, a ring and a line to its pin: React and Vue build it first, and the phones' is to come",
+        "row": "GAP-249"
+      },
       "MapEditToolbar": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
+      "MapHeaderScrim": {
+        "why": "the blur behind the words at the top of a map: React and Vue build it first, and the phones' is to come",
+        "row": "GAP-243"
+      },
       "MenuPortal": "Radix's portal, which renders its content into another DOM node (`container`); a native presents its own window or overlay",
       "OpeningHoursEditor": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "PopoverTrigger": "React's opener, Radix's wrapper round the caller's own control: on SwiftUI the view `.kozmosPopover(isPresented:)` modifies is the anchor, and the caller's own control sets `isPresented` and takes its own `.disabled()`",
@@ -207,6 +223,14 @@
       "PropertyPicker": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "RatingEditor": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "ResizeHandle": "a panel's edge dragged on a wide screen: React and Vue build it first, and whether an iPad's or a tablet's side panel takes one is GAP-530's to say",
+      "ScannerViewfinder": {
+        "why": "what is drawn over a camera while a person scans a code: React and Vue build it first, and the phones' is to come",
+        "row": "GAP-241"
+      },
+      "SignalMeter": {
+        "why": "how strongly a thing is heard now, a bar with its reading: React and Vue build it first, and the phones' is to come",
+        "row": "GAP-242"
+      },
       "ToastProvider": {
         "why": "SwiftUI has no toaster: KozmosToast is one toast the caller presents (`isPresented`), with no queue a product adds toasts to, no region and no limit, so nothing compares React's ToastProvider (GAP-167 says SwiftUI still has no `toast()`)",
         "row": "GAP-464"
@@ -225,6 +249,14 @@
       "BottomSheetClose": "React's closer, Radix's wrapper round the caller's own control: KozmosBottomSheet closes when the caller stops composing it, from its own control or `onDismissRequest`",
       "BottomSheetTrigger": "React's opener, Radix's wrapper round the caller's own control: Compose's sheet is open while the caller composes it (`if (open) KozmosBottomSheet(…)`), which the caller's own control decides, with its own `enabled`",
       "BrandLoader": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
+      "CameraViewfinder": {
+        "why": "what is drawn over a camera while a person takes a photo: React and Vue build it first, and the phones' is to come",
+        "row": "GAP-246"
+      },
+      "CompletionBurst": {
+        "why": "the moment a long piece of work is done, a mark and its sparks: React and Vue build it first, and the phones' is to come",
+        "row": "GAP-244"
+      },
       "ContextMenuPortal": "Radix's portal, which renders its content into another DOM node (`container`); a native presents its own window or overlay",
       "DensityScope": "decision 82: density is the web's alone, and SwiftUI and Compose stay touch; DensityScope sets it for one region",
       "DialogClose": "React's closer, Radix's wrapper round the caller's own control: KozmosDialog closes from `onDismissRequest` (the caller stops composing it), which the caller's own control sets (its built-in close is `showCloseButton`)",
@@ -238,7 +270,15 @@
       "ImageField": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "KeyValueList": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "KozmosTheme": "React's compatibility name for DesignConfigProvider (`KozmosTheme(props)` renders `<DesignConfigProvider {...props} />`), which is compared under that name",
+      "LocationPinMove": {
+        "why": "where a thing stood before it was moved, a ring and a line to its pin: React and Vue build it first, and the phones' is to come",
+        "row": "GAP-249"
+      },
       "MapEditToolbar": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
+      "MapHeaderScrim": {
+        "why": "the blur behind the words at the top of a map: React and Vue build it first, and the phones' is to come",
+        "row": "GAP-243"
+      },
       "MenuPortal": "Radix's portal, which renders its content into another DOM node (`container`); a native presents its own window or overlay",
       "MenuTrigger": "React's opener, Radix's wrapper round the caller's own control: KozmosMenu opens from `expanded`, which the caller's own control sets, and that control takes its own `enabled`",
       "OpeningHoursEditor": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
@@ -247,6 +287,14 @@
       "PropertyPicker": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "RatingEditor": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "ResizeHandle": "a panel's edge dragged on a wide screen: React and Vue build it first, and whether an iPad's or a tablet's side panel takes one is GAP-530's to say",
+      "ScannerViewfinder": {
+        "why": "what is drawn over a camera while a person scans a code: React and Vue build it first, and the phones' is to come",
+        "row": "GAP-241"
+      },
+      "SignalMeter": {
+        "why": "how strongly a thing is heard now, a bar with its reading: React and Vue build it first, and the phones' is to come",
+        "row": "GAP-242"
+      },
       "TooltipTrigger": "React's anchor, Radix's wrapper round the caller's own control: KozmosTooltip's `content` is the anchor itself, the caller's own, with its own `enabled`"
     }
   },
@@ -2449,14 +2497,6 @@
       "why": "Decision 264, the owner's ruling of 19 Dec: layout and type on the natives are the platform's primitives, and placement and sizing are the parent's job. KozmosHeading's Text wraps, with no maxLines or overflow, and nothing outside sets them."
     },
     {
-      "part": "Hotspot",
-      "prop": "target",
-      "platform": "android",
-      "kind": "idiom",
-      "test": "packages/android/src/test/java/com/kozmos/components/hotspot/KozmosHotspotTest.kt#itGoesWhereItsControlGoesInTheSameFrame",
-      "why": "Compose's idiom: a modifier on the control itself, `Modifier.kozmosHotspot(visible)`, so the control it is put on is React's `target`. The dot reads where that is each time it is drawn, as the test shows."
-    },
-    {
       "part": "Icon",
       "prop": "absoluteStrokeWidth",
       "platform": ["ios", "android"],
@@ -2730,6 +2770,14 @@
     },
     {
       "part": "LocationPin",
+      "prop": "icon",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-240",
+      "why": "React's `icon` stands in for a state's glyph. The phones' pins draw no state yet: `icon` comes with `status`."
+    },
+    {
+      "part": "LocationPin",
       "prop": "openHint",
       "platform": ["ios", "android"],
       "kind": "idiom",
@@ -2743,6 +2791,14 @@
       "kind": "idiom",
       "alias": "isExpanded",
       "why": "SwiftUI's `isExpanded` is the card's open state, with onToggle."
+    },
+    {
+      "part": "LocationPin",
+      "prop": "status",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-240",
+      "why": "React's and Vue's `status` draws a thing with a state, such as a beacon, as a disc in its tone (GAP-240). The web is first: the phones' is to come."
     },
     {
       "part": "MapControlButton",
@@ -6451,22 +6507,6 @@
       "why": "SwiftUI's row draws its Node's `value` as its name."
     },
     {
-      "part": "TreeSelect",
-      "prop": "onOpenChange",
-      "platform": "android",
-      "kind": "idiom",
-      "alias": "onExpandedChange",
-      "why": "Compose's names it `onExpandedChange`: the list asks to open or close, held by the app or not."
-    },
-    {
-      "part": "TreeSelect",
-      "prop": "open",
-      "platform": "android",
-      "kind": "idiom",
-      "alias": "expanded",
-      "why": "Compose's names it `expanded`, with `defaultExpanded`; null, the field holds it itself."
-    },
-    {
       "part": "WayfindingInputRow",
       "prop": "onDestinationChange",
       "platform": "ios",
@@ -6481,6 +6521,30 @@
       "kind": "idiom",
       "binding": "originValue",
       "why": "SwiftUI's KozmosWayfindingInputRow writes the origin's words to its `originValue: Binding<String>`."
+    },
+    {
+      "part": "Hotspot",
+      "prop": "target",
+      "platform": "android",
+      "kind": "idiom",
+      "test": "packages/android/src/test/java/com/kozmos/components/hotspot/KozmosHotspotTest.kt#itGoesWhereItsControlGoesInTheSameFrame",
+      "why": "Compose's idiom: a modifier on the control itself, `Modifier.kozmosHotspot(visible)`, so the control it is put on is React's `target`. The dot reads where that is each time it is drawn, as the test shows."
+    },
+    {
+      "part": "TreeSelect",
+      "prop": "onOpenChange",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "onExpandedChange",
+      "why": "Compose's names it `onExpandedChange`: the list asks to open or close, held by the app or not."
+    },
+    {
+      "part": "TreeSelect",
+      "prop": "open",
+      "platform": "android",
+      "kind": "idiom",
+      "alias": "expanded",
+      "why": "Compose's names it `expanded`, with `defaultExpanded`; null, the field holds it itself."
     },
     {
       "part": "Hotspot",

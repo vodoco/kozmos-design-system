@@ -48,6 +48,7 @@ const PRODUCT_SDK_COMPONENT_NAMES = new Set([
   "Itinerary",
   "LanguageSwitcher",
   "MapAttribution",
+  "MapHeaderScrim",
   "MapInfoPanel",
   "LocationPin",
   "MapControlsGroup",

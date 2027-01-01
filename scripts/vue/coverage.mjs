@@ -231,6 +231,16 @@ export const VUE_STORIES = {
         "SpriteIcon is an image of a map type, not a control: nothing to focus or press, so there is no interaction; axe scans it",
     },
   },
+  "vue-core-media-scannerviewfinder--default": {
+    interaction: "scanner-viewfinder",
+  },
+  "vue-core-media-scannerviewfinder--detected": {
+    interaction: "scanner-viewfinder",
+  },
+  "vue-core-media-cameraviewfinder--default": {
+    interaction: "camera-viewfinder",
+  },
+  "vue-core-media-cameraviewfinder--busy": { interaction: "camera-viewfinder" },
   "vue-core-layout-box--default": {
     interaction: null,
     exempt: {
@@ -383,6 +393,38 @@ export const VUE_STORIES = {
       interactions:
         "Skeleton is a placeholder: nothing to focus or press, so there is no interaction; axe scans it",
     },
+  },
+  "vue-core-feedback-signalmeter--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "SignalMeter is a meter: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-feedback-signalmeter--tones": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "SignalMeter is a meter: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-feedback-signalmeter--walking": { interaction: "signal-meter" },
+  "vue-core-feedback-completionburst--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "CompletionBurst is decoration, hidden from assistive technology: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-feedback-completionburst--own-icon": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "CompletionBurst is decoration, hidden from assistive technology: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-feedback-completionburst--played-again": {
+    interaction: "completion-burst",
   },
   "vue-core-feedback-progress--default": {
     interaction: null,
@@ -1237,6 +1279,11 @@ export const VUE_STORIES = {
   "vue-sdk-map-controls-locationpin--results": { interaction: "location-pin" },
   "vue-sdk-map-controls-locationpin--selected": { interaction: "location-pin" },
   "vue-sdk-map-controls-locationpin--featured": { interaction: "location-pin" },
+  "vue-sdk-map-controls-locationpin--status": { interaction: "location-pin" },
+  "vue-sdk-map-controls-locationpin--status-selected": {
+    interaction: "location-pin",
+  },
+  "vue-sdk-map-controls-locationpin--moved": { interaction: "location-pin" },
   "vue-sdk-map-controls-locationpin--on-a-map": { interaction: "location-pin" },
   "vue-sdk-map-controls-locationpin--right-to-left": {
     interaction: "location-pin",
@@ -1419,6 +1466,15 @@ export const VUE_STORIES = {
   },
   "vue-sdk-search-and-browse-poicard--with-hero-image": {
     interaction: "buttons-in-order",
+  },
+  "vue-sdk-map-controls-mapheaderscrim--default": {
+    interaction: "map-header-scrim",
+  },
+  "vue-sdk-map-controls-mapheaderscrim--in-the-map-shell": {
+    interaction: "map-header-scrim",
+  },
+  "vue-sdk-map-controls-mapheaderscrim--reduced-transparency": {
+    interaction: "map-header-scrim",
   },
   "vue-sdk-map-controls-mapoverlay--default": {
     interaction: null,

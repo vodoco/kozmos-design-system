@@ -12,23 +12,45 @@ import {
   type VNode,
 } from "vue";
 import {
+  Check,
+  CloudOff,
+  SkipForward,
+  SlashCircle01,
+} from "@kozmos-ds/icons/vue";
+import {
   cn,
   createDoubleTapGate,
   keepSecondTap,
   LOCATION_PIN_CLASS,
+  LOCATION_PIN_GLYPH_BOX,
   LOCATION_PIN_LABEL_CLASS,
+  LOCATION_PIN_MOVE_LINE_BOX,
   LOCATION_PIN_POINTER,
   LOCATION_PIN_TEARDROP,
+  LOCATION_PIN_UNNAMED_STATUS_WARNING,
   locationPinDescribedBy,
+  locationPinKind,
+  locationPinMoveLine,
+  locationPinMoveRing,
   locationPinState,
+  locationPinStatusColors,
 } from "#kozmos-recipes";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
 import { KozmosDensityScope } from "../DensityScope/DensityScope";
 import { useListens } from "../FieldWrapper/fieldModel";
 import { callAll } from "../shared/listeners";
-import type { KozmosLocationPinLabelPlacement } from "./types";
+import type {
+  KozmosLocationPinLabelPlacement,
+  KozmosLocationPinPoint,
+  KozmosLocationPinStatus,
+} from "./types";
 
-type Kind = "result" | "featured" | "place";
+const STATUS_GLYPHS = {
+  neutral: SkipForward,
+  success: Check,
+  alert: CloudOff,
+  danger: SlashCircle01,
+};
 
 /**
  * Vue's counterpart of React's LocationPin: the SDK's map result markers
@@ -36,7 +58,10 @@ type Kind = "result" | "featured" | "place";
  * sprites draw them in a product (decision 81). A result is its number in a
  * pill on a pointer (a dot without one), a featured place its logo in a
  * rounded tile, and a place on its own the green pin; `place` wins over
- * `featured`, and `featured` over a number. It draws the elements React's
+ * `featured`, and `featured` over a number. With a `status` it is a thing
+ * with a state (GAP-240): a disc in the state's tone with a glyph (the `icon`
+ * slot's in its place), centred on its point, and the numbered pin once
+ * `selected`; its `label` says the state. It draws the elements React's
  * draws from the same recipe (`recipes/location-pin.ts`), under a touch
  * KozmosDensityScope (decision 89); owned CSS draws the markers, anchors
  * them and keeps a 44 target round a pressable one.
@@ -84,6 +109,14 @@ export const KozmosLocationPin = defineComponent({
     featuredLabel: { type: String, default: "Featured" },
     /** A place on its own, its details open: the green pin. */
     place: { type: Boolean, default: false },
+    /**
+     * The state of a thing that isn't a search result, as a disc in its tone
+     * with a glyph; `label` must say it in words. Chosen, the numbered pin.
+     */
+    status: {
+      type: String as PropType<KozmosLocationPinStatus>,
+      default: undefined,
+    },
     disabled: { type: Boolean, default: false },
     externalLabel: { type: String, default: undefined },
     labelPlacement: {
@@ -101,6 +134,8 @@ export const KozmosLocationPin = defineComponent({
   slots: Object as SlotsType<{
     /** A featured place's logo, normally an image: it fits inside the tile's rim. */
     markerContent?: () => VNode[];
+    /** Drawn in place of the `status`'s glyph, at 16. */
+    icon?: () => VNode[];
     default?: () => VNode[];
   }>,
   setup(props, { attrs, emit, slots }) {
@@ -110,8 +145,7 @@ export const KozmosLocationPin = defineComponent({
     const listensForOpen = useListens("onOpen");
     const node = ref<HTMLElement | null>(null);
 
-    const kind = (): Kind =>
-      props.place ? "place" : props.featured ? "featured" : "result";
+    const kind = () => locationPinKind(props);
     const state = () =>
       locationPinState({
         opens: listensForOpen(),
@@ -130,6 +164,14 @@ export const KozmosLocationPin = defineComponent({
       if (keeps && node.value) release = keepSecondTap(node.value);
     };
     onMounted(() => {
+      // Vue leaves a prop its default when none is passed; the state is then
+      // in no name.
+      if (
+        process.env.NODE_ENV !== "production" &&
+        props.status &&
+        props.label === "Location"
+      )
+        console.warn(LOCATION_PIN_UNNAMED_STATUS_WARNING);
       holdSecondTap(state().keepsSecondTap);
       watch(() => state().keepsSecondTap, holdSecondTap);
     });
@@ -223,6 +265,34 @@ export const KozmosLocationPin = defineComponent({
             ],
           ),
         );
+      if (pinKind === "status" && props.status) {
+        const colors = locationPinStatusColors(props.status, props.disabled);
+        children.push(
+          h(
+            "span",
+            { "aria-hidden": "true", class: "kozmos-location-pin-body" },
+            [
+              h(
+                "span",
+                {
+                  class: "kozmos-location-pin-pill",
+                  ...(colors && { style: colors }),
+                },
+                [
+                  h(
+                    "span",
+                    {
+                      class: "kozmos-location-pin-logo",
+                      style: LOCATION_PIN_GLYPH_BOX,
+                    },
+                    slots.icon?.() ?? [h(STATUS_GLYPHS[props.status])],
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      }
       if (pinKind === "featured")
         children.push(
           h(
@@ -322,6 +392,59 @@ export const KozmosLocationPin = defineComponent({
             ),
           ],
         },
+      );
+    };
+  },
+});
+
+/**
+ * Vue's counterpart of React's LocationPinMove (GAP-249): where a thing stood
+ * before it was moved, a dashed ring on the old point and a dashed line from
+ * it to the new one, both given in pixels as the map projects them. The ring
+ * is named by `label`; the line is not read. Put it before the pins, so they
+ * are drawn over the line's end.
+ */
+export const KozmosLocationPinMove = defineComponent({
+  name: "KozmosLocationPinMove",
+  props: {
+    /** Where it stood: the ring's centre, in pixels from the pins' box. */
+    from: { type: Object as PropType<KozmosLocationPinPoint>, required: true },
+    /** Where it is now: the point its pin stands on. */
+    to: { type: Object as PropType<KozmosLocationPinPoint>, required: true },
+    /** The ring's name, which says what stood there. */
+    label: { type: String, required: true },
+  },
+  slots: Object as SlotsType<Record<never, never>>,
+  setup(props) {
+    return () => {
+      const line = locationPinMoveLine(props.from, props.to);
+      return h(
+        "div",
+        {
+          "aria-label": props.label,
+          role: "img",
+          style: locationPinMoveRing(props.from),
+        },
+        line && [
+          h(
+            "svg",
+            {
+              "aria-hidden": "true",
+              fill: "none",
+              height: "1",
+              style: LOCATION_PIN_MOVE_LINE_BOX,
+              width: "1",
+            },
+            [
+              h("line", {
+                ...line,
+                stroke: "currentColor",
+                "stroke-dasharray": "4",
+                "stroke-width": "2",
+              }),
+            ],
+          ),
+        ],
       );
     };
   },

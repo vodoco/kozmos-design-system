@@ -9,6 +9,7 @@ import {
   watch,
   type PropType,
   type SlotsType,
+  type StyleValue,
   type VNode,
 } from "vue";
 import { Primitive } from "reka-ui";
@@ -78,6 +79,11 @@ export const KozmosProgressBar = defineComponent({
     asChild: { type: Boolean, default: undefined },
     getValueLabel: {
       type: Function as PropType<(value: number, max: number) => string>,
+      default: undefined,
+    },
+    /** What a part puts on the fill: SignalMeter's tone and stillness. */
+    fill: {
+      type: Object as PropType<{ className: string; style: StyleValue }>,
       default: undefined,
     },
   },
@@ -152,9 +158,10 @@ export const KozmosProgressBar = defineComponent({
               "data-state": attributes["data-state"],
               "data-value": attributes["data-value"],
               "data-max": attributes["data-max"],
-              class: indicatorClass,
+              class: cn(indicatorClass, props.fill?.className),
               ...styleAttribute(
                 isWaiting ? undefined : { width: `${props.percentage}%` },
+                isWaiting ? undefined : props.fill?.style,
               ),
             }),
           ],

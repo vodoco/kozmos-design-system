@@ -34,6 +34,72 @@ export const LOCATION_PIN_TEARDROP =
 /** The result's pointer, under its pill: its tip is the anchor. */
 export const LOCATION_PIN_POINTER = "M0 0H12L6 7Z";
 
+/**
+ * What a marker that isn't a search result says of its place (GAP-240): done
+ * (`success`), done but not kept (`alert`), wrong (`danger`), or passed over
+ * (`neutral`). Its label says it in words.
+ */
+export type LocationPinStatus = "neutral" | "success" | "alert" | "danger";
+
+/** Which marker is drawn: owned CSS shapes and anchors it by `data-kind`. */
+export type LocationPinKind = "result" | "featured" | "place" | "status";
+
+/**
+ * One marker from all a pin is given: a place on its own wins over its state,
+ * and its state over `featured`. A state's pin, chosen, is the numbered one.
+ */
+export const locationPinKind = ({
+  place,
+  featured,
+  status,
+  selected,
+}: {
+  place: boolean;
+  featured: boolean;
+  status: LocationPinStatus | undefined;
+  selected: boolean;
+}): LocationPinKind =>
+  place
+    ? "place"
+    : status
+      ? selected
+        ? "result"
+        : "status"
+      : featured
+        ? "featured"
+        : "result";
+
+/**
+ * A state's colours on the result's own pill, whose 2 border becomes the ring
+ * of surface 0 round a disc of 28: the emotion's surface, and its glyph in
+ * the emotion's text, or in the surface's ink where the text is too pale on
+ * it. A disabled one takes none: it is in the greys, as every pin is.
+ */
+export const locationPinStatusColors = (
+  status: LocationPinStatus,
+  disabled: boolean,
+) =>
+  disabled
+    ? undefined
+    : {
+        borderColor: "var(--semantics-surface-0)",
+        backgroundColor: `var(--semantics-emotion-${status}-surface)`,
+        color: `var(--semantics-emotion-${status}-${
+          status === "success" || status === "danger" ? "text" : "on-surface"
+        })`,
+      };
+
+/** Vue's types can't refuse a state with no label, as React's do. */
+export const LOCATION_PIN_UNNAMED_STATUS_WARNING =
+  'LocationPin: a pin with a status has no label, so a screen reader hears no state. Pass a label that says it, such as "Beacon 12, installed".';
+
+/** A state's glyph is 16, whatever size the icon it is given has. */
+export const LOCATION_PIN_GLYPH_BOX = {
+  flex: "none",
+  width: "16px",
+  height: "16px",
+} as const;
+
 /** What a pin is and does, from what it is given. */
 export interface LocationPinState {
   /** Interactive: a button, a Tab stop, pressed by Enter and Space. */
@@ -127,4 +193,56 @@ export function keepSecondTap(element: HTMLElement): () => void {
     element.removeEventListener("touchend", touchEnd);
     element.removeEventListener("touchcancel", touchCancel);
   };
+}
+
+/** A point on the map as the app projects it: pixels from its top left. */
+export interface LocationPinPoint {
+  x: number;
+  y: number;
+}
+
+/** The old place's ring, across: smaller than a pin, which it is not. */
+const MOVE_RING = 26;
+
+/**
+ * The ring where a thing stood before it was moved (GAP-249): dashed in the
+ * theme's text colour round the surface's own, its centre on the old point.
+ * The points are physical, so nothing here follows the reading direction: a
+ * map is not mirrored. A pan that starts on it is the map's.
+ */
+export const locationPinMoveRing = ({ x, y }: LocationPinPoint) =>
+  ({
+    position: "absolute",
+    left: `${x - MOVE_RING / 2}px`,
+    top: `${y - MOVE_RING / 2}px`,
+    boxSizing: "border-box",
+    width: `${MOVE_RING}px`,
+    height: `${MOVE_RING}px`,
+    border: "2px dashed",
+    borderRadius: "50%",
+    backgroundColor: "var(--semantics-surface-0)",
+    color: "var(--semantics-emotion-themed-text)",
+    pointerEvents: "none",
+  }) as const;
+
+/** The line is drawn from the ring's centre, over its edges and out of it. */
+export const LOCATION_PIN_MOVE_LINE_BOX = {
+  position: "absolute",
+  left: "50%",
+  top: "50%",
+  overflow: "visible",
+} as const;
+
+/**
+ * The line from the ring's edge to the new point, from the ring's centre; none
+ * where the ring covers the new point.
+ */
+export function locationPinMoveLine(
+  from: LocationPinPoint,
+  to: LocationPinPoint,
+) {
+  const x2 = to.x - from.x;
+  const y2 = to.y - from.y;
+  const out = MOVE_RING / 2 / Math.hypot(x2, y2);
+  return out < 1 ? { x1: x2 * out, y1: y2 * out, x2, y2 } : undefined;
 }
