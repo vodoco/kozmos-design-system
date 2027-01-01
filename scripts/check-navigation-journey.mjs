@@ -437,30 +437,83 @@ try {
       await page
         .getByRole("button", { name: "Deliver calculated route" })
         .click();
-      await page
-        .getByRole("button", { name: "Start navigation", exact: true })
-        .click();
-      await page.getByRole("button", { name: "Report 100% progress" }).click();
-      assert.equal(
-        await page.getByText("You've arrived", { exact: true }).count(),
-        0,
-      );
-      // Pressed at its top: the grab bar's 44px target reaches up over the
-      // closed instruction's foot and toggles the card there (decision 74).
-      await page
-        .getByRole("button", { name: /Take the elevator to Level 2/ })
-        .click({ position: { x: 16, y: 6 } });
-      await page.getByRole("button", { name: "Hide itinerary" }).click();
-      await checkAxe(page);
-      await page
-        .getByRole("button", { name: "Confirm arrival without metrics" })
-        .click();
-      await page.getByText("You've arrived", { exact: true }).waitFor();
-      assert.equal(
-        await page.getByText("Journey time", { exact: true }).count(),
-        0,
-      );
-      await page.getByRole("button", { name: "Done", exact: true }).click();
+      if (width >= 1024) {
+        // A desktop has no live position: no turn, no walk to end and no
+        // arrival, and every step in the panel (decisions 338 and 351).
+        await page
+          .getByRole("button", { name: "Show route", exact: true })
+          .click();
+        const panel = page.getByRole("complementary", { name: "Journey" });
+        const close = panel.getByRole("button", { name: "Close directions" });
+        await close.waitFor();
+        await panel
+          .getByText("Take the elevator to Level 2", { exact: true })
+          .waitFor();
+        assert.equal(await panel.locator("[aria-current]").count(), 0);
+        assert.equal(
+          await page.getByRole("region", { name: "Current manoeuvre" }).count(),
+          0,
+          "A desktop draws no turn",
+        );
+        for (const name of ["End", "Confirm arrival without metrics"])
+          assert.equal(
+            await page.getByRole("button", { name, exact: true }).count(),
+            0,
+            `A desktop walks no route: ${name}`,
+          );
+        await checkAxe(page);
+        // Change, beside From and To, opens that point with the focus in it.
+        for (const name of ["From", "To"]) {
+          await panel
+            .getByRole("button", { name: `Change ${name}`, exact: true })
+            .click();
+          await page.waitForFunction(
+            (field) =>
+              document.activeElement?.getAttribute("role") === "combobox" &&
+              document.activeElement.getAttribute("aria-label") === field,
+            name,
+            { timeout: 3000 },
+          );
+          await page
+            .getByRole("button", { name: `Cancel ${name}`, exact: true })
+            .click();
+          for (const next of [
+            "Continue",
+            "Deliver calculated route",
+            "Show route",
+          ])
+            await page.getByRole("button", { name: next, exact: true }).click();
+          await close.waitFor();
+        }
+        await close.click();
+      } else {
+        await page
+          .getByRole("button", { name: "Start navigation", exact: true })
+          .click();
+        await page
+          .getByRole("button", { name: "Report 100% progress" })
+          .click();
+        assert.equal(
+          await page.getByText("You've arrived", { exact: true }).count(),
+          0,
+        );
+        // Pressed at its top: the grab bar's 44px target reaches up over the
+        // closed instruction's foot and toggles the card there (decision 74).
+        await page
+          .getByRole("button", { name: /Take the elevator to Level 2/ })
+          .click({ position: { x: 16, y: 6 } });
+        await page.getByRole("button", { name: "Hide itinerary" }).click();
+        await checkAxe(page);
+        await page
+          .getByRole("button", { name: "Confirm arrival without metrics" })
+          .click();
+        await page.getByText("You've arrived", { exact: true }).waitFor();
+        assert.equal(
+          await page.getByText("Journey time", { exact: true }).count(),
+          0,
+        );
+        await page.getByRole("button", { name: "Done", exact: true }).click();
+      }
       const selected = page.getByRole("button", {
         name: "Directions to selected destination",
       });

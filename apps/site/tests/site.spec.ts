@@ -2665,6 +2665,11 @@ test.describe("design-system gaps, measured", () => {
     // box clips. No side may be short of it.
     const canvas = page.locator(".site-example-canvas");
     for (const name of ["top bar", "controls"] as const) {
+      // A desktop walks no route, so the guidance is read on a tablet.
+      await page.setViewportSize({
+        width: name === "top bar" ? 834 : 1280,
+        height: 900,
+      });
       await page.goto(
         name === "top bar"
           ? "/examples/wayfinding"
@@ -3554,11 +3559,20 @@ test.describe("every example", () => {
         await expect(information, where).toHaveCount(0);
         await expect(button, where).toBeFocused();
         if (example !== "wayfinding") continue;
-        // While the visitor walks, the guidance has the top to itself.
         await shell
           .locator("aside")
           .getByRole("button", { name: /^Bookshop/ })
           .click();
+        if (!phone) {
+          // A desktop draws no guidance, and keeps the button (decision 351).
+          await page.getByRole("button", { name: "Show route" }).click();
+          await expect(
+            shell.locator("aside").getByText("Head towards the atrium"),
+          ).toBeVisible();
+          await expect(button, where).toBeVisible();
+          continue;
+        }
+        // While the visitor walks, the guidance has the top to itself.
         await page.getByRole("button", { name: "Start" }).click();
         await expect(
           shell.getByText("Head towards the atrium").first(),
@@ -3718,6 +3732,9 @@ test.describe("every example", () => {
     ).toBeVisible();
     await read("venue explorer, a place");
 
+    // On a tablet: a desktop walks no route.
+    const window = page.viewportSize();
+    await page.setViewportSize({ width: 834, height: 1194 });
     example = await open("/examples/wayfinding");
     await example
       .getByRole("button", { name: /Bookshop/ })
@@ -3734,6 +3751,7 @@ test.describe("every example", () => {
       await example.getByRole("button", { name: "Next step" }).click();
     await expect(example.getByText("You have arrived")).toBeVisible();
     await read("wayfinding, arrived");
+    if (window) await page.setViewportSize(window);
 
     example = await open("/examples/phone-search");
     await example.getByRole("button", { name: "Shops 3 places" }).click();
@@ -4089,7 +4107,7 @@ test.describe("wayfinding example", () => {
     return page.getByRole("region", { name: "Wayfinding example" });
   }
 
-  test("the list and the walk sit in the panel as the shell's own parts do", async ({
+  test("the list and the route sit in the panel as the shell's own parts do", async ({
     page,
   }) => {
     for (const width of [1280, 390]) {
@@ -4111,55 +4129,86 @@ test.describe("wayfinding example", () => {
         example.getByRole("region", { name: "Where to?" }),
       ).toBeFocused();
       await expectListUnderSearch(page, points);
-      // Walking: the summary is a sheet's first row. It starts at the sheet's
-      // very top, the grip drawn over it, with its contents 16 in and End 8
-      // from the top and the side (decision 316). On a desktop the turn is the
-      // panel's top (decision 338), and both are 16 in and 16 under it.
+      // The route: the summary is the panel's first row. It starts at the
+      // panel's very top, a sheet's grip drawn over it, with its contents 16 in
+      // and its button 8 from the top and the side (decision 316): End where
+      // the visitor walks it, and a close on a desktop, where the route is read
+      // with every step under it and no turn is drawn (decisions 338 and 351).
       await example
         .getByRole("button", { name: /Bookshop/ })
         .first()
         .click();
-      await example.getByRole("button", { name: "Start" }).click();
+      const desktop = width === 1280;
+      await example
+        .getByRole("button", { name: desktop ? "Show route" : "Start" })
+        .click();
       const summary = example.locator(".ex-way-stack > *").first();
       const inset = await panelInset(page, summary);
       expect(inset.side, "in from the panel's side").toBe(17);
-      if (width === 1280) {
-        const turn = await example
-          .locator(".kozmos-manoeuvre-card")
-          .boundingBox();
-        const panel = await example.locator("aside").boundingBox();
-        expect(turn, "the turn is the panel's top").toMatchObject({
-          x: panel?.x,
-          y: panel?.y,
-          width: panel?.width,
-        });
-        expect(inset.top, "under the turn").toBe(
-          Math.round(turn?.height ?? 0) + 17,
-        );
-        await expect(
-          example.locator("aside").getByRole("list"),
-          "the steps are in the panel",
-        ).toBeVisible();
-        await expect(
-          example.locator(".kozmos-manoeuvre-card button"),
-          "and the turn opens nothing",
-        ).toHaveCount(0);
-        continue;
-      }
       expect(inset.top, "as far from its top, grip or none").toBe(17);
       const end = await cornerButton(
-        summary.getByRole("button", { name: "End" }),
+        summary.getByRole("button", {
+          name: desktop ? "Close directions" : "End",
+        }),
       );
-      expect(end.top, "End, from the panel's top").toBe(9);
-      expect(end.side, "End, as far from its side").toBe(9);
+      expect(end.top, "the button, from the panel's top").toBe(9);
+      expect(end.side, "the button, as far from its side").toBe(9);
       if (end.fromGrip !== null)
         expect(end.fromGrip).toBeGreaterThanOrEqual(12);
     }
   });
 
+  test("a desktop has no live position: its route is read, every step in the panel (decision 351)", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto("/examples/wayfinding");
+    await hydrated(page);
+    const example = app(page);
+    const panel = example.locator("aside");
+    const stepFree = example.getByRole("button", { name: "Step-free, Off" });
+    const nobody = async (where: string) => {
+      await expect(example.getByLabel(/^You/), where).toHaveCount(0);
+      await expect(
+        example.getByRole("button", { name: /^(Focus|End|Next)/ }),
+        where,
+      ).toHaveCount(0);
+      await expect(
+        example.locator(".kozmos-manoeuvre-card"),
+        where,
+      ).toHaveCount(0);
+    };
+    await nobody("browsing");
+    await expect(stepFree).toHaveCount(0);
+    await example
+      .getByRole("button", { name: /Bookshop/ })
+      .first()
+      .click();
+    await nobody("choosing the way");
+    await expect(stepFree).toBeVisible();
+    await example.getByRole("button", { name: "Show route" }).click();
+    await nobody("the route");
+    await expect(stepFree).toBeVisible();
+    await expect(panel.getByText("Head towards the atrium")).toBeVisible();
+    await expect(panel.getByText("Turn left for the lifts")).toBeVisible();
+    await expect(panel.locator("[aria-current]")).toHaveCount(0);
+    expect(await axeViolations(page)).toEqual([]);
+    // Change, beside To, is the way to another place.
+    await panel.getByRole("button", { name: "Change To" }).click();
+    await expect(panel.getByPlaceholder("Where to?")).toHaveValue("Bookshop");
+    await panel
+      .getByRole("button", { name: /Bookshop/ })
+      .first()
+      .click();
+    await example.getByRole("button", { name: "Show route" }).click();
+    await panel.getByRole("button", { name: "Close directions" }).click();
+    await expect(example.getByText("11 places")).toBeVisible();
+  });
+
   test("step-free takes the location control's place while a route is shown", async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 834, height: 1194 });
     await page.goto("/examples/wayfinding");
     await hydrated(page);
     const example = app(page);
@@ -4224,6 +4273,7 @@ test.describe("wayfinding example", () => {
   test("choose a place, compare the routes, walk the step-free one and rate it", async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 834, height: 1194 });
     await page.goto("/examples/wayfinding");
     await hydrated(page);
     const example = app(page);
