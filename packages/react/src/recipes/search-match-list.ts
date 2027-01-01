@@ -3,6 +3,7 @@ import type {
   POIResultPresentation,
   TravelTimeBand,
 } from "@kozmos-ds/product-contracts";
+import { COLUMNS_CLASS } from "./columns";
 import { poiResultBandLabel, poiResultLocationLabel } from "./poi-result-card";
 
 /**
@@ -16,7 +17,7 @@ import { poiResultBandLabel, poiResultLocationLabel } from "./poi-result-card";
 export const searchMatchesClass = (columns: number) =>
   columns > 1 ? "kozmos-matches" : "kozmos-matches kozmos-matches-ruled";
 /** The matches' grid, and the room it keeps when there are fewer. */
-export const SEARCH_MATCHES_LIST_CLASS = "kozmos-reset kozmos-matches-list";
+export const SEARCH_MATCHES_LIST_CLASS = `kozmos-reset ${COLUMNS_CLASS} kozmos-matches-list`;
 export const SEARCH_MATCH_CLASS =
   "kozmos-reset kozmos-quiet-hover kozmos-match";
 export const SEARCH_MATCH_ICON_CLASS = "kozmos-match-icon";
@@ -32,11 +33,6 @@ export const searchMatchesCountLabel = (count: number) =>
   count === 1 ? "1 match" : `${count} matches`;
 export const searchMatchesNoneLabel = (query: string) =>
   `Nothing called “${query}”.`;
-
-/** The grid's columns, for the stylesheet. */
-export const searchMatchesStyle = (columns: number) => ({
-  "--kz-columns": String(columns),
-});
 
 /** What a match says after its name: where it is, and how far. */
 export function searchMatchWords(

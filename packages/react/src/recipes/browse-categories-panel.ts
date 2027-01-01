@@ -7,6 +7,7 @@
  * (`recipes.framework-free.test.ts`).
  */
 import { cn } from "../utils";
+import { COLUMNS_CLASS, type ColumnsLook, columnsStyle } from "./columns";
 
 /**
  * The panel. Its fill is `kozmos-browse-categories`'s: the background colour
@@ -47,4 +48,12 @@ export const browseCategoriesContentClass = (hasHeader: boolean): string =>
  */
 export const BROWSE_CATEGORIES_GRID_CLASS =
   "m-0 grid list-none grid-cols-4 gap-x-2 gap-y-3 p-0";
+/** More across, in a panel wide enough for them (`kozmos-category-columns`). */
+export const browseCategoriesGrid = (columns: number): ColumnsLook =>
+  columns > 4
+    ? {
+        class: `${COLUMNS_CLASS} kozmos-category-columns`,
+        style: columnsStyle(columns),
+      }
+    : { class: BROWSE_CATEGORIES_GRID_CLASS };
 export const BROWSE_CATEGORIES_ITEM_CLASS = "min-w-0";

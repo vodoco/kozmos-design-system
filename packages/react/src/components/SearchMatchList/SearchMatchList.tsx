@@ -9,6 +9,7 @@ import {
   OPTION_TRAILING_CLASS,
   watchOptionWords,
 } from "../../recipes/option";
+import { columnsStyle } from "../../recipes/columns";
 import {
   SEARCH_MATCH_CLASS,
   SEARCH_MATCH_ICON_CLASS,
@@ -19,7 +20,6 @@ import {
   searchMatchesCountLabel,
   searchMatchesNoneLabel,
   searchMatchesStatusClass,
-  searchMatchesStyle,
   searchMatchLetters,
   searchMatchWords,
 } from "../../recipes/search-match-list";
@@ -157,7 +157,7 @@ const SearchMatchList = React.forwardRef<HTMLDivElement, SearchMatchListProps>(
         <div
           ref={ref}
           className={cn(searchMatchesClass(columns), className)}
-          style={{ ...searchMatchesStyle(columns), ...style }}
+          style={{ ...columnsStyle(columns), ...style }}
           aria-busy={!items || undefined}
           {...props}
         >

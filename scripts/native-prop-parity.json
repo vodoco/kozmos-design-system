@@ -6616,6 +6616,30 @@
       "kind": "idiom",
       "alias": "expanded",
       "why": "`expanded: Binding<Bool>` holds the list open or closed, as SwiftUI's KozmosCombobox takes it."
+    },
+    {
+      "part": "BrowseCategoriesPanel",
+      "prop": "columns",
+      "platform": ["ios", "android"],
+      "kind": "decided",
+      "decision": 354,
+      "why": "Decision 354: a kiosk's parts are the web's alone, React and Vue. `columns` stands more than four tiles across in its wide card (decision 353)."
+    },
+    {
+      "part": "POIResultList",
+      "prop": "columns",
+      "platform": ["ios", "android"],
+      "kind": "decided",
+      "decision": 354,
+      "why": "Decision 354: a kiosk's parts are the web's alone, React and Vue. `columns` stands two results side by side in its wide card (decision 353)."
+    },
+    {
+      "part": "POIDetailPanel",
+      "prop": "columns",
+      "platform": ["ios", "android"],
+      "kind": "decided",
+      "decision": 354,
+      "why": "Decision 354: a kiosk's parts are the web's alone, React and Vue. `columns` stands a place's details beside it in the wide card (decision 353)."
     }
   ]
 }

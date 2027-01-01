@@ -14,6 +14,7 @@ import type { TravelTimeBand } from "@kozmos-ds/product-contracts";
 import { MarkerPin01 } from "@kozmos-ds/icons/vue";
 import {
   cn,
+  columnsStyle,
   OPTION_CONTENT_CLASS,
   OPTION_DESCRIPTION_CLASS,
   OPTION_TRAILING_CLASS,
@@ -26,7 +27,6 @@ import {
   searchMatchesCountLabel,
   searchMatchesNoneLabel,
   searchMatchesStatusClass,
-  searchMatchesStyle,
   searchMatchLetters,
   searchMatchWords,
   watchOptionWords,
@@ -189,7 +189,7 @@ export const KozmosSearchMatchList = defineComponent({
               searchMatchesClass(props.columns),
               normalizeClass(className),
             ),
-            ...styleAttribute(searchMatchesStyle(props.columns), style),
+            ...styleAttribute(columnsStyle(props.columns), style),
             "aria-busy": !props.items || undefined,
             ...rest,
           },

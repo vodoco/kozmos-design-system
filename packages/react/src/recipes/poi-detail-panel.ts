@@ -83,6 +83,13 @@ export const poiDetailActionLook = (primary = false): ActionLook =>
 
 /** The body: the sections, in one column that scrolls with the card. */
 export const POI_DETAIL_BODY_CLASS = "kozmos-poi-body";
+/**
+ * Two columns, in a card wide enough for them: what the place is and its
+ * actions, and the body beside them. The name and the card's buttons stay
+ * across the top.
+ */
+export const POI_DETAIL_COLUMNS_CLASS = "kozmos-poi-columns";
+export const POI_DETAIL_MAIN_CLASS = "kozmos-poi-main";
 export const POI_DETAIL_RESTRICTIONS_CLASS =
   "kozmos-reset kozmos-poi-restrictions";
 export const POI_DETAIL_SECTIONS_CLASS = "kozmos-poi-sections";

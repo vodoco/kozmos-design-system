@@ -413,6 +413,26 @@
     );
     min-inline-size: 0;
   }
+  /* Two columns while each has its room, and one under the other when not. */
+  .kozmos-poi-columns {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 1rem;
+  }
+  .kozmos-poi-main {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 22rem;
+    min-inline-size: 0;
+  }
+  .kozmos-poi-main > * {
+    flex-shrink: 0;
+  }
+  .kozmos-poi-columns > .kozmos-poi-body {
+    flex: 1 1 18rem;
+    min-inline-size: 0;
+    padding-top: 0;
+  }
   .kozmos-poi-body {
     display: flex;
     flex-direction: column;
@@ -558,7 +578,7 @@
     padding: 0.75rem;
   }
   /* The last thing in a card, it leaves the 16 the others end with. */
-  .kozmos-poi-detail
+  :is(.kozmos-poi-detail, .kozmos-poi-main)
     > :has(> .kozmos-poi-action-message):not(
       :has(
         ~ :is(.kozmos-poi-summary, .kozmos-poi-body:not(:empty)),

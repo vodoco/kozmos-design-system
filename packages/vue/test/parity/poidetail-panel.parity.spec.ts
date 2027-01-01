@@ -496,6 +496,10 @@ describe("KozmosPOIDetailPanel draws what React's POIDetailPanel draws", () => {
       },
       "kozmos-poi-body",
     ],
+    "two columns, what is under the facts beside them": [
+      { columns: 2, details: restaurantDetails, own: "A QR code" },
+      "kozmos-poi-main",
+    ],
     "attributes on the article": [
       { id: "place", "data-place": "burger-king", tabIndex: -1, dir: "rtl" },
       'data-place="burger-king"',
@@ -513,6 +517,15 @@ describe("KozmosPOIDetailPanel draws what React's POIDetailPanel draws", () => {
       poi: { ...poi, services: [], description: undefined },
     });
     expect(react).not.toContain("kozmos-poi-body");
+    expect(vue).toBe(react);
+  });
+
+  it("keeps one column when there is nothing to put in the second", async () => {
+    const { react, vue } = await both({
+      poi: { ...poi, services: [], description: undefined },
+      columns: 2,
+    });
+    expect(react).not.toContain("kozmos-poi-columns");
     expect(vue).toBe(react);
   });
 

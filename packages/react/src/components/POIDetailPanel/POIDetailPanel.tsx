@@ -22,6 +22,7 @@ import {
   POI_DETAIL_CHIP_CLASS,
   POI_DETAIL_CHIPS_CLASS,
   poiDetailClass,
+  POI_DETAIL_COLUMNS_CLASS,
   POI_DETAIL_ESTIMATE_CLASS,
   POI_DETAIL_GO_ICON_SIZE,
   POI_DETAIL_HEADER_CLASS,
@@ -31,6 +32,7 @@ import {
   POI_DETAIL_INTRO_CLASS,
   POI_DETAIL_LOCATION_CLASS,
   POI_DETAIL_LOGO_CLASS,
+  POI_DETAIL_MAIN_CLASS,
   POI_DETAIL_MESSAGE_CLASS,
   POI_DETAIL_RESTRICTIONS_CLASS,
   POI_DETAIL_SECTION_HEADING_CLASS,
@@ -141,6 +143,13 @@ export interface POIDetailPanelProps extends Omit<
   readLessLabel?: string;
   tagsLabel?: string;
   presentation?: "inline" | "sheet" | "panel";
+  /**
+   * 2 stands what is under the place's facts, its `children` among it, beside
+   * them, in a card wide enough for both: a wide kiosk's, say. The name and
+   * the card's buttons stay across the top. A card with less room, or larger
+   * text, keeps the one column.
+   */
+  columns?: 1 | 2;
   titleLevel?: 2 | 3;
   /**
    * The product's own content, drawn last in the body, inside its padding
@@ -223,6 +232,7 @@ const POIDetailPanel = React.forwardRef<HTMLElement, POIDetailPanelProps>(
       readLessLabel = "Read less",
       tagsLabel = "Tags",
       presentation = "inline",
+      columns = 1,
       titleLevel = 2,
       children,
       ...props
@@ -244,6 +254,190 @@ const POIDetailPanel = React.forwardRef<HTMLElement, POIDetailPanelProps>(
     const SectionHeading = poiDetailSectionTag(titleLevel);
     const restriction = poiDetailRestriction(poi);
     const hasBody = drawsSomething(children) || poiDetailHasBody(poi, details);
+    const main = (
+      <>
+        <div className={POI_DETAIL_LOCATION_CLASS}>
+          {locationLabel && <p>{locationLabel}</p>}
+          {poi.availabilityLabel && (
+            <p
+              className={POI_DETAIL_AVAILABILITY_CLASS}
+              data-availability={poi.availability ?? "unknown"}
+            >
+              {poi.availabilityLabel}
+            </p>
+          )}
+        </div>
+        {poi.description && (
+          <p className={POI_DETAIL_INTRO_CLASS}>{poi.description}</p>
+        )}
+        {(actions.length > 0 ||
+          hostActions.length > 0 ||
+          Boolean(details?.supplementaryActions?.length)) && (
+          <div
+            key={poi.id}
+            className={POI_DETAIL_ACTIONS_CLASS}
+            role="group"
+            aria-label={actionsLabel}
+            tabIndex={0}
+            onKeyDown={scrollHorizontalWithKeyboard}
+            onFocusCapture={revealInPOIActions}
+          >
+            {actions.map((action) => {
+              const state = actionStates[action];
+              const navigate = action === "navigate";
+              const wait = poiDetailWait(state);
+              const { second, name } = poiDetailActionWords({
+                action,
+                label: actionLabels[action],
+                wait,
+                estimate: details?.travelEstimate,
+                breakdownLabel,
+              });
+              return (
+                <Button
+                  key={action}
+                  className={poiDetailActionClass(navigate)}
+                  disabled={state?.disabled}
+                  isLoading={state?.loading}
+                  onClick={() => onAction(action, poi.id)}
+                  type="button"
+                  {...poiDetailActionLook(navigate)}
+                  aria-label={name}
+                >
+                  {/* The spinner takes the arrow's place. */}
+                  {navigate && !state?.loading && (
+                    <Navigation
+                      aria-hidden="true"
+                      size={POI_DETAIL_GO_ICON_SIZE}
+                    />
+                  )}
+                  <span>
+                    {actionLabels[action]}
+                    {second && (
+                      <small className={POI_DETAIL_ESTIMATE_CLASS}>
+                        {" "}
+                        {second}
+                      </small>
+                    )}
+                  </span>
+                </Button>
+              );
+            })}
+            {details?.supplementaryActions?.map(({ action, label }) => {
+              const state = supplementaryActionStates[action];
+              const wait = poiDetailWait(state);
+              return (
+                <Button
+                  key={action}
+                  className={poiDetailActionClass()}
+                  {...poiDetailActionLook()}
+                  type="button"
+                  disabled={!onSupplementaryAction || state?.disabled}
+                  isLoading={state?.loading}
+                  onClick={() => onSupplementaryAction?.(action, poi.id)}
+                  aria-label={poiDetailWaitingName(label, wait)}
+                >
+                  {label}
+                </Button>
+              );
+            })}
+            {hostActions.map(({ id, label, iconName, disabled }) => {
+              const state = hostActionStates[id];
+              const wait = poiDetailWait(state);
+              const HostIcon = givenIcon(icons, iconName);
+              return (
+                <Button
+                  key={`host-${id}`}
+                  className={poiDetailActionClass()}
+                  {...poiDetailActionLook()}
+                  type="button"
+                  disabled={!onHostAction || disabled || state?.disabled}
+                  isLoading={state?.loading}
+                  onClick={() => onHostAction?.(id, poi.id)}
+                  aria-label={poiDetailWaitingName(label, wait)}
+                >
+                  {!state?.loading && HostIcon && (
+                    <HostIcon
+                      aria-hidden="true"
+                      className={POI_DETAIL_HOST_ICON_CLASS}
+                    />
+                  )}
+                  {label}
+                </Button>
+              );
+            })}
+          </div>
+        )}
+        {breakdownLabel && (
+          // Said as part of Navigate's name, after its time, so hidden here
+          // rather than heard twice.
+          <p aria-hidden="true" className={POI_DETAIL_BREAKDOWN_CLASS}>
+            {breakdownLabel}
+          </p>
+        )}
+        {poi.actions.map((action) => (
+          <ActionMessage key={action} state={actionStates[action]} />
+        ))}
+        {details?.supplementaryActions?.map(({ action }) => (
+          <ActionMessage
+            key={action}
+            state={supplementaryActionStates[action]}
+          />
+        ))}
+        {hostActions.map(({ id }) => (
+          <ActionMessage key={`host-${id}`} state={hostActionStates[id]} />
+        ))}
+        {details && <POIDetailSummaryStrip details={details} />}
+      </>
+    );
+    const body = hasBody && (
+      <div className={POI_DETAIL_BODY_CLASS}>
+        {restriction && (
+          <section
+            aria-label={accessRestrictionsHeading}
+            className={POI_DETAIL_RESTRICTIONS_CLASS}
+          >
+            {restriction}
+          </section>
+        )}
+        <POIMediaGallery
+          key={`media-${poi.id}`}
+          label={mediaLabel}
+          media={poi.media}
+          positionLabel={mediaPositionLabel}
+          previousLabel={mediaPreviousLabel}
+          nextLabel={mediaNextLabel}
+          unavailableLabel={mediaUnavailableLabel}
+          controlsLabel={mediaControlsLabel}
+        />
+        {Boolean(poi.services?.length) && (
+          <section aria-label={servicesHeading}>
+            <SectionHeading className={POI_DETAIL_SECTION_HEADING_CLASS}>
+              {servicesHeading}
+            </SectionHeading>
+            <ul className={POI_DETAIL_CHIPS_CLASS}>
+              {poi.services!.map((service) => (
+                <li className={POI_DETAIL_CHIP_CLASS} key={service.id}>
+                  <POIDetailAttribute item={service} icons={icons} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {details && (
+          <POIDetailContent
+            key={poi.id}
+            details={details}
+            icons={icons}
+            titleLevel={titleLevel}
+            readMoreLabel={readMoreLabel}
+            readLessLabel={readLessLabel}
+            tagsLabel={tagsLabel}
+          />
+        )}
+        {children}
+      </div>
+    );
     return (
       // The SDK's touch geometry under any density (decision 89).
       <DensityScope density="touch" asChild>
@@ -311,185 +505,16 @@ const POIDetailPanel = React.forwardRef<HTMLElement, POIDetailPanelProps>(
               )}
             </div>
           </header>
-          <div className={POI_DETAIL_LOCATION_CLASS}>
-            {locationLabel && <p>{locationLabel}</p>}
-            {poi.availabilityLabel && (
-              <p
-                className={POI_DETAIL_AVAILABILITY_CLASS}
-                data-availability={poi.availability ?? "unknown"}
-              >
-                {poi.availabilityLabel}
-              </p>
-            )}
-          </div>
-          {poi.description && (
-            <p className={POI_DETAIL_INTRO_CLASS}>{poi.description}</p>
-          )}
-          {(actions.length > 0 ||
-            hostActions.length > 0 ||
-            Boolean(details?.supplementaryActions?.length)) && (
-            <div
-              key={poi.id}
-              className={POI_DETAIL_ACTIONS_CLASS}
-              role="group"
-              aria-label={actionsLabel}
-              tabIndex={0}
-              onKeyDown={scrollHorizontalWithKeyboard}
-              onFocusCapture={revealInPOIActions}
-            >
-              {actions.map((action) => {
-                const state = actionStates[action];
-                const navigate = action === "navigate";
-                const wait = poiDetailWait(state);
-                const { second, name } = poiDetailActionWords({
-                  action,
-                  label: actionLabels[action],
-                  wait,
-                  estimate: details?.travelEstimate,
-                  breakdownLabel,
-                });
-                return (
-                  <Button
-                    key={action}
-                    className={poiDetailActionClass(navigate)}
-                    disabled={state?.disabled}
-                    isLoading={state?.loading}
-                    onClick={() => onAction(action, poi.id)}
-                    type="button"
-                    {...poiDetailActionLook(navigate)}
-                    aria-label={name}
-                  >
-                    {/* The spinner takes the arrow's place. */}
-                    {navigate && !state?.loading && (
-                      <Navigation
-                        aria-hidden="true"
-                        size={POI_DETAIL_GO_ICON_SIZE}
-                      />
-                    )}
-                    <span>
-                      {actionLabels[action]}
-                      {second && (
-                        <small className={POI_DETAIL_ESTIMATE_CLASS}>
-                          {" "}
-                          {second}
-                        </small>
-                      )}
-                    </span>
-                  </Button>
-                );
-              })}
-              {details?.supplementaryActions?.map(({ action, label }) => {
-                const state = supplementaryActionStates[action];
-                const wait = poiDetailWait(state);
-                return (
-                  <Button
-                    key={action}
-                    className={poiDetailActionClass()}
-                    {...poiDetailActionLook()}
-                    type="button"
-                    disabled={!onSupplementaryAction || state?.disabled}
-                    isLoading={state?.loading}
-                    onClick={() => onSupplementaryAction?.(action, poi.id)}
-                    aria-label={poiDetailWaitingName(label, wait)}
-                  >
-                    {label}
-                  </Button>
-                );
-              })}
-              {hostActions.map(({ id, label, iconName, disabled }) => {
-                const state = hostActionStates[id];
-                const wait = poiDetailWait(state);
-                const HostIcon = givenIcon(icons, iconName);
-                return (
-                  <Button
-                    key={`host-${id}`}
-                    className={poiDetailActionClass()}
-                    {...poiDetailActionLook()}
-                    type="button"
-                    disabled={!onHostAction || disabled || state?.disabled}
-                    isLoading={state?.loading}
-                    onClick={() => onHostAction?.(id, poi.id)}
-                    aria-label={poiDetailWaitingName(label, wait)}
-                  >
-                    {!state?.loading && HostIcon && (
-                      <HostIcon
-                        aria-hidden="true"
-                        className={POI_DETAIL_HOST_ICON_CLASS}
-                      />
-                    )}
-                    {label}
-                  </Button>
-                );
-              })}
+          {columns === 2 && body ? (
+            <div className={POI_DETAIL_COLUMNS_CLASS}>
+              <div className={POI_DETAIL_MAIN_CLASS}>{main}</div>
+              {body}
             </div>
-          )}
-          {breakdownLabel && (
-            // Said as part of Navigate's name, after its time, so hidden here
-            // rather than heard twice.
-            <p aria-hidden="true" className={POI_DETAIL_BREAKDOWN_CLASS}>
-              {breakdownLabel}
-            </p>
-          )}
-          {poi.actions.map((action) => (
-            <ActionMessage key={action} state={actionStates[action]} />
-          ))}
-          {details?.supplementaryActions?.map(({ action }) => (
-            <ActionMessage
-              key={action}
-              state={supplementaryActionStates[action]}
-            />
-          ))}
-          {hostActions.map(({ id }) => (
-            <ActionMessage key={`host-${id}`} state={hostActionStates[id]} />
-          ))}
-          {details && <POIDetailSummaryStrip details={details} />}
-          {hasBody && (
-            <div className={POI_DETAIL_BODY_CLASS}>
-              {restriction && (
-                <section
-                  aria-label={accessRestrictionsHeading}
-                  className={POI_DETAIL_RESTRICTIONS_CLASS}
-                >
-                  {restriction}
-                </section>
-              )}
-              <POIMediaGallery
-                key={`media-${poi.id}`}
-                label={mediaLabel}
-                media={poi.media}
-                positionLabel={mediaPositionLabel}
-                previousLabel={mediaPreviousLabel}
-                nextLabel={mediaNextLabel}
-                unavailableLabel={mediaUnavailableLabel}
-                controlsLabel={mediaControlsLabel}
-              />
-              {Boolean(poi.services?.length) && (
-                <section aria-label={servicesHeading}>
-                  <SectionHeading className={POI_DETAIL_SECTION_HEADING_CLASS}>
-                    {servicesHeading}
-                  </SectionHeading>
-                  <ul className={POI_DETAIL_CHIPS_CLASS}>
-                    {poi.services!.map((service) => (
-                      <li className={POI_DETAIL_CHIP_CLASS} key={service.id}>
-                        <POIDetailAttribute item={service} icons={icons} />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-              {details && (
-                <POIDetailContent
-                  key={poi.id}
-                  details={details}
-                  icons={icons}
-                  titleLevel={titleLevel}
-                  readMoreLabel={readMoreLabel}
-                  readLessLabel={readLessLabel}
-                  tagsLabel={tagsLabel}
-                />
-              )}
-              {children}
-            </div>
+          ) : (
+            <>
+              {main}
+              {body}
+            </>
           )}
         </article>
       </DensityScope>

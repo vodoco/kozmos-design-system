@@ -129,6 +129,50 @@
     padding-inline: 0.75rem;
   }
 
+  /* A list in columns: as many as asked for, each as wide as its list says or
+     more, so fewer where there is less room or the text is larger. */
+  .kozmos-columns {
+    --kz-gaps: (var(--kz-columns) - 1) * var(--kz-between);
+    display: grid;
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(
+        min(
+          var(--kz-most, 100%),
+          max(
+            var(--kz-least),
+            (100% - var(--kz-gaps)) / var(--kz-columns) - 0.1px
+          )
+        ),
+        1fr
+      )
+    );
+    column-gap: var(--kz-between);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .kozmos-columns > * {
+    min-width: 0;
+  }
+  /* BrowseCategoriesPanel's tiles: four across at the least, as it has always
+     drawn them. */
+  .kozmos-category-columns {
+    --kz-least: 4.5rem;
+    --kz-most: calc((100% - 1.5rem) / 4 - 0.1px);
+    --kz-between: 0.5rem;
+    row-gap: 0.75rem;
+  }
+  /* POIResultList's cards. A group is a list of its own, so it takes the row. */
+  .kozmos-result-columns {
+    --kz-least: 16rem;
+    --kz-between: 0.75rem;
+    row-gap: 0.75rem;
+  }
+  .kozmos-result-columns > [data-result-group] {
+    grid-column: 1 / -1;
+  }
+
   /* SearchMatchList. Its rows and its words for none lie in one cell, so the
      room is the rows' whatever is said. An empty row is a match's height. */
   .kozmos-matches,
@@ -139,24 +183,9 @@
   .kozmos-matches > * {
     grid-area: 1 / 1;
   }
-  /* As many columns as asked for, each 11rem or more: fewer where the list is
-     narrow or its text large. */
   .kozmos-matches-list {
-    --kz-gaps: (var(--kz-columns) - 1) * 1.5rem;
-    grid-template-columns: repeat(
-      auto-fill,
-      minmax(
-        min(
-          100%,
-          max(11rem, (100% - var(--kz-gaps)) / var(--kz-columns) - 0.1px)
-        ),
-        1fr
-      )
-    );
-    column-gap: 1.5rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+    --kz-least: 11rem;
+    --kz-between: 1.5rem;
   }
   .kozmos-matches-list > li {
     display: grid;

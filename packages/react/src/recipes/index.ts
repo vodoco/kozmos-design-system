@@ -32,6 +32,7 @@ export * from "./card";
 export * from "./category-field";
 export * from "./category-tile";
 export * from "./category-tint";
+export * from "./columns";
 export * from "./character-count";
 export * from "./checkbox";
 export * from "./chip";
