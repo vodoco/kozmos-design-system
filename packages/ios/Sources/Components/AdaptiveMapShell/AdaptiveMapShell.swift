@@ -488,7 +488,8 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         self.onLayoutChange = onLayoutChange
         self.topBar = topBar()
         self.panel = panel()
-        self.panelHeader = PanelHeader.self == EmptyView.self ? nil : AnyView(panelHeader())
+        let header = panelHeader()
+        self.panelHeader = header is EmptyView || (header as? KozmosMapShellMaybe)?.isNothing == true ? nil : AnyView(header)
         self.hasControls = Controls.self != EmptyView.self
         self.hasTopBar = TopBar.self != EmptyView.self
         self.hasPanel = Panel.self != EmptyView.self

@@ -197,6 +197,13 @@ struct KozmosMapShellRegions: Equatable {
     private static func length(_ value: Double) -> CGFloat { value.isFinite ? CGFloat(max(0, value)) : 0 }
 }
 
+/// A slot whose builder is an `if`: it holds nothing while that is false, and
+/// is then no slot, as React's undefined one is.
+protocol KozmosMapShellMaybe { var isNothing: Bool { get } }
+extension Optional: KozmosMapShellMaybe where Wrapped: View {
+    var isNothing: Bool { self == nil }
+}
+
 /// What the turn over a sheet stands in: itself, or, taller than the room the
 /// sheet leaves it, a scroll view that is as tall as the room.
 struct KozmosMapShellTurnRoom: ViewModifier {

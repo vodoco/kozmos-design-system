@@ -114,6 +114,45 @@ final class KozmosMapShellSheetStandsTests: XCTestCase {
         }
     }
 
+    /// The same as it is pulled up and put away on the screen, where the turn
+    /// goes only once the sheet has slid over it.
+    @MainActor func testTheTurnGoesAndComesBackAsTheSheetMoves() async throws {
+        final class Model: ObservableObject { @Published var detent = KozmosMapPanelDetent.collapsed }
+        struct Screen: View {
+            @ObservedObject var model: Model
+            var body: some View {
+                KozmosAdaptiveMapShell(
+                    panelDetent: $model.detent, panelDetents: [.collapsed, .large], map: { Color.gray }, mapStatusContent: { EmptyView() }, controls: { EmptyView() },
+                    topBar: { KozmosManoeuvreCard(type: .left, instruction: "Turn left", isExpanded: false, onToggle: {}) { Text("Steps") } },
+                    panel: { KozmosPanelScrollView { Text("Summary").frame(height: 300) } })
+            }
+        }
+        let model = Model()
+        try await inspectAccessibility(Screen(model: model), size: Self.side) { window in
+            for (detent, heard) in [(KozmosMapPanelDetent.collapsed, true), (.large, false), (.collapsed, true)] {
+                withAnimation(KozmosMotion.standard) { model.detent = detent }
+                try await Task.sleep(nanoseconds: 800_000_000)
+                XCTAssertEqual(self.accessibilityElements(window).contains { $0.accessibilityLabel == "Turn left" }, heard, "\(detent)\n\(self.describeAccessibility(window))")
+            }
+        }
+    }
+
+    /// A header an app gives only some of its pages is no header on the others,
+    /// as React's undefined one is: the page's own top is under the grip.
+    @MainActor func testAHeaderThatIsNotThereIsNoHeader() {
+        func top(_ header: Bool) -> [CGFloat] {
+            let shell = KozmosAdaptiveMapShell(
+                panelDetents: [.collapsed, .large], map: { Color.gray }, mapStatusContent: { EmptyView() }, controls: { EmptyView() },
+                topBar: { EmptyView() }, panel: { Text("Steps") }, panelHeader: { if header { Text("Summary") } })
+            return [shell.panelHeaderTop(isRegularWidth: false), shell.panelContentTop(isRegularWidth: false).inset]
+        }
+        let without = KozmosAdaptiveMapShell(
+            panelDetents: [.collapsed, .large], map: { Color.gray }, mapStatusContent: { EmptyView() }, controls: { EmptyView() },
+            topBar: { EmptyView() }, panel: { Text("Steps") })
+        XCTAssertEqual(top(false), [without.panelHeaderTop(isRegularWidth: false), without.panelContentTop(isRegularWidth: false).inset])
+        XCTAssertNotEqual(top(true), top(false))
+    }
+
     /// A bar that is no turn, an app's notice, is across the map beside the
     /// column, with the corners under it.
     @MainActor func testAnyOtherBarStandsBesideTheColumn() async throws {
