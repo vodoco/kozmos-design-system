@@ -5,7 +5,7 @@
  * `KozmosTimeline…` build their elements from it. Framework-free
  * (`recipes.framework-free.test.ts`).
  */
-export const TIMELINE_CLASS = "relative";
+export const TIMELINE_CLASS = "kozmos-own-spacing relative";
 
 /**
  * The compact density, set on the list for every part inside it: the same
@@ -37,9 +37,9 @@ export const TIMELINE_TIME_CLASS =
   "mb-1 block text-sm font-normal text-muted-foreground";
 
 export const TIMELINE_TITLE_CLASS =
-  "mb-1 flex items-center text-base font-semibold last:mb-0";
+  "kozmos-own-spacing mb-1 flex items-center text-base font-semibold last:mb-0";
 
 export const TIMELINE_DESCRIPTION_CLASS =
-  "mb-1 text-sm font-normal text-muted-foreground last:mb-0";
+  "kozmos-own-spacing mb-1 text-sm font-normal text-muted-foreground last:mb-0";
 
 export type TimelineDensity = "default" | "compact";

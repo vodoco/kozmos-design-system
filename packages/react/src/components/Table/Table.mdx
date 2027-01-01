@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as TableStories from "./Table.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -11,9 +11,7 @@ Styled semantic table parts for headers, body rows, cells, footers and captions.
 The wrapper supports horizontal overflow and keyboard scrolling. Rows can be selected and headers sorted (below); the
 order of the rows and data loading remain the host's.
 
-<Canvas>
-  <Story of={TableStories.Default} />
-</Canvas>
+<Canvas of={TableStories.Default} />
 
 ## Framed
 
@@ -25,9 +23,7 @@ page's table runs edge to edge and existing tables do not change.
 A selected row (`data-state="selected"`) draws no divider under it (decision 207, GAP-250): its fill is the
 divider's own colour in dark. The 1px stays, drawn in no colour, so no row moves when the selection does.
 
-<Canvas>
-  <Story of={TableStories.Framed} />
-</Canvas>
+<Canvas of={TableStories.Framed} />
 
 <Controls of={TableStories.Framed} />
 
@@ -45,9 +41,7 @@ SwiftUI's `KozmosTable(rows, density: .compact)` and Compose's `KozmosTable(dens
 the web's on touch: a row of words 36, the header and a row with a checkbox 44. A phone app has no density around the
 table to follow, so it is the parameter's alone, and a table given none is the roomy one.
 
-<Canvas>
-  <Story of={TableStories.Compact} />
-</Canvas>
+<Canvas of={TableStories.Compact} />
 
 <PlatformSnippets
     react={`
@@ -280,9 +274,7 @@ draws a row's checkbox and `KozmosTableSelectAllCell` the header's, with the cou
 A row's box is disabled alone with `disabled` on `TableRowSelect`, and the header's with it on `TableSelectAll`; Compose's
 are `KozmosTableRow(selectEnabled = false)` and `KozmosTableSelectAllCell(enabled = false)`.
 
-<Canvas>
-  <Story of={TableStories.Selectable} />
-</Canvas>
+<Canvas of={TableStories.Selectable} />
 
 <PlatformSnippets
     react={`
@@ -462,9 +454,7 @@ in the words `sortLabel` gives: "Sorted ascending", "Sorted descending" or "Not 
 heading and a button and the order as its value; TalkBack hears the order as the button's state. The app orders the
 rows, on every platform.
 
-<Canvas>
-  <Story of={TableStories.SortableNumeric} />
-</Canvas>
+<Canvas of={TableStories.SortableNumeric} />
 
 <PlatformSnippets
     react={`

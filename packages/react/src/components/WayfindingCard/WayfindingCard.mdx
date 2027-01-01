@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as WayfindingCardStories from "./WayfindingCard.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -13,9 +13,7 @@ Displays route-planning content with an optional close action. Localize
 replacements for those accessible names. Navigation actions do not submit a
 surrounding form.
 
-<Canvas>
-  <Story of={WayfindingCardStories.Default} />
-</Canvas>
+<Canvas of={WayfindingCardStories.Default} />
 
 <Controls />
 

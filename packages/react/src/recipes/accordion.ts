@@ -17,7 +17,7 @@ export const ACCORDION_ITEM_CLASS = "border-b";
 
 /** The trigger's heading. */
 export const accordionHeaderClass = (boxed: boolean) =>
-  boxed ? "kozmos-reset" : "flex";
+  boxed ? "kozmos-reset" : "m-0 flex";
 
 /**
  * The trigger, its words from the start, before the app's class. The default

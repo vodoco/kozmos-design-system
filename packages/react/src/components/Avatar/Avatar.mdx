@@ -1,5 +1,5 @@
 
-import { Canvas, Meta, Story, Source } from "@storybook/blocks";
+import { Canvas, Meta, Source } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as AvatarStories from './Avatar.stories';
 import { PlatformSnippets } from '../PlatformSnippets';
@@ -10,9 +10,7 @@ import { PlatformSnippets } from '../PlatformSnippets';
 
 An image element with a fallback for representing the user.
 
-<Canvas>
-  <Story of={AvatarStories.Default} />
-</Canvas>
+<Canvas of={AvatarStories.Default} />
 
 <Controls />
 

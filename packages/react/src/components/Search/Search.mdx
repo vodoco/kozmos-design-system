@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as SearchStories from "./Search.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -10,9 +10,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 A search input with a leading search icon, optional field label and validation message.
 Use Search for a form field; use SearchBar when you need a clear action and a trailing map-toolbar control.
 
-<Canvas>
-  <Story of={SearchStories.Default} />
-</Canvas>
+<Canvas of={SearchStories.Default} />
 
 <Controls />
 
@@ -99,9 +97,7 @@ on Compose "Read only" in TalkBack's state of the field, or your `readOnlyLabel`
 For a search by a visitor's own name or address, `autoComplete` has the browser offer it, and Compose's `autoComplete`, a
 `KozmosAutoComplete`, has the phone (GAP-474).
 
-<Canvas>
-  <Story of={SearchStories.Clearable} />
-</Canvas>
+<Canvas of={SearchStories.Clearable} />
 
 <PlatformSnippets
     react={`

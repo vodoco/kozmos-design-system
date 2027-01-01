@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as RatingStories from "./Rating.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -14,9 +14,7 @@ Each star to choose is a 44 by 44 target with its 24 star in the middle and no g
 mouse as on touch (decision 311). Five are 220 wide; where a longer scale has less room than it needs,
 its stars go on to a second row. A read-only rating's stars stay 4 apart.
 
-<Canvas>
-  <Story of={RatingStories.Default} />
-</Canvas>
+<Canvas of={RatingStories.Default} />
 
 <Controls />
 
@@ -35,13 +33,9 @@ SwiftUI's `KozmosRating` takes both, as `size: .sm` and `thumbsUpFirst: true`, a
 stand as far apart as large ones. The read-only rating takes the size too: its stars and thumbs of either size stand 4
 apart. VoiceOver and TalkBack go through the thumbs in the order drawn.
 
-<Canvas>
-  <Story of={RatingStories.SmallThumbs} />
-</Canvas>
+<Canvas of={RatingStories.SmallThumbs} />
 
-<Canvas>
-  <Story of={RatingStories.Small} />
-</Canvas>
+<Canvas of={RatingStories.Small} />
 
 <PlatformSnippets
     react={`
@@ -135,9 +129,7 @@ The accessible name states the rounded value, "Rated 4.5 out of 5 stars", and `v
 The half is the filled star clipped to its inline start, the right half in a right-to-left page.
 Editing stays whole stars. SwiftUI's `KozmosRating(rating:)` and Compose's `KozmosRating(rating = …)` take the score.
 
-<Canvas>
-  <Story of={RatingStories.ReadOnlyHalves} />
-</Canvas>
+<Canvas of={RatingStories.ReadOnlyHalves} />
 
 ## Implementation
 

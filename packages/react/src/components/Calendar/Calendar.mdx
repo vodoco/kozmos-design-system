@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as CalendarStories from "./Calendar.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -16,9 +16,7 @@ range's days on theme/100, and another month's days in ink 400.
 Days are `YYYY-MM-DD` strings, as DatePicker's value is, and a month is `YYYY-MM`. Calendar draws
 no surface of its own: DatePicker opens it in a Popover, and a page can set it on a Card.
 
-<Canvas>
-  <Story of={CalendarStories.Default} />
-</Canvas>
+<Canvas of={CalendarStories.Default} />
 
 <Controls />
 
@@ -31,9 +29,7 @@ a new range. While a range has a start and no end, the day under the pointer or 
 where it would end. `value` with `onValueChange` controls it; `defaultValue` leaves it to the
 calendar.
 
-<Canvas>
-  <Story of={CalendarStories.TwoMonths} />
-</Canvas>
+<Canvas of={CalendarStories.TwoMonths} />
 
 `months={2}` shows two months side by side, 12 apart, and wraps them under each other where they do
 not fit. The first month shown is the value's, else today's; `month` with `onMonthChange` controls
@@ -47,9 +43,7 @@ the bound. `isDateUnavailable` closes any day a product decides, such as a venue
 those are muted too, and the keyboard still reaches them, so a reader hears that they exist and
 that they are unavailable. A range may cross a closed day; only its ends must be open.
 
-<Canvas>
-  <Story of={CalendarStories.Unavailable} />
-</Canvas>
+<Canvas of={CalendarStories.Unavailable} />
 
 ## The keyboard
 
@@ -109,9 +103,7 @@ none (Firefox). Pass `locale` when you render on the server, where there is no d
 
 Right to left, the week starts at the right, the arrows follow the page and the chevrons turn.
 
-<Canvas>
-  <Story of={CalendarStories.RightToLeft} />
-</Canvas>
+<Canvas of={CalendarStories.RightToLeft} />
 
 ## Accessibility
 

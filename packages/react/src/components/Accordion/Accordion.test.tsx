@@ -44,7 +44,7 @@ describe("Accordion", () => {
 
     expect(root.getAttribute("class")).toBeNull();
     expect(item.className).toBe("border-b");
-    expect(header.className).toBe("flex");
+    expect(header.className).toBe("m-0 flex");
     expect(trigger.className).toBe(
       "flex flex-1 items-center justify-between py-4 text-start text-sm font-medium transition-all hover:underline disabled:text-disabled-foreground disabled:no-underline [&[aria-expanded=true]>svg]:rotate-180",
     );

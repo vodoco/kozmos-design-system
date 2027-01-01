@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as TextStories from "./Text.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -10,9 +10,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 Applies Kozmos typography, colour, alignment and optional truncation to body text.
 Choose a semantic element with `as`, or use Heading for a heading with a level-based type scale.
 
-<Canvas>
-  <Story of={TextStories.Default} />
-</Canvas>
+<Canvas of={TextStories.Default} />
 
 <Controls />
 

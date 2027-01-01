@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as ProgressStories from "./Progress.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -21,9 +21,7 @@ its centre, for a count out of a total (decision 131): see "Circular" below.
 
 Web honours both the operating system and `DesignConfigProvider` reduced-motion settings. In forced-colour mode it uses the user's system palette, as the bar does (Highlight on a GrayText track), and omits decorative dashes, preserving the distinction between selected/travelled and remaining distance without relying on a gradient.
 
-<Canvas>
-  <Story of={ProgressStories.Default} />
-</Canvas>
+<Canvas of={ProgressStories.Default} />
 
 <Controls />
 

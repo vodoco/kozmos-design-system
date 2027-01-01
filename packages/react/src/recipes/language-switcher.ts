@@ -107,8 +107,9 @@ export const LANGUAGE_SWITCHER_ITEM_CLASS =
  * text is often not announced.
  */
 export const languageSwitcherPendingClass = (pending: boolean): string =>
-  pending ? "mt-2 text-sm text-muted-foreground" : "sr-only";
+  pending ? "m-0 mt-2 text-sm text-muted-foreground" : "sr-only";
 
 /** The failure, and its retry. */
 export const LANGUAGE_SWITCHER_ERROR_CLASS =
   "mt-2 text-sm text-destructive-text";
+export const LANGUAGE_SWITCHER_ERROR_TEXT_CLASS = "m-0";

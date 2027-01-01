@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as BackdropStories from "./Backdrop.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -39,9 +39,7 @@ Dialog opened then does, and a popover opened while the backdrop is up is drawn 
 the backdrop was portalled it was drawn in the page, under every popover. A tour's step card
 (TourStep) sits a layer above its own backdrop.
 
-<Canvas>
-  <Story of={BackdropStories.Default} />
-</Canvas>
+<Canvas of={BackdropStories.Default} />
 
 <Controls />
 
@@ -87,17 +85,11 @@ is left out, as React leaves out an element's empty box), passes it as the targe
 glides the cut-out when what is lit changes, a new target or a view marked with it coming or
 going, as React's does.
 
-<Canvas>
-  <Story of={BackdropStories.Target} />
-</Canvas>
+<Canvas of={BackdropStories.Target} />
 
-<Canvas>
-  <Story of={BackdropStories.TargetList} />
-</Canvas>
+<Canvas of={BackdropStories.TargetList} />
 
-<Canvas>
-  <Story of={BackdropStories.MovingTarget} />
-</Canvas>
+<Canvas of={BackdropStories.MovingTarget} />
 
 ## Implementation
 

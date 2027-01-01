@@ -640,8 +640,10 @@
      mark at the end of that room, dot under dot. */
   .kozmos-empty-state-list,
   .kozmos-text-list {
-    list-style: disc;
+    margin: 0;
+    padding: 0;
     padding-inline-start: 1.25rem;
+    list-style: disc;
   }
   ol.kozmos-text-list {
     list-style: decimal;
@@ -3058,6 +3060,16 @@
      its icon keeps its name and gives the arc its place. */
   .kozmos-button-size-icon > .kozmos-button-loader ~ :is(svg, img) {
     @apply sr-only;
+  }
+  /* The spacing of a title, a line or a list a part draws and its caller may
+     give a class: none of its page's own for its elements (GAP-672). Owned,
+     so one class strong: the caller's own class still wins, and so does a
+     corner's title's (owned-corner.css), which comes after. What no caller
+     reaches takes `m-0`, which is two. */
+  .kozmos-own-spacing {
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
   /* CardHeader's actions (GAP-169): at the header's inline end, after the
      title and description, which keep the room before them and their own

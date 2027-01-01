@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as ThemeProviderStories from "./ThemeProvider.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -10,9 +10,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 Scopes light, dark or system appearance, reading direction and token overrides to a Kozmos subtree and its owned portals.
 It does not switch the host document's theme; persistence is opt-in through `storageKey`, or owned by the caller in controlled mode.
 
-<Canvas>
-  <Story of={ThemeProviderStories.Default} />
-</Canvas>
+<Canvas of={ThemeProviderStories.Default} />
 
 <Controls />
 
@@ -38,9 +36,7 @@ In a kiosk of yours:
 - Safari does not make a `rem` of yours larger in `gap`, in a grid's tracks or in `translate`, though it does everywhere else, so its parts would grow and stand no further apart. Write those three in px, or as so many times `var(--kozmos-rem)`, which is `1rem` in every browser: `gap: calc(0.5 * var(--kozmos-rem))`. Kozmos's own are written so.
 - Cloud's dashboard parts, `@kozmos-ds/react/dashboard`, are made for a desk and not for a kiosk.
 
-<Canvas>
-  <Story of={ThemeProviderStories.Density} />
-</Canvas>
+<Canvas of={ThemeProviderStories.Density} />
 
 ```tsx
 <ThemeProvider density="compact">

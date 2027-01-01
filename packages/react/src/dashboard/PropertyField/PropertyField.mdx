@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../../components/DocumentationControls";
 import * as PropertyFieldStories from "./PropertyField.stories";
 import { PlatformSnippets } from "../../components/PlatformSnippets";
@@ -9,9 +9,7 @@ import { PlatformSnippets } from "../../components/PlatformSnippets";
 
 The frame every property of a Pointr Cloud item sits in (CLOUD-UI-004): a bordered group with the property's name as its caption, an info button that says what the property is, and a red trash button that removes it. A Dashboard module: it ships from `@kozmos-ds/react/dashboard`, with `@kozmos-ds/react/dashboard.css` loaded after the package's `style.css`, and only on the web.
 
-<Canvas>
-  <Story of={PropertyFieldStories.Default} />
-</Canvas>
+<Canvas of={PropertyFieldStories.Default} />
 
 <Controls />
 
@@ -27,9 +25,7 @@ Select and MultiSelect take each option's value and label, and show the label, n
 
 With several items selected whose values differ, every editor keeps their values and says "Multiple values" until it is edited (GAP-153): Input, NumberInput and Select with `mixed`, OpeningHoursEditor with `mixedDays`, RatingEditor with `mixed` per field, and KeyValueList with a row's `mixed`.
 
-<Canvas>
-  <Story of={PropertyFieldStories.MultiSelection} />
-</Canvas>
+<Canvas of={PropertyFieldStories.MultiSelection} />
 
 ## Implementation
 

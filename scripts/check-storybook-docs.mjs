@@ -27,7 +27,13 @@ const expectedCanvases = new Map(
         path.resolve("apps/docs", entry.importPath),
         "utf8",
       );
-      return [entry.id, [...source.matchAll(/<Canvas\b/g)].length];
+      // One in a frame of its own (`inline: false`) is another document.
+      return [
+        entry.id,
+        [...source.matchAll(/<Canvas\b[^>]*>/g)].filter(
+          ([canvas]) => !canvas.includes("inline: false"),
+        ).length,
+      ];
     }),
 );
 assert(entries.some((entry) => entry.id === "guides-platform-support--docs"));
@@ -92,6 +98,25 @@ try {
           ),
       );
       await page.evaluate(() => document.fonts.ready);
+      // An example that covers the page, scrolls it or takes its focus as it
+      // opens is drawn in a frame of its own.
+      assert.deepEqual(
+        await page.evaluate(() => {
+          const covers = (x, y) => {
+            let at = document.elementFromPoint(x, y);
+            while (at && getComputedStyle(at).position !== "fixed")
+              at = at.parentElement;
+            return Boolean(at);
+          };
+          return {
+            scrolled: Math.round(scrollY),
+            focused: document.activeElement !== document.body,
+            covered: covers(innerWidth / 2, innerHeight / 2),
+          };
+        }),
+        { scrolled: 0, focused: false, covered: false },
+        `${entry.id}: an example takes over the page`,
+      );
       const width = await page.evaluate(
         () => document.documentElement.scrollWidth,
       );

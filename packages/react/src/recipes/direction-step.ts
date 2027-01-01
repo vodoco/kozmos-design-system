@@ -50,5 +50,6 @@ export const DIRECTION_SYMBOL_CLASS = "kozmos-direction-symbol";
 export const DIRECTION_STEP_SYMBOL_CLASS = `${DIRECTION_SYMBOL_CLASS} my-1 me-3`;
 export const DIRECTION_STEP_ICON_CLASS = "w-6 h-6";
 export const DIRECTION_STEP_WORDS_CLASS = "min-w-0 flex-1";
-export const DIRECTION_STEP_INSTRUCTION_CLASS = "font-medium text-foreground";
-export const DIRECTION_STEP_METRICS_CLASS = "text-xs text-muted-foreground";
+export const DIRECTION_STEP_INSTRUCTION_CLASS =
+  "m-0 font-medium text-foreground";
+export const DIRECTION_STEP_METRICS_CLASS = "m-0 text-xs text-muted-foreground";

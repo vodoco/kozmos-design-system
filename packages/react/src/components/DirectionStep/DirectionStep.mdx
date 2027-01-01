@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as DirectionStepStories from "./DirectionStep.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -17,13 +17,9 @@ Regenerate with `pnpm icons:navigation:generate`; verify with `pnpm icons:naviga
 
 <Canvas of={DirectionStepStories.GlyphAtlas} />
 
-<Canvas>
-  <Story of={DirectionStepStories.Transitions} />
-</Canvas>
+<Canvas of={DirectionStepStories.Transitions} />
 
-<Canvas>
-  <Story of={DirectionStepStories.Default} />
-</Canvas>
+<Canvas of={DirectionStepStories.Default} />
 
 <Controls />
 

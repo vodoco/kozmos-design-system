@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as BottomSheetStories from "./BottomSheet.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -12,9 +12,7 @@ The close is in the sheet's corner, 8 from the top and the side (12 at compact d
 the handle is level with it (decision 313, on the web).
 Provide `title` for a visually hidden accessible name or render BottomSheetTitle; use AdaptiveMapShell for a persistent map panel with detents.
 
-<Canvas>
-  <Story of={BottomSheetStories.Default} />
-</Canvas>
+<Canvas of={BottomSheetStories.Default} />
 
 <Controls />
 

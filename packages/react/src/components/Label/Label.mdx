@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as LabelStories from "./Label.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -11,9 +11,7 @@ Names a form control. Set `htmlFor` to the control's `id`, and provide meaningfu
 text. Label has no Outline variant; the old story was a mislabeled duplicate.
 Use FieldWrapper when you need required marks, helper text or error messages.
 
-<Canvas>
-  <Story of={LabelStories.Default} />
-</Canvas>
+<Canvas of={LabelStories.Default} />
 
 <Controls />
 

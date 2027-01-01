@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story, Source } from "@storybook/blocks";
+import { Canvas, Meta, Source } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as DialogStories from "./Dialog.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -23,9 +23,7 @@ See **Examples / Navigation journey** for five controlled failure states and act
 
 Compose takes the stacked footer too: `footerLayout = KozmosDialogFooterLayout.Stacked` on `KozmosDialog`, or on `KozmosDialogContent`, draws the primary action first and the secondary under it, each as wide as the contents, and TalkBack and the keyboard go through them in that order.
 
-<Canvas>
-  <Story of={DialogStories.Default} />
-</Canvas>
+<Canvas of={DialogStories.Default} />
 
 <Controls />
 
@@ -37,13 +35,9 @@ Make the header the dialog's first child and the `DialogTitle` the header's own 
 
 SwiftUI's and Compose's `KozmosDialog` take `tone` and `toneLabel` beside their `title`: the same mark and the same tint, which ends 8 under the title at the description, or 16 under it where there is none. VoiceOver and TalkBack hear "Warning, Leave without saving?". A dialog whose content is all your own has no title to stand the tone by, so that form takes neither. As on the web, `tone` leaves the buttons as they are: `primaryActionVariant`, `.destructive` in SwiftUI and `KozmosButtonVariant.Destructive` in Compose, draws the first one red, for what cannot be undone.
 
-<Canvas>
-  <Story of={DialogStories.Warning} />
-</Canvas>
+<Canvas of={DialogStories.Warning} />
 
-<Canvas>
-  <Story of={DialogStories.Statuses} />
-</Canvas>
+<Canvas of={DialogStories.Statuses} />
 
 <PlatformSnippets
     react={`
@@ -178,9 +172,7 @@ fun UnsavedChanges(onDiscard: () -> Unit, onKeepEditing: () -> Unit) {
 
 `showClose` on `DialogContent` draws the close, and is true by default, as `DrawerContent`'s is (decision 245, GAP-360). A dialog its own buttons close, such as a confirmation's Keep it and Delete, takes `showClose={false}`: no close is drawn, and Escape and a `DialogClose` in the footer still close it, giving focus back to what opened it. Give such a dialog at least one footer button that closes it. SwiftUI's `KozmosDialog(showsCloseButton: false)` and Compose's `KozmosDialog(showCloseButton = false)` are the same, and drew none before; there a tap on the scrim still closes it, and on Android the back gesture too. With no close the title keeps no room for one and takes the dialog's full width, on every platform. SwiftUI's dialog is a modal, and VoiceOver's escape gesture closes it, so a dialog with no close still has a way out besides the scrim.
 
-<Canvas>
-  <Story of={DialogStories.WithoutClose} />
-</Canvas>
+<Canvas of={DialogStories.WithoutClose} />
 
 <PlatformSnippets
     react={`

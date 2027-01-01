@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as SettingsRowStories from "./SettingsRow.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -11,9 +11,7 @@ One setting on a settings page (GAP-040, decision 135): its name and what it doe
 value comes from, and why it cannot change when it cannot. It is a ListItem with a setting in it, so it goes in a
 List, which draws the divider between rows.
 
-<Canvas>
-  <Story of={SettingsRowStories.Default} />
-</Canvas>
+<Canvas of={SettingsRowStories.Default} />
 
 <Controls />
 
@@ -26,13 +24,9 @@ and `state="inherited"`, and the reset goes. Leave `state` unset for a setting t
 
 `disabled` disables the control, and `disabledReason` says why, under the description. A disabled row offers no reset.
 
-<Canvas>
-  <Story of={SettingsRowStories.SdkConfiguration} />
-</Canvas>
+<Canvas of={SettingsRowStories.SdkConfiguration} />
 
-<Canvas>
-  <Story of={SettingsRowStories.Compact} />
-</Canvas>
+<Canvas of={SettingsRowStories.Compact} />
 
 ## Accessibility
 

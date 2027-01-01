@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as TimePickerStories from "./TimePicker.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -18,9 +18,7 @@ remains invalid. The owned field layout follows module direction and exposes a f
 native segments, including engines that do not match them with `:focus-visible`. The host owns any
 time-zone or scheduling rules.
 
-<Canvas>
-  <Story of={TimePickerStories.Default} />
-</Canvas>
+<Canvas of={TimePickerStories.Default} />
 
 <Controls />
 

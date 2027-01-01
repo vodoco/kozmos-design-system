@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as SliderStories from "./Slider.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -19,9 +19,7 @@ neighbour, where the web's goes on past it. With no `step` it moves freely: an a
 of its range and VoiceOver by a tenth, where React steps by 1. A finger that goes up or down on it
 scrolls the page. There is no vertical slider.
 
-<Canvas>
-  <Story of={SliderStories.Default} />
-</Canvas>
+<Canvas of={SliderStories.Default} />
 
 <Controls />
 
@@ -96,9 +94,7 @@ is for the eye: a screen reader hears the value from the thumb, in `formatValue`
 it returns text, and not again from the readout. SwiftUI and Compose take `showValue` and a
 `formatValue` that returns text.
 
-<Canvas>
-  <Story of={SliderStories.WithReadout} />
-</Canvas>
+<Canvas of={SliderStories.WithReadout} />
 
 <PlatformSnippets
     react={`

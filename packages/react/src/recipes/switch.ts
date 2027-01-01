@@ -96,4 +96,4 @@ export const SWITCH_LABEL_CLASS =
 export const SWITCH_LABEL_ERROR_CLASS = "text-destructive-text";
 
 /** The error's words, under the row. */
-export const SWITCH_ERROR_TEXT_CLASS = "text-sm text-destructive-text";
+export const SWITCH_ERROR_TEXT_CLASS = "m-0 text-sm text-destructive-text";

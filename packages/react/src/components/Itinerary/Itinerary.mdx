@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as ItineraryStories from "./Itinerary.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -13,9 +13,7 @@ Endpoint captions grow with localized text instead of being forced into a 40-uni
 
 On a glass surface, in a glass `ManoeuvreCard`, the captions and the origin, muted elsewhere, take the foreground colour, so they read at 4.5:1 over any map (decision 48).
 
-<Canvas>
-  <Story of={ItineraryStories.Default} />
-</Canvas>
+<Canvas of={ItineraryStories.Default} />
 
 <Controls />
 
@@ -54,9 +52,7 @@ The Web SDK's route card has an action beside From and To (GAP-104). Pass `onEdi
 - **The host owns what follows:** it opens that endpoint for editing, a RouteLocationField with `onEdit` for example, and moves focus there. Itinerary keeps no state.
 - **Where it sits:** a ghost button, 44 tall with a 48dp target on Android, on the name's first line at the row's inline end, which is the left in a right-to-left layout. A long name wraps beside it. On the web, when the name would keep less than 80px beside it, the button takes the next line, still at the row's end. On iOS and Android it takes at most half the row, and a long verb wraps within that half.
 
-<Canvas>
-  <Story of={ItineraryStories.WithEndpointEdit} />
-</Canvas>
+<Canvas of={ItineraryStories.WithEndpointEdit} />
 
 <PlatformSnippets
     react={`

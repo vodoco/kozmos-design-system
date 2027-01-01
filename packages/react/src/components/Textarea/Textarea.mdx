@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as TextareaStories from "./Textarea.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -10,9 +10,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 A multiline text field with a label, validation message and optional character count.
 The count's limit is a soft maximum; use the native `maxLength` prop only when input should be capped.
 
-<Canvas>
-  <Story of={TextareaStories.Default} />
-</Canvas>
+<Canvas of={TextareaStories.Default} />
 
 <Controls />
 

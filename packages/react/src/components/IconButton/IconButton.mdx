@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story, Source } from "@storybook/blocks";
+import { Canvas, Meta, Source } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as IconButtonStories from "./IconButton.stories";
 
@@ -21,9 +21,7 @@ icon from `@kozmos-ds/icons` passed on its own is 24, which fills a small button
 `width={16} height={16}`. At `lg` the button draws it at 20 whatever it is. SwiftUI and Compose size
 it themselves: 14, 16 and 20.
 
-<Canvas>
-  <Story of={IconButtonStories.Default} />
-</Canvas>
+<Canvas of={IconButtonStories.Default} />
 
 <Controls />
 

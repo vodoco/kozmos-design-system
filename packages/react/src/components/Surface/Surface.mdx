@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as SurfaceStories from "./Surface.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -17,13 +17,9 @@ A live status (decision 241) is emotion text, and on glass two of its colours re
 
 The manoeuvre card, the route summary, FeedbackCard, SaveLocationCard and RoutingInputGroup take a `surface` prop with the same two values. On iOS it is a view, `KozmosSurface(variant:shape:) { … }`, placed as React's `Surface` is, on the container radius unless given a shape (GAP-207), and the modifier `kozmosSurface(_:style:)` — glass is the same tint over the system's thin material, whose blur and saturation are the system's. The modifier's type, `KozmosSurface` until 0.17.0, is `KozmosSurfaceModifier`. On Android it is `Modifier.kozmosSurface(shape, style)` and `KozmosSurfaceDefaults` — glass is the tint and the edge alone, since Compose blurs a node's own content, not what lies behind it.
 
-<Canvas>
-  <Story of={SurfaceStories.Solid} />
-</Canvas>
+<Canvas of={SurfaceStories.Solid} />
 
-<Canvas>
-  <Story of={SurfaceStories.Glass} />
-</Canvas>
+<Canvas of={SurfaceStories.Glass} />
 
 <Controls />
 
