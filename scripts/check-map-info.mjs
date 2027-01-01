@@ -33,6 +33,7 @@ try {
       const trigger = page
         .getByRole("button", { name: "Information", exact: true })
         .and(page.locator('[aria-haspopup="dialog"]'));
+      const closed = await page.getByTestId("shell").boundingBox();
       await trigger.click();
       const dialog = page.getByRole("dialog", { name: "About this map" });
       await dialog.waitFor();
@@ -59,8 +60,8 @@ try {
       });
       await faq.click();
       assert.equal(await faq.getAttribute("aria-expanded"), "true");
-      // 24rem of information, and 320 or more of map.
-      if (width < 704) {
+      // 24rem of information over the map, and 216 or more of it beside.
+      if (width < 600) {
         assert.equal(await dialog.getAttribute("aria-modal"), "true");
         assert.equal(bounds.x, 0);
         assert.equal(bounds.y, 0);
@@ -159,24 +160,40 @@ try {
       } else {
         assert.notEqual(await dialog.getAttribute("aria-modal"), "true");
         assert.equal(Math.round(bounds.width), 384);
-        const mapBounds = await page.getByTestId("shell").boundingBox();
+        const over = await page.getByTestId("shell").boundingBox();
+        assert.deepEqual(over, closed, "the map keeps its place and its size");
         assert.ok(
-          dir === "ltr"
-            ? mapBounds.x + mapBounds.width <= bounds.x + 1
-            : bounds.x + bounds.width <= mapBounds.x + 1,
-          "information never covers map controls",
+          Math.abs(
+            dir === "ltr"
+              ? over.x + over.width - bounds.x - bounds.width
+              : bounds.x - over.x,
+          ) <= 1,
+          "information opens at the map's end",
         );
-        await search.click();
+        const field = await search.boundingBox();
+        const middle = field.x + field.width / 2;
+        const covered = middle > bounds.x && middle < bounds.x + bounds.width;
+        // Its start, which is in reach at every width.
+        await search.click({
+          position: { x: dir === "ltr" ? 8 : field.width - 8, y: 8 },
+        });
         assert.ok(
           await dialog.isVisible(),
-          "desktop info remains open while browsing",
+          "information remains open while browsing",
         );
         await page.keyboard.press("Escape");
         await settleLayout(page);
-        assert.ok(
+        assert.equal(
           await dialog.isVisible(),
-          "Escape in the map's search leaves desktop info open",
+          !covered,
+          "Escape in the map's search leaves information open, unless it covers the search",
         );
+        if (covered) {
+          await trigger.click();
+          await dialog.waitFor();
+          await settleLayout(page);
+          await search.focus();
+        }
         assert.ok(
           await search.evaluate((node) => node === document.activeElement),
           "and leaves focus in the search",

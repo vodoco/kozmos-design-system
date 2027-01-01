@@ -77,10 +77,10 @@ const elementOf = (instance: unknown): HTMLElement | null => {
  * (`recipes/map-info-panel.ts`), under a touch KozmosDensityScope (decision
  * 89), the map in the default slot and the dialog included.
  *
- * Where the host has room, the information stands beside the map, at its
- * logical end, and is not modal: the map keeps working, and an Escape typed
- * in the map's search or controls, or a press on it, leaves the information
- * open. Where it has not, it is a modal over the whole window. The map stays
+ * Where the host has room, the information opens over the map, at its
+ * logical end, and is not modal: the map keeps its size and its work, and an
+ * Escape typed in the map's search or controls, or a press on it, leaves the
+ * information open, unless the information covers that control. Where it has not, it is a modal over the whole window. The map stays
  * mounted as it opens, closes and changes from one to the other, and so do
  * the question it had open.
  *
@@ -149,7 +149,8 @@ export const KozmosMapInfo = defineComponent({
     });
     onBeforeUnmount(() => unwatch?.());
 
-    // Beside the map it is drawn in the host; over it, in the theme's portal.
+    // At the map's end it is drawn in the host; over the page, in the theme's
+    // portal.
     const { to: portal } = useOverlayPortal(() =>
       wide.value ? root.value : undefined,
     );
