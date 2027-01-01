@@ -1772,7 +1772,14 @@ const PLACE_PARTS = {
   POIResultCard: {
     rest: resultCard("Default"),
     chosen: resultCard("Selected"),
-    featured: resultCard("Featured"),
+    featured: {
+      ...resultCard("Featured"),
+      skip: {
+        ...resultCard("Featured").skip,
+        height:
+          "the library draws the card as it was before decision 359 until its next Update",
+      },
+    },
     "featured and chosen": "Figma draws a result featured or chosen, not both",
     unavailable: resultCard("Unavailable"),
     "older look, chosen": "Figma draws the look a result has unasked",
