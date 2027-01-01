@@ -12,6 +12,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     `Success` a check, `Alert` a cloud struck through, `Danger` a struck circle, `Neutral` a skip. `icon` stands in for the
     glyph, at 16. Chosen, it is the numbered pin. The label says the state in words, so the form that takes one doesn't compile
     without the other.
+  - **`KozmosLocationPinMove(from, to, label)`** (GAP-249): where a thing stood before it was moved, a dashed ring of 26 on its
+    old point and a dashed line to its new one. Put it before the pins. It takes no press, and TalkBack hears the ring's label.
 - **More of what product teams asked for, as React has it.** Every option is new and off until you pass it: a call that
   compiled before draws and says what it did, unless the line says "for every app".
   - **`KozmosEmptyState`** (GAP-326): `titleLevel`, a `KozmosHeadingLevel`, makes the title a heading, for a page's main
