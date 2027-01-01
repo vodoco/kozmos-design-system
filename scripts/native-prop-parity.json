@@ -271,10 +271,6 @@
       "KeyValueList": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "KozmosTheme": "React's compatibility name for DesignConfigProvider (`KozmosTheme(props)` renders `<DesignConfigProvider {...props} />`), which is compared under that name",
       "MapEditToolbar": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
-      "MapHeaderScrim": {
-        "why": "the blur behind the words at the top of a map: React and Vue build it first, and the phones' is to come",
-        "row": "GAP-243"
-      },
       "MenuPortal": "Radix's portal, which renders its content into another DOM node (`container`); a native presents its own window or overlay",
       "MenuTrigger": "React's opener, Radix's wrapper round the caller's own control: KozmosMenu opens from `expanded`, which the caller's own control sets, and that control takes its own `enabled`",
       "OpeningHoursEditor": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",

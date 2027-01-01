@@ -18,6 +18,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     `tone`'s colour, its `reading` in a Tag over it and a line of muted words, `description`, under it. The bar moves in 0.15 s,
     and at once with the phone's animations off. TalkBack hears one thing that says one sentence, "Signal strength, strong,
     about 2 metres" (`valueText`), and is not told each time it changes.
+  - **`KozmosMapHeaderScrim { map }`** (GAP-243): a blur of the map under the words at its top, 180 tall, whole for 55 % of that
+    and fading out, with no tint and no edge. Give it the map to draw: Compose blurs only what it is given. It is a plain fade of
+    surface 0 on Android 11 and before, with transparency reduced, and over a map on its own, `KozmosMapHeaderScrim()`. A map
+    that draws in a `SurfaceView` can't be blurred: use a `TextureView`. Write on it in the text ink.
 - **More of what product teams asked for, as React has it.** Every option is new and off until you pass it: a call that
   compiled before draws and says what it did, unless the line says "for every app".
   - **`KozmosEmptyState`** (GAP-326): `titleLevel`, a `KozmosHeadingLevel`, makes the title a heading, for a page's main
