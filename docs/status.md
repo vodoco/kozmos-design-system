@@ -10,13 +10,13 @@ Variant and API parity are **not** covered here. Run `pnpm components:variant:ch
 
 Internal-only component directories are excluded from the table. Current exclusions: GlassSettingsPanel.
 
-Folders in a platform's component directory that hold no component are skipped too: Motion, recipes.
+Folders in a platform's component directory that hold no component of their name are skipped too: Charts, Motion, recipes.
 
 ## Scope Of This Report
 
 A checkmark confirms repository structure only: the expected implementation, story, test, export, or Code Connect mapping file was found. It does not grade the depth or correctness of that file.
 
-This report does **not** prove visual fidelity, accessibility conformance, behavioral completeness, responsive coverage, API parity between React, Vue, SwiftUI, and Compose, meaningful test assertions, or production readiness. Those require separate contract, interaction, accessibility, visual-regression, and cross-platform review gates. Vue is not included in these tables; the Dashboard section says which of its modules Vue has.
+This report does **not** prove visual fidelity, accessibility conformance, behavioral completeness, responsive coverage, API parity between React, Vue, SwiftUI, and Compose, meaningful test assertions, or production readiness. Those require separate contract, interaction, accessibility, visual-regression, and cross-platform review gates. Vue is not included in these tables; the Dashboard and Charts sections say which of theirs Vue has.
 
 ## Lane Summary
 
@@ -27,6 +27,7 @@ This report does **not** prove visual fidelity, accessibility conformance, behav
 | Product / SDK          | 42         | 42/42 | 42/42     | 41/41   | 42/42 | 41/41   | 42/42   | 41/41       |
 | Platform / Form-Factor | 2          | 2/2   | 2/2       | 2/2     | 2/2   | 2/2     | 2/2     | 2/2         |
 | Dashboard              | 8          | 8/8   | 8/8       | 8/8     | 0/8   | 0/8     | 0/8     | 0/8         |
+| Charts                 | 4          | 4/4   | 4/4       | 0/4     | 4/4   | 0/4     | 4/4     | 0/4         |
 
 ## Core
 
@@ -208,6 +209,19 @@ Pointr Cloud's Dashboard modules (decision 88): web parts built from Core, shipp
 
 Vue has BrandLoader, ImageField, KeyValueList, MapEditToolbar, OpeningHoursEditor, PropertyField, PropertyPicker, RatingEditor, each with a component, a story file and an export from `@kozmos-ds/vue/dashboard`. Not in Vue yet: none.
 
+## Charts
+
+Charts, and the legend of a chart on the map (decision 277). On the web they are a package of their own, @kozmos-ds/charts, on npm from Kozmos 0.21.0; on iOS and Android they are in Kozmos itself.
+
+| Component      | Web (Comp) | Web (Story) | Web (Test) | Web (Code Connect File) | Web (Code Connect Linked) | Web (Barrel) | Web (Export) | iOS (Comp) | iOS (Code Connect File) | iOS (Code Connect Linked) | Android (Comp) | Android (Code Connect File) | Android (Code Connect Linked) |
+| -------------- | ---------- | ----------- | ---------- | ----------------------- | ------------------------- | ------------ | ------------ | ---------- | ----------------------- | ------------------------- | -------------- | --------------------------- | ----------------------------- |
+| BarChart       | ✅         | ✅          | ✅         | ❌                      | ❌                        | ✅           | ✅           | ✅         | ❌                      | ❌                        | ✅             | ❌                          | ❌                            |
+| DonutChart     | ✅         | ✅          | ✅         | ❌                      | ❌                        | ✅           | ✅           | ✅         | ❌                      | ❌                        | ✅             | ❌                          | ❌                            |
+| LineChart      | ✅         | ✅          | ✅         | ❌                      | ❌                        | ✅           | ✅           | ✅         | ❌                      | ❌                        | ✅             | ❌                          | ❌                            |
+| MapChartLegend | ✅         | ✅          | ✅         | ❌                      | ❌                        | ✅           | ✅           | ✅         | ❌                      | ❌                        | ✅             | ❌                          | ❌                            |
+
+Vue has BarChart, DonutChart, LineChart, MapChartLegend, each with a component and a story file, from `@kozmos-ds/charts/vue`. Not in Vue yet: none.
+
 ## Code Connect Not Applicable
 
 - Heading: Typography primitive maintained through text styles/tokens rather than a Figma component set.
@@ -218,18 +232,18 @@ Vue has BrandLoader, ImageField, KeyValueList, MapEditToolbar, OpeningHoursEdito
 
 ## Summary
 
-- Web components: 143/143
-- Web stories: 143/143
-- Web tests: 143/143
-- Web Code Connect files: 134/138
-- Web Code Connect scaffolds: 0/138
-- Web Code Connect linked: 134/138
-- iOS components: 134/143
-- iOS Code Connect files: 126/138
-- iOS Code Connect scaffolds: 0/138
-- iOS Code Connect linked: 126/138
-- Android components: 134/143
-- Android Code Connect files: 126/138
-- Android Code Connect scaffolds: 0/138
-- Android Code Connect linked: 126/138
-- Code Connect not applicable: 5/143
+- Web components: 147/147
+- Web stories: 147/147
+- Web tests: 147/147
+- Web Code Connect files: 134/142
+- Web Code Connect scaffolds: 0/142
+- Web Code Connect linked: 134/142
+- iOS components: 138/147
+- iOS Code Connect files: 126/142
+- iOS Code Connect scaffolds: 0/142
+- iOS Code Connect linked: 126/142
+- Android components: 138/147
+- Android Code Connect files: 126/142
+- Android Code Connect scaffolds: 0/142
+- Android Code Connect linked: 126/142
+- Code Connect not applicable: 5/147

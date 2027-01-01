@@ -1,0 +1,589 @@
+/* Kozmos's charts: `@kozmos-ds/charts/style.css`, loaded beside Kozmos's own
+   stylesheet, whose tokens and reading direction (`--kozmos-rtl`) it reads.
+   Every length that holds words is in rem, so a chart grows with them. */
+.kozmos-chart {
+  --kozmos-chart-surface: var(--primitives-colors-background-0);
+  --kozmos-chart-words: var(--primitives-colors-foreground-400);
+  position: relative;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  color: var(--primitives-colors-foreground-0);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+}
+.kozmos-chart *,
+.kozmos-chart *::before,
+.kozmos-chart *::after {
+  box-sizing: border-box;
+}
+
+/* Colours. A series's comes from the order, a state's from its emotion. */
+.kozmos-chart [data-ink] {
+  --kozmos-chart-ink: var(--primitives-colors-foreground-500);
+}
+.kozmos-chart [data-ink="blue"] {
+  --kozmos-chart-ink: var(--semantics-data-blue);
+}
+.kozmos-chart [data-ink="orange"] {
+  --kozmos-chart-ink: var(--semantics-data-orange);
+}
+.kozmos-chart [data-ink="teal"] {
+  --kozmos-chart-ink: var(--semantics-data-teal);
+}
+.kozmos-chart [data-ink="yellow"] {
+  --kozmos-chart-ink: var(--semantics-data-yellow);
+}
+.kozmos-chart [data-ink="purple"] {
+  --kozmos-chart-ink: var(--semantics-data-purple);
+}
+.kozmos-chart [data-ink="red"] {
+  --kozmos-chart-ink: var(--semantics-data-red);
+}
+.kozmos-chart [data-ink="themed"] {
+  --kozmos-chart-ink: var(--primitives-colors-theme-600);
+}
+.kozmos-chart [data-ink="success"] {
+  --kozmos-chart-ink: var(--primitives-colors-emotional-success-600);
+}
+.kozmos-chart [data-ink="alert"] {
+  --kozmos-chart-ink: var(--primitives-colors-emotional-alert-600);
+}
+.kozmos-chart [data-ink="danger"] {
+  --kozmos-chart-ink: var(--primitives-colors-emotional-danger-600);
+}
+.kozmos-chart [data-ink="informative"] {
+  --kozmos-chart-ink: var(--primitives-colors-emotional-info-600);
+}
+
+/* Bars and lines: numbers, plot and names; or names, plot and numbers. */
+.kozmos-chart-grid {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  padding-block-start: 1.375rem;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.kozmos-chart-grid[data-kind="line"] {
+  padding-block-start: 0.5rem;
+}
+.kozmos-chart-grid[data-kind="along"] {
+  display: flex;
+  padding-block-start: 0;
+}
+.kozmos-chart-plot {
+  position: relative;
+  min-width: 0;
+  flex: 1 1 0;
+  cursor: default;
+  /* A finger reads across it, and still scrolls the page. */
+  touch-action: pan-y;
+}
+.kozmos-chart-grid[data-kind="along"] .kozmos-chart-plot {
+  touch-action: manipulation;
+}
+.kozmos-chart-plot:focus-visible,
+.kozmos-chart-donut:focus-visible,
+.kozmos-chart-table-room:focus-visible {
+  outline: 2px solid var(--primitives-colors-theme-600);
+  outline-offset: 4px;
+  border-radius: 0.25rem;
+}
+.kozmos-chart-plot:focus:not(:focus-visible),
+.kozmos-chart-donut:focus:not(:focus-visible),
+.kozmos-chart-table-room:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.kozmos-chart-numbers {
+  position: relative;
+  display: grid;
+  padding-inline-end: 0.5rem;
+  color: var(--kozmos-chart-words);
+}
+.kozmos-chart-numbers > bdi {
+  position: relative;
+  grid-area: 1 / 1;
+  justify-self: end;
+  align-self: start;
+  margin-block-start: -0.5rem;
+  white-space: nowrap;
+}
+.kozmos-chart-names {
+  position: relative;
+  grid-column: 2;
+  height: 1rem;
+  margin-block-start: 0.5rem;
+  color: var(--kozmos-chart-words);
+}
+/* Under a bar that hangs from the axis, its number has a line of its own. */
+.kozmos-chart-grid[data-under] .kozmos-chart-names {
+  margin-block-start: 1.375rem;
+}
+.kozmos-chart-name {
+  position: absolute;
+  top: 0;
+  max-width: 100%;
+  overflow: hidden;
+  transform: translateX(calc(-50% + 100% * var(--kozmos-rtl, 0)));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kozmos-chart-measure {
+  position: absolute;
+  display: flex;
+  width: max-content;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.kozmos-chart-measure > span {
+  flex: none;
+  white-space: nowrap;
+}
+
+.kozmos-chart-rows {
+  position: relative;
+  flex: none;
+  max-width: 40%;
+  padding-inline-end: 0.5rem;
+  color: var(--kozmos-chart-words);
+}
+.kozmos-chart-rows > span {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.kozmos-chart-rows > span > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kozmos-chart-room {
+  flex: none;
+  display: grid;
+  height: 0;
+  padding-inline-start: 0.375rem;
+  overflow: hidden;
+  font-weight: 600;
+  visibility: hidden;
+}
+.kozmos-chart-room > bdi {
+  grid-area: 1 / 1;
+}
+.kozmos-chart-total {
+  position: absolute;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translate(
+    calc(-50% + 100% * var(--kozmos-rtl, 0)),
+    calc(-100% - 0.25rem)
+  );
+}
+.kozmos-chart-total[data-under] {
+  transform: translate(calc(-50% + 100% * var(--kozmos-rtl, 0)), 0.25rem);
+}
+.kozmos-chart-grid[data-kind="along"] .kozmos-chart-total {
+  transform: translateY(-50%);
+}
+
+/* Marks. The drawing is the left-to-right one, turned over right to left. */
+.kozmos-chart-marks {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  overflow: visible;
+  transform: scaleX(calc(1 - 2 * var(--kozmos-rtl, 0)));
+  forced-color-adjust: none;
+}
+.kozmos-chart-gridline {
+  fill: none;
+  stroke: var(--semantics-border-subtle);
+  stroke-opacity: 0.6;
+  shape-rendering: crispEdges;
+}
+.kozmos-chart-gridline[data-zero],
+.kozmos-chart-grid[data-kind="along"] .kozmos-chart-gridline {
+  stroke-opacity: 1;
+}
+.kozmos-chart-reading {
+  fill: none;
+  stroke: var(--primitives-colors-foreground-500);
+  shape-rendering: crispEdges;
+}
+.kozmos-chart-bar,
+.kozmos-chart-dot {
+  fill: var(--kozmos-chart-ink);
+}
+.kozmos-chart-area {
+  fill: var(--kozmos-chart-ink);
+  fill-opacity: 0.12;
+}
+.kozmos-chart-line {
+  fill: none;
+  stroke: var(--kozmos-chart-ink);
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.kozmos-chart-dot-ring {
+  fill: var(--kozmos-chart-surface);
+}
+.kozmos-chart-band {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 0.5rem;
+  background: var(--semantics-hover-fill);
+}
+/* A row's reaches 8 past it on both sides, by shadows, which make no page wider. */
+.kozmos-chart-grid > .kozmos-chart-band {
+  inset-block: auto;
+  inset-inline: 0;
+}
+.kozmos-chart-grid > .kozmos-chart-band,
+.kozmos-chart-part[data-read] {
+  box-shadow:
+    0.5rem 0 var(--semantics-hover-fill),
+    -0.5rem 0 var(--semantics-hover-fill);
+}
+
+/* What the step being read says. */
+.kozmos-chart-tip-room {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  display: flex;
+  align-items: flex-start;
+  pointer-events: none;
+}
+.kozmos-chart-tip-room[data-side="before"] {
+  flex-direction: row-reverse;
+}
+/* As far off as it can stand: it gives way before the tip leaves the plot. */
+.kozmos-chart-tip-room::before {
+  content: "";
+  flex: 0 1 var(--kozmos-chart-away);
+}
+/* By two classes: Kozmos's reset takes the edge off one (GAP-52). */
+.kozmos-chart .kozmos-chart-tip {
+  flex: none;
+  max-width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--semantics-border-subtle);
+  border-radius: 1rem;
+  background: var(--kozmos-chart-surface);
+  box-shadow: var(--semantics-elevation-floating);
+  color: var(--kozmos-chart-words);
+  line-height: 1.25rem;
+}
+.kozmos-chart-tip > span {
+  display: block;
+}
+.kozmos-chart-tip > .kozmos-chart-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.kozmos-chart-amount {
+  color: var(--primitives-colors-foreground-0);
+  font-weight: 600;
+}
+
+/* A series's sign: 10 square, 12 of line, or a state's glyph in 16. */
+.kozmos-chart-mark {
+  flex: none;
+  display: grid;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 0.1875rem;
+  background: var(--kozmos-chart-ink);
+  forced-color-adjust: none;
+}
+.kozmos-chart-unmarked {
+  background: none;
+}
+.kozmos-chart-mark[data-shape="line"] {
+  width: 0.75rem;
+  height: 0.1875rem;
+}
+.kozmos-chart-mark[data-shape="state"] {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+}
+.kozmos-chart-mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  /* Black in both themes: the token's own pair is amber's. */
+  stroke: var(--semantics-emotion-alert-on-fill);
+  stroke-width: 1.5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.kozmos-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  color: var(--kozmos-chart-words);
+  list-style: none;
+}
+.kozmos-chart-legend > li {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+}
+
+/* A map's colours and sizes, which come from the app: it draws the map with them. */
+.kozmos-chart-keys-room {
+  container-type: inline-size;
+}
+.kozmos-chart-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.125rem;
+  color: var(--kozmos-chart-words);
+}
+.kozmos-chart-keys[data-kind="steps"] > span {
+  flex: 1 1 0;
+  min-width: max-content;
+}
+.kozmos-chart-keys[data-kind="steps"] > span > span:last-child {
+  display: block;
+  margin-inline-end: 0.375rem;
+}
+.kozmos-chart-keys[data-kind="steps"] > .kozmos-chart-unmeasured {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.kozmos-chart-swatch {
+  display: block;
+  forced-color-adjust: none;
+}
+.kozmos-chart-swatch[data-shape="bar"] {
+  height: 0.5rem;
+  margin-block-end: 0.25rem;
+  border-radius: 0.125rem;
+}
+.kozmos-chart-swatch[data-shape="box"] {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 0.1875rem;
+}
+/* Too narrow for five ranges in a row (24em is 18rem here): one below another. */
+@container (max-width: 24em) {
+  .kozmos-chart-keys[data-kind="steps"] > span {
+    flex: 1 0 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+  .kozmos-chart-keys[data-kind="steps"] .kozmos-chart-swatch {
+    width: 0.625rem;
+    height: 0.625rem;
+    margin: 0;
+    border-radius: 0.1875rem;
+  }
+}
+.kozmos-chart-keys[data-kind="ramp"] {
+  justify-content: space-between;
+}
+.kozmos-chart-keys[data-kind="ramp"] > .kozmos-chart-swatch {
+  flex: 1 0 100%;
+  margin-block-end: -0.25rem;
+}
+.kozmos-chart-keys[data-kind="sizes"] {
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+}
+.kozmos-chart-keys[data-kind="sizes"] > span {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.kozmos-chart-swatch[data-shape="circle"] {
+  border-radius: 50%;
+  opacity: 0.8;
+}
+.kozmos-chart-swatch[data-shape="line"] {
+  width: 2rem;
+  border-radius: 999px;
+}
+
+/* The donut: its ring, what is in its middle, its parts by name. */
+.kozmos-chart-donut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.25rem;
+  cursor: default;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.kozmos-chart-ring {
+  position: relative;
+  flex: none;
+  width: 9rem;
+  /* Large text in a narrow card: the ring gives way, not the card. */
+  max-width: 100%;
+  aspect-ratio: 1;
+}
+.kozmos-chart-ring[data-size="lg"] {
+  width: 12rem;
+}
+.kozmos-chart-ring > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  forced-color-adjust: none;
+}
+.kozmos-chart-segment {
+  stroke: var(--kozmos-chart-ink);
+}
+.kozmos-chart-ring[data-reading] .kozmos-chart-segment:not([data-read]) {
+  stroke-opacity: 0.35;
+}
+.kozmos-chart-track {
+  stroke: var(--primitives-colors-background-100);
+}
+.kozmos-chart-middle {
+  position: absolute;
+  /* 24 of the ring's 144, and of the large one's 192. */
+  inset: 16.6667%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.kozmos-chart-ring[data-size="lg"] > .kozmos-chart-middle {
+  inset: 12.5%;
+}
+.kozmos-chart-whole {
+  max-width: 100%;
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 2rem;
+}
+.kozmos-chart-whole[data-length="medium"] {
+  font-size: 1.25rem;
+  line-height: 1.5rem;
+}
+.kozmos-chart-whole[data-length="long"] {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.kozmos-chart-whole-name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--kozmos-chart-words);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kozmos-chart-parts {
+  flex: 1 1 9rem;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.kozmos-chart-part {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+  border-radius: 0.5rem;
+}
+.kozmos-chart-part[data-read] {
+  background: var(--semantics-hover-fill);
+}
+.kozmos-chart-part > span:nth-child(2) {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+/* Every name starts on one line, whichever sign is before it. */
+.kozmos-chart-part > .kozmos-chart-mark {
+  margin-inline: 0.1875rem;
+}
+.kozmos-chart-part > .kozmos-chart-mark[data-shape="state"] {
+  margin-inline: 0;
+}
+
+/* The same numbers as a table. */
+.kozmos-chart-table-room {
+  overflow-x: auto;
+}
+.kozmos-chart-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.kozmos-chart-table th,
+.kozmos-chart-table td {
+  height: 2rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--semantics-border-subtle);
+  font-weight: 400;
+  text-align: end;
+}
+.kozmos-chart-table :is(th, td) + :is(th, td) {
+  padding-inline-start: 1rem;
+}
+.kozmos-chart-table :is(th, td):first-child {
+  text-align: start;
+}
+.kozmos-chart-table thead th {
+  color: var(--kozmos-chart-words);
+  font-size: 0.75rem;
+}
+
+.kozmos-chart-empty {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--kozmos-chart-words);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-align: center;
+}
+.kozmos-chart-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .kozmos-chart-gridline,
+  .kozmos-chart-reading {
+    stroke: CanvasText;
+  }
+  .kozmos-chart-dot-ring {
+    fill: Canvas;
+  }
+  .kozmos-chart-band,
+  .kozmos-chart-part[data-read] {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+}

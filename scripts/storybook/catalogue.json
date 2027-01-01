@@ -1638,6 +1638,44 @@
       "id": "examples-poi-detail-card",
       "title": "Guides/Design gap references/POI details",
       "exports": ["Default"]
+    },
+    {
+      "file": "apps/docs/stories/charts/BarChart.stories.tsx",
+      "id": "charts-barchart",
+      "title": "Charts/BarChart",
+      "component": "BarChart",
+      "exports": [
+        "Default",
+        "Parts",
+        "Along",
+        "Beside",
+        "States",
+        "BelowZero",
+        "Empty",
+        "AsATable",
+        "InACard"
+      ]
+    },
+    {
+      "file": "apps/docs/stories/charts/DonutChart.stories.tsx",
+      "id": "charts-donutchart",
+      "title": "Charts/DonutChart",
+      "component": "DonutChart",
+      "exports": ["Default", "Kinds", "Folded", "OwnTotal", "Empty", "AsATable"]
+    },
+    {
+      "file": "apps/docs/stories/charts/LineChart.stories.tsx",
+      "id": "charts-linechart",
+      "title": "Charts/LineChart",
+      "component": "LineChart",
+      "exports": ["Default", "Area", "Gaps", "Domain", "AsATable"]
+    },
+    {
+      "file": "apps/docs/stories/charts/MapChartLegend.stories.tsx",
+      "id": "charts-mapchartlegend",
+      "title": "Charts/MapChartLegend",
+      "component": "MapChartLegend",
+      "exports": ["Steps", "Warmth", "Circles", "Flows", "AsATable"]
     }
   ]
 }

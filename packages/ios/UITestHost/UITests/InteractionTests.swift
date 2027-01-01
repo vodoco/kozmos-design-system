@@ -4319,6 +4319,113 @@ final class InteractionTests: XCTestCase {
         XCTAssertEqual(number(depth), 60)
     }
 
+    // MARK: Charts (GAP-038)
+
+    /// A chart, which VoiceOver is given as one value: its name comes first.
+    private func chart(_ name: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name + ". ")).firstMatch
+    }
+
+    /// A point from a chart's left and top.
+    private func at(_ x: CGFloat, _ y: CGFloat, in chart: XCUIElement) -> XCUICoordinate {
+        chart.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
+    }
+
+    /// The middle of one of seven standing bars: its axis's numbers take 41.
+    private func bar(_ step: Int, in chart: XCUIElement, turned: Bool = false) -> CGFloat {
+        let x = 41 + (chart.frame.width - 41) * (CGFloat(step) + 0.5) / 7
+        return turned ? chart.frame.width - x : x
+    }
+
+    /// Whether a standing bar is being read: what is over it, in the plot, is
+    /// not the page. XCUI has no element for what a step says, as VoiceOver has
+    /// none.
+    private func isRead(_ step: Int, in chart: XCUIElement) -> Bool {
+        let screen = app.screenshot().image, frame = chart.frame
+        func colour(_ point: CGPoint) -> String { Self.colour(screen, at: point, pointsWide: app.frame.width) }
+        // 15 from the bar's middle, past the bar and inside its band, on the side the words are not.
+        let x = frame.minX + bar(step, in: chart) + (step > 3 ? 15 : -15)
+        return colour(CGPoint(x: x, y: frame.minY + 60)) != colour(CGPoint(x: frame.minX - 10, y: frame.minY + 60))
+    }
+
+    private func says(_ chart: XCUIElement, _ words: String, _ message: String = "", file: StaticString = #filePath, line: UInt = #line) {
+        afterTouch { chart.value as? String == words }
+        XCTAssertEqual(chart.value as? String, words, message, file: file, line: line)
+    }
+
+    /// A finger reads the step under it, or whose name is; what it read stays
+    /// until a press elsewhere.
+    func testAFingerReadsAChart() {
+        launch("charts")
+        let bars = chart("Standing")
+        says(bars, "Mon: 820")
+        XCTAssertFalse(isRead(4, in: bars), "read before a finger is on it")
+        at(bar(4, in: bars), 100, in: bars).tap()
+        says(bars, "Fri: 1,260")
+        XCTAssertTrue(within(2) { isRead(4, in: bars) }, "nothing round the bar it reads")
+        at(bar(6, in: bars), 198, in: bars).tap()
+        says(bars, "Sun: 410", "on a step's name")
+        at(bar(0, in: bars), 100, in: bars)
+            .press(forDuration: 0.05, thenDragTo: at(bar(5, in: bars), 112, in: bars), withVelocity: .slow, thenHoldForDuration: 0.1)
+        says(bars, "Sat: 640", "drawn across")
+        XCTAssertTrue(isRead(5, in: bars), "what it read did not stay")
+        app.staticTexts["received-events"].tap()
+        XCTAssertTrue(within(2) { !isRead(5, in: bars) }, "a press past the chart did not end it")
+        says(bars, "Sat: 640")
+
+        // The next ones are further down.
+        let turned = chart("Turned"), start = at(230, 72, in: chart("Donut"))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -300)), withVelocity: .slow, thenHoldForDuration: 0.2)
+        at(bar(4, in: turned, turned: true), 100, in: turned).tap()
+        says(turned, "Fri: 1,260", "right to left")
+        let lying = chart("Lying")
+        at(150, 34 * 2 + 17, in: lying).tap()
+        says(lying, "Wed: 1,010")
+    }
+
+    /// One that goes up or down scrolls the page, and reads nothing.
+    func testAScrollThatBeginsOnAChartScrollsThePage() {
+        launch("charts")
+        let bars = chart("Standing"), top = bars.frame.minY, start = at(bar(4, in: bars), 150, in: bars)
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 3, dy: -60)), withVelocity: .slow, thenHoldForDuration: 0.2)
+        afterTouch { bars.frame.minY < top - 20 }
+        XCTAssertLessThan(bars.frame.minY, top - 20, "the page did not scroll")
+        XCTAssertFalse(isRead(4, in: bars), "it read what the finger came down on")
+    }
+
+    /// Its ring and its names are pressed; its middle is none of them.
+    func testAFingerReadsADonut() {
+        launch("charts")
+        let donut = chart("Donut")
+        says(donut, "Published: 11, 55%")
+        // The ring is 144 across, and its names are under it, 32 each.
+        at(12, 90, in: donut).tap()
+        says(donut, "In review: 4, 20%")
+        at(200, 144 + 16 + 3 * 32 + 16, in: donut).tap()
+        says(donut, "Not started: 3, 15%")
+    }
+
+    /// The arrows, from one Tab stop; Escape is its own while it says a step.
+    func testAKeyboardReadsAChart() {
+        launch("charts")
+        let bars = chart("Standing"), donut = chart("Donut"), turned = chart("Turned")
+        app.buttons["Keyboard to standing"].tap()
+        XCTAssertTrue(within(3) { isRead(0, in: bars) }, "the step it is on is not read as it is reached")
+        app.typeKey(XCUIKeyboardKey.rightArrow, modifierFlags: [])
+        app.typeKey(XCUIKeyboardKey.rightArrow, modifierFlags: [])
+        app.typeKey(XCUIKeyboardKey.leftArrow, modifierFlags: [])
+        says(bars, "Tue: 940")
+        XCTAssertTrue(within(2) { isRead(1, in: bars) })
+        escape()
+        XCTAssertTrue(within(2) { !isRead(1, in: bars) }, "Escape did not end it")
+        app.buttons["Keyboard to donut"].tap()
+        app.typeKey(XCUIKeyboardKey.downArrow, modifierFlags: [])
+        says(donut, "In review: 4, 20%")
+        app.buttons["Keyboard to turned"].tap()
+        app.typeKey(XCUIKeyboardKey.leftArrow, modifierFlags: [])
+        says(turned, "Tue: 940", "right to left the next is on the left")
+    }
+
     /// GAP-375: a labelled Textarea and Search are named by their label, as
     /// React's `<label htmlFor>` names the field, with words typed in them.
     /// The text area had no name at all, and the search was named by its

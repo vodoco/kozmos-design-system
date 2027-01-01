@@ -6,6 +6,21 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **Charts** (GAP-038), as `@kozmos-ds/charts` draws them for the web: `KozmosBarChart`, `KozmosLineChart` and
+  `KozmosDonutChart`, in the same colours, sizes and words, in `com.kozmos.components.charts`.
+  - A chart takes its `data` as `KozmosChartPoint`s, one a step, and its `series` as `KozmosChartSeries`; a donut takes
+    `KozmosDonutPart`s, six at most (`foldSmall` folds the rest). Bars stand or lie (`direction`), as the parts of one bar or
+    beside one another (`layout`); a line breaks where nothing was measured, and `area` fills under it.
+  - A series keeps its colour by its place in the list. One with a `tone` takes that state's colour, and always its sign and
+    its name, so no state is told by colour alone.
+  - A finger, a pointer or the arrows read one step at a time; Escape ends it. A drag that goes up or down scrolls the page.
+    TalkBack has the chart as one value it moves through, with its summary; `view = KozmosChartView.Table` shows the numbers
+    to everyone.
+  - Numbers are written in the configuration's language, or in `locale`, or by `formatValue`.
+- **Charts on a map** (GAP-038): `KozmosMapChart.spacesByValue`, `.heatmap`, `.placesByValue` and `.flows` reckon the
+  sources (GeoJSON) and layers of a MapLibre style, and `KozmosMapChartLegend` says what the colours and sizes mean, or shows
+  the numbers as a table. Kozmos loads no map: your app adds the layers to the one it has. A map's layer cannot follow the
+  theme, so its colours are read from it, and the chart reckoned again when it changes.
 - **More of what product teams asked for, as React has it.** Every option is new and off until you pass it: a call that
   compiled before draws and says what it did, unless the line says "for every app".
   - **`KozmosEmptyState`** (GAP-326): `titleLevel`, a `KozmosHeadingLevel`, makes the title a heading, for a page's main

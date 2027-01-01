@@ -9,7 +9,8 @@
  * drawing no disabled look on either native (19 Dec 2026).
  *
  *   React    each component export's props, read from the built declarations
- *            (packages/react/dist/index.d.ts and ./dashboard) by the reader
+ *            (packages/react/dist/index.d.ts and ./dashboard, and the
+ *            charts', packages/charts/dist/index.d.ts) by the reader
  *            the Claude Design cards use, scripts/skills/claude-design-api.mjs:
  *            what the package publishes, union members and Radix's props
  *            included. A prop the part's own type declares counts wherever it
@@ -85,7 +86,8 @@
  *   node scripts/check-native-prop-parity.mjs --data <file>   another data file, to try entries out
  *   node scripts/check-native-prop-parity.mjs --require-register   fail when the register is not here
  *
- * React must be built first (`pnpm --filter "@kozmos-ds/react..." build`):
+ * React and the charts must be built first (`pnpm --filter
+ * "@kozmos-ds/react..." build`, and the same for "@kozmos-ds/charts..."):
  * CI's web job runs it after Build Web.
  */
 import fs from "node:fs";
@@ -103,6 +105,7 @@ import {
 import { findRegister } from "./lib/internal-docs.mjs";
 
 const DATA = "scripts/native-prop-parity.json";
+const CHARTS = "packages/charts/dist/index.d.ts";
 const REGISTER = "the gap register";
 const SOURCES = {
   ios: { root: "packages/ios/Sources", ext: ".swift", language: "swift" },
@@ -373,13 +376,24 @@ export function webOnlyReason(prop, props, part) {
 
 /**
  * Each component export's props, as the comparison counts them (`props`),
- * and those WEB_ONLY leaves out (`webOnly`, with the reason).
+ * and those WEB_ONLY leaves out (`webOnly`, with the reason): React's own
+ * package's, and the charts', which are a package of their own.
  */
 export function reactSurface(root) {
-  const api = readPublishedApi(root);
   const surface = new Map();
+  const charts = path.join(root, CHARTS);
+  if (!fs.existsSync(charts))
+    throw new Error(
+      `${CHARTS} is missing: run \`pnpm --filter "@kozmos-ds/charts..." build\` first.`,
+    );
+  addSurface(surface, readPublishedApi(root));
+  addSurface(surface, readPublishedApi(root, { declarations: charts }));
+  return surface;
+}
+
+function addSurface(surface, api) {
   for (const entry of api.entries.values()) {
-    if (!entry.component) continue;
+    if (!entry.component || surface.has(entry.name)) continue;
     const described = describeComponent(api, entry.name);
     const props = new Map();
     for (const prop of described.props)
@@ -398,7 +412,6 @@ export function reactSurface(root) {
     }
     surface.set(entry.name, { props: counted, webOnly });
   }
-  return surface;
 }
 
 // ---- the natives -------------------------------------------------------------

@@ -37,7 +37,12 @@ const COMPONENTS_DIR = path.join(ROOT, "packages/react/src/components");
 const PLATFORMS = {
   swift: { label: "SwiftUI", roots: ["packages/ios/Sources"], ext: [".swift"] },
   kotlin: { label: "Compose", roots: ["packages/android/src"], ext: [".kt"] },
-  vue: { label: "Vue", roots: ["packages/vue/src"], ext: [".ts", ".vue"] },
+  vue: {
+    label: "Vue",
+    // The charts are a package of their own (GAP-038).
+    roots: ["packages/vue/src", "packages/charts/src/vue"],
+    ext: [".ts", ".vue"],
+  },
   react: {
     label: "React",
     roots: ["packages/react/src"],
@@ -113,6 +118,8 @@ const mdxFiles = [
   ...walk(COMPONENTS_DIR, [".mdx"]),
   // The Dashboard modules' pages (decision 183).
   ...walk(path.join(ROOT, "packages/react/src/dashboard"), [".mdx"]),
+  // The charts' pages (GAP-038), beside their stories.
+  ...walk(path.join(ROOT, "apps/docs/stories"), [".mdx"]),
 ];
 
 // Storybook reads a page's Markdown without tables: `| --- |` reached readers

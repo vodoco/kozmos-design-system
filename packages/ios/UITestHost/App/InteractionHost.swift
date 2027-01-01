@@ -1290,6 +1290,8 @@ private struct InteractionFixture: View {
                 .frame(height: 180)
         case "sliders":
             SlidersFixture { events.append($0) }
+        case "charts":
+            ChartsFixture()
         case "color-format", "color-format-disabled", "color-format-readonly":
             KozmosColorPicker(value: $colour, format: .hex, defaultOpen: true,
                 disabled: scenario == "color-format-disabled", readOnly: scenario == "color-format-readonly",
@@ -1546,6 +1548,44 @@ private struct SlidersFixture: View {
             Button("Keyboard to volume") { keyboard = "volume" }
             Button("Keyboard to depth") { keyboard = "depth" }
         }
+    }
+}
+
+/// GAP-038: charts on a page that scrolls: bars that stand, a donut with its
+/// names under it, bars that lie, and bars read from the right.
+private struct ChartsFixture: View {
+    /// Which of them has the keyboard, the app's to give.
+    @FocusState private var keyboard: String?
+
+    private let week = zip(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], [820.0, 940, 1010, 980, 1260, 640, 410])
+        .map { KozmosChartPoint(id: $0, label: $0, values: ["visits": $1]) }
+    private let visits = [KozmosChartSeries(id: "visits", label: "Visits")]
+    private let levels = [
+        KozmosDonutPart(id: "published", label: "Published", value: 11, tone: .success),
+        KozmosDonutPart(id: "review", label: "In review", value: 4, tone: .alert),
+        KozmosDonutPart(id: "failed", label: "Failed", value: 2, tone: .danger),
+        KozmosDonutPart(id: "none", label: "Not started", value: 3, tone: .neutral),
+    ]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 32) {
+                KozmosBarChart(data: week, series: visits, label: "Standing").focused($keyboard, equals: "standing")
+                KozmosDonutChart(parts: levels, label: "Donut", totalLabel: "levels").focused($keyboard, equals: "donut").frame(width: 240)
+                KozmosBarChart(data: week, series: visits, label: "Turned").focused($keyboard, equals: "turned")
+                    .environment(\.layoutDirection, .rightToLeft)
+                KozmosBarChart(data: week, series: visits, label: "Lying", direction: .along)
+                ForEach(1..<40) { Text("Row \($0)") }
+            }
+            .padding(20)
+        }
+        .environment(\.locale, Locale(identifier: "en_US"))
+        HStack {
+            Button("Keyboard to standing") { keyboard = "standing" }
+            Button("Keyboard to donut") { keyboard = "donut" }
+            Button("Keyboard to turned") { keyboard = "turned" }
+        }
+        .font(.caption)
     }
 }
 
