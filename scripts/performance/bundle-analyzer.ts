@@ -184,7 +184,10 @@ const MAX_BUTTON_GZIP_KB = 2;
 // is 23.28 KB with its dependencies, from 15.75.
 // A route's start, stops and end on the map (LocationPin's `route`, decision 350): 151.98 KB,
 // which is 151.43 on a Mac and 0.55. 0.47 over the route's points, so 152.48.
-const MAX_TOTAL_GZIP_KB = 152.48;
+// A place's card in its four corners (decision 359), long names on three lines (decision 352)
+// and margins a page may set: 152.59 KB, which is 152.04 on a Mac and 0.55. 0.61 over the
+// route's marks, so 153.09.
+const MAX_TOTAL_GZIP_KB = 153.09;
 // Olcay approved 30.5 KB on 2026-10-02 for the SDK result presentation.
 // The candidate measured 30.12 KB CSS gzip; a lossless selector simplification
 // saved only 14 bytes. JavaScript total/per-export/Button limits stay unchanged.
@@ -203,7 +206,9 @@ const MAX_TOTAL_GZIP_KB = 152.48;
 // 44 KB on 2026-12-29 (decision 317, Olcay's): the text sizes, the corner buttons and the one disabled grey
 // (decisions 300, 301, 310, 311, 313 to 315) took it to 40.20 KB, 0.20 over. A disabled or read-only part now names
 // its fill, edge and words where it was faded as a whole. The room above is for the rest of the visual parity work.
-const MAX_CSS_GZIP_KB = 44;
+// 46 KB on 2027-01-01 (decision 358, Olcay's): a place's card takes it to 43.98 KB, and a kiosk's size and its
+// parts come next.
+const MAX_CSS_GZIP_KB = 46;
 const MIN_ESM_MODULES = 50;
 // @kozmos-ds/vue (Vue 3 Phase 0, P0.5), measured as React is: an app's
 // production build of every export at once, its dependencies (vue, reka-ui,
@@ -292,7 +297,9 @@ const MIN_ESM_MODULES = 50;
 // on a Mac and 0.48. 3.90 over #756's 183.27, so 187.67.
 // The same marks in Vue (decision 350): 187.62 KB, which is 187.14 on a Mac and 0.48. 0.45 over
 // the route's points, so 188.12.
-const MAX_VUE_GZIP_KB = 188.12;
+// The same card, names and margins in Vue: 188.26 KB, which is 187.78 on a Mac and 0.48. 0.64
+// over the route's marks, so 188.76.
+const MAX_VUE_GZIP_KB = 188.76;
 // KozmosButton alone, the canary for Vue's per-module output, as Button is
 // React's (MAX_BUTTON_GZIP_KB). While Vue's ES build was one file, with no
 // sideEffects declared and its top-level calls unmarked, every export alone

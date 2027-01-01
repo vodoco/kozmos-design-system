@@ -159,7 +159,8 @@ enum class KozmosPOIResultAction(val value: String) {
 
 /**
  * A short, already-localized tab above a result: "Alternative", "Similar",
- * "Close by".
+ * "Step-free", in German "Barrierefrei". One or two words, never a phrase: it
+ * is a label in a card's corner, and a longer one wraps there.
  *
  * Deliberately not how [KozmosPOIResultPresentation.featured] is expressed.
  * Featured is a property of the POI in the CMS and is read by more than this
@@ -167,7 +168,7 @@ enum class KozmosPOIResultAction(val value: String) {
  * boolean with meaning, and this stays a label with none.
  */
 data class KozmosPOIResultBadgePresentation(
-    /** Already localized. Keep it to a word or two; it sits in a 24dp tab. */
+    /** Already localized, one or two words in every language; it sits in a 24dp tab. */
     val label: String
 )
 
