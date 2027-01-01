@@ -79,5 +79,18 @@ export function Example() {
   );
 }
     `}
+    vue={`
+<script setup>
+import { KozmosQRCode } from "@kozmos-ds/vue"
+</script>
+
+<template>
+  <KozmosQRCode
+    value="https://example.com/r/4x9k2"
+    label="Opens the route on your phone"
+    :size="132"
+  />
+</template>
+    `}
 
 />

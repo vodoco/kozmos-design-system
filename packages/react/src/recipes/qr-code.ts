@@ -462,9 +462,6 @@ export function qrPath({ size, modules }: QRMatrix, quiet = 4): string {
   return path;
 }
 
-/** How wide and tall a code's tile is unless told. */
-export const QR_CODE_SIZE = 132;
-
 /** The tile's corner, in a card of 24 padded 16 (decision 313). */
 const TILE_CORNER = 8;
 

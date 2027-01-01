@@ -1,7 +1,6 @@
 import React from "react";
 import {
   QR_CODE_INK,
-  QR_CODE_SIZE,
   qrDrawing,
   qrTile,
   type QRErrorCorrection,
@@ -44,14 +43,7 @@ const onResize = (changed: () => void) => {
  */
 const QRCode = React.forwardRef<SVGSVGElement, QRCodeProps>(
   (
-    {
-      value,
-      label,
-      size = QR_CODE_SIZE,
-      errorCorrection = "medium",
-      style,
-      ...props
-    },
+    { value, label, size = 132, errorCorrection = "medium", style, ...props },
     ref,
   ) => {
     const ratio = React.useSyncExternalStore(

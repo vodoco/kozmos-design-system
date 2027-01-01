@@ -231,6 +231,41 @@ export const VUE_STORIES = {
         "SpriteIcon is an image of a map type, not a control: nothing to focus or press, so there is no interaction; axe scans it",
     },
   },
+  "vue-core-media-qrcode--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "QRCode is an image, not a control: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-media-qrcode--sizes": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "QRCode is an image, not a control: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-media-qrcode--error-correction": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "QRCode is an image, not a control: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-media-scancard--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "ScanCard is an image and its words: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-media-scancard--vertical": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "ScanCard is an image and its words: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
   "vue-core-media-scannerviewfinder--default": {
     interaction: "scanner-viewfinder",
   },

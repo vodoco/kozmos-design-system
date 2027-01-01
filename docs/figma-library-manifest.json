@@ -15928,10 +15928,10 @@
   },
   "components": {
     "summary": {
-      "total": 140,
-      "stories": 140,
-      "tests": 140,
-      "exported": 140,
+      "total": 142,
+      "stories": 142,
+      "tests": 142,
+      "exported": 142,
       "codeConnectFiles": 126,
       "codeConnectScaffolds": 0,
       "codeConnectLinked": 126
@@ -19896,6 +19896,26 @@
         "variants": {}
       },
       {
+        "name": "QRCode",
+        "source": "packages/react/src/components/QRCode/QRCode.tsx",
+        "story": "packages/react/src/components/QRCode/QRCode.stories.tsx",
+        "test": "packages/react/src/components/QRCode/QRCode.test.tsx",
+        "exported": true,
+        "codeConnect": {
+          "file": null,
+          "linked": false,
+          "figmaUrl": null,
+          "needsNodeId": false,
+          "status": "missing",
+          "issues": [],
+          "connectedComponents": [],
+          "mappedProps": [],
+          "unmappedProps": []
+        },
+        "props": ["errorCorrection", "label", "size", "value"],
+        "variants": {}
+      },
+      {
         "name": "Radio",
         "source": "packages/react/src/components/Radio/Radio.tsx",
         "story": "packages/react/src/components/Radio/Radio.stories.tsx",
@@ -20370,6 +20390,38 @@
           "surface",
           "tabIndex",
           "title"
+        ],
+        "variants": {}
+      },
+      {
+        "name": "ScanCard",
+        "source": "packages/react/src/components/ScanCard/ScanCard.tsx",
+        "story": "packages/react/src/components/ScanCard/ScanCard.stories.tsx",
+        "test": "packages/react/src/components/ScanCard/ScanCard.test.tsx",
+        "exported": true,
+        "codeConnect": {
+          "file": null,
+          "linked": false,
+          "figmaUrl": null,
+          "needsNodeId": false,
+          "status": "missing",
+          "issues": [],
+          "connectedComponents": [],
+          "mappedProps": [],
+          "unmappedProps": []
+        },
+        "props": [
+          "aria-describedby",
+          "aria-invalid",
+          "aria-label",
+          "children",
+          "description",
+          "id",
+          "orientation",
+          "role",
+          "tabIndex",
+          "title",
+          "titleLevel"
         ],
         "variants": {}
       },

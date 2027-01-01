@@ -61,5 +61,23 @@ export function Example() {
   );
 }
     `}
+    vue={`
+<script setup>
+import { KozmosQRCode, KozmosScanCard } from "@kozmos-ds/vue"
+</script>
+
+<template>
+  <KozmosScanCard
+    title="Take it with you"
+    description="Scan to open the route on your phone."
+  >
+    <KozmosQRCode
+      value="https://example.com/r/4x9k2"
+      label="Opens the route on your phone"
+      :size="96"
+    />
+  </KozmosScanCard>
+</template>
+    `}
 
 />
