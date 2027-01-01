@@ -20,7 +20,7 @@ export const MAP_INFO_INTRODUCTION_CLASS =
 export const MAP_INFO_FAQ_CLASS = "kozmos-map-info-faq";
 /** The FAQ's heading and the copyright's. */
 export const MAP_INFO_SECTION_HEADING_CLASS =
-  "mb-2 text-sm font-semibold text-muted-foreground";
+  "m-0 mb-2 text-sm font-semibold text-muted-foreground";
 export const MAP_INFO_QUESTION_CLASS = "gap-3 text-start text-sm";
 export const MAP_INFO_ANSWER_CLASS =
   "text-muted-foreground whitespace-pre-line";

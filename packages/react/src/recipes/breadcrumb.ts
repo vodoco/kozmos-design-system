@@ -5,7 +5,7 @@
 
 /** 8 from a name to a chevron at every width, as Figma's and the phones'. */
 export const BREADCRUMB_LIST_CLASS =
-  "flex flex-wrap items-center gap-2 break-words text-sm text-muted-foreground";
+  "m-0 flex list-none flex-wrap items-center gap-2 break-words p-0 text-sm text-muted-foreground";
 
 export const BREADCRUMB_ITEM_CLASS = "inline-flex items-center gap-1.5";
 

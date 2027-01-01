@@ -640,8 +640,10 @@
      mark at the end of that room, dot under dot. */
   .kozmos-empty-state-list,
   .kozmos-text-list {
-    list-style: disc;
+    margin: 0;
+    padding: 0;
     padding-inline-start: 1.25rem;
+    list-style: disc;
   }
   ol.kozmos-text-list {
     list-style: decimal;
@@ -3037,6 +3039,12 @@
      its icon keeps its name and gives the arc its place. */
   .kozmos-button-size-icon > .kozmos-button-loader ~ :is(svg, img) {
     @apply sr-only;
+  }
+  /* CardTitle's own margin, whatever a page gives its headings (GAP-672).
+     Owned, not `m-0`: a title level with its card's close takes the corner's
+     (owned-corner.css), which comes after. */
+  .kozmos-card-title {
+    margin: 0;
   }
   /* CardHeader's actions (GAP-169): at the header's inline end, after the
      title and description, which keep the room before them and their own

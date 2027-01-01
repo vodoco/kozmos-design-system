@@ -67,7 +67,7 @@ describe("KozmosFeedbackCard draws what React's FeedbackCard draws", () => {
 
   it("draws its description muted through the class glass turns to ink", async () => {
     const { react } = await both({ surface: "glass" });
-    expect(react).toContain('class="kozmos-muted-text text-sm"');
+    expect(react).toContain('class="kozmos-muted-text m-0 text-sm"');
     expect(react).not.toMatch(/text-muted-foreground"[^>]*>\s*"How was/);
   });
 });

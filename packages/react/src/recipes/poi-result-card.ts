@@ -283,7 +283,7 @@ export const POI_RESULT_TRUNCATE_CLASS = "truncate";
 export const POI_RESULT_SUMMARY_CLASS =
   "kozmos-poi-result-summary mt-1 line-clamp-2 block text-sm text-muted-foreground";
 export const POI_RESULT_ATTRIBUTES_CLASS =
-  "mt-1.5 flex list-none flex-wrap gap-1 p-0";
+  "m-0 mt-1.5 flex list-none flex-wrap gap-1 p-0";
 
 /** One attribute's chip, in its kind's tone. */
 export function poiResultAttributeClasses(kind: POIAttributeKind | undefined) {
@@ -333,7 +333,7 @@ export function poiResultTimeClasses(succeeds: boolean) {
 export const POI_RESULT_BREAKDOWN_CLASS =
   "kozmos-poi-result-breakdown -mt-1.5 block max-w-32 text-end text-xs text-muted-foreground";
 export const POI_RESULT_LANGUAGE_NOT_LISTED_CLASS =
-  "px-4 pb-3 text-sm text-muted-foreground";
+  "m-0 px-4 pb-3 text-sm text-muted-foreground";
 /** The action row's box, which owns its opening move. */
 export const POI_RESULT_ACTIONS_CLASS = "kozmos-poi-result-actions";
 export const POI_RESULT_ACTIONS_ROW_CLASS =
@@ -347,4 +347,4 @@ export const POI_RESULT_ACTION_CLASS =
 export const POI_RESULT_ACTION_ICON_CLASS = "h-5 w-5 shrink-0";
 export const POI_RESULT_ACTION_LABEL_CLASS = "min-w-0 [overflow-wrap:anywhere]";
 export const POI_RESULT_UNAVAILABLE_CLASS =
-  "border-t border-border px-4 py-2 text-xs text-muted-foreground";
+  "m-0 border-t border-border px-4 py-2 text-xs text-muted-foreground";

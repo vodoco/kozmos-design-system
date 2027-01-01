@@ -136,5 +136,6 @@ export const dialogTitleClass = (closeShown: boolean) =>
     ? `${DIALOG_TITLE_CLASS} ${DIALOG_TITLE_CLOSE_ROOM_CLASS}`
     : DIALOG_TITLE_CLASS;
 
+/** `m-0`: a page's own spacing for its paragraphs is not the dialog's. */
 export const DIALOG_DESCRIPTION_CLASS =
-  "min-w-0 text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere]";
+  "m-0 min-w-0 text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere]";

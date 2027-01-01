@@ -31,9 +31,9 @@ export const ROUTE_PREVIEW_CLASS =
 export const ROUTE_PREVIEW_HEADER_CLASS =
   "kozmos-route-preview-first-row border-b border-border px-4 pb-4";
 export const ROUTE_PREVIEW_CAPTION_CLASS =
-  "kozmos-muted-text text-xs font-semibold uppercase tracking-wide";
+  "kozmos-muted-text m-0 text-xs font-semibold uppercase tracking-wide";
 export const ROUTE_PREVIEW_DESTINATION_CLASS =
-  "mt-1 truncate text-xl font-semibold tracking-tight";
+  "m-0 mt-1 truncate text-xl font-semibold tracking-tight";
 export const ROUTE_PREVIEW_BODY_CLASS =
   "min-h-0 flex-1 overflow-y-auto overscroll-contain p-4";
 /** The ways there, side by side, each snapping to the start. */
@@ -57,7 +57,7 @@ export const ROUTE_PREVIEW_OPTION_CLASS = "list-none snap-start";
 /** A card, as wide as its column where two share the row. */
 export const routePreviewOptionCardClass = (count: number): string =>
   count === 2 ? "h-full min-w-0" : "h-full";
-export const ROUTE_PREVIEW_COUNT_CLASS = "kozmos-muted-text text-xs";
+export const ROUTE_PREVIEW_COUNT_CLASS = "kozmos-muted-text m-0 text-xs";
 /** A notice under them, on the alert emotion's filled surface. */
 export const ROUTE_PREVIEW_ALERT_CLASS = `mt-3 rounded-control px-3 py-2 text-sm ${EMOTION_FILLED_CLASSES}`;
 export const ROUTE_PREVIEW_FOOTER_CLASS =
