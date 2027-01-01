@@ -94,6 +94,8 @@ export {
   KozmosPersonaMarkGroup,
 } from "./components/PersonaMark/PersonaMark";
 export type { KozmosPersonaMarkPersona } from "./components/PersonaMark/types";
+export { KozmosQRCode } from "./components/QRCode/QRCode";
+export type { KozmosQRErrorCorrection } from "./components/QRCode/types";
 export {
   KozmosList,
   KozmosListItem,
@@ -299,6 +301,8 @@ export type {
 } from "./components/OnScreenKeyboard/types";
 export { KozmosToggleButton } from "./components/ToggleButton/ToggleButton";
 export { KozmosCameraViewfinder } from "./components/CameraViewfinder/CameraViewfinder";
+export { KozmosScanCard } from "./components/ScanCard/ScanCard";
+export type { KozmosScanCardOrientation } from "./components/ScanCard/types";
 export { KozmosScannerViewfinder } from "./components/ScannerViewfinder/ScannerViewfinder";
 export { KozmosScrollArea } from "./components/ScrollArea/ScrollArea";
 export type {

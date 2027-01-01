@@ -1408,6 +1408,26 @@ export const PORTS: Port[] = [
     sample: { children: "Cancel" },
   },
   {
+    vue: "KozmosQRCode",
+    react: "QRCode",
+    stories: "components/QRCode/QRCode.stories.tsx",
+    elsewhere: {
+      Sizes: "parity/qrcode.parity.spec.ts",
+      ErrorCorrection: "parity/qrcode.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosScanCard",
+    react: "ScanCard",
+    stories: "components/ScanCard/ScanCard.stories.tsx",
+    elsewhere: {
+      Default: "parity/scan-card.parity.spec.ts",
+      Vertical: "parity/scan-card.parity.spec.ts",
+    },
+    drawnIn: "parity/scan-card.parity.spec.ts",
+    sample: { title: "Take it with you", children: "The code" },
+  },
+  {
     vue: "KozmosScannerViewfinder",
     react: "ScannerViewfinder",
     stories: "components/ScannerViewfinder/ScannerViewfinder.stories.tsx",

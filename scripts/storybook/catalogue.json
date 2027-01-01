@@ -695,6 +695,20 @@
       ]
     },
     {
+      "file": "packages/react/src/components/QRCode/QRCode.stories.tsx",
+      "id": "core-media-qrcode",
+      "title": "Core/Media/QRCode",
+      "component": "QRCode",
+      "exports": ["Default", "Sizes", "ErrorCorrection"]
+    },
+    {
+      "file": "packages/react/src/components/ScanCard/ScanCard.stories.tsx",
+      "id": "core-media-scancard",
+      "title": "Core/Media/ScanCard",
+      "component": "ScanCard",
+      "exports": ["Default", "Vertical"]
+    },
+    {
       "file": "packages/react/src/components/ScannerViewfinder/ScannerViewfinder.stories.tsx",
       "id": "core-media-scannerviewfinder",
       "title": "Core/Media/ScannerViewfinder",

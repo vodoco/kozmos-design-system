@@ -68,7 +68,8 @@
   "files": [
     "dist",
     "dashboard/package.json",
-    "react-bridge/package.json"
+    "react-bridge/package.json",
+    "THIRD-PARTY-NOTICES"
   ],
   "//browserslist": "The browsers this package's JavaScript is built for (vite.config.mts), the same floor as @kozmos-ds/react's and @kozmos-ds/styles's (scripts/release/browser-floor.test.mjs).",
   "browserslist": [

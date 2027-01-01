@@ -373,13 +373,15 @@ From `@kozmos-ds/product-contracts`.
  * - `tablet`: any other under 1024 wide; and under 1600 wide where the
  *   screen's main pointer is a finger, which is a tablet on its side.
  * - `desktop`: from 1024 wide with a mouse, and from 1600 wide with either.
+ * - `kiosk`: one of any size in the kiosk density, which a shared screen in a
+ *   lobby or a concourse asks for (`DensityScope density="kiosk"`).
  *
  * It says what a map should hold, not where its panel stands: that is
  * `presentation`. A phone's map, upright or on its side, draws no language
  * switcher, no written credits under the logo and no Exit building; a
  * tablet's may, though its panel is a sheet too.
  */
-type MapScreen = "phone" | "tablet" | "desktop";
+type MapScreen = "phone" | "tablet" | "desktop" | "kiosk";
 ```
 
 ### MapOcclusion
