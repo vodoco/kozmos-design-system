@@ -125,7 +125,7 @@ fun KozmosMapPanelDetent.height(shellHeight: Dp, measures: KozmosPanelMeasures =
     }
 }
 
-/** The offered detents in ascending height, one per distinct height: the content's own, of two as tall as a content the sheet hugs. */
+/** The offered detents in ascending height, one per distinct height, to the dp: the content's own, of two as tall as a content the sheet hugs. */
 fun orderPanelDetents(
     detents: List<KozmosMapPanelDetent>,
     shellHeight: Dp,
@@ -133,7 +133,13 @@ fun orderPanelDetents(
 ): List<KozmosMapPanelDetent> {
     val seen = mutableSetOf<Int>()
     return detents
-        .sortedWith(compareBy({ it.height(shellHeight, measures).value }, { measures.hugs && it != KozmosMapPanelDetent.Content }))
+        .sortedWith(
+            compareBy(
+                { it.height(shellHeight, measures).value.roundToInt() },
+                { measures.hugs && it != KozmosMapPanelDetent.Content },
+                { it.height(shellHeight, measures).value }
+            )
+        )
         .filter { seen.add(it.height(shellHeight, measures).value.roundToInt()) }
 }
 

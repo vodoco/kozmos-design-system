@@ -92,4 +92,16 @@ class KozmosMapScreensTest {
             assertEquals(listOf(KozmosMapPanelDetent.Collapsed, KozmosMapPanelDetent.Content), orderPanelDetents(order, 1194.dp, measures(600)))
         }
     }
+
+    /**
+     * A tablet's fifth is 238.8 and what it holds may be read at 239: told
+     * apart by fractions the put away height stayed, and stretched it for good.
+     */
+    @Test fun ofTwoAsTallToTheDpItIsTheContentsOwnWhicheverIsLess() {
+        for (content in listOf(238.6f, 238.8f, 239f, 239.4f)) {
+            val read = KozmosPanelMeasures(contentHeight = content.dp, hugs = true)
+            assertEquals("$content", listOf(KozmosMapPanelDetent.Content), orderPanelDetents(offered, 1194.dp, read))
+        }
+        assertEquals(listOf(KozmosMapPanelDetent.Collapsed, KozmosMapPanelDetent.Content), orderPanelDetents(offered, 1194.dp, measures(241)))
+    }
 }
