@@ -3,10 +3,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as ReactIcons from "@kozmos-ds/icons";
 import * as VueIcons from "@kozmos-ds/icons/vue";
 import * as KozmosReactDashboard from "@kozmos-ds/react/dashboard";
+import * as React from "react";
 import { h, nextTick, shallowRef } from "vue";
 import * as ReactStories from "../../../react/src/dashboard/MapEditToolbar/MapEditToolbar.stories";
 import {
   KozmosMapEditToolbar,
+  mapEditToolbarItem,
   type KozmosMapEditToolbarItem,
 } from "../../src/dashboard/index";
 import * as VueStories from "../../src/dashboard/MapEditToolbar/MapEditToolbar.stories";
@@ -25,6 +27,7 @@ import {
   type Stories,
 } from "./dashboard";
 import {
+  alike,
   e,
   mountReact,
   mountVue,
@@ -113,7 +116,30 @@ describe("KozmosMapEditToolbar draws what React's MapEditToolbar draws", () => {
     vi.unstubAllGlobals();
   });
 
-  for (const name of storyNames(ReactStories as unknown as Stories))
+  // React's story draws its own parts, which find no portal in the built
+  // provider's page, so the step stands elsewhere in it: each part is read
+  // by itself.
+  it("TourStepOnAnItem: the toolbar and the step, mounted", async () => {
+    const story = storyIn(
+      PAIR,
+      ReactStories as unknown as Stories,
+      VueStories as unknown as Stories,
+      "TourStepOnAnItem",
+    );
+    const parts = () =>
+      [".kozmos-map-edit-toolbar-frame", ".kozmos-tour-step-sections"].map(
+        (part) => alike(document.querySelector(part)!.outerHTML),
+      );
+    await mountReact(story.react);
+    const drawn = parts();
+    await mountVue(story.vue);
+    expect(parts()).toEqual(drawn);
+    expect(drawn[1]).toContain("Straighten the walls");
+  });
+
+  for (const name of storyNames(ReactStories as unknown as Stories).filter(
+    (each) => each !== "TourStepOnAnItem",
+  ))
     it(`${name}: with React's args, on the server and mounted`, async () => {
       const story = storyIn(
         PAIR,
@@ -462,6 +488,71 @@ describe("KozmosMapEditToolbar draws what React's MapEditToolbar draws", () => {
       expect(tooltip()).toEqual(["Ctrl+Z"]);
     }));
 
+  describe("a tooltip held open (GAP-328)", () => {
+    const items = [
+      item("tool", "Adjust", "Transform", { tooltip: "Drag a corner" }),
+      item("action", "Merge", "Divider", {
+        disabled: true,
+        disabledReason: "Select two areas to merge them",
+      }),
+      item("action", "Clear", "XSquare"),
+    ];
+
+    it("shows one item's with no pointer or focus, until Escape", () =>
+      inBoth(PAIR, async (page) => {
+        await page.mount({ ...TOOLS, items, openTooltip: "merge" });
+        expect(tooltip()).toEqual(["Select two areas to merge them"]);
+        expect(document.activeElement).toBe(document.body);
+        await page.step(() => buttons()[2].focus());
+        expect(tooltip()).toEqual(["Select two areas to merge them"]);
+        await page.step(() => keyboard("Escape"));
+        expect(tooltip()).toEqual([]);
+      }));
+
+    it("shows none for an item with nothing to say", () =>
+      inBoth(PAIR, async (page) => {
+        await page.mount({ ...TOOLS, items, openTooltip: "clear" });
+        expect(tooltip()).toEqual([]);
+      }));
+
+    it("gives a tour step the item, or nothing, as React's does", async () => {
+      const read = (at: (id: string) => Element | null) =>
+        ["merge", "split"].map((id) => at(id)?.textContent ?? null);
+      const icons = (from: Record<string, unknown>) =>
+        withIcons(from)(items as Items);
+      const held = React.createRef<HTMLDivElement>();
+      await mountReact(
+        e(KozmosReactDashboard.MapEditToolbar, {
+          ref: held,
+          label: "Tools",
+          items: icons(ReactIcons as Record<string, unknown>),
+        } as never),
+      );
+      const react = read(
+        (id) => KozmosReactDashboard.mapEditToolbarItem(held, id).current,
+      );
+      const drawn = shallowRef<never>();
+      const merge = mapEditToolbarItem(drawn, "merge");
+      expect(merge.current).toBeNull();
+      await mountVue(() =>
+        h(KozmosMapEditToolbar, {
+          ref: drawn,
+          label: "Tools",
+          items: icons(VueIcons as Record<string, unknown>) as never,
+        }),
+      );
+      expect(merge.current?.getAttribute("data-item")).toBe("merge");
+      // A template hands over the component itself.
+      expect(mapEditToolbarItem(drawn.value, "merge").current).toBe(
+        merge.current,
+      );
+      expect(read((id) => mapEditToolbarItem(drawn, id).current)).toEqual(
+        react,
+      );
+      expect(react).toEqual([expect.stringContaining("Merge"), null]);
+    });
+  });
+
   describe("on a map too narrow for it", () => {
     // jsdom lays nothing out: every item is 56 wide, a divider 1 with the
     // stylesheet's 4 + 4 inline margins, the field as wide as it is told, and
@@ -609,6 +700,26 @@ describe("KozmosMapEditToolbar draws what React's MapEditToolbar draws", () => {
         }),
       STEPS_TIMEOUT,
     );
+
+    it("names what More holds, for a tour step to find it (GAP-328)", () =>
+      inBoth(PAIR, async (page) => {
+        emulateMap(300);
+        await page.mount({
+          ...TOOLS,
+          items: [
+            ...["A", "B", "C", "D", "E", "F"].map((name) =>
+              item("tool", name, "Hexagon01"),
+            ),
+          ],
+        });
+        const more = document.querySelector('[data-item="more"]')!;
+        const row = [...document.querySelectorAll("[data-item]")].map((each) =>
+          each.getAttribute("data-item"),
+        );
+        expect(more.getAttribute("data-items")!.split("\n")).toEqual(
+          ["a", "b", "c", "d", "e", "f"].filter((id) => !row.includes(id)),
+        );
+      }));
 
     it("counts an item's inline margins, and refits as the map is resized", () =>
       inBoth(PAIR, async (page) => {

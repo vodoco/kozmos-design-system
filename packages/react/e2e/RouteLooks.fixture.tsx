@@ -293,7 +293,7 @@ const island = (state: string, tokens?: Tokens) => (
 
 const reply = (state: string) =>
   state === "waiting" ? (
-    <AIMessage status="streaming">On it</AIMessage>
+    <AIMessage status="streaming" activity="On it" />
   ) : state === "failed" ? (
     <AIMessage status="timedOut" timedOutLabel="No reply" />
   ) : (
@@ -388,6 +388,12 @@ const DRAW: Record<
   DirectionStep: step,
   RouteOptionCard: optionCard,
   RoutePreviewPanel: preview,
+  // As wide as the phone: narrower, two ways share the row (GAP-653).
+  "RoutePreviewPanel option": (state) => (
+    <div style={{ width: "100vw", marginInline: "calc(50% - 50vw)" }}>
+      {preview(state)}
+    </div>
+  ),
   RouteLocationField: locationField,
   RouteSetupPanel: setup,
   ArrivalPanel: arrival,

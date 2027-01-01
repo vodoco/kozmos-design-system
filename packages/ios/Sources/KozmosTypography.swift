@@ -285,11 +285,16 @@ struct KozmosTextStep: Equatable {
     /// 24 on 30: the manoeuvre card's instruction (decision 235).
     static let instruction = KozmosTextStep("instruction", 24, 30, .title3)
 
+    /// 20 on 24: a longer number in a donut's middle.
+    static let donutLong = KozmosTextStep("donutLong", 20, 24, .title3)
+    /// 28 on 32: the number in a donut's middle.
+    static let donut = KozmosTextStep("donut", 28, 32, .title)
+
     static let all: [KozmosTextStep] = [
         .tiny, .caption, .small, .body, .large, .title, .heading3, .heading2, .heading1, .display,
         .floorCount, .tab, .sectionCount, .pill, .captionOnLabel, .placeChip, .footnote, .smallTight, .marker, .notice,
         .relaxed, .route, .bodyTight, .price, .manoeuvreDetail, .largeTight, .resultName, .overlayTitle, .titleTight,
-        .compactInstruction, .heading3Tight, .instruction,
+        .compactInstruction, .heading3Tight, .instruction, .donutLong, .donut,
     ]
 
     /// Kozmos's step for a Dynamic Type style: its size, its line and the

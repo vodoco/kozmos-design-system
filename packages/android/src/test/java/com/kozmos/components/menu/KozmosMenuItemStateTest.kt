@@ -45,7 +45,7 @@ class KozmosMenuItemStateTest {
             val picked = mutableListOf<String>()
             var shut = 0
             paparazzi.live(content = {
-                KozmosMaterialTheme { Column(Modifier.width(240.dp)) { KozmosMenuItems(KozmosMenuContent(items = listOf(row, row.copy(text = "Other", enabled = true)), contentType = type), { picked += it.text }, { shut++ }) } }
+                KozmosMaterialTheme { Column(Modifier.width(240.dp)) { KozmosMenuItems(KozmosMenuContent(items = listOf(row, row.copy(text = "Other", enabled = true, submenuItems = emptyList())), contentType = type), { picked += it.text }, { shut++ }) } }
             }) {
                 val off = read().merged.single { "Row" in it.texts }
                 assertEquals("$type: said to be disabled", false, off.enabled)

@@ -16,14 +16,16 @@ public struct KozmosRouteSetupPanel<Content: View>: View {
     private let closeLabel: String
     private let presentation: KozmosRoutePresentation
     private let surface: KozmosSurfaceStyle
-    private let onContinue: () -> Void
+    private let onContinue: (() -> Void)?
     private let onClose: () -> Void
     private let content: Content
 
+    /// - Parameter onContinue: Nil draws no Continue: while one of the route's
+    ///   points is looked for, the places stand where it did.
     public init(ready: Bool, pending: Bool = false, title: String = "Set up a route", description: String? = nil,
                 continueLabel: String = "Continue", closeLabel: String = "Close route setup",
                 presentation: KozmosRoutePresentation = .hosted, surface: KozmosSurfaceStyle = .solid,
-                onContinue: @escaping () -> Void, onClose: @escaping () -> Void, @ViewBuilder content: () -> Content) {
+                onContinue: (() -> Void)? = nil, onClose: @escaping () -> Void, @ViewBuilder content: () -> Content) {
         self.ready = ready; self.pending = pending; self.title = title; self.description = description
         self.continueLabel = continueLabel; self.closeLabel = closeLabel
         self.presentation = presentation; self.surface = surface; self.onContinue = onContinue; self.onClose = onClose
@@ -48,8 +50,10 @@ public struct KozmosRouteSetupPanel<Content: View>: View {
             }
             if let description, !description.isEmpty { Text(description).kozmosFont(.small).kozmosMutedText() }
             content
-            KozmosButton(continueLabel, isDisabled: !ready || pending, fillsWidth: true) {
-                if ready && !pending { onContinue() }
+            if let onContinue {
+                KozmosButton(continueLabel, isDisabled: !ready || pending, fillsWidth: true) {
+                    if ready && !pending { onContinue() }
+                }
             }
         }
         .foregroundColor(KozmosInk.default)

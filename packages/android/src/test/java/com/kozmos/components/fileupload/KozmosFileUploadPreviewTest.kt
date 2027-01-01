@@ -68,7 +68,7 @@ class KozmosFileUploadPreviewTest {
             pick()
             frames(3)
             assertEquals("the picker offers images", listOf<Any?>("image/*"), picker.asked)
-            assertEquals(listOf("Acme logo", "acme.png", "Change", "Remove file: acme.png"), words())
+            assertEquals(listOf("Acme logo", "acme.png", "Change: acme.png", "Change", "Remove file: acme.png"), words())
             val image = read().unmerged.single { it.description == "Acme logo" }
             assertEquals(Role.Image, image.role)
 
@@ -76,7 +76,7 @@ class KozmosFileUploadPreviewTest {
             frames(3)
             assertEquals(listOf<Any?>("image/*", "image/*"), picker.asked)
             assertEquals(listOf(logo, second), picked)
-            assertEquals(listOf("Acme logo", "acme-2.jpg", "Change", "Remove file: acme-2.jpg"), words())
+            assertEquals(listOf("Acme logo", "acme-2.jpg", "Change: acme-2.jpg", "Change", "Remove file: acme-2.jpg"), words())
 
             read().merged.single { it.description == "Remove file: acme-2.jpg" }.click!!.invoke()
             frames(3)
@@ -101,7 +101,7 @@ class KozmosFileUploadPreviewTest {
             frames(2)
             pick()
             frames(3)
-            assertEquals(listOf("acme.png", "acme.png", "Ändern", "Entfernen: acme.png"), words())
+            assertEquals(listOf("acme.png", "acme.png", "Ändern: acme.png", "Ändern", "Entfernen: acme.png"), words())
         }
     }
 

@@ -44,17 +44,25 @@ internal object KozmosAssistantAnnouncement {
     fun words(text: String?, status: KozmosAIMessageStatus, timedOutLabel: String): String? =
         text ?: if (status == KozmosAIMessageStatus.TimedOut) timedOutLabel else null
 
-    /** A reply's bubble, as one element: who, that it is replying while it streams, and the words. */
+    /** Whether a reply streams with no word here yet: until then it says what the assistant is doing. */
+    fun waits(text: String?, status: KozmosAIMessageStatus): Boolean =
+        status == KozmosAIMessageStatus.Streaming && text.isNullOrBlank()
+
+    /**
+     * A reply's bubble, as one element: who, that it is replying while it
+     * streams, and the words, or, before the first, [activity].
+     */
     fun reply(
         text: String?,
         status: KozmosAIMessageStatus,
         streamingLabel: String,
         timedOutLabel: String,
-        speakerLabel: String
+        speakerLabel: String,
+        activity: String? = null
     ): String = spoken(
         speakerLabel,
         streamingLabel.takeIf { status == KozmosAIMessageStatus.Streaming },
-        words(text, status, timedOutLabel)
+        if (waits(text, status)) activity else words(text, status, timedOutLabel)
     )
 
     /** The visitor's turn: "You said, Where is the lift?". */
@@ -69,12 +77,14 @@ internal object KozmosAssistantAnnouncement {
         status: KozmosAIMessageStatus,
         streamingLabel: String,
         timedOutLabel: String,
-        speakerLabel: String
-    ): String = reply(text, status, streamingLabel, timedOutLabel, speakerLabel)
+        speakerLabel: String,
+        activity: String? = null
+    ): String = reply(text, status, streamingLabel, timedOutLabel, speakerLabel, activity)
 
     /**
      * What a reply says when its status changes, once: its words as it
-     * completes or times out, that it is replying as it starts to stream.
+     * completes or times out, that it is replying, and what it is doing, as
+     * it starts to stream.
      * Never for the words a streaming reply grows by, which would be read
      * token by token. Null when nothing changed.
      */
@@ -84,10 +94,11 @@ internal object KozmosAssistantAnnouncement {
         text: String?,
         streamingLabel: String,
         timedOutLabel: String,
-        speakerLabel: String
+        speakerLabel: String,
+        activity: String? = null
     ): String? = when {
         from == to -> null
-        to == KozmosAIMessageStatus.Streaming -> spoken(speakerLabel, streamingLabel)
+        to == KozmosAIMessageStatus.Streaming -> spoken(speakerLabel, streamingLabel, activity.takeIf { waits(text, to) })
         else -> reply(text, to, streamingLabel, timedOutLabel, speakerLabel)
     }
 
@@ -109,6 +120,19 @@ internal object KozmosAssistantAnnouncement {
             }
         }
         return said
+    }
+
+    /**
+     * Paragraphs and items said one after another, a pause between two: a full
+     * stop where the first ends on no mark of its own, "To book a desk: 1. Open
+     * the map. 2. Press Book".
+     */
+    fun passage(parts: List<String>): String = parts.filterNot { it.isEmpty() }.fold("") { said, part ->
+        when {
+            said.isEmpty() -> part
+            endsASentence(said) || said.last() in ":;,،؛" -> "$said $part"
+            else -> "$said. $part"
+        }
     }
 
     /** Whether [words] end on a sentence's last mark, so the next sentence needs no full stop before it. */
@@ -171,13 +195,16 @@ internal val LocalKozmosAssistantAnnouncer = compositionLocalOf<KozmosAssistantA
 /** What a turn remembers of itself between compositions, for what it says. */
 private class KozmosAssistantTurnMemory(val arrived: Boolean, var status: KozmosAIMessageStatus?) {
     var introduced = false
+    var doing: String? = null
 }
 
 /**
  * A turn's voice in its thread: [arrival] once, as the turn is first
  * composed, if the thread was already on screen; then, for a reply, what
- * [change] says each time its [status] changes. Nothing outside a
- * KozmosAIMessageList, which is where React's log is.
+ * [change] says each time its [status] changes, and between two, before its
+ * first word, what it is [doing] each time that does, as React's log reads
+ * the new words. Nothing outside a KozmosAIMessageList, which is where React's
+ * log is.
  *
  * The side effect is this composition's, so [arrival] and [change] make
  * their message from what the turn holds now: words that arrive with the
@@ -189,6 +216,7 @@ private class KozmosAssistantTurnMemory(val arrived: Boolean, var status: Kozmos
 internal fun KozmosAssistantTurnVoice(
     status: KozmosAIMessageStatus?,
     arrival: () -> String?,
+    doing: () -> String? = { null },
     change: (from: KozmosAIMessageStatus, to: KozmosAIMessageStatus) -> String? = { _, _ -> null }
 ) {
     val announcer = LocalKozmosAssistantAnnouncer.current ?: return
@@ -199,13 +227,18 @@ internal fun KozmosAssistantTurnVoice(
         if (!memory.introduced) {
             memory.introduced = true
             memory.status = status
+            memory.doing = doing()
             if (memory.arrived) announcer.announce(arrival())
             return@SideEffect
         }
         val from = memory.status
+        val did = memory.doing
+        val does = doing().also { memory.doing = it }
         if (from != null && status != null && from != status) {
             memory.status = status
             announcer.announce(change(from, status))
+        } else if (does != did) {
+            announcer.announce(does)
         }
     }
 }

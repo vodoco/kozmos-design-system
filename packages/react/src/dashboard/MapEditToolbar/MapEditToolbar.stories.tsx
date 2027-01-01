@@ -1,3 +1,4 @@
+import * as React from "react";
 import type { Meta, StoryObj } from "@storybook/react";
 import {
   Circle,
@@ -6,6 +7,7 @@ import {
   FlipBackward,
   FlipForward,
   MarkerPin01,
+  Merge,
   Pencil01,
   Pentagon,
   RefreshCcw01,
@@ -16,11 +18,14 @@ import {
 } from "@kozmos-ds/icons";
 import {
   MapEditToolbar,
+  mapEditToolbarItem,
   type MapEditToolbarAction,
   type MapEditToolbarItem,
   type MapEditToolbarTool,
 } from "./MapEditToolbar";
+import { Button } from "../../components/Button/Button";
 import { Input } from "../../components/Input/Input";
+import { TourStep } from "../../components/TourStep/TourStep";
 
 // A Dashboard module (decision 183): its stories are filed under Dashboard/,
 // and draw only with Kozmos parts. src/dashboard is not scanned for
@@ -86,6 +91,15 @@ const straighten: MapEditToolbarAction = {
   id: "straighten",
   label: "Straighten",
   icon: Ruler,
+};
+/** MAP-619's Merge, with fewer than two areas selected. */
+const merge: MapEditToolbarAction = {
+  type: "action",
+  id: "merge",
+  label: "Merge",
+  icon: Merge,
+  disabled: true,
+  disabledReason: "Select two areas to merge them",
 };
 const divider: MapEditToolbarItem = { type: "divider" };
 const off = <T extends MapEditToolbarTool | MapEditToolbarAction>(
@@ -155,6 +169,7 @@ const MAP_EDIT_MODES = {
     off(redo),
     clear,
   ],
+  merging: [adjust, divider, cutOut, split, merge, divider, undo, clear],
   json: [undo, off(redo), clear, reset],
   editExisting: [
     adjust,
@@ -253,4 +268,55 @@ export const RightToLeft: Story = {
       <MapEditToolbar {...args} />
     </div>
   ),
+};
+
+/**
+ * Merge's reason shown open, with no pointer or focus on it: the product
+ * names the item in `openTooltip` (GAP-328). Escape puts it away.
+ */
+export const TooltipShown: Story = {
+  args: {
+    items: MAP_EDIT_MODES.merging,
+    defaultValue: "adjust",
+    openTooltip: "merge",
+  },
+  decorators: [
+    // Room for it over the toolbar.
+    (Story) => (
+      <div style={{ paddingBlockStart: "3rem" }}>
+        <Story />
+      </div>
+    ),
+  ],
+};
+
+/**
+ * A tour step on one item: `mapEditToolbarItem` gives the step the item, or
+ * the More button while the item is in its menu, as on a phone (GAP-328).
+ */
+export const TourStepOnAnItem: Story = {
+  args: { items: MAP_EDIT_MODES.editExisting, defaultValue: "adjust" },
+  render: function TourStepOnAnItem(args, { viewMode }) {
+    const toolbar = React.useRef<HTMLDivElement>(null);
+    // Shut on the docs page, where an open step would dim the page's text.
+    const [open, setOpen] = React.useState(viewMode !== "docs");
+    return (
+      <div style={{ minBlockSize: "20rem" }}>
+        <MapEditToolbar {...args} ref={toolbar} />
+        <Button variant="ghost" onClick={() => setOpen(true)}>
+          Start the tour
+        </Button>
+        <TourStep
+          open={open}
+          target={mapEditToolbarItem(toolbar, "straighten")}
+          tourLabel="Edit a shape"
+          title="Straighten the walls"
+          body="Straighten turns every corner that is nearly square into a right angle."
+          onNext={() => setOpen(false)}
+          nextLabel="Done"
+          onClose={() => setOpen(false)}
+        />
+      </div>
+    );
+  },
 };

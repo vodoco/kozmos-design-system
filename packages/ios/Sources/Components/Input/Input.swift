@@ -53,8 +53,21 @@ enum KozmosFieldAction {
     static let copiedDuration: TimeInterval = 2
     /// The plain style's press, and nothing for a disabled action, which is
     /// drawn in the disabled colours: the plain style drew those at half again.
-    static var style: KozmosPlainPressButtonStyle<RoundedRectangle> {
-        KozmosPlainPressButtonStyle(hoverShape: RoundedRectangle(cornerRadius: fillCornerRadius))
+    static var style: KozmosPlainPressButtonStyle<KozmosFieldEndShape> {
+        KozmosPlainPressButtonStyle(hoverShape: KozmosFieldEndShape())
+    }
+}
+
+/// What a pointer over a button at a field's end fills (GAP-227): decision
+/// 164's shape, 4 in from the button, so the field's own edge, which the button
+/// lies over, stays whole.
+struct KozmosFieldEndShape: Shape {
+    @available(iOS 17.0, macOS 14.0, *)
+    var layoutDirectionBehavior: LayoutDirectionBehavior { .fixed }
+
+    func path(in rect: CGRect) -> Path {
+        RoundedRectangle(cornerRadius: KozmosFieldAction.fillCornerRadius)
+            .path(in: rect.insetBy(dx: KozmosFieldAction.inset, dy: KozmosFieldAction.inset))
     }
 }
 
@@ -150,7 +163,9 @@ public struct KozmosInput: View {
                             placeholderColor: KozmosColors.primitivesColorsForeground400,
                             alignment: .leading,
                             accessibilityName: label ?? placeholder,
-                            hint: fieldHint
+                            hint: fieldHint,
+                            error: fieldError,
+                            labelled: !(label ?? "").isEmpty
                         )
                     } else {
                         // At most `maxLength` characters (GAP-471).
@@ -159,9 +174,13 @@ public struct KozmosInput: View {
                                 .kozmosWordsAtStart()
                         }
                             .disabled(disabled || readOnly)
+                            // Named by its label, never by its hint
+                            // (GAP-492).
+                            .modifier(KozmosFieldName(label: label))
                             // Required, read only and in error, said on the
                             // field (GAP-235, GAP-236, GAP-469).
                             .accessibilityHint(fieldHint)
+                            .kozmosFieldError(fieldError)
                     }
                 }
                     .accessibilityFocused($fieldAccessibilityFocused)
@@ -179,6 +198,7 @@ public struct KozmosInput: View {
                     RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusControl)
                         .strokeBorder(fieldBorderColor, lineWidth: 1)
                 )
+                .kozmosOverKeyboard()
                 .kozmosFont(.small, lineBox: false)
                 .foregroundColor(textColor)
 
@@ -307,13 +327,14 @@ public struct KozmosInput: View {
         return KozmosFieldLook.muted(disabled: drawsDisabled || (mixed && isCopy))
     }
 
-    /// "Required", the count, "Read only", then the error message
-    /// (GAP-235, GAP-236, GAP-432, GAP-469).
+    /// "Required", the count, then "Read only" (GAP-235, GAP-432, GAP-469).
     var fieldHint: String {
-        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: effectiveStatus == .error,
-                              errorMessage: shownErrorMessage, leading: [counted?.text].compactMap { $0 },
+        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, leading: [counted?.text].compactMap { $0 },
                               required: required, requiredLabel: requiredLabel)
     }
+
+    /// The error's words, said on the field (GAP-394).
+    var fieldError: String? { KozmosFieldState.errorWords(inError: effectiveStatus == .error, message: shownErrorMessage) }
 
     /// In error: the flag, or a count that is wrong (GAP-432).
     var effectiveStatus: KozmosInputStatus {

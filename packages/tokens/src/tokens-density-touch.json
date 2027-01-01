@@ -26,6 +26,18 @@
             "com.figma.scopes": ["WIDTH_HEIGHT"]
           }
         }
+      },
+      "RadiusShare": {
+        "sm": {
+          "$value": 1,
+          "$type": "number",
+          "$description": "A Button's corner at size sm, as a share of the control radius (decision 333)."
+        },
+        "md": {
+          "$value": 1,
+          "$type": "number",
+          "$description": "A Button's corner at its default size, as a share of the control radius (decision 333)."
+        }
       }
     },
     "IconControl": {
@@ -53,6 +65,28 @@
           "$extensions": {
             "com.figma.scopes": ["WIDTH_HEIGHT"]
           }
+        }
+      },
+      "RadiusShare": {
+        "xs": {
+          "$value": 1,
+          "$type": "number",
+          "$description": "The corner of a mark's own button, 20 or 24, as a share of the control radius (decision 333)."
+        },
+        "sm": {
+          "$value": 1,
+          "$type": "number",
+          "$description": "An IconButton's corner at size sm, as a share of the control radius (decision 333)."
+        },
+        "md": {
+          "$value": 1,
+          "$type": "number",
+          "$description": "An IconButton's corner at its default size, as a share of the control radius (decision 333)."
+        },
+        "lg": {
+          "$value": 1,
+          "$type": "number",
+          "$description": "An IconButton's corner at size lg, as a share of the control radius (decision 333)."
         }
       }
     },

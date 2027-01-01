@@ -13,6 +13,11 @@ import {
   KozmosWayfindingCard,
   KozmosWayfindingInputRow,
 } from "../../src/index";
+import {
+  heldRoute,
+  placesFor,
+  routeActions,
+} from "../../../react/src/components/RoutingInputGroup/RoutingInputGroup.fixtures";
 import { key, settle, useOverlayPage } from "./overlays";
 
 /**
@@ -103,6 +108,30 @@ const drawn: [string, () => VNode][] = [
       }),
   ],
   [
+    "RoutingInputGroup with places, every button",
+    () =>
+      h(KozmosRoutingInputGroup, {
+        points: heldRoute("coffee").points,
+        onEditPoint: noop,
+        onAddPoint: noop,
+        onRemovePoint: noop,
+        onMovePoint: noop,
+      }),
+  ],
+  [
+    "RoutingInputGroup with a stop being looked for",
+    () => {
+      const held = routeActions.add(heldRoute());
+      return h(KozmosRoutingInputGroup, {
+        points: held.points,
+        editingPointId: held.editing,
+        options: placesFor(held),
+        onEditPoint: noop,
+        onCancelEdit: noop,
+      });
+    },
+  ],
+  [
     "RouteLocationField searching",
     () =>
       place({
@@ -152,6 +181,9 @@ const drawn: [string, () => VNode][] = [
 useOverlayPage();
 afterEach(() => vi.restoreAllMocks());
 
+/** Vue's own marks left out: a closed menu's place is marked once it is mounted. */
+const drawnOnly = (html: string) => html.replace(/<!--.*?-->/g, "");
+
 /** The server's page, taken over: its box, and all that was said meanwhile. */
 async function hydrate(render: () => VNode) {
   const page = { render: () => h(KozmosThemeProvider, null, render) };
@@ -181,7 +213,9 @@ describe("The routing parts hydrate on a page the server drew", () => {
     const after = [...box.querySelectorAll("*")];
     expect(after).toHaveLength(before.all.length);
     expect(after.every((each, index) => each === before.all[index])).toBe(true);
-    expect(box.firstElementChild!.outerHTML).toBe(before.html);
+    expect(drawnOnly(box.firstElementChild!.outerHTML)).toBe(
+      drawnOnly(before.html),
+    );
     app.unmount();
     box.remove();
   });

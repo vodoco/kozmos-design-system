@@ -10,12 +10,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.Press
 import com.kozmos.components.UnpaintedIndication
@@ -45,15 +52,19 @@ class KozmosBackdropCutoutTest {
         assertEquals("a point is lit as a circle", 4f, kozmosCutoutHole(Rect(100f, 100f, 100f, 100f), 4f, 16f).radius)
     }
 
-    @Test fun theBandsCoverTheBoxButTheHoleAndNothingPastIt() {
+    /** Whether [this] holds the point, as Compose asks a clipped layer's outline. */
+    private fun Path.holds(x: Float, y: Float): Boolean {
+        val at = Path().apply { addRect(Rect(x - 0.05f, y - 0.05f, x + 0.05f, y + 0.05f)) }
+        return !Path.combine(PathOperation.Intersect, this, at).isEmpty
+    }
+
+    @Test fun theDimIsTheBoxButTheHoleAndNothingPastIt() {
         val (w, h) = 400f to 300f
-        val box = Rect(0f, 0f, w, h)
-        fun covered(bands: List<Rect>, x: Float, y: Float) = bands.any { x >= it.left && x < it.right && y >= it.top && y < it.bottom }
-        val bands = kozmosCutoutBandRects(Rect(92f, 92f, 152f, 152f), w, h)
-        for ((x, y) in listOf(1f to 1f, 120f to 91f, 120f to 152f, 91f to 120f, 152f to 120f, 399f to 299f)) {
-            assertTrue("the dim at $x, $y", covered(bands, x, y))
+        val dim = kozmosCutoutDim(KozmosCutoutHole(Rect(92f, 92f, 152f, 152f), 16f), w, h)
+        for ((x, y) in listOf(1f to 1f, 120f to 91f, 120f to 153f, 91f to 120f, 153f to 120f, 399f to 299f)) {
+            assertTrue("the dim at $x, $y", dim.holds(x, y))
         }
-        assertFalse("the hole reaches what it lights", covered(bands, 120f, 120f))
+        assertFalse("the hole reaches what it lights", dim.holds(120f, 120f))
         // Wholly off the box each way (a target scrolled away): the whole box
         // takes the dim's taps, and no band reaches past it, where nothing is
         // dimmed.
@@ -61,12 +72,50 @@ class KozmosBackdropCutoutTest {
             "above" to Rect(100f, -300f, 160f, -240f), "below" to Rect(100f, 500f, 160f, 560f),
             "left" to Rect(-300f, 100f, -240f, 160f), "right" to Rect(600f, 100f, 660f, 160f)
         )) {
-            val off = kozmosCutoutBandRects(away, w, h)
-            for (band in off.filter { it.width > 0f && it.height > 0f }) {
-                assertTrue("$side: a band $band reaches past the box", box.intersect(band) == band)
-            }
+            val off = kozmosCutoutDim(KozmosCutoutHole(away, 16f), w, h)
+            assertEquals("$side: it reaches past the box", Rect(0f, 0f, w, h), off.getBounds())
             for ((x, y) in listOf(1f to 1f, 130f to 1f, 130f to 299f, 1f to 150f, 399f to 150f, 200f to 150f)) {
-                assertTrue("$side: the dim at $x, $y takes no tap", covered(off, x, y))
+                assertTrue("$side: the dim at $x, $y takes no tap", off.holds(x, y))
+            }
+        }
+    }
+
+    /**
+     * GAP-383: the hole is round at its corners and its box is not, and a tap
+     * in between, on what is dimmed, went through to it unreported. The default
+     * corner is 16: 2 in from the box's corner each way is dim, 6 in is lit.
+     */
+    @Test fun aTapBetweenTheHolesCurveAndItsBoxIsTheDims() {
+        for (direction in LayoutDirection.values()) {
+            var under = 0
+            var dim = 0
+            var left by mutableStateOf(40)
+            paparazzi.live(durationMillis = 20_000, content = {
+                KozmosMaterialTheme {
+                    CompositionLocalProvider(LocalIndication provides UnpaintedIndication, LocalLayoutDirection provides direction) {
+                        val target = with(LocalDensity.current) { Rect(left.dp.toPx(), 40.dp.toPx(), (left + 48).dp.toPx(), 88.dp.toPx()) }
+                        Box(Modifier.fillMaxSize()) {
+                            Box(Modifier.fillMaxSize().clickable { under++ })
+                            KozmosBackdrop(onTap = { dim++ }, target = target)
+                        }
+                    }
+                }
+            }) {
+                val dp = view.resources.displayMetrics.density
+                // The second place, as a target that moves is followed.
+                for (at in listOf(40, 180)) {
+                    left = at
+                    frames(2)
+                    val hole = Rect(at - 8f, 32f, at + 56f, 96f)
+                    for ((inset, lit) in listOf(2f to false, 6f to true)) {
+                        for ((x, y) in listOf(hole.left + inset to hole.top + inset, hole.right - inset to hole.top + inset, hole.left + inset to hole.bottom - inset, hole.right - inset to hole.bottom - inset)) {
+                            under = 0
+                            dim = 0
+                            press(Offset(x * dp, y * dp), Press.Finger)
+                            assertEquals("$direction, $inset in at $x, $y: the dim's, what is under it", if (lit) 0 to 1 else 1 to 0, dim to under)
+                        }
+                    }
+                }
             }
         }
     }

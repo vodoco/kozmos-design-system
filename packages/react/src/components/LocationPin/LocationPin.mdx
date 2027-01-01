@@ -112,8 +112,16 @@ struct ResultPin: View {
 }
 `}
     kotlin={`
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.round
 import com.kozmos.components.locationpin.KozmosLocationPin
+import com.kozmos.components.locationpin.KozmosLocationPinMove
+import com.kozmos.components.locationpin.KozmosLocationPinStatus
+import com.kozmos.components.locationpin.kozmosLocationPinAt
 
 // A result's marker, numbered as its card's tab and filled when the result is
 // selected; a second tap opens its details. Only results on the level in view
@@ -133,6 +141,39 @@ fun ResultPin(
         onClick = onSelect,
         onOpen = onOpen
     )
+}
+
+// A thing with a state, such as a beacon: its label says the state in words.
+// Chosen, it is the numbered pin.
+@Composable
+fun BeaconPin(
+    number: Int,
+    isInstalled: Boolean,
+    isSelected: Boolean,
+    onSelect: () -> Unit
+) {
+    KozmosLocationPin(
+        label = if (isInstalled) "Beacon $number, installed" else "Beacon $number, skipped",
+        status = if (isInstalled) KozmosLocationPinStatus.Success else KozmosLocationPinStatus.Neutral,
+        number = number,
+        selected = isSelected,
+        onClick = onSelect
+    )
+}
+
+// Where it stood before a new plan moved it: put the move before the pins.
+// Both points are pixels from the map's top left, as the map projects them.
+@Composable
+fun MovedBeacon(old: Offset, now: Offset) {
+    Box(Modifier.fillMaxSize()) {
+        KozmosLocationPinMove(from = old, to = now, label = "Beacon 7, its old place")
+        KozmosLocationPin(
+            label = "Beacon 7, moved",
+            number = 7,
+            selected = true,
+            modifier = Modifier.kozmosLocationPinAt { now.round() }
+        )
+    }
 }
 `}
 
@@ -174,6 +215,178 @@ is the point. It wins over `featured` and `number`.
 <Canvas>
   <Story of={LocationPinStories.Place} />
 </Canvas>
+
+## A thing with a state
+
+`status` is for a marker that isn't a search result: a beacon that is installed, skipped or not heard. It is
+a disc of 28 in the state's tone with a ring of 2 round it, and its centre is the point. Each tone has a
+glyph of its own, drawn at 16:
+
+- **`success`**, a check: it is done, and good.
+- **`alert`**, a cloud struck through: it is done and not kept yet, such as installed but not saved.
+- **`danger`**, a struck circle: something is wrong with it.
+- **`neutral`**, a skip: it was passed over.
+
+<Canvas>
+  <Story of={LocationPinStories.Status} />
+</Canvas>
+
+- **Say the state in `label`** ("Beacon 12, installed"). A tone and a glyph say it to nobody who can't see
+  them, so `label` is required with `status`: React's types and the phones' calls refuse a pin without
+  one, and Vue's part warns while you develop.
+- **`icon`** is drawn in place of the tone's glyph, at 16 whatever its own size, where one tone has two
+  states: a flag for one left to someone else, beside a skip.
+- **Chosen,** with `selected`, it is the numbered pin, with its `number` where it has one and a dot where it
+  has none. At rest the disc shows no number.
+- **It presses and opens as every pin does,** with a target of 44, and draws no different when it can be
+  pressed. Disabled, it is in the greys and keeps its glyph.
+- **It wins over `featured`,** and `place` wins over it.
+
+<Canvas>
+  <Story of={LocationPinStories.StatusSelected} />
+</Canvas>
+
+## A route's points
+
+`route` marks where a route starts, stops and ends, in the marks its list of points gives them
+(`RoutingInputGroup`), so what a visitor reads in the list is what they see on the map:
+
+- **`start`**, a ring of 20 in the theme's colour. Its centre is the point.
+- **`stop`**, a smaller ring, 16 and grey. Its centre is the point.
+- **`end`**, a pin of 32 in the theme's colour. Its tip is the point.
+
+<Canvas>
+  <Story of={LocationPinStories.Route} />
+</Canvas>
+
+- **No letter and no number,** given one or not: an alphabet isn't Latin everywhere.
+- **Say which point it is, and where, in `label`** ("Start, Door 6", "Stop 1, Florist"). It is required with
+  `route`, as it is with `status`, and `externalLabel` writes the place's name beside it.
+- **Draw the line yourself:** the route is the map's own layer. Each mark has a rim of 2 in surface/0, white in
+  light, so the line stops short of it.
+- **Chosen,** with `selected`, it is the map's chosen pin. It wins over `status` and `featured`, and `place` wins
+  over it.
+- **It presses and opens as every pin does.** A ring is small, and its target is 44.
+
+```tsx
+<LocationPin label="Start, Door 6" route="start" />
+<LocationPin label="Stop 1, Florist" route="stop" />
+<LocationPin label="End, Gate B12" route="end" externalLabel="Gate B12" />
+```
+
+<PlatformSnippets
+    swift={`
+import SwiftUI
+import Kozmos
+
+// A route's points over your map, which draws the line itself. Your map
+// projects each point, and each label says which point it is, and where.
+struct RoutePoints: View {
+    let start: CGPoint
+    let florist: CGPoint
+    let gate: CGPoint
+
+    var body: some View {
+        ZStack {
+            KozmosLocationPin(label: "Start, Door 6", route: .start)
+                .kozmosLocationPinAt(start)
+            KozmosLocationPin(label: "Stop 1, Florist", route: .stop)
+                .kozmosLocationPinAt(florist)
+            KozmosLocationPin(label: "End, Gate B12", route: .end, externalLabel: "Gate B12")
+                .kozmosLocationPinAt(gate)
+        }
+    }
+}
+`}
+
+    kotlin={`
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.IntOffset
+import com.kozmos.components.locationpin.KozmosLocationPin
+import com.kozmos.components.locationpin.KozmosLocationPinRoute
+import com.kozmos.components.locationpin.kozmosLocationPinAt
+
+// A route's points over your map, which draws the line itself. Your map
+// projects each point, and each label says which point it is, and where.
+@Composable
+fun RoutePoints(start: IntOffset, florist: IntOffset, gate: IntOffset) {
+    Box(Modifier.fillMaxSize()) {
+        KozmosLocationPin(
+            label = "Start, Door 6",
+            route = KozmosLocationPinRoute.Start,
+            modifier = Modifier.kozmosLocationPinAt { start }
+        )
+        KozmosLocationPin(
+            label = "Stop 1, Florist",
+            route = KozmosLocationPinRoute.Stop,
+            modifier = Modifier.kozmosLocationPinAt { florist }
+        )
+        KozmosLocationPin(
+            label = "End, Gate B12",
+            route = KozmosLocationPinRoute.End,
+            externalLabel = "Gate B12",
+            modifier = Modifier.kozmosLocationPinAt { gate }
+        )
+    }
+}
+`}
+
+/>
+
+## Where a moved thing stood
+
+`LocationPinMove` shows where a thing was before a new plan moved it: a dashed ring of 26 on its old point and a
+dashed line to its new one, where its pin stands.
+
+<Canvas>
+  <Story of={LocationPinStories.Moved} />
+</Canvas>
+
+```tsx
+<div style={{ position: "relative" }}>
+  <LocationPinMove from={project(old)} to={project(now)} label="Beacon 7, its old place" />
+  {/* the pins, after it */}
+</div>
+```
+
+- **`from` and `to` are pixels,** from the top left of the box your pins stand in, as your map projects them
+  (MapLibre's `map.project`). Give them again when the map moves.
+- **`label` names the ring** and is required. The line is not read, so say in the pin's own `label` that the
+  thing moved.
+- **Put it before the pins,** so the pin is drawn over the line's end. It takes no press: a pan that starts on
+  it is the map's.
+- **It is not mirrored** right to left, as the map is not.
+
+<PlatformSnippets
+    swift={`
+import SwiftUI
+import Kozmos
+
+// A beacon that was moved: where it stood, drawn under its pin, and the pin,
+// whose label says its state in words. Your map projects both points.
+struct MovedBeacon: View {
+    let old: CGPoint
+    let now: CGPoint
+    let onOpen: () -> Void
+
+    var body: some View {
+        ZStack {
+            KozmosLocationPinMove(from: old, to: now, label: "Beacon 7, its old place")
+            KozmosLocationPin(
+                label: "Beacon 7, installed in a new place",
+                status: .success,
+                onOpen: onOpen
+            )
+            .kozmosLocationPinAt(now)
+        }
+    }
+}
+`}
+
+/>
 
 ## Its name
 

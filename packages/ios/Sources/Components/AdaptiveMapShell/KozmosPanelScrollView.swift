@@ -97,6 +97,27 @@ final class KozmosPanelInnerScrolls {
             return max(most, view.contentOffset.y + view.adjustedContentInset.top)
         }
     }
+
+    /// What a finger at `point` is on, whoever put it there: how far the
+    /// scroll views there have scrolled, nil with none, and whether it is on
+    /// something that takes drags of its own, a wheel or a map. The bottom
+    /// sheet asks, which holds an app's own views.
+    func under(_ point: CGPoint) -> (scrolled: CGFloat?, dragsItself: Bool) {
+        guard let sheet, let window = sheet.window else { return (nil, false) }
+        var view = window.hitTest(sheet.convert(point, to: window), with: nil)
+        var scrolled: CGFloat?
+        // Up to what holds the sheet too.
+        while let here = view, !sheet.isDescendant(of: here) {
+            if here is UIPickerView { return (scrolled, true) }
+            if let scroll = here as? UIScrollView {
+                scrolled = max(scrolled ?? 0, scroll.contentOffset.y + scroll.adjustedContentInset.top)
+            } else if here.gestureRecognizers?.contains(where: { $0.isEnabled && $0 is UIPanGestureRecognizer }) == true {
+                return (scrolled, true)
+            }
+            view = here.superview
+        }
+        return (scrolled, false)
+    }
     #endif
 }
 

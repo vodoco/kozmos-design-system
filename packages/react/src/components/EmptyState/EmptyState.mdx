@@ -23,6 +23,70 @@ import { SearchMd } from "@kozmos-ds/icons";
 />;
 ```
 
+## A title that is a heading
+
+Where the empty state is a page's main message, such as "Page not found", give `titleLevel` the level
+under the heading above it, from 2 to 6. A person who reads by headings then finds it. With no
+`titleLevel` the title is text, which is right in a list or a card that has its own heading. The title
+looks the same either way.
+
+<Canvas of={EmptyStateStories.TitleLevel} />
+
+```tsx
+<EmptyState
+  titleLevel={2}
+  title="No client access"
+  description="Your account is not in any client yet. Ask an administrator to add you."
+  action={<Button variant="outline">Sign out</Button>}
+/>
+```
+
+In Vue it is `:title-level="2"`. SwiftUI's takes a `KozmosHeadingLevel`, and VoiceOver finds the title on its headings
+rotor, at that level. Compose's takes a `KozmosHeadingLevel` too; its headings have no level of their own, so any value
+makes the title one.
+
+```swift
+import SwiftUI
+import Kozmos
+
+struct NoClientAccess: View {
+    let signOut: () -> Void
+
+    var body: some View {
+        KozmosEmptyState(
+            title: "No client access",
+            description: "Your account is not in any client yet. Ask an administrator to add you.",
+            titleLevel: .h2
+        ) {
+            KozmosIcon("lock-01", size: .xl)
+        } action: {
+            KozmosButton("Sign out", variant: .outline, action: signOut)
+        }
+    }
+}
+```
+
+```kotlin
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import com.kozmos.components.button.KozmosButton
+import com.kozmos.components.button.KozmosButtonVariant
+import com.kozmos.components.emptystate.KozmosEmptyState
+import com.kozmos.components.heading.KozmosHeadingLevel
+
+@Composable
+fun NoClientAccess(onSignOut: () -> Unit) {
+    KozmosEmptyState(
+        title = "No client access",
+        description = "Your account is not in any client yet. Ask an administrator to add you.",
+        titleLevel = KozmosHeadingLevel.H2,
+        action = {
+            KozmosButton(onClick = onSignOut, variant = KozmosButtonVariant.Outline) { Text("Sign out") }
+        }
+    )
+}
+```
+
 ## A wait it explains
 
 When the empty state is explaining a long wait, such as the assistant's download before it can run on

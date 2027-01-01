@@ -1,6 +1,7 @@
 package com.kozmos.components.splitbutton
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
@@ -43,17 +44,22 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kozmos.components.KozmosAIColors
+import com.kozmos.components.KozmosAIMark
 import com.kozmos.components.KozmosClickableSurface
 import com.kozmos.components.KozmosFillStates
 import com.kozmos.components.KozmosFillSurface
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.button.KozmosButtonVariant
+import com.kozmos.components.button.kozmosButtonClick
 import com.kozmos.components.menu.KozmosMenuPopup
 import com.kozmos.components.menu.KozmosMenuRow
 import com.kozmos.components.menu.KozmosMenuSeparator
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosSurfaceDefaults
 import com.kozmos.components.surface.KozmosSurfaceStyle
+import com.kozmos.providers.KozmosAnalyticsEvent
+import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosThemeTokens
 
 /** An entry in a split button's menu (GAP-168): an item or a separator. */
@@ -89,11 +95,15 @@ internal fun ColumnScope.KozmosSplitButtonMenuRows(
     close: () -> Unit,
     menuContent: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null
 ) {
+    val trackEvent = LocalKozmosAnalytics.current
     menuItems.forEach { entry ->
         when (entry) {
             is KozmosSplitContextMenuItem -> KozmosMenuRow(
                 text = entry.label,
                 onClick = {
+                    // Its menu's item, then its own, as React's.
+                    trackEvent(KozmosAnalyticsEvent(component = "Menu", eventName = "menu_item_selected"))
+                    trackEvent(KozmosAnalyticsEvent(component = "SplitButton", eventName = "split_button_menu_item_clicked", properties = mapOf("label" to entry.label)))
                     entry.onClick()
                     close()
                 },
@@ -113,7 +123,8 @@ internal fun ColumnScope.KozmosSplitButtonMenuRows(
  * size is the room beside the words, 16, 12 or 32, and every size is 44 tall.
  * [KozmosButtonSize.Icon] is drawn as the default, since the pair has words.
  * Ghost and Link have no fill, so a thin pale edge goes round the pair
- * (decision 327); Glass is for over a map or a picture.
+ * (decision 327); Ai has its six colours round the pair, and the arrow in them;
+ * Glass is for over a map or a picture.
  */
 @Composable
 fun KozmosSplitButton(
@@ -143,6 +154,7 @@ fun KozmosSplitButton(
      */
     menuContent: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null
 ) {
+    val trackEvent = LocalKozmosAnalytics.current
     var expanded by remember { mutableStateOf(false) }
     val mainSource = mainInteractionSource ?: remember { MutableInteractionSource() }
     val menuSource = menuInteractionSource ?: remember { MutableInteractionSource() }
@@ -156,12 +168,18 @@ fun KozmosSplitButton(
     // rounded-control halves and SwiftUI's are.
     val corner = KozmosDimensions.semanticsRadiusControl
     val square = KozmosDimensions.semanticsRadiusNone
+    // The assistant's edge goes once round the two halves; disabled, there is none.
+    val assistants = variant == KozmosButtonVariant.Ai && enabled
+    val round = if (assistants) Modifier.border(KozmosAIColors.EdgeWidth, KozmosAIColors.edge, RoundedCornerShape(corner)) else Modifier
     // Android's 48 is kept round both halves: round each, it would part them.
-    SplitHalves(modifier = modifier.minimumInteractiveComponentSize()) {
+    SplitHalves(modifier = modifier.minimumInteractiveComponentSize().then(round)) {
         SplitHalf(
             variant = variant,
             main = true,
-            onClick = onMainClick,
+            onClick = {
+                trackEvent(KozmosAnalyticsEvent(component = "SplitButton", eventName = "split_button_main_clicked"))
+                onMainClick()
+            },
             enabled = enabled,
             shape = RoundedCornerShape(topStart = corner, bottomStart = corner, topEnd = square, bottomEnd = square),
             source = mainSource
@@ -185,7 +203,7 @@ fun KozmosSplitButton(
             SplitHalf(
                 variant = variant,
                 main = false,
-                onClick = { expanded = true },
+                onClick = kozmosButtonClick(variant.name.lowercase(), enabled = enabled) { expanded = true },
                 enabled = enabled,
                 shape = RoundedCornerShape(topStart = square, bottomStart = square, topEnd = corner, bottomEnd = corner),
                 source = menuSource
@@ -196,11 +214,14 @@ fun KozmosSplitButton(
                 ) {
                     // 16, and larger with the reader's font size as the words
                     // are, its half growing round it as theirs does.
-                    Icon(
-                        KozmosPointrIcons.ChevronDown,
-                        contentDescription = menuLabel,
-                        modifier = Modifier.size(with(LocalDensity.current) { 16.sp.toDp() })
-                    )
+                    val caret: @Composable () -> Unit = {
+                        Icon(
+                            KozmosPointrIcons.ChevronDown,
+                            contentDescription = menuLabel,
+                            modifier = Modifier.size(with(LocalDensity.current) { 16.sp.toDp() })
+                        )
+                    }
+                    if (assistants) KozmosAIMark(icon = caret) else caret()
                 }
             }
             KozmosMenuPopup(expanded, onDismissRequest = { expanded = false }, fromEnd = true) {
@@ -250,7 +271,7 @@ private fun SplitHalf(
         KozmosButtonVariant.Destructive -> KozmosFillStates.danger
         KozmosButtonVariant.Secondary -> KozmosFillStates.neutral
         KozmosButtonVariant.Subtle -> KozmosFillStates.subtleThemed
-        KozmosButtonVariant.Outline, KozmosButtonVariant.Ghost, KozmosButtonVariant.Link, KozmosButtonVariant.Glass -> null
+        KozmosButtonVariant.Outline, KozmosButtonVariant.Ghost, KozmosButtonVariant.Link, KozmosButtonVariant.Glass, KozmosButtonVariant.Ai -> null
     }
     if (fill != null) {
         KozmosFillSurface(
@@ -267,7 +288,7 @@ private fun SplitHalf(
     }
     val ink = when {
         !enabled -> KozmosThemeTokens.semanticsDisabledForeground
-        variant == KozmosButtonVariant.Glass -> KozmosInk.Default
+        variant == KozmosButtonVariant.Glass || variant == KozmosButtonVariant.Ai -> KozmosInk.Default
         else -> KozmosThemeTokens.componentsSecondaryButtonsThemedButtonForegroundContentIdle
     }
     val edge = when (variant) {
@@ -288,7 +309,7 @@ private fun SplitHalf(
         color = when {
             variant == KozmosButtonVariant.Outline -> KozmosThemeTokens.primitivesColorsBackground0
             variant == KozmosButtonVariant.Glass -> KozmosSurfaceDefaults.tint(KozmosSurfaceStyle.Glass)
-            variant == KozmosButtonVariant.Ghost && !enabled -> KozmosThemeTokens.semanticsDisabledFill
+            (variant == KozmosButtonVariant.Ghost || variant == KozmosButtonVariant.Ai) && !enabled -> KozmosThemeTokens.semanticsDisabledFill
             else -> Color.Transparent
         },
         contentColor = ink,

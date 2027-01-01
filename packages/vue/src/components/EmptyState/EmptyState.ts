@@ -52,13 +52,22 @@ export const EMPTY_STATE_DENSITY: InjectionKey<KozmosEmptyStateSize> = Symbol(
  * `description`, a `list` of what to try (GAP-165), a `progress` bar for a
  * wait it explains (GAP-115), and an `action`. `size="compact"` is for a
  * slot that already draws a box around it (GAP-009); `tone` makes it a card
- * of its own in one of Tag's six emotions (GAP-213).
+ * of its own in one of Tag's six emotions (GAP-213). `titleLevel` makes the
+ * title a heading (GAP-326).
  */
 export const KozmosEmptyState = defineComponent({
   name: "KozmosEmptyState",
   inheritAttrs: false,
   props: {
     title: { type: String, required: true },
+    /**
+     * The heading level the title takes, for an empty state that is a page's
+     * main message (GAP-326). Unset, the title is text and no heading.
+     */
+    titleLevel: {
+      type: Number as PropType<2 | 3 | 4 | 5 | 6>,
+      default: undefined,
+    },
     description: { type: String, default: undefined },
     /** A wait it explains, drawn under the description and above the action. */
     progress: {
@@ -131,6 +140,7 @@ export const KozmosEmptyState = defineComponent({
           h(
             KozmosText,
             {
+              as: props.titleLevel && `h${props.titleLevel}`,
               align: "center",
               size: "base",
               weight: "medium",

@@ -58,6 +58,7 @@ public struct KozmosTimePicker: View {
     @State private var fieldWidth: CGFloat?
     @Environment(\.locale) private var environmentLocale
     @Environment(\.timeZone) private var timeZone
+    @Environment(\.kozmosAnalytics) private var trackEvent
 
     /// The label is drawn above the field and names it for VoiceOver; empty,
     /// the field draws none and is named `chooseTimeLabel`.
@@ -152,6 +153,11 @@ public struct KozmosTimePicker: View {
                 selected: mixed ? nil : KozmosTimeOption.minutes(of: selection, in: calendar),
                 name: name,
                 choose: { minutes in
+                    // The time it has is no change of it, as on the web.
+                    if mixed || minutes != KozmosTimeOption.minutes(of: selection, in: calendar) {
+                        trackEvent(KozmosAnalyticsEvent(eventName: "time_selected", component: "TimePicker",
+                                                        properties: ["value": String(format: "%02d:%02d", minutes / 60, minutes % 60)]))
+                    }
                     let chosen = KozmosTimeOption.chosen(minutes, on: selection, in: calendar)
                     selection = chosen
                     onValueChange?(chosen)

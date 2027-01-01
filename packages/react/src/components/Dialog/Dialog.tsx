@@ -148,9 +148,8 @@ const DialogContent = React.forwardRef<
             </DialogCloseShownContext.Provider>
           </OverlayContainerContext.Provider>
           {showClose ? (
-            // Drawer's borderless grey close (decision 245), centred on the
-            // title's first line, 44 tall, at any density (decision 82): 24
-            // from the top at 44, 30 at 32.
+            // Drawer's borderless grey close (decision 245), in the dialog's
+            // corner and level with the title's first line (decision 313).
             <DialogPrimitive.Close className={DIALOG_CLOSE_CLASS}>
               <XClose aria-hidden="true" className={MODAL_CLOSE_ICON_CLASS} />
               <span className={MODAL_CLOSE_NAME_CLASS}>{closeLabel}</span>

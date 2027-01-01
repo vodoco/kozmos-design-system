@@ -45,8 +45,9 @@ type Words = (entry: string) => string;
  * `v-model` is React's `value` and `onValueChange`, the entries;
  * `v-model:input-value` is the typed text, React's `inputValue`. Unbound,
  * each is the field's own, from `default-value` and `default-input-value`.
- * Entries are reported as `entry_added` and `entry_removed`. The app's
- * `class` and attributes reach the field; `input-id` names its input.
+ * Entries are reported as `entry_added` and `entry_removed`, without what
+ * was typed (decision 348). The app's `class` and attributes reach the
+ * field; `input-id` names its input.
  */
 export const KozmosChipInput = defineComponent({
   name: "KozmosChipInput",
@@ -139,8 +140,7 @@ export const KozmosChipInput = defineComponent({
       );
       if (added.length > 0) {
         commit(next);
-        for (const entry of added)
-          trackEvent("ChipInput", "entry_added", { value: entry });
+        added.forEach(() => trackEvent("ChipInput", "entry_added"));
       }
       setText(text);
       if (duplicate !== null) say(props.duplicateLabel(duplicate));
@@ -150,7 +150,7 @@ export const KozmosChipInput = defineComponent({
       if (locked()) return;
       commit(entries.value.filter((current) => current !== entry));
       say(props.removedLabel(entry));
-      trackEvent("ChipInput", "entry_removed", { value: entry });
+      trackEvent("ChipInput", "entry_removed");
     };
     // A text the app holds and did not take is taken back, as React's
     // controlled input takes it back.

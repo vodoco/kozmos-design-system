@@ -90,6 +90,13 @@
   .kozmos-combobox-action:enabled:hover::before {
     background-color: var(--semantics-hover-fill);
   }
+  /* In light that grey is the one a read-only field is filled with: on it
+     the hover is the next, which dark's already is. No more specific than
+     the rule above, so a toggle that is on keeps its own. */
+  :where(.kozmos-input[readonly])
+    ~ :is(.kozmos-input-action, .kozmos-password-toggle):enabled:hover::before {
+    background-color: var(--primitives-colors-background-200);
+  }
   /* Input's toggle action (GAP-154): the product's icon at the copy icon's
      16. Pressed, the fill above is the theme fill under the icon, in the
      fill's foreground, as a pressed ToggleButton is drawn and the MAP-64
@@ -224,9 +231,10 @@
    land on a field in WebKit; only these rules do. Measured by
    scripts/check-field-styles.mjs in all three engines. */
 @kozmos-owned {
-  /* OTPInput: each cell a 44 square at any density, the digit centred. */
+  /* OTPInput: each cell a square as tall as a field is at the density, 44
+     and 40 in compact (GAP-146), the digit centred. */
   .kozmos-input.kozmos-otp-cell {
-    @apply h-11 w-11 shrink-0 p-0 text-center text-lg;
+    @apply h-field w-field shrink-0 p-0 text-center text-lg;
   }
   /* ColorPicker: the swatch over the field's start, 10 from its inline start
      (a physical left-2 left it at the end of a right-to-left field, over the

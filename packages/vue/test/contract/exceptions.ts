@@ -158,6 +158,9 @@ export const EXCEPTIONS: Record<string, string> = {
     "React's TourStepTarget, Backdrop's item with a RefObject, is Vue's KozmosBackdropTargetItem, with a component instance and a Vue ref beside React's { current } object: tour-step.parity.spec.ts lights a template ref on KozmosButton and a rect in both",
   "KozmosTourStep.anchor:type":
     "React's TourStepTarget, Backdrop's item with a RefObject, is Vue's KozmosBackdropTargetItem, with a component instance and a Vue ref beside React's { current } object, as `target` takes (decision 198)",
+  // Hotspot's target is Backdrop's target item too (GAP-324).
+  "KozmosHotspot.target:type":
+    "React's HotspotTarget, Backdrop's item with a RefObject, is Vue's KozmosBackdropTargetItem, with a component instance and a Vue ref beside React's { current } object: hotspot.parity.spec.ts marks a template ref on KozmosButton and a rect in both",
   // Toast's swipe events carry Radix's SwipeEvent, whose originalEvent is
   // React's synthetic PointerEvent; Vue's carries the DOM's.
   "KozmosToast.onSwipeStart:payload":
@@ -247,6 +250,10 @@ export const EXCEPTIONS: Record<string, string> = {
   // every React story's data in both.
   "KozmosTree.data:type":
     "Vue's KozmosTreeItem is React's TreeItem but for its name and slots, text, a number or a VNode (or a function of the row's context returning one) where React's are ReactNodes; tree.parity.spec.ts draws every story's data in both",
+  "KozmosTreeSelect.data:type":
+    "KozmosTree's data (GAP-322), whose name and slots are Vue's nodes where React's TreeItem's are ReactNodes; tree-select.parity.spec.ts draws one tree in both",
+  "KozmosTreeSelect.update:modelValue:payload":
+    "The id, the same in both, and the KozmosTreeItem chosen, React's TreeItem with Vue's nodes; tree-select.parity.spec.ts hears the same item chosen in both",
   "KozmosTree.onSelectionChange:payload":
     "Vue's selectionChange is given the KozmosTreeItem chosen, React's TreeItem with Vue's nodes; tree.parity.spec.ts hears the same item chosen in both",
   "KozmosTree.onItemContextMenu:payload":
@@ -393,10 +400,12 @@ export const EXCEPTIONS: Record<string, string> = {
     "v-model:origin-value is React's originValue with onOriginChange, a controlled pair whose callback the contract cannot read as one: update:originValue carries onOriginChange's text at the same moment as originChange, which stays; wayfinding-card.parity.spec.ts holds v-model:origin-value to what onOriginChange hears",
   "KozmosWayfindingInputRow.update:destinationValue:extra-event":
     "v-model:destination-value is React's destinationValue with onDestinationChange, a controlled pair whose callback the contract cannot read as one: update:destinationValue carries onDestinationChange's text at the same moment as destinationChange, which stays; wayfinding-card.parity.spec.ts holds v-model:destination-value to what onDestinationChange hears",
-  "KozmosRoutingInputGroup.removePointLabel:default":
-    "React's and Vue's default are the same function, the recipe's routingRemoveLabel; routing-input-group.parity.spec.ts draws a stop named by its label, its placeholder, its value and none of them in both and compares the button's name",
   // A place is a Combobox option (KozmosListbox.options:type), as given, as
   // resolved, as the blue dot's, and as chosen.
+  "KozmosRoutingInputGroup.options:type":
+    "Vue's KozmosComboboxOption is React's ComboboxOption but for `trailing`'s node (KozmosListbox.options:type); route-points.parity.spec.ts draws the places offered in both",
+  "KozmosRoutingInputGroup.onSelectPlace:payload":
+    "Vue's KozmosComboboxOption is React's ComboboxOption but for `trailing`'s node (KozmosListbox.options:type); route-points.parity.spec.ts chooses a place by a key and by a press in both, and compares what each was given",
   "KozmosRouteLocationField.location:type":
     "Vue's KozmosComboboxOption is React's ComboboxOption but for `trailing`'s node (KozmosListbox.options:type); route-location-field.parity.spec.ts draws a resolved place in both",
   "KozmosRouteLocationField.options:type":

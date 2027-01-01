@@ -11,7 +11,7 @@ import java.lang.reflect.Proxy
  * tests' `DrawnPixels`. Nothing is recorded or compared, so these tests leave
  * no image behind in record mode and need none in verify mode.
  */
-fun pixelsPaparazzi(frames: KeptFrames): Paparazzi = Paparazzi(snapshotHandler = frames.handler)
+fun pixelsPaparazzi(frames: KeptFrames): Paparazzi = Paparazzi(snapshotHandler = frames.handler).also { freeComposesDispatcher() }
 
 /** Composes [content], draws it, and returns what was drawn. */
 fun Paparazzi.drawn(frames: KeptFrames, content: @Composable () -> Unit): DrawnPixels {
@@ -29,6 +29,9 @@ fun Paparazzi.drawn(frames: KeptFrames, content: @Composable () -> Unit): DrawnP
 class KeptFrames {
     internal var last: Any? = null
 
+    /** Told of each frame as it is drawn: the image may be drawn over by the next. */
+    internal var each: (() -> Unit)? = null
+
     internal val handler: SnapshotHandler = Proxy.newProxyInstance(
         SnapshotHandler::class.java.classLoader,
         arrayOf(SnapshotHandler::class.java)
@@ -38,7 +41,10 @@ class KeptFrames {
                 SnapshotHandler.FrameHandler::class.java.classLoader,
                 arrayOf(SnapshotHandler.FrameHandler::class.java)
             ) { _, frameMethod, frameArgs ->
-                if (frameMethod.name == "handle") last = frameArgs?.firstOrNull()
+                if (frameMethod.name == "handle") {
+                    last = frameArgs?.firstOrNull()
+                    each?.invoke()
+                }
                 null
             }
             "hashCode" -> System.identityHashCode(proxy)

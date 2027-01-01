@@ -30,7 +30,7 @@ struct KozmosContextMenuModifier: ViewModifier {
 
     /// The rows the menu draws: `KozmosMenu`'s own.
     var rows: KozmosMenuRows {
-        KozmosMenuRows(content: content, onItemSelect: onItemSelect)
+        KozmosMenuRows(content: content, isContextMenu: true, onItemSelect: onItemSelect)
     }
 
     /// What the system is given: nothing while the menu is off.

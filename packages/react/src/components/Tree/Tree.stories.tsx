@@ -69,7 +69,7 @@ const ActionButton = ({
   <button
     type="button"
     aria-label={label}
-    className="inline-flex h-7 w-7 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-hover-fill hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    className="inline-flex h-7 w-7 items-center justify-center rounded-icon-control-sm text-muted-foreground transition-colors hover:bg-hover-fill hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
   >
     {children}
   </button>
@@ -308,6 +308,28 @@ export const Divided: Story = {
         defaultExpandedIds={["terminal-a"]}
         defaultSelectedId="terminal-a-2"
         divided
+        bleed={16}
+      />
+    </div>
+  ),
+};
+
+// GAP-217 and GAP-329: the same tree with its fills as bands to the panel's
+// edges. The selected building stands between open ones, on whose surface its
+// fill alone is hard to see, so it has a mark at its start.
+export const BandRows: Story = {
+  render: () => (
+    <div
+      className="border bg-background"
+      style={{ maxWidth: 440, paddingInline: 16 }}
+    >
+      <Tree
+        ariaLabel="Map content"
+        data={venueTree}
+        defaultExpandedIds={["terminal-a", "terminal-b"]}
+        defaultSelectedId="terminal-b"
+        divided
+        rowFill="band"
         bleed={16}
       />
     </div>

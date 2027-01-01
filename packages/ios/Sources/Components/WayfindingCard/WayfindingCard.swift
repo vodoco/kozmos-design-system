@@ -5,6 +5,7 @@ public struct KozmosWayfindingCard<Content: View>: View {
     let closeLabel: String
     let onClose: (() -> Void)?
     let content: Content
+    @Environment(\.kozmosAnalytics) private var trackEvent
     
     public init(title: String = "Navigation", closeLabel: String = "Close navigation", onClose: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
         self.title = title
@@ -23,8 +24,12 @@ public struct KozmosWayfindingCard<Content: View>: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let onClose = onClose {
                     // Black in the pale edge, as a place's close (decision 319).
-                    KozmosIconButton(closeMarkSize: 20, variant: .outline, action: onClose)
+                    KozmosIconButton(closeMarkSize: 20, variant: .outline) {
+                        trackEvent(KozmosAnalyticsEvent(eventName: "wayfinding_card_closed", component: "WayfindingCard"))
+                        onClose()
+                    }
                         .forPlace()
+                        .kozmosWithoutGenericClick()
                         .accessibilityLabel(closeLabel)
                         .kozmosCornerButton(beside: .small)
                 }
@@ -172,5 +177,6 @@ private struct KozmosWayfindingField: View {
                 .padding(-2.5)
                 .opacity(focused ? 1 : 0)
         )
+        .kozmosOverKeyboard(focused)
     }
 }

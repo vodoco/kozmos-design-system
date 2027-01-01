@@ -50,10 +50,12 @@ struct KozmosSliderTrack: View {
     let spoken: (Int) -> String
     let bubble: ((Int) -> String)?
     var bubbleShownOn: Int?
-    let hint: String
+    /// The slider's error, said on each thumb (GAP-394).
+    let error: String?
     /// What VoiceOver moves it by; nil for the scale's own.
     var spokenStep: Double?
     let commit: ([Double]) -> Void
+    var lifted: () -> Void = {}
 
     @StateObject private var hand = KozmosSliderHand()
     @State private var pointed: Int?
@@ -64,7 +66,7 @@ struct KozmosSliderTrack: View {
     var body: some View {
         GeometryReader { box in
             let lane = KozmosSliderLane(width: box.size.width, fromLeft: (layoutDirection == .leftToRight) != inverted)
-            let grip = KozmosSliderGrip(lane: lane, scale: scale, values: values, commit: commit)
+            let grip = KozmosSliderGrip(lane: lane, scale: scale, values: values, commit: commit, lifted: lifted)
             ZStack(alignment: .topLeading) {
                 track(lane)
                 ForEach(values.wrappedValue.indices, id: \.self) { index in
@@ -199,7 +201,7 @@ struct KozmosSliderTrack: View {
                 Slider(value: .constant(scale.fraction(values.wrappedValue[index])))
                     .modifier(KozmosSliderName(label: name(index)))
                     .accessibilityValue(Text(verbatim: spoken(index)))
-                    .accessibilityHint(hint)
+                    .kozmosFieldError(error)
                     .accessibilityAdjustableAction { direction in
                         guard isEnabled else { return }
                         let step = spokenStep ?? scale.spokenStep

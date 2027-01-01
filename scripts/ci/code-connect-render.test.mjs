@@ -4,6 +4,7 @@ import {
   assignments,
   falsesInAttributes,
   renderDocument,
+  unreadFiles,
 } from "../lib/code-connect-render.mjs";
 
 // The shape `figma connect parse` gives a React document.
@@ -163,5 +164,19 @@ export default figma.tsx\`<Part\${_fcc_renderReactProp('showClose', showClose)}\
     found.written,
     1,
     "the false inside items' array literal is written",
+  );
+});
+
+test("a file no document came from is unread, and a longer name does not stand for it", () => {
+  const docs = [
+    { _codeConnectFilePath: "/repo/packages/react/src/A/A.figma.tsx" },
+    { _codeConnectFilePath: "/repo/packages/react/src/B/BigDialog.figma.tsx" },
+  ];
+  assert.deepEqual(
+    unreadFiles(
+      ["src/A/A.figma.tsx", "src/B/Dialog.figma.tsx", "Dialog.figma.tsx"],
+      docs,
+    ),
+    ["src/B/Dialog.figma.tsx", "Dialog.figma.tsx"],
   );
 });

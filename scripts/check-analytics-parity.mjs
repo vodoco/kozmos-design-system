@@ -36,7 +36,7 @@ for (const [key, [label, sent]] of Object.entries(platforms)) {
     problems.push(
       `${label}: read only ${sent.size} events from ${root}; the reader skipped its sources, so nothing else said about ${label} here can be trusted.`,
     );
-  for (const [name, { files }] of sent) {
+  for (const [name, { files, components }] of sent) {
     const row = table[name];
     if (!row)
       problems.push(
@@ -46,6 +46,13 @@ for (const [key, [label, sent]] of Object.entries(platforms)) {
       problems.push(
         `${label} sends ${name} (${[...files].join(", ")}), which the table says it does not: "${row[key]}"`,
       );
+    // One name for a part on every platform (GAP-661). "?" is a part whose
+    // name is not a literal beside the event.
+    for (const component of row ? components : [])
+      if (component !== "?" && !row.components.includes(component))
+        problems.push(
+          `${label} sends ${name} as ${component}'s, which the table lists as ${row.components.join("'s or ")}'s.`,
+        );
   }
   for (const [name, row] of Object.entries(table)) {
     if (row[key] === "sent" && !sent.has(name))

@@ -1,6 +1,7 @@
 /**
  * Every story the Vue Storybook builds (apps/docs/.storybook-vue, from
- * packages/vue/src/**\/*.stories.ts), and what checks it in a browser. The
+ * packages/vue/src/**\/*.stories.ts and apps/docs/stories-vue), and what
+ * checks it in a browser. The
  * four suites are Vue's counterparts of React's browser suites (Vue 3 Phase
  * 0, P0.5), each run over the built Vue Storybook in Chromium, Firefox and
  * WebKit:
@@ -230,6 +231,16 @@ export const VUE_STORIES = {
         "SpriteIcon is an image of a map type, not a control: nothing to focus or press, so there is no interaction; axe scans it",
     },
   },
+  "vue-core-media-scannerviewfinder--default": {
+    interaction: "scanner-viewfinder",
+  },
+  "vue-core-media-scannerviewfinder--detected": {
+    interaction: "scanner-viewfinder",
+  },
+  "vue-core-media-cameraviewfinder--default": {
+    interaction: "camera-viewfinder",
+  },
+  "vue-core-media-cameraviewfinder--busy": { interaction: "camera-viewfinder" },
   "vue-core-layout-box--default": {
     interaction: null,
     exempt: {
@@ -383,6 +394,38 @@ export const VUE_STORIES = {
         "Skeleton is a placeholder: nothing to focus or press, so there is no interaction; axe scans it",
     },
   },
+  "vue-core-feedback-signalmeter--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "SignalMeter is a meter: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-feedback-signalmeter--tones": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "SignalMeter is a meter: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-feedback-signalmeter--walking": { interaction: "signal-meter" },
+  "vue-core-feedback-completionburst--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "CompletionBurst is decoration, hidden from assistive technology: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-feedback-completionburst--own-icon": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "CompletionBurst is decoration, hidden from assistive technology: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-feedback-completionburst--played-again": {
+    interaction: "completion-burst",
+  },
   "vue-core-feedback-progress--default": {
     interaction: null,
     exempt: {
@@ -517,6 +560,7 @@ export const VUE_STORIES = {
   "vue-core-layout-pageheader--default": { interaction: "controls-in-order" },
   "vue-core-layout-pageheader--landing": { interaction: "button" },
   "vue-core-layout-pageheader--with-info": { interaction: "controls-in-order" },
+  "vue-core-layout-pageheader--with-leading": { interaction: "button" },
   "vue-core-layout-breadcrumb--default": { interaction: "controls-in-order" },
   "vue-core-layout-breadcrumb--separator": {
     interaction: "controls-in-order",
@@ -540,6 +584,7 @@ export const VUE_STORIES = {
   },
   "vue-core-feedback-emptystate--download-progress": { interaction: "button" },
   "vue-core-feedback-emptystate--with-list": { interaction: "button" },
+  "vue-core-feedback-emptystate--title-level": { interaction: "button" },
   "vue-core-data-display-list--default": {
     interaction: null,
     exempt: {
@@ -608,6 +653,9 @@ export const VUE_STORIES = {
       interactions:
         "A read-only record (decision 199): values under labels, nothing to focus or press; axe scans it",
     },
+  },
+  "vue-core-data-display-descriptionlist--long-value": {
+    interaction: "read-more",
   },
   "vue-core-data-display-metastrip--default": {
     interaction: "meta-strip-focus",
@@ -917,6 +965,13 @@ export const VUE_STORIES = {
     interaction: "multiselect",
   },
   "vue-core-inputs-multiselect--grouped": { interaction: "multiselect" },
+  "vue-core-inputs-treeselect--default": { interaction: "tree-select" },
+  "vue-core-inputs-treeselect--with-value": { interaction: "tree-select" },
+  "vue-core-inputs-treeselect--long-path": { interaction: "tree-select" },
+  "vue-core-inputs-treeselect--open": { interaction: "tree-select" },
+  "vue-core-inputs-treeselect--leaves-only": { interaction: "tree-select" },
+  "vue-core-inputs-treeselect--states": { interaction: "tree-select" },
+  "vue-core-inputs-treeselect--right-to-left": { interaction: "tree-select" },
   "vue-core-inputs-chipinput--default": { interaction: "chip-input" },
   "vue-core-overlays-dialog--default": { interaction: "dialog" },
   "vue-core-overlays-dialog--without-close": {
@@ -996,6 +1051,9 @@ export const VUE_STORIES = {
   "vue-core-overlays-tourstep--with-content": { interaction: "tour-step" },
   "vue-core-overlays-tourstep--coachmark": { interaction: "tour-step" },
   "vue-core-overlays-tourstep--right-to-left": { interaction: "tour-step" },
+  "vue-core-overlays-hotspot--default": { interaction: "hotspot" },
+  "vue-core-overlays-hotspot--in-a-tour": { interaction: "tour-step" },
+  "vue-core-overlays-hotspot--right-to-left": { interaction: "hotspot" },
   "vue-core-feedback-toast--default": { interaction: "toast" },
   "vue-core-feedback-toast--open": { interaction: "toast" },
   "vue-core-feedback-toast--close-always-visible": { interaction: "toast" },
@@ -1142,6 +1200,7 @@ export const VUE_STORIES = {
     interaction: "buttons-in-order",
   },
   "vue-core-data-display-tree--divided": { interaction: "tree" },
+  "vue-core-data-display-tree--band-rows": { interaction: "tree" },
   "vue-core-data-display-tree--sections-and-ranges": {
     interaction: "tree-multiple",
   },
@@ -1220,6 +1279,12 @@ export const VUE_STORIES = {
   "vue-sdk-map-controls-locationpin--results": { interaction: "location-pin" },
   "vue-sdk-map-controls-locationpin--selected": { interaction: "location-pin" },
   "vue-sdk-map-controls-locationpin--featured": { interaction: "location-pin" },
+  "vue-sdk-map-controls-locationpin--status": { interaction: "location-pin" },
+  "vue-sdk-map-controls-locationpin--status-selected": {
+    interaction: "location-pin",
+  },
+  "vue-sdk-map-controls-locationpin--route": { interaction: "location-pin" },
+  "vue-sdk-map-controls-locationpin--moved": { interaction: "location-pin" },
   "vue-sdk-map-controls-locationpin--on-a-map": { interaction: "location-pin" },
   "vue-sdk-map-controls-locationpin--right-to-left": {
     interaction: "location-pin",
@@ -1402,6 +1467,15 @@ export const VUE_STORIES = {
   },
   "vue-sdk-search-and-browse-poicard--with-hero-image": {
     interaction: "buttons-in-order",
+  },
+  "vue-sdk-map-controls-mapheaderscrim--default": {
+    interaction: "map-header-scrim",
+  },
+  "vue-sdk-map-controls-mapheaderscrim--in-the-map-shell": {
+    interaction: "map-header-scrim",
+  },
+  "vue-sdk-map-controls-mapheaderscrim--reduced-transparency": {
+    interaction: "map-header-scrim",
   },
   "vue-sdk-map-controls-mapoverlay--default": {
     interaction: null,
@@ -1929,6 +2003,68 @@ export const VUE_STORIES = {
   "vue-sdk-map-controls-adaptivemapshell--glass-sheet-with-place-details": {
     interaction: "map-shell",
   },
+  // The charts, a package of its own (packages/charts).
+  "vue-charts-barchart--default": { interaction: "chart-read" },
+  "vue-charts-barchart--parts": { interaction: "chart-read" },
+  "vue-charts-barchart--along": { interaction: "chart-read" },
+  "vue-charts-barchart--beside": { interaction: "chart-read" },
+  "vue-charts-barchart--states": { interaction: "chart-read" },
+  "vue-charts-barchart--below-zero": { interaction: "chart-read" },
+  "vue-charts-barchart--empty": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A chart with nothing measured says so in words: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-charts-barchart--as-a-table": { interaction: "chart-table" },
+  "vue-charts-barchart--in-a-card": { interaction: "chart-or-table" },
+  "vue-charts-linechart--default": { interaction: "chart-read" },
+  "vue-charts-linechart--area": { interaction: "chart-read" },
+  "vue-charts-linechart--gaps": { interaction: "chart-read" },
+  "vue-charts-linechart--domain": { interaction: "chart-read" },
+  "vue-charts-linechart--as-a-table": { interaction: "chart-table" },
+  "vue-charts-donutchart--default": { interaction: "chart-read" },
+  "vue-charts-donutchart--kinds": { interaction: "chart-read" },
+  "vue-charts-donutchart--folded": { interaction: "chart-read" },
+  "vue-charts-donutchart--own-total": { interaction: "chart-read" },
+  "vue-charts-donutchart--empty": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A chart with nothing measured says so in words: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-charts-donutchart--as-a-table": { interaction: "chart-table" },
+  "vue-charts-mapchartlegend--steps": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A legend says what the map's colours and sizes stand for: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-charts-mapchartlegend--warmth": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A legend says what the map's colours and sizes stand for: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-charts-mapchartlegend--circles": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A legend says what the map's colours and sizes stand for: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-charts-mapchartlegend--flows": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "A legend says what the map's colours and sizes stand for: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-charts-mapchartlegend--as-a-table": { interaction: "chart-table" },
   "vue-sdk-navigation-wayfindingcard--default": {
     interaction: "wayfinding-swap",
   },
@@ -1940,6 +2076,15 @@ export const VUE_STORIES = {
   },
   "vue-sdk-navigation-routinginputgroup--with-stop": {
     interaction: "routing-stop",
+  },
+  "vue-sdk-navigation-routinginputgroup--two-places": {
+    interaction: "routing-places",
+  },
+  "vue-sdk-navigation-routinginputgroup--choosing-a-stop": {
+    interaction: "routing-search",
+  },
+  "vue-sdk-navigation-routinginputgroup--places-with-stops": {
+    interaction: "routing-move",
   },
   "vue-sdk-navigation-routelocationfield--search": {
     interaction: "route-search",
@@ -1983,6 +2128,9 @@ export const VUE_STORIES = {
   },
   "vue-sdk-navigation-routesetuppanel--long-labels": {
     interaction: "one-button-available",
+  },
+  "vue-sdk-navigation-routesetuppanel--stops": {
+    interaction: "route-stops",
   },
   "vue-sdk-navigation-routeoptioncard--selected": {
     interaction: "button",
@@ -2363,6 +2511,12 @@ export const VUE_STORIES = {
     interaction: "map-edit-toolbar",
   },
   "vue-dashboard-mapedittoolbar--create": { interaction: "map-edit-toolbar" },
+  "vue-dashboard-mapedittoolbar--tooltip-shown": {
+    interaction: "map-edit-toolbar-tooltip",
+  },
+  "vue-dashboard-mapedittoolbar--tour-step-on-an-item": {
+    interaction: "tour-step",
+  },
   "vue-dashboard-mapedittoolbar--draw-polygon": {
     interaction: "map-edit-toolbar",
   },

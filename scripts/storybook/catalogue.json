@@ -274,6 +274,13 @@
       ]
     },
     {
+      "file": "packages/react/src/components/CameraViewfinder/CameraViewfinder.stories.tsx",
+      "id": "core-media-cameraviewfinder",
+      "title": "Core/Media/CameraViewfinder",
+      "component": "CameraViewfinder",
+      "exports": ["Default", "Busy"]
+    },
+    {
       "file": "packages/react/src/components/Card/Card.stories.tsx",
       "id": "components-card",
       "title": "Core/Layout/Card",
@@ -336,6 +343,13 @@
       "title": "Core/Inputs/Combobox",
       "component": "Combobox",
       "exports": ["Default", "WithValidation", "Grouped", "MixedValue"]
+    },
+    {
+      "file": "packages/react/src/components/CompletionBurst/CompletionBurst.stories.tsx",
+      "id": "core-feedback-completionburst",
+      "title": "Core/Feedback/CompletionBurst",
+      "component": "CompletionBurst",
+      "exports": ["Default", "OwnIcon", "PlayedAgain"]
     },
     {
       "file": "packages/react/src/components/Container/Container.stories.tsx",
@@ -406,7 +420,7 @@
       "id": "data-display-descriptionlist",
       "title": "Core/Data display/DescriptionList",
       "component": "DescriptionList",
-      "exports": ["Default"]
+      "exports": ["Default", "LongValue"]
     },
     {
       "file": "packages/react/src/components/Dialog/Dialog.stories.tsx",
@@ -447,7 +461,13 @@
       "id": "components-emptystate",
       "title": "Core/Feedback/EmptyState",
       "component": "EmptyState",
-      "exports": ["Default", "Compact", "DownloadProgress", "WithList"]
+      "exports": [
+        "Default",
+        "Compact",
+        "DownloadProgress",
+        "TitleLevel",
+        "WithList"
+      ]
     },
     {
       "file": "packages/react/src/components/FeedbackCard/FeedbackCard.stories.tsx",
@@ -520,6 +540,13 @@
       "exports": ["Default", "AllLevels"]
     },
     {
+      "file": "packages/react/src/components/Hotspot/Hotspot.stories.tsx",
+      "id": "core-overlays-hotspot",
+      "title": "Core/Overlays/Hotspot",
+      "component": "Hotspot",
+      "exports": ["Default", "InATour", "RightToLeft"]
+    },
+    {
       "file": "packages/react/src/components/Icon/Icon.stories.tsx",
       "id": "foundations-icon",
       "title": "Foundations/Icons/Icon",
@@ -583,6 +610,13 @@
       "exports": ["Default", "Combination", "InAHint"]
     },
     {
+      "file": "packages/react/src/components/MapHeaderScrim/MapHeaderScrim.stories.tsx",
+      "id": "sdk-map-controls-mapheaderscrim",
+      "title": "SDK/Map controls/MapHeaderScrim",
+      "component": "MapHeaderScrim",
+      "exports": ["Default", "InTheMapShell", "ReducedTransparency"]
+    },
+    {
       "file": "packages/react/src/components/PersonaMark/PersonaMark.stories.tsx",
       "id": "data-display-personamark",
       "title": "Core/Data display/PersonaMark",
@@ -643,6 +677,13 @@
       ]
     },
     {
+      "file": "packages/react/src/components/ScannerViewfinder/ScannerViewfinder.stories.tsx",
+      "id": "core-media-scannerviewfinder",
+      "title": "Core/Media/ScannerViewfinder",
+      "component": "ScannerViewfinder",
+      "exports": ["Default", "Detected"]
+    },
+    {
       "file": "packages/react/src/components/SettingsRow/SettingsRow.stories.tsx",
       "id": "data-display-settingsrow",
       "title": "Core/Data display/SettingsRow",
@@ -665,6 +706,10 @@
         "Default",
         "Results",
         "Selected",
+        "Status",
+        "StatusSelected",
+        "Route",
+        "Moved",
         "Featured",
         "Place",
         "OnAMap",
@@ -1015,7 +1060,7 @@
       "id": "navigation-pageheader",
       "title": "Core/Layout/PageHeader",
       "component": "PageHeader",
-      "exports": ["Default", "Landing", "WithInfo", "Plain"]
+      "exports": ["Default", "Landing", "WithInfo", "WithLeading", "Plain"]
     },
     {
       "file": "packages/react/src/components/Pagination/Pagination.stories.tsx",
@@ -1037,6 +1082,13 @@
       "title": "Core/Overlays/Popover",
       "component": "Popover",
       "exports": ["AnchoredToAControl", "AnchoredToARect", "Default"]
+    },
+    {
+      "file": "packages/react/src/components/SignalMeter/SignalMeter.stories.tsx",
+      "id": "core-feedback-signalmeter",
+      "title": "Core/Feedback/SignalMeter",
+      "component": "SignalMeter",
+      "exports": ["Default", "Tones", "Walking"]
     },
     {
       "file": "packages/react/src/components/TourStep/TourStep.stories.tsx",
@@ -1180,7 +1232,8 @@
         "MapConfirmation",
         "InvalidMapPoint",
         "Standalone",
-        "LongLabels"
+        "LongLabels",
+        "Stops"
       ]
     },
     {
@@ -1210,7 +1263,13 @@
       "id": "map-routinginputgroup",
       "title": "SDK/Navigation/RoutingInputGroup",
       "component": "RoutingInputGroup",
-      "exports": ["Default", "WithStop"]
+      "exports": [
+        "Default",
+        "WithStop",
+        "TwoPlaces",
+        "ChoosingAStop",
+        "PlacesWithStops"
+      ]
     },
     {
       "file": "packages/react/src/components/SaveLocationCard/SaveLocationCard.stories.tsx",
@@ -1442,6 +1501,7 @@
       "component": "Tree",
       "exports": [
         "ActionsAlways",
+        "BandRows",
         "CheckDisabled",
         "Checkable",
         "Composed",
@@ -1453,6 +1513,21 @@
         "Virtualized",
         "VirtualizedInPanel",
         "WithRowActions"
+      ]
+    },
+    {
+      "file": "packages/react/src/components/TreeSelect/TreeSelect.stories.tsx",
+      "id": "core-inputs-treeselect",
+      "title": "Core/Inputs/TreeSelect",
+      "component": "TreeSelect",
+      "exports": [
+        "Default",
+        "WithValue",
+        "LongPath",
+        "Open",
+        "LeavesOnly",
+        "States",
+        "RightToLeft"
       ]
     },
     {
@@ -1532,7 +1607,9 @@
         "Json",
         "EditExisting",
         "NarrowMap",
-        "RightToLeft"
+        "RightToLeft",
+        "TooltipShown",
+        "TourStepOnAnItem"
       ]
     },
     {
@@ -1607,6 +1684,44 @@
       "id": "examples-poi-detail-card",
       "title": "Guides/Design gap references/POI details",
       "exports": ["Default"]
+    },
+    {
+      "file": "apps/docs/stories/charts/BarChart.stories.tsx",
+      "id": "charts-barchart",
+      "title": "Charts/BarChart",
+      "component": "BarChart",
+      "exports": [
+        "Default",
+        "Parts",
+        "Along",
+        "Beside",
+        "States",
+        "BelowZero",
+        "Empty",
+        "AsATable",
+        "InACard"
+      ]
+    },
+    {
+      "file": "apps/docs/stories/charts/DonutChart.stories.tsx",
+      "id": "charts-donutchart",
+      "title": "Charts/DonutChart",
+      "component": "DonutChart",
+      "exports": ["Default", "Kinds", "Folded", "OwnTotal", "Empty", "AsATable"]
+    },
+    {
+      "file": "apps/docs/stories/charts/LineChart.stories.tsx",
+      "id": "charts-linechart",
+      "title": "Charts/LineChart",
+      "component": "LineChart",
+      "exports": ["Default", "Area", "Gaps", "Domain", "AsATable"]
+    },
+    {
+      "file": "apps/docs/stories/charts/MapChartLegend.stories.tsx",
+      "id": "charts-mapchartlegend",
+      "title": "Charts/MapChartLegend",
+      "component": "MapChartLegend",
+      "exports": ["Steps", "Warmth", "Circles", "Flows", "AsATable"]
     }
   ]
 }

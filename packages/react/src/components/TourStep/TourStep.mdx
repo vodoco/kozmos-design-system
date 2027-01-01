@@ -41,7 +41,7 @@ where the tour ends.
   writes the position: a template with `{step}` and `{count}` (`"{step} of {count}"` by default) or
   a function of them.
 - **Close**: a ghost icon button named by `closeLabel` ("Close"), out of the flow in the card's top
-  corner, so it takes no row: it is as far from the top as from the side, 8 on the web, and level
+  corner, so it takes no row: it is as far from the top as from the side, 8 on the web and 12 at compact density, and level
   with the eyebrow, or with the title's first line when there is no eyebrow. The eyebrow and the title wrap before it. It keeps its place between
   them for the keyboard and for a reader, and it scrolls with the card's content in a short window.
   It is drawn only with `onClose`, which Escape calls too; without it there is no Close, Escape
@@ -337,9 +337,8 @@ not to what had focus before the tour, which the natives do not track. On Androi
 from a keyboard, and in touch mode only while TalkBack or another touch-exploring service is on,
 so a finger's user gets no focus ring and a text field opens no keyboard. SwiftUI hands back
 VoiceOver's focus, not a keyboard's: the marked view is the app's, and need not take a keyboard's
-focus. VoiceOver's escape, a keyboard's Escape and Android's Back call `onClose`. A tap on the dim
-(but for the slivers between the cut-out's rounded corners and its box, which pass it through,
-unreported: GAP-383) or on the lit target calls `onInteractOutside`, and the target still takes its
+focus. VoiceOver's escape, a keyboard's Escape and Android's Back call `onClose`. A tap on the dim,
+up to the cut-out's rounded corners, or on the lit target calls `onInteractOutside`, and the target still takes its
 tap; a press in the card never does, even when the target holds the step. On Compose, so does focus moving from a
 keyboard to something outside the card, but not focus cleared because the node that held it went
 with its step, the card's Back or Next or a control in its `content`; a node outside that takes

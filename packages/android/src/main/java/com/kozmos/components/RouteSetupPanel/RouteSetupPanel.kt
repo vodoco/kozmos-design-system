@@ -28,10 +28,13 @@ import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.utils.KozmosRoutePanelSurface
 import com.kozmos.components.icon.KozmosPointrIcons
 
-/** Hosted setup. The host owns point validation, requests, cancellation, focus and dismissal. */
+/**
+ * Hosted setup. The host owns point validation, requests, cancellation, focus and dismissal.
+ * With no [onContinue] there is no button to go on by, as while a stop is being chosen in it (decision 345).
+ */
 @Composable
 fun KozmosRouteSetupPanel(
-    ready: Boolean, onContinue: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier,
+    ready: Boolean, onContinue: (() -> Unit)?, onClose: () -> Unit, modifier: Modifier = Modifier,
     pending: Boolean = false, title: String = "Set up a route", description: String? = null,
     continueLabel: String = "Continue", closeLabel: String = "Close route setup",
     presentation: KozmosRoutePresentation = KozmosRoutePresentation.Hosted, surface: KozmosSurfaceStyle = KozmosSurfaceStyle.Solid,
@@ -54,7 +57,7 @@ fun KozmosRouteSetupPanel(
             }
             if (!description.isNullOrEmpty()) Text(description, style = MaterialTheme.typography.bodyMedium, color = kozmosMutedForeground())
             content()
-            KozmosButton(onClick = { if (ready && !pending) onContinue() }, enabled = ready && !pending,
+            if (onContinue != null) KozmosButton(onClick = { if (ready && !pending) onContinue() }, enabled = ready && !pending,
                 modifier = Modifier.fillMaxWidth().then(if (alone) Modifier.kozmosDrawnHeight() else Modifier)) { Text(continueLabel) }
         }
     }

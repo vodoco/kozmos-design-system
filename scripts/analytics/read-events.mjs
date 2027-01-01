@@ -1,7 +1,7 @@
 // The analytics events each platform's components send, read from their
 // sources outside tests, stories, docs snippets and Code Connect files
 // (GAP-234): React's `trackEvent(component, name, …)` calls, read across
-// lines; SwiftUI's and Compose's `KozmosAnalyticsEvent(…)`s, by their
+// lines, with every name a condition can choose; SwiftUI's and Compose's `KozmosAnalyticsEvent(…)`s, by their
 // `eventName`, named or, on Compose, second by position.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -54,25 +54,71 @@ function collect(root, files, read) {
   return events;
 }
 
+/**
+ * The strings an argument that starts at `from` can be: its own, or each one
+ * a condition chooses (`open ? "dialog_opened" : "dialog_closed"`). It ends
+ * at the comma or the parenthesis outside every bracket and string. One that
+ * is compared with, `way === "slid_away"`, is not a choice.
+ */
+function choices(text, from) {
+  const found = [];
+  let depth = 0;
+  for (const m of text
+    .slice(from)
+    .matchAll(/\/\/[^\n]*|\/\*[^]*?\*\/|"([^"\n]*)"|[()[\]{},]/g)) {
+    if (m[1] !== undefined) {
+      const before = text.slice(from, from + m.index);
+      if (!/[=!]==?\s*$/.test(before)) found.push(m[1]);
+    } else if ("([{".includes(m[0])) depth += 1;
+    else if (")]},".includes(m[0])) {
+      if (depth === 0) break;
+      if (m[0] !== ",") depth -= 1;
+    }
+  }
+  return found;
+}
+
 export function readReact(root) {
   const files = walk(root, join(root, "packages/react/src"), [".ts", ".tsx"]);
   return collect(root, files, (text) =>
     [
-      ...text.matchAll(
-        /trackEvent\(\s*(?:"([A-Za-z0-9]+)"|[A-Za-z_.]+)\s*,\s*"([a-z0-9_]+)"/g,
-      ),
-    ].map((m) => ({ component: m[1], name: m[2] })),
+      ...text.matchAll(/trackEvent\(\s*(?:"([A-Za-z0-9]+)"|[A-Za-z_.]+)\s*,/g),
+    ].flatMap((m) =>
+      choices(text, m.index + m[0].length).map((name) => ({
+        component: m[1],
+        name,
+      })),
+    ),
   );
 }
 
-/** Each `eventName` literal, with the `component` literal written beside it. */
+/** The call that holds `at`, from its opening parenthesis to its closing one. */
+function callAround(text, at) {
+  let depth = 0;
+  let from = at;
+  while (from > 0 && (depth > 0 || text[from] !== "(")) {
+    if (text[from] === ")") depth += 1;
+    else if (text[from] === "(") depth -= 1;
+    from -= 1;
+  }
+  let to = at;
+  for (depth = 0; to < text.length; to += 1) {
+    if (text[to] === "(") depth += 1;
+    else if (text[to] === ")" && depth-- === 0) break;
+  }
+  return text.slice(from, to);
+}
+
+/** Each `eventName` literal, with the `component` literal in the same call. */
 function byEventName(text, separator) {
   const found = [];
   const name = new RegExp(`eventName\\s*${separator}\\s*"([a-z0-9_]+)"`, "g");
   const component = new RegExp(`component\\s*${separator}\\s*"([A-Za-z0-9]+)"`);
   for (const m of text.matchAll(name)) {
-    const around = text.slice(Math.max(0, m.index - 200), m.index + 200);
-    found.push({ component: around.match(component)?.[1], name: m[1] });
+    found.push({
+      component: callAround(text, m.index).match(component)?.[1],
+      name: m[1],
+    });
   }
   return found;
 }

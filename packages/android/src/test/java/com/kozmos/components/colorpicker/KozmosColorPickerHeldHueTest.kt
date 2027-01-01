@@ -83,7 +83,7 @@ class KozmosColorPickerHeldHueTest {
     private fun LiveSemantics.named(name: String) =
         nodes().first { name in it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
 
-    private fun LiveSemantics.hue() = nodes().first { it.config.getOrNull(SemanticsActions.SetProgress) != null }
+    private fun LiveSemantics.hue() = named("Hue")
 
     private fun LiveSemantics.hueSaid() = hue().config[SemanticsProperties.ProgressBarRangeInfo].current
 

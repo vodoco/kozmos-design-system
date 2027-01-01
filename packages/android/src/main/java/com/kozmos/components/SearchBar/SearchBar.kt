@@ -45,6 +45,8 @@ import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.rememberKozmosHeldText
 import androidx.compose.foundation.text.KeyboardActionScope
 import androidx.compose.ui.draw.alpha
+import com.kozmos.components.input.KozmosAutoComplete
+import com.kozmos.components.input.kozmosAutofill
 
 /**
  * The SDK's search row: a magnifier, the query, and a clear once there is
@@ -64,8 +66,10 @@ import androidx.compose.ui.draw.alpha
  * `keyboardType`, `autoCapitalize` its `capitalization`, `enterKeyHint` its
  * `imeAction`, search by default and while the caller's names none. Any
  * action key that ends the query, Search, Go, Send, Done, Next or Previous,
- * reports `search_initiated`, as React's Enter does, then runs the caller's
- * [keyboardActions], else the key's own default.
+ * reports `search_initiated` with the visitor's words as `query`, as React's
+ * Enter does, then runs the caller's
+ * [keyboardActions], else the key's own default. [autoComplete] is what it
+ * holds, for the phone to offer what it has saved (GAP-474).
  *
  * @param trailing What sits at the end of the search row — the assistant's
  * button, in the SDK's sheet. The row is the component's, not the caller's:
@@ -89,6 +93,7 @@ fun KozmosSearchBar(
     maxLength: Int? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
     keyboardActions: KeyboardActions = KeyboardActions.Default,
+    autoComplete: KozmosAutoComplete? = null,
     trailing: (@Composable () -> Unit)? = null
 ) {
     if (trailing != null) {
@@ -112,7 +117,8 @@ fun KozmosSearchBar(
                 requiredLabel = requiredLabel,
                 maxLength = maxLength,
                 keyboardOptions = keyboardOptions,
-                keyboardActions = keyboardActions
+                keyboardActions = keyboardActions,
+                autoComplete = autoComplete
             )
             trailing()
         }
@@ -190,6 +196,7 @@ fun KozmosSearchBar(
                 // Required and read only, said on the field (GAP-449, GAP-469).
                 modifier = Modifier
                     .weight(1f)
+                    .kozmosAutofill(autoComplete, enabled && !readOnly, held::fill)
                     .semantics {
                         contentDescription = placeholder
                         kozmosFieldState(
@@ -252,3 +259,26 @@ fun KozmosSearchBar(
         }
     }
 }
+
+/** [KozmosSearchBar] as it was before its `autoComplete`: a call that passes it all by position is this one. */
+@Composable
+fun KozmosSearchBar(
+    value: String,
+    onValueChange: (String) -> Unit,
+    onClear: (() -> Unit)?,
+    placeholder: String,
+    modifier: Modifier,
+    enabled: Boolean,
+    readOnly: Boolean,
+    readOnlyLabel: String,
+    clearLabel: String,
+    required: Boolean,
+    requiredLabel: String,
+    maxLength: Int?,
+    keyboardOptions: KeyboardOptions,
+    keyboardActions: KeyboardActions,
+    trailing: (@Composable () -> Unit)?
+) = KozmosSearchBar(
+    value, onValueChange, onClear, placeholder, modifier, enabled, readOnly, readOnlyLabel, clearLabel, required,
+    requiredLabel, maxLength, keyboardOptions, keyboardActions, autoComplete = null, trailing = trailing
+)

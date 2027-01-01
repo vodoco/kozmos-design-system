@@ -18,6 +18,7 @@ figma.connect(
         Link: "link",
         Glass: "glass",
         Subtle: "subtle",
+        AI: "ai",
       }),
       size: figma.enum("Size", {
         Default: "default",

@@ -26,7 +26,9 @@ default, is on `:root` and on `[data-kozmos-density="touch"]`: buttons and text
 fields 44, icon buttons 44 and 48. Compact, for pointer-first desktop tools, is
 on `[data-kozmos-density="compact"]`: buttons 32, 40 and 48, icon buttons 28,
 32 and 40, text fields 40. The sizes are in rem (44 is `2.75rem`), so they follow
-the reader's font size. Either attribute sets the sizes for everything inside
+the reader's font size. `--density-*-radius-share-*` are each button's corner as a
+share of `--semantics-radius-control` (decision 333): 1 at touch, and at compact
+what gives an icon button 10, 12 and 14 and a button 12 and 14. Either attribute sets the sizes for everything inside
 the element that carries it. `@kozmos-ds/react`'s `style.css` includes this
 file, and `ThemeProvider density` and `DensityScope` set the attribute.
 

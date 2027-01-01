@@ -17,11 +17,43 @@ simulated navigation content; native system integration is a separate concern.
 The island matches Apple's Live Activity specification (HIG, Live Activities >
 Specifications > iOS dimensions; decision 240) on every platform and in Figma:
 
-| State    | Width                                                        | Height                                  | Corner      |
-| -------- | ------------------------------------------------------------ | --------------------------------------- | ----------- |
-| Compact  | 240                                                          | 36.67                                   | fully round |
-| Minimal  | its content's, from 36.67 (a circle) to 45 (an oval)         | 36.67                                   | fully round |
-| Expanded | the window less 11 at each side, at most 408 (371 on a 393 phone) | its content's, from 84 to 160       | 32          |
+<div
+  className="kozmos-docs-properties"
+  role="region"
+  aria-label="Sizes"
+  tabIndex={0}
+>
+<table>
+  <thead>
+    <tr>
+      <th>State</th>
+      <th>Width</th>
+      <th>Height</th>
+      <th>Corner</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Compact</td>
+      <td>240</td>
+      <td>36.67</td>
+      <td>fully round</td>
+    </tr>
+    <tr>
+      <td>Minimal</td>
+      <td>its content's, from 36.67 (a circle) to 45 (an oval)</td>
+      <td>36.67</td>
+      <td>fully round</td>
+    </tr>
+    <tr>
+      <td>Expanded</td>
+      <td>the window less 11 at each side, at most 408 (371 on a 393 phone)</td>
+      <td>its content's, from 84 to 160</td>
+      <td>32</td>
+    </tr>
+  </tbody>
+</table>
+</div>
 
 Apple gives the compact leading and trailing regions' widths (52.33 on a 393 phone, 62.33 on a
 430 one), not the capsule's, so compact keeps 240. Content wider than 45 in minimal, or taller
@@ -113,6 +145,10 @@ region (`role="status"`): as its state changes, a screen reader says the content
 down, are not said. An app that says its turns with `NavigationAnnouncer` passes
 `aria-live="off"`, so nothing is said twice.
 
+On Compose TalkBack says the same, politely and once (GAP-333), read from what you put in the
+island; what the island first shows is not said. An app that says its turns with
+`KozmosNavigationAnnouncer` passes `live = false`.
+
 ## Motion
 
 The island's width, height and corner move in the standard duration on the emphasised
@@ -123,6 +159,13 @@ in its content's size before the island first changes state. Under
 moves and the content changes at once. SwiftUI stops its spring under Reduce Motion
 (`accessibilityReduceMotion`, GAP-344); Compose's motion follows the system's animator
 duration scale, so it stops when animations are off.
+
+## VoiceOver
+
+SwiftUI's island says a new state's words, politely and once, as a state comes in: "Turn right on
+Main St" as a compact arrow grows. What it first appears with is not said, nor are words that
+change while the state stays, a distance counting down. An app that says its turns itself, with
+`KozmosNavigationAnnouncer`, passes `live: false`, so nothing is said twice.
 
 ## Ends
 

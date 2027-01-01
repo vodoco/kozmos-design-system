@@ -15,9 +15,13 @@ figma.connect(
         Focus: undefined,
         Disabled: true,
       }),
+      // Show Error Text says why under it: `error` as words (GAP-378).
       error: figma.enum("Status", {
         Default: undefined,
-        Error: true,
+        Error: figma.boolean("Show Error Text", {
+          true: figma.string("Error Text"),
+          false: true,
+        }),
       }),
       label: figma.string("Label Text"),
       defaultValue: figma.enum("Type", {

@@ -77,13 +77,15 @@ final class KozmosImageCropperTests: XCTestCase {
         @State var crop: KozmosImageCrop?
         var aspectRatio: Double = 1
         var label = "Image frame"
+        var alt: String?
         var body: some View {
             KozmosImageCropper(
                 image: Image(systemName: "photo"),
                 imageSize: CGSize(width: 1600, height: 1200),
                 crop: $crop,
                 aspectRatio: aspectRatio,
-                label: label
+                label: label,
+                alt: alt
             )
             .frame(width: 300)
         }
@@ -102,6 +104,18 @@ final class KozmosImageCropperTests: XCTestCase {
                 (cropper.accessibilityCustomActions ?? []).map(\.name),
                 ["Move left", "Move right", "Move up", "Move down"]
             )
+        }
+    }
+
+    /// GAP-431: what is in the image is said with the frame, which is over it.
+    @MainActor func testTheFrameSaysWhatIsInTheImage() async throws {
+        try await inspectAccessibility(Host(alt: "Client logo")) { window in
+            let cropper = try accessibilityElement(named: "Image frame, Client logo", in: window)
+            XCTAssertTrue(cropper.accessibilityTraits.contains(.adjustable), describeAccessibility(window))
+        }
+        // None, or none to say: the frame's name alone, as it was.
+        try await inspectAccessibility(Host(alt: "")) { window in
+            _ = try accessibilityElement(named: "Image frame", in: window)
         }
     }
 

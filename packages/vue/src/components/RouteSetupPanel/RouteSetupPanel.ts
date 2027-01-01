@@ -23,6 +23,7 @@ import {
 import { KozmosButton } from "../Button/Button";
 import { KozmosDensityScope } from "../DensityScope/DensityScope";
 import { KozmosIconButton } from "../IconButton/IconButton";
+import { useListens } from "../FieldWrapper/fieldModel";
 import type { KozmosSurfaceVariant } from "../Surface/types";
 
 /**
@@ -60,7 +61,11 @@ export const KozmosRouteSetupPanel = defineComponent({
     },
   },
   emits: {
-    /** React's onContinue: Continue was pressed, the route ready. */
+    /**
+     * React's onContinue: Continue was pressed, the route ready. Listened
+     * for, the panel has a Continue; a step that ends by itself, such as
+     * choosing a stop, has none.
+     */
     continue: () => true,
     /**
      * React's onClose: remains available while pending; the host cancels
@@ -74,6 +79,7 @@ export const KozmosRouteSetupPanel = defineComponent({
   }>,
   setup(props, { attrs, emit, slots }) {
     const titleId = useId();
+    const listensForContinue = useListens("onContinue");
     return () => {
       const { class: className, ...rest } = attrs;
       const { pending, presentation, ready } = props;
@@ -123,19 +129,21 @@ export const KozmosRouteSetupPanel = defineComponent({
                 )
               : null,
             slots.default?.(),
-            h(
-              KozmosButton,
-              {
-                type: "button",
-                class: ROUTE_SETUP_CONTINUE_CLASS,
-                disabled: !ready || pending,
-                "aria-busy": pending || undefined,
-                onClick: () => {
-                  if (props.ready && !props.pending) emit("continue");
-                },
-              },
-              () => props.continueLabel,
-            ),
+            listensForContinue()
+              ? h(
+                  KozmosButton,
+                  {
+                    type: "button",
+                    class: ROUTE_SETUP_CONTINUE_CLASS,
+                    disabled: !ready || pending,
+                    "aria-busy": pending || undefined,
+                    onClick: () => {
+                      if (props.ready && !props.pending) emit("continue");
+                    },
+                  },
+                  () => props.continueLabel,
+                )
+              : null,
           ],
         ),
       ]);

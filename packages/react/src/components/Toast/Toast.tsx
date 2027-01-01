@@ -94,18 +94,22 @@ const Toast = React.forwardRef<
      */
     tone?: ToastTone;
   }
->(({ className, onOpenChange, tone, children, ...props }, ref) => {
+>(({ className, tone, children, ...props }, ref) => {
   const { trackEvent } = useKozmosAnalytics();
+  // Said once as the toast appears. Radix's onOpenChange tells only of one
+  // closing, and the ref keeps a second run of the effect from telling again.
+  const appears = props.open ?? props.defaultOpen ?? true;
+  const told = React.useRef(false);
+  React.useEffect(() => {
+    if (appears && !told.current) trackEvent("Toast", "toast_shown");
+    told.current = appears;
+  }, [appears, trackEvent]);
   const [name, ink] = toastTone(tone) ?? [];
   const Icon = name && ICONS[name];
 
   return (
     <ToastPrimitive.Root
       ref={ref}
-      onOpenChange={(open) => {
-        if (open) trackEvent("Toast", "toast_shown");
-        onOpenChange?.(open);
-      }}
       // The room for the close and the space between the words and the
       // action follow the reading direction; it leaves the way it is
       // swiped (recipes/toast.ts).

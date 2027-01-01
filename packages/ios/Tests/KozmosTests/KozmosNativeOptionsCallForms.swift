@@ -80,6 +80,9 @@ enum KozmosNativeOptionsCallForms {
         KozmosDialog(isPresented: shown) { Text("Leave?") }
         let _: KozmosBottomSheet<Text> = KozmosBottomSheet(isPresented: shown, detents: [.medium], dragIndicator: .visible, dismissible: false, content: { Text("Hours") })
         KozmosBottomSheet(isPresented: shown) { Text("Hours") }
+        // Written as the system's heights were, and read as Kozmos's own.
+        KozmosBottomSheet(isPresented: shown, detents: [.medium, .large]) { Text("Hours") }
+        Text("Gate").kozmosBottomSheet(isPresented: shown, detents: [.height(320), .fraction(0.8), .content]) { Text("Hours") }
         Text("Gate").kozmosBottomSheet(isPresented: shown, detents: [.medium], dragIndicator: .hidden, dismissible: false) { Text("Hours") }
         Text("Gate").kozmosBottomSheet(isPresented: shown) { Text("Hours") }
         Text("Gate").modifier(KozmosBottomSheetModifier(isPresented: shown, dismissible: true) { Text("Hours") })
@@ -243,4 +246,54 @@ final class KozmosNativeOptionsCallFormsTests: XCTestCase {
         }
     }
     #endif
+
+    @ViewBuilder static func lists(press: @escaping () -> Void) -> some View {
+        let row: KozmosListItem = KozmosListItem("Atrium", description: "Ground floor", meta: "2 min", selected: true)
+        let _: KozmosList<KozmosListItem> = KozmosList(scrolls: false) { row }
+        KozmosList { row; KozmosListItem("Bridge").leading { KozmosIcon("clock") }.titleAddon { Text("New") }.metaContent { Text("2 min") }.trailing { Text("3") } }
+        KozmosList(scrolls: true, content: { KozmosListItem("Bridge") })
+        let _: [KozmosListItem] = ["Atrium", "Bridge"].map { KozmosListItem($0) }
+    }
+
+    @ViewBuilder static func assistants(open: Binding<Bool>, focus: @escaping () -> Bool, press: @escaping () -> Void) -> some View {
+        let _: KozmosAICompanionPanel<EmptyView, Text> = KozmosAICompanionPanel { Text("Thread") }
+        let _: KozmosAICompanionPanel<Text, Text> = KozmosAICompanionPanel(open: open, title: "Assistant", titleLevel: .h3, onClose: press, closeLabel: "Close",
+                                                                          onOpenAutoFocus: focus, onCloseAutoFocus: focus) { Text("Offline") } content: { Text("Thread") }
+        KozmosAICompanionPanel(onClose: press) { Text("Thread") }
+        KozmosAICompanionPanel(open: open, onClose: press, onCloseAutoFocus: focus) { Text("Thread") }
+        KozmosAICompanionPanel(onClose: press, banner: { Text("Offline") }, content: { Text("Thread") })
+        KozmosAICompanionPanel(onClose: press) { Text("Offline") } content: { Text("Thread") }
+        Color.clear.kozmosAICompanionPanel(open: open, onClose: press) { Text("Thread") }
+        Color.clear.kozmosAICompanionPanel(open: open, title: "Assistant", titleLevel: .h3, onClose: press, closeLabel: "Close",
+                                           onOpenAutoFocus: focus, onCloseAutoFocus: focus) { Text("Offline") } content: { Text("Thread") }
+    }
+
+    @ViewBuilder static func replies(words: String?, press: @escaping () -> Void) -> some View {
+        let _: KozmosAIMessage<EmptyView, EmptyView> = KozmosAIMessage()
+        let _: KozmosAIMessage<EmptyView, EmptyView> = KozmosAIMessage(words, status: .streaming, streamingLabel: "Replying", timedOutLabel: "No reply", speakerLabel: "Assistant")
+        let _: KozmosAIMessage<EmptyView, Text> = KozmosAIMessage("Boots is on Level 1.", status: .complete, actionCard: { Text("2 results") })
+        let _: KozmosAIMessage<Text, EmptyView> = KozmosAIMessage(status: .complete, speakerLabel: "Assistant", trailing: { Text("Copy") })
+        KozmosAIMessage(words) { Text("Copy") } actionCard: { Text("2 results") }
+        KozmosAIMessage(status: .complete) { Text("Copy") } actionCard: { Text("2 results") }
+        KozmosAIMessage(status: .complete, trailing: { Text("Copy") }, actionCard: { Text("2 results") })
+        KozmosAIMessage("One moment", status: .streaming)
+        KozmosAIMessage(words, status: .streaming, activity: "Looking", speakerLabel: "Assistant") { Text("Copy") } actionCard: { Text("2 results") }
+        KozmosAIMessage(status: .streaming, activity: "Looking", content: { "Yes." }, trailing: { Text("Copy") })
+    }
+
+    @ViewBuilder static func pages(press: @escaping () -> Void) -> some View {
+        KozmosEmptyState(title: "No results", description: "Try another word", size: .compact, progress: .init(value: 0.5, label: "Reading"), list: ["A"], listLabel: "Missing", tone: .alert) { KozmosIcon("clock") } action: { KozmosButton("Clear", action: press) }
+        KozmosEmptyState(title: "No results", icon: { KozmosIcon("clock") }, action: { KozmosButton("Clear", action: press) })
+        let _: KozmosEmptyState<EmptyView, EmptyView> = KozmosEmptyState(title: "No results", description: "Try another word", size: .default, progress: nil, list: [], listLabel: nil, tone: nil)
+        let _: KozmosEmptyState<EmptyView, EmptyView> = KozmosEmptyState(title: "No results")
+        let _: KozmosPageHeader<Text, EmptyView, EmptyView> = KozmosPageHeader("Settings") { Text("Home") }
+        let _: KozmosPageHeader<Text, EmptyView, KozmosButton> = KozmosPageHeader("Settings") { Text("Home") } actions: { KozmosButton("Save", action: press) }
+        let _: KozmosPageHeader<Text, Text, Text> = KozmosPageHeader("Settings", description: "The site", tone: .default, size: .lg, inset: .panel, breadcrumb: { Text("Home") }, info: { Text("?") }, actions: { Text("Save") }).titleAddon { Text("Draft") }
+        let _: KozmosPageHeader<EmptyView, EmptyView, EmptyView> = KozmosPageHeader("Settings")
+        let _: KozmosDescriptionListItem<Text, EmptyView> = KozmosDescriptionListItem(label: "Name", value: "Gate A12")
+        let _: KozmosDescriptionListItem<Text, KozmosButton> = KozmosDescriptionListItem(label: "Name", value: "Gate A12") { KozmosButton("Copy", action: press) }
+        let _: KozmosDescriptionListItem<Text, EmptyView> = KozmosDescriptionListItem(label: "Open", isOn: true, yesLabel: "Oui", noLabel: "Non")
+        let _: KozmosDescriptionListItem<KozmosTag, EmptyView> = KozmosDescriptionListItem(label: "Tags") { KozmosTag("Food") }
+        let _: KozmosDescriptionListItem<KozmosTag, Text> = KozmosDescriptionListItem(label: "Tags") { KozmosTag("Food") } action: { Text("Copy") }
+    }
 }

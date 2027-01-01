@@ -1,0 +1,147 @@
+import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Controls } from "../DocumentationControls";
+import * as SignalMeterStories from "./SignalMeter.stories";
+import { PlatformSnippets } from "../PlatformSnippets";
+
+<Meta of={SignalMeterStories} />
+
+# SignalMeter
+
+How strongly a thing is heard now, such as a beacon while a person walks towards it. One bar fills
+from 0 to 100, with the reading over it and a line of words under it. For a task that gets done,
+such as an upload, use Progress.
+
+<Canvas>
+  <Story of={SignalMeterStories.Default} />
+</Canvas>
+
+<Controls />
+
+## What it draws
+
+- **The bar** is Progress's, as wide as it is given. `value` runs from 0 to 100, and a value out of
+  range is the nearer end. The app turns its own unit into that number: SignalMeter knows nothing of
+  dBm or metres.
+- **`tone`** says what the strength means, in Tag's emotions. The bar takes the emotion's text
+  colour and the reading's Tag its surface. Without one, the bar is the theme's.
+- **`reading`** is a secondary Tag over the bar: "−58 dBm". Where your heading's own row has room for
+  a Tag, put it there and leave `reading` out.
+- **`description`** is a line of muted words under the bar.
+
+All the words are yours, so translate them. `label` is not drawn: your heading says it.
+
+<Canvas>
+  <Story of={SignalMeterStories.Tones} />
+</Canvas>
+
+Never let the tone alone say it. "Strong" and "Weak" are words, in `description` or in your heading.
+
+## As it changes
+
+The bar moves to a new value in Progress's 0.15 seconds. With motion reduced, by the system or by
+DesignConfigProvider, it is there at once. Give it a steady value: average what the radio hears, a
+few times a second, or the bar trembles.
+
+<Canvas>
+  <Story of={SignalMeterStories.Walking} />
+</Canvas>
+
+## Accessibility
+
+A screen reader finds one meter that says one sentence: `label`, then `valueText`. "Signal strength,
+strong, about 2 metres". Without a `valueText` it says the `description`, then the `reading`. Write
+out what a voice reads badly: "metres", not "m".
+
+It is not live. A reading that changes many times a second is read when a person comes to it, and
+never interrupts them. When something is worth telling, such as "You're at the beacon", say it once
+in a status of your own.
+
+In forced colours the fill is the system's Highlight on a GrayText track, whatever the tone.
+
+<PlatformSnippets
+    react={`
+import { Heading, SignalMeter, Stack } from "@kozmos-ds/react";
+export function Example() {
+  return (
+    <Stack gap={2}>
+      <Heading level={3}>Signal strength</Heading>
+      <SignalMeter
+        label="Signal strength"
+        value={78}
+        tone="success"
+        reading="−58 dBm"
+        description="Strong · about 2 m away"
+        valueText="strong, about 2 metres"
+      />
+    </Stack>
+  );
+}
+    `}
+    vue={`
+<script setup>
+import { KozmosHeading, KozmosSignalMeter, KozmosStack } from "@kozmos-ds/vue"
+</script>
+
+<template>
+  <KozmosStack :gap="2">
+    <KozmosHeading :level="3">Signal strength</KozmosHeading>
+    <KozmosSignalMeter
+      label="Signal strength"
+      :value="78"
+      tone="success"
+      reading="−58 dBm"
+      description="Strong · about 2 m away"
+      value-text="strong, about 2 metres"
+    />
+  </KozmosStack>
+</template>
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+// The app turns what the radio hears into 0 to 100, and averages it. The
+// heading says the label, so the meter draws none.
+struct BeaconSignal: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+            KozmosHeading("Signal strength", level: .h3, rank: .h2)
+            KozmosSignalMeter(
+                label: "Signal strength",
+                value: 78,
+                tone: .success,
+                reading: "−58 dBm",
+                description: "Strong · about 2 m away",
+                valueText: "strong, about 2 metres"
+            )
+        }
+    }
+}
+`}
+
+    kotlin={`
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
+import com.kozmos.components.KozmosEmotion
+import com.kozmos.components.heading.KozmosHeading
+import com.kozmos.components.heading.KozmosHeadingLevel
+import com.kozmos.components.signalmeter.KozmosSignalMeter
+
+@Composable
+fun SignalStrength() {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        KozmosHeading("Signal strength", level = KozmosHeadingLevel.H3)
+        KozmosSignalMeter(
+            label = "Signal strength",
+            value = 78f,
+            tone = KozmosEmotion.Success,
+            reading = "−58 dBm",
+            description = "Strong · about 2 m away",
+            valueText = "strong, about 2 metres"
+        )
+    }
+}
+`}
+/>

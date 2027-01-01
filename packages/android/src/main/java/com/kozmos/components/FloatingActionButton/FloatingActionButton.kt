@@ -24,6 +24,7 @@ import com.kozmos.components.KozmosFillStates
 import com.kozmos.components.KozmosFillSurface
 import com.kozmos.components.button.KozmosButtonEmotion
 import com.kozmos.components.button.emotionPrimaryFill
+import com.kozmos.components.button.kozmosButtonClick
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.spinner.KozmosSpinner
 import com.kozmos.components.spinner.KozmosSpinnerSize
@@ -104,7 +105,7 @@ fun KozmosFloatingActionButton(
     // Round, as React's `rounded-pill` is: Material's 16 corner drew a
     // rounded square.
     KozmosFillSurface(
-        onClick = onClick,
+        onClick = kozmosButtonClick(variant.name.lowercase(), emotion, enabled && !isLoading, onClick),
         // The name is the button's, not its icon's, as IconButton's is.
         modifier = modifier.semantics {
             // `this.`: the parameter of the same name would be taken instead.

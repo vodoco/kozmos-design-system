@@ -88,9 +88,9 @@ class KozmosFileUploadRemoveTest {
 
     /** As React's `${removeLabel}: ${file.name}`; a file with no name is removed by the word alone. */
     @Test fun aRemoveIsNamedByItsWordAndItsFile() {
-        assertEquals("Remove file: Plan.pdf", fileUploadRemoveName("Remove file", "Plan.pdf"))
-        assertEquals("Entfernen: Plan.pdf", fileUploadRemoveName("Entfernen", "Plan.pdf"))
-        assertEquals("Remove file", fileUploadRemoveName("Remove file", ""))
+        assertEquals("Remove file: Plan.pdf", fileUploadFileActionName("Remove file", "Plan.pdf"))
+        assertEquals("Entfernen: Plan.pdf", fileUploadFileActionName("Entfernen", "Plan.pdf"))
+        assertEquals("Remove file", fileUploadFileActionName("Remove file", ""))
     }
 
     @Test fun theDropAreaKeepsTheEnglishWhenLeftOut() {

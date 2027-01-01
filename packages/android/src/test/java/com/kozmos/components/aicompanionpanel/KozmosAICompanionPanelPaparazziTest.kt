@@ -49,7 +49,7 @@ class KozmosAICompanionPanelPaparazziTest {
                 KozmosUserMessage("Where's the nearest pharmacy?")
                 KozmosAIMessage("Boots, on Level 1, about 2 minutes' walk.")
                 KozmosUserMessage("Is it open now?")
-                KozmosAIMessage(status = KozmosAIMessageStatus.Streaming)
+                KozmosAIMessage(activity = "Looking through this building", status = KozmosAIMessageStatus.Streaming)
             }
             KozmosAIInputBar(value = "", onValueChange = {}, onSubmit = {}, onVoiceStart = {})
         }

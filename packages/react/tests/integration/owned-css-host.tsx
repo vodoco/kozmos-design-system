@@ -976,9 +976,11 @@ function Controls({ id }: { id: string }) {
       <MapBoard id={id} layout="scrolling" />
       <MapBoard id={id} layout="group" />
       <MapBoard id={id} layout="group-scrolling" />
-      <AIMessage status="streaming" data-testid={`${id}-ai-streaming`}>
-        Looking through this building…
-      </AIMessage>
+      <AIMessage
+        status="streaming"
+        activity="Looking through this building"
+        data-testid={`${id}-ai-streaming`}
+      />
       <Popover>
         <PopoverTrigger asChild>
           <Button>Open {id}</Button>

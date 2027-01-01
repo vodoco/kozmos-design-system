@@ -12,7 +12,8 @@ import SwiftUI
 /// (decision 265, GAP-469): the row has no label to mark. `maxLength` takes
 /// at most that many characters, as the browser's `maxlength` (GAP-471).
 /// `submitLabel` is the keyboard's action key, React's `enterKeyHint`:
-/// search, as a `type="search"` field's (GAP-473). The keyboard's type,
+/// search, as a `type="search"` field's (GAP-473), and a press of it sends
+/// `search_initiated` with the visitor's words as `query`. The keyboard's type,
 /// capitals and autofill reach the field from the caller's
 /// `.keyboardType`, `.textInputAutocapitalization` and `.textContentType`.
 public struct KozmosSearchBar<Trailing: View>: View {
@@ -74,8 +75,7 @@ public struct KozmosSearchBar<Trailing: View>: View {
 
     /// What VoiceOver hears after the field: "Required", then "Read only".
     var fieldHint: String {
-        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, inError: false, errorMessage: nil,
-                              required: required, requiredLabel: requiredLabel)
+        KozmosFieldState.hint(readOnly: readOnly, readOnlyLabel: readOnlyLabel, required: required, requiredLabel: requiredLabel)
     }
 
     public var body: some View {
@@ -139,6 +139,7 @@ public struct KozmosSearchBar<Trailing: View>: View {
                 .allowsHitTesting(false)
         )
         .kozmosElevation(KozmosShadows.semanticsElevationFloating)
+        .kozmosOverKeyboard()
         // No outer margins. A component that pads itself decides its caller's
         // layout for them, and here it meant the field could never sit the same
         // distance from the top of a sheet as it did from the sides.
@@ -153,7 +154,8 @@ public struct KozmosSearchBar<Trailing: View>: View {
                 placeholderColor: KozmosColors.primitivesColorsForeground400,
                 alignment: .leading,
                 accessibilityName: placeholder,
-                hint: fieldHint
+                hint: fieldHint,
+                labelled: false
             )
         } else {
             // At most `maxLength` characters (GAP-471).
@@ -169,6 +171,7 @@ public struct KozmosSearchBar<Trailing: View>: View {
             // Disabled, the query is in the disabled grey, as Search's.
             .foregroundColor(isEnabled ? nil : KozmosDisabledLook.ink)
             // Required, said on the field (GAP-469).
+            .modifier(KozmosFieldName(label: nil))
             .accessibilityHint(fieldHint)
         }
     }

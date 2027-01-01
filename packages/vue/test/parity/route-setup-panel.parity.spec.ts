@@ -7,9 +7,16 @@ import {
   KozmosButton,
   KozmosRouteLocationField,
   KozmosRouteSetupPanel,
+  KozmosRoutingInputGroup,
   KozmosThemeProvider,
   type KozmosComboboxOption,
 } from "../../src/index";
+import {
+  heldRoute,
+  placesFor,
+  routeActions,
+  type HeldRoute,
+} from "../../../react/src/components/RoutingInputGroup/RoutingInputGroup.fixtures";
 import { button, e, press, STEPS_TIMEOUT, useOverlayPage } from "./overlays";
 import { renderBoth, type Drawn } from "./render";
 import { slotted } from "./slotted";
@@ -78,6 +85,25 @@ const locations = (disabled?: boolean) => [
   place("From", lobby, disabled),
   place("To", gallery, disabled),
 ];
+/** A route's points with stops, hosted (RoutingInputGroup). */
+const places = (held: HeldRoute): Drawn => ({
+  react: KozmosReact.RoutingInputGroup,
+  vue: KozmosRoutingInputGroup,
+  props: {
+    presentation: "hosted",
+    points: held.points,
+    editingPointId: held.editing,
+    query: held.query,
+    options: placesFor(held),
+    onPointChange: noop,
+    onEditPoint: noop,
+    onCancelEdit: noop,
+    onSwap: noop,
+    onAddPoint: noop,
+    onRemovePoint: noop,
+    onMovePoint: noop,
+  },
+});
 const instead: Drawn = {
   react: KozmosReact.Button,
   vue: KozmosButton,
@@ -160,6 +186,12 @@ describe("KozmosRouteSetupPanel draws what React's RouteSetupPanel draws", () =>
       ["Origin field"],
       ['data-presentation="hosted"'],
     ],
+    [
+      "Stops",
+      { ready: true, title: "Directions", continueLabel: "Show route" },
+      [places(heldRoute("coffee"))],
+      ["Directions", "Show route", "Move Coffee", "Add a stop"],
+    ],
     ["its own words", {}, ["Origin field"], ["Set up a route", "Continue"]],
     ["nothing in it", { ready: true }, [], ["Set up a route"]],
   ])("%s", async (_name, props, children, shows) => {
@@ -182,6 +214,18 @@ describe("KozmosRouteSetupPanel draws what React's RouteSetupPanel draws", () =>
       }),
     );
     expect(react).toContain("gap-6");
+    expect(vue).toBe(react);
+  });
+
+  it("nothing to continue with: no Continue, as while a stop is chosen", async () => {
+    const { react, vue } = await both(
+      panel({ title: "Add a stop", onContinue: undefined }, [
+        places(routeActions.add(heldRoute())),
+      ]),
+    );
+    expect(react).toContain("Add a stop");
+    expect(react).toContain("Cancel Stop");
+    expect(react).not.toContain("Continue");
     expect(vue).toBe(react);
   });
 

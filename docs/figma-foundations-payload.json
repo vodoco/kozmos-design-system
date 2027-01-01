@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T15:41:04.579Z",
+  "generatedAt": "2026-12-31T12:47:00.214Z",
   "target": {
     "fileKey": null,
     "fileName": "Kozmos DS - Core Library",
@@ -36,9 +36,9 @@
     "Archive / Legacy Reference"
   ],
   "summary": {
-    "totalTokens": 755,
+    "totalTokens": 756,
     "variableTokens": 703,
-    "styleOnlyTokens": 52,
+    "styleOnlyTokens": 53,
     "bySourceType": {
       "borderRadius": 8,
       "dimension": 22,
@@ -51,7 +51,7 @@
       "letterSpacing": 5,
       "lineHeights": 14,
       "paragraphSpacing": 18,
-      "other": 23,
+      "other": 24,
       "cubicBezier": 5,
       "fontFamilies": 7,
       "fontWeights": 6,
@@ -1129,7 +1129,7 @@
         "ios": "primitivesColorsTheme200",
         "android": "primitivesColorsTheme200"
       },
-      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL"],
+      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL", "STROKE_COLOR"],
       "values": {
         "light": {
           "kind": "raw",
@@ -1254,7 +1254,12 @@
         "ios": "primitivesColorsTheme700",
         "android": "primitivesColorsTheme700"
       },
-      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL"],
+      "suggestedScopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL",
+        "TEXT_FILL",
+        "STROKE_COLOR"
+      ],
       "values": {
         "light": {
           "kind": "raw",
@@ -1326,7 +1331,7 @@
         "ios": "primitivesColorsTheme1000",
         "android": "primitivesColorsTheme1000"
       },
-      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL"],
+      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL", "TEXT_FILL"],
       "values": {
         "light": {
           "kind": "raw",
@@ -2262,7 +2267,7 @@
         "ios": "primitivesColorsEmotionalSuccess500",
         "android": "primitivesColorsEmotionalSuccess500"
       },
-      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL"],
+      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL", "STROKE_COLOR"],
       "values": {
         "light": {
           "kind": "raw",
@@ -2310,7 +2315,7 @@
         "ios": "primitivesColorsEmotionalSuccess700",
         "android": "primitivesColorsEmotionalSuccess700"
       },
-      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL"],
+      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL", "STROKE_COLOR"],
       "values": {
         "light": {
           "kind": "raw",
@@ -8161,7 +8166,7 @@
         "ios": "semanticsDataBlue",
         "android": "semanticsDataBlue"
       },
-      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL"],
+      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL", "STROKE_COLOR"],
       "values": {
         "light": {
           "kind": "raw",
@@ -8185,7 +8190,7 @@
         "ios": "semanticsDataPurple",
         "android": "semanticsDataPurple"
       },
-      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL"],
+      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL", "STROKE_COLOR"],
       "values": {
         "light": {
           "kind": "raw",
@@ -8209,7 +8214,7 @@
         "ios": "semanticsDataTeal",
         "android": "semanticsDataTeal"
       },
-      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL"],
+      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL", "STROKE_COLOR"],
       "values": {
         "light": {
           "kind": "raw",
@@ -8257,7 +8262,7 @@
         "ios": "semanticsDataRed",
         "android": "semanticsDataRed"
       },
-      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL"],
+      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL", "STROKE_COLOR"],
       "values": {
         "light": {
           "kind": "raw",
@@ -9217,7 +9222,12 @@
         "ios": "componentsPrimaryButtonsThemedButtonForegroundContentIdle",
         "android": "componentsPrimaryButtonsThemedButtonForegroundContentIdle"
       },
-      "suggestedScopes": ["TEXT_FILL", "SHAPE_FILL", "STROKE_COLOR"],
+      "suggestedScopes": [
+        "TEXT_FILL",
+        "SHAPE_FILL",
+        "STROKE_COLOR",
+        "FRAME_FILL"
+      ],
       "values": {
         "light": {
           "kind": "alias",
@@ -9337,7 +9347,12 @@
         "ios": "componentsPrimaryButtonsThemedButtonBackgroundIdle",
         "android": "componentsPrimaryButtonsThemedButtonBackgroundIdle"
       },
-      "suggestedScopes": ["FRAME_FILL", "SHAPE_FILL", "STROKE_COLOR"],
+      "suggestedScopes": [
+        "FRAME_FILL",
+        "SHAPE_FILL",
+        "STROKE_COLOR",
+        "TEXT_FILL"
+      ],
       "values": {
         "light": {
           "kind": "alias",
@@ -12217,7 +12232,7 @@
         "ios": "componentsSecondaryButtonsDangerButtonForegroundContentIdle",
         "android": "componentsSecondaryButtonsDangerButtonForegroundContentIdle"
       },
-      "suggestedScopes": ["TEXT_FILL"],
+      "suggestedScopes": ["TEXT_FILL", "STROKE_COLOR"],
       "values": {
         "light": {
           "kind": "alias",
@@ -13297,7 +13312,7 @@
         "ios": "componentsSecondaryButtonsNeutralButtonForegroundContentIdle",
         "android": "componentsSecondaryButtonsNeutralButtonForegroundContentIdle"
       },
-      "suggestedScopes": ["TEXT_FILL"],
+      "suggestedScopes": ["TEXT_FILL", "SHAPE_FILL", "STROKE_COLOR"],
       "values": {
         "light": {
           "kind": "alias",
@@ -18108,6 +18123,30 @@
         "dark": {
           "kind": "raw",
           "value": "cubic-bezier(0.34, 1.56, 0.64, 1)"
+        }
+      }
+    },
+    {
+      "canonicalName": "Semantics/Motion/easing/in-out",
+      "figmaName": "Motion/easing/in-out",
+      "collection": "Kozmos Semantics",
+      "sourceType": "other",
+      "figmaType": null,
+      "cssVariable": "--semantics-motion-easing-in-out",
+      "syntax": {
+        "web": "var(--semantics-motion-easing-in-out)",
+        "ios": "semanticsMotionEasingInOut",
+        "android": "semanticsMotionEasingInOut"
+      },
+      "suggestedScopes": [],
+      "values": {
+        "light": {
+          "kind": "raw",
+          "value": "cubic-bezier(0.42, 0, 0.58, 1)"
+        },
+        "dark": {
+          "kind": "raw",
+          "value": "cubic-bezier(0.42, 0, 0.58, 1)"
         }
       }
     },

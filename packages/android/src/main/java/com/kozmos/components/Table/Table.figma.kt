@@ -9,9 +9,9 @@ import com.figma.code.connect.FigmaType
 @FigmaConnect("https://figma.com/design/Yj4O8p6Y9h2Sa9zJVoAiVY?node-id=237-2547")
 class KozmosTableConnect {
     @FigmaProperty(FigmaType.Enum, "Density")
-    val density: String = Figma.mapping(
-        "Default" to "default",
-        "Compact" to "compact"
+    val density: KozmosTableDensity = Figma.mapping(
+        "Default" to KozmosTableDensity.Default,
+        "Compact" to KozmosTableDensity.Compact
     )
 
     @FigmaProperty(FigmaType.Text, "Header 1 Text")
@@ -69,6 +69,7 @@ class KozmosTableConnect {
     @Composable
     fun ComponentExample() {
         KozmosTable(
+            density = density,
             header = {
                 KozmosTableRow {
                     if (selectable) {

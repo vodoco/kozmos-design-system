@@ -21,11 +21,28 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.getAllSemanticsNodes
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.icon.KozmosIcon
@@ -33,6 +50,7 @@ import com.kozmos.components.icon.KozmosIconSize
 import com.kozmos.components.motion.kozmosMoving
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.tokens.LocalKozmosUseDarkTokens
+import kotlinx.coroutines.delay
 
 enum class KozmosDynamicIslandState {
     Compact,
@@ -73,6 +91,16 @@ internal object KozmosDynamicIslandMetrics {
     fun expandedWidth(window: Dp): Dp = minOf(window - ExpandedInset * 2, ExpandedMaxWidth)
 }
 
+/**
+ * The island at the top of the screen, in one of three sizes.
+ *
+ * It stands away from focus, so as [state] changes TalkBack is told of the
+ * words that come in, politely and once (GAP-333), as React's `role="status"`
+ * has the browser do: "Turn right on Main St" as a compact arrow grows. Words
+ * that change in place, a distance counting down, are not said, nor what it
+ * first shows. An app that says its turns with `KozmosNavigationAnnouncer`
+ * passes [live] false, so nothing is said twice.
+ */
 @Composable
 fun KozmosDynamicIsland(
     modifier: Modifier = Modifier,
@@ -100,6 +128,9 @@ fun KozmosDynamicIsland(
     expandedLeading: (@Composable () -> Unit)? = null,
     expandedTrailing: (@Composable () -> Unit)? = null,
     expandedCenter: (@Composable () -> Unit)? = null,
+    /** Whether TalkBack says a new state's words, as React's `aria-live`, which "off" turns off. */
+    live: Boolean = true,
+    // Last, so a trailing lambda is still the bottom region.
     expandedBottom: (@Composable () -> Unit)? = null
 ) {
     val m = KozmosDynamicIslandMetrics
@@ -130,7 +161,7 @@ fun KozmosDynamicIsland(
             // animator duration scale, as animateDpAsState did, and draws the
             // first state still; the surface's shape is drawn at the size it
             // moves through.
-            Box(modifier = Modifier.animateContentSize(kozmosMoving(spring()))) {
+            KozmosDynamicIslandSaid(state, live, Modifier.animateContentSize(kozmosMoving(spring()))) {
                 when (state) {
                     // 16 in from the pill's ends, and 16 around the expanded
                     // card, as React and SwiftUI inset them. Compose drew both
@@ -200,6 +231,77 @@ fun KozmosDynamicIsland(
             }
         }
     }
+}
+
+/** The signature before [live][KozmosDynamicIsland] (GAP-333), kept for a call that passes everything by position. */
+@Composable
+fun KozmosDynamicIsland(
+    modifier: Modifier,
+    state: KozmosDynamicIslandState,
+    compactLeading: @Composable () -> Unit,
+    compactTrailing: @Composable () -> Unit,
+    expandedContent: @Composable () -> Unit,
+    minimalContent: @Composable () -> Unit,
+    compactLeadingIcon: String?,
+    expandedLeading: (@Composable () -> Unit)?,
+    expandedTrailing: (@Composable () -> Unit)?,
+    expandedCenter: (@Composable () -> Unit)?,
+    expandedBottom: (@Composable () -> Unit)?
+) = KozmosDynamicIsland(
+    modifier, state, compactLeading, compactTrailing, expandedContent, minimalContent, compactLeadingIcon,
+    expandedLeading, expandedTrailing, expandedCenter, live = true, expandedBottom = expandedBottom
+)
+
+/** Marks the island's [content][KozmosDynamicIslandSaid], so its words can be read out of the page's. */
+private val KozmosDynamicIslandContent = SemanticsPropertyKey<Any>("KozmosDynamicIslandContent")
+
+/** How long the words of a new state stay in the region: TalkBack has read them from it, and a swipe finds them once, on the island. */
+private const val SaidMillis = 1_000L
+
+/**
+ * [content], and while [live] the polite region its words are said through as
+ * [state] changes: in the tree from the start, one dp and nothing drawn. The
+ * content is whatever the app put in the island, so its words are read as
+ * TalkBack would read them, a frame after they come. A region round the
+ * content itself would have TalkBack say it all at every change inside it.
+ */
+@Composable
+private fun KozmosDynamicIslandSaid(state: KozmosDynamicIslandState, live: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
+    val root = LocalView.current as? RootForTest
+    val shown = remember { Any() }
+    var said by remember { mutableStateOf("") }
+    var last by remember { mutableStateOf(state) }
+    LaunchedEffect(state, live) {
+        said = ""
+        val changed = last != state
+        last = state
+        if (!changed || !live) return@LaunchedEffect
+        withFrameNanos { }
+        said = root?.semanticsOwner?.getAllSemanticsNodes(mergingEnabled = false)
+            ?.firstOrNull { it.config.getOrNull(KozmosDynamicIslandContent) === shown }
+            ?.let(::kozmosWordsIn).orEmpty().joinToString(", ")
+        delay(SaidMillis)
+        said = ""
+    }
+    Box(modifier) {
+        Box(Modifier.semantics { this[KozmosDynamicIslandContent] = shown }) { content() }
+        if (live) Box(
+            Modifier
+                .size(1.dp)
+                .clearAndSetSemantics {
+                    liveRegion = LiveRegionMode.Polite
+                    if (said.isNotEmpty()) contentDescription = said
+                }
+        )
+    }
+}
+
+/** What TalkBack reads of [node] and all in it, in order: a description in place of the words it stands on. */
+private fun kozmosWordsIn(node: SemanticsNode): List<String> {
+    val own = node.config.getOrNull(SemanticsProperties.ContentDescription)
+        ?: node.config.getOrNull(SemanticsProperties.Text)?.map { it.text }.orEmpty()
+    val under = if (node.config.isClearingSemantics) emptyList() else node.children.flatMap(::kozmosWordsIn)
+    return own.filter { it.isNotBlank() } + under
 }
 
 /** ActivityKit's four regions, the ones given: a top row, center, bottom. */

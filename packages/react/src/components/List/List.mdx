@@ -39,14 +39,75 @@ the row, so a screen reader hears each tour's status with its name.
 The same mark is the one step status for Pointr Cloud's publish steps and MapScale's processing (GAP-357, decision
 244). Six values:
 
-| `status`     | Drawn                                         | Read          | For                                  |
-| ------------ | --------------------------------------------- | ------------- | ------------------------------------ |
-| `todo`       | an empty ring, foreground 500                 | "Not started" | a step not reached; no queued state  |
-| `inProgress` | a theme ring round a dot                      | "In progress" | a step someone has started           |
-| `running`    | the theme's turning arc; still, reduced motion | "Running"     | work the system is doing             |
-| `done`       | a check on the theme fill                     | "Done"        | a step finished                      |
-| `failed`     | the danger alert circle                       | "Failed"      | a step that failed                   |
-| `skipped`    | the muted ring with a dash                    | "Skipped"     | after a failure, or when it does not apply |
+<div
+  className="kozmos-docs-properties"
+  role="region"
+  aria-label="Step status"
+  tabIndex={0}
+>
+<table>
+  <thead>
+    <tr>
+      <th>
+        <code>status</code>
+      </th>
+      <th>Drawn</th>
+      <th>Read</th>
+      <th>For</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>
+        <code>todo</code>
+      </td>
+      <td>an empty ring, foreground 500</td>
+      <td>"Not started"</td>
+      <td>a step not reached; no queued state</td>
+    </tr>
+    <tr>
+      <td>
+        <code>inProgress</code>
+      </td>
+      <td>a theme ring round a dot</td>
+      <td>"In progress"</td>
+      <td>a step someone has started</td>
+    </tr>
+    <tr>
+      <td>
+        <code>running</code>
+      </td>
+      <td>the theme's turning arc; still, reduced motion</td>
+      <td>"Running"</td>
+      <td>work the system is doing</td>
+    </tr>
+    <tr>
+      <td>
+        <code>done</code>
+      </td>
+      <td>a check on the theme fill</td>
+      <td>"Done"</td>
+      <td>a step finished</td>
+    </tr>
+    <tr>
+      <td>
+        <code>failed</code>
+      </td>
+      <td>the danger alert circle</td>
+      <td>"Failed"</td>
+      <td>a step that failed</td>
+    </tr>
+    <tr>
+      <td>
+        <code>skipped</code>
+      </td>
+      <td>the muted ring with a dash</td>
+      <td>"Skipped"</td>
+      <td>after a failure, or when it does not apply</td>
+    </tr>
+  </tbody>
+</table>
+</div>
 
 Only the mark is coloured: each step's name stays in ink, and a running step's name is semibold. A status word may
 trail the row, in `trailing` as muted text; draw it with `aria-hidden="true"`, because the mark already says its
@@ -177,11 +238,45 @@ fun TourChecklist() {
 no frame and no row height, and reads as the text around it, 14 on 20 in that text's colour, wherever it stands: a
 message, a dialog, a page.
 
-| `marker`     | Drawn                                    | Heard                                    |
-| ------------ | ---------------------------------------- | ---------------------------------------- |
-| not given    | rows in a frame, as above                | a list of so many                        |
-| `"number"`   | an ordered list, `<ol>`, from `start`    | a list of so many, each with its number  |
-| `"bullet"`   | a bulleted list, `<ul>`                  | a list of so many                        |
+<div
+  className="kozmos-docs-properties"
+  role="region"
+  aria-label="Lists of words"
+  tabIndex={0}
+>
+<table>
+  <thead>
+    <tr>
+      <th>
+        <code>marker</code>
+      </th>
+      <th>Drawn</th>
+      <th>Heard</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>not given</td>
+      <td>rows in a frame, as above</td>
+      <td>a list of so many</td>
+    </tr>
+    <tr>
+      <td>
+        <code>"number"</code>
+      </td>
+      <td>an ordered list, <code>{"<ol>"}</code>, from <code>start</code></td>
+      <td>a list of so many, each with its number</td>
+    </tr>
+    <tr>
+      <td>
+        <code>"bullet"</code>
+      </td>
+      <td>a bulleted list, <code>{"<ul>"}</code></td>
+      <td>a list of so many</td>
+    </tr>
+  </tbody>
+</table>
+</div>
 
 - **Never type the number.** The numbers are the list's own: they stand dot under dot to 99, a wrapped line hangs under
   its words, and right to left they stand on the right.
@@ -239,9 +334,58 @@ import { KozmosList, KozmosListItem } from "@kozmos-ds/vue"
   </KozmosList>
 </template>
     `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+// Steps in order, and a list of choices inside one of them. The numbers are
+// the list's own: never type them. start: 4 would begin at 4.
+struct BookingSteps: View {
+    var body: some View {
+        KozmosList(marker: .number) {
+            KozmosListItem("Choose the second floor on the map.")
+            KozmosListItem("Press a desk that is free. You can ask for:") {
+                KozmosList(marker: .bullet) {
+                    KozmosListItem("a window seat;")
+                    KozmosListItem("two screens.")
+                }
+            }
+            KozmosListItem("Press Book.")
+        }
+    }
+}
+    `}
+    kotlin={`
+import androidx.compose.runtime.Composable
+import com.kozmos.components.list.KozmosList
+import com.kozmos.components.list.KozmosListItem
+import com.kozmos.components.list.KozmosListMarker
+
+@Composable
+fun BookingSteps() {
+    KozmosList(marker = KozmosListMarker.Number) {
+        KozmosListItem("Choose the second floor on the map.")
+        // A list inside a list is its item's content.
+        KozmosListItem("Press a desk that is free. You can ask for:", content = {
+            KozmosList(marker = KozmosListMarker.Bullet) {
+                KozmosListItem("a window seat;")
+                KozmosListItem("two screens.")
+            }
+        })
+        KozmosListItem("Press Book.")
+    }
+}
+`}
 />
 
-SwiftUI's and Compose's List has rows only.
+On iPhone the list is `KozmosList(marker:start:)`, and an item's own list is what its closure holds. An item's words are one
+string there, with no link or Tag among them. VoiceOver reads each item as a stop of its own, the number with its words,
+"2. Press Book."; SwiftUI has no way to say how many items a list has. Everything grows with the reader's text size, the
+room for the numbers too.
+
+On Compose the list of words is the `KozmosList` that takes a `KozmosListMarker`, and what stands under an item's words
+is that item's `content`. The items number themselves, and TalkBack hears each with its number, "1. Choose the second
+floor on the map." The room before the words grows with the reader's text size.
 
 ## Implementation
 

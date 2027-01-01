@@ -21,6 +21,8 @@ import com.kozmos.components.listbox.KozmosListboxOption
 import com.kozmos.components.multiselect.KozmosMultiSelect
 import com.kozmos.components.numberinput.KozmosNumberInput
 import com.kozmos.components.passwordinput.KozmosPasswordInput
+import com.kozmos.components.routinginputgroup.KozmosRoutePoint
+import com.kozmos.components.routinginputgroup.KozmosRoutingInputGroup
 import com.kozmos.components.search.KozmosSearch
 import com.kozmos.components.searchbar.KozmosSearchBar
 import com.kozmos.components.textarea.KozmosTextarea
@@ -98,6 +100,9 @@ class KozmosFieldHintColourTest {
         Field("WayfindingCard/WayfindingCard.kt", states = listOf(State.Enabled)) { _, _ ->
             KozmosWayfindingInputRow(originValue = "", onOriginChange = {}, destinationValue = "", onDestinationChange = {},
                 onSwap = {}, originPlaceholder = HINT, destinationPlaceholder = HINT)
+        },
+        Field("RoutingInputGroup/RoutePointFields.kt", states = listOf(State.Enabled)) { _, _ ->
+            KozmosRoutingInputGroup(listOf(KozmosRoutePoint("a", "Door 6"), KozmosRoutePoint("b", "", placeholder = HINT)), { _, _ -> }, {}, editingPointId = "b")
         }
     )
 
@@ -110,7 +115,8 @@ class KozmosFieldHintColourTest {
     /**
      * A field added to the module is added here too, so none is left with
      * Material's hint: each source file that makes a text field is one the
-     * tests above draw. OTPInput's cells have no hint.
+     * tests above draw. OTPInput's cells and a colour picker's value boxes
+     * have no hint.
      */
     @Test
     fun everyTextFieldInTheModuleIsReadHere() {
@@ -121,7 +127,7 @@ class KozmosFieldHintColourTest {
             .filter { it.extension == "kt" && !it.name.endsWith(".figma.kt") && makes.containsMatchIn(it.readText()) }
             .map { it.relativeTo(components).invariantSeparatorsPath }.toSet()
         val read = fields.map { it.file }.toSet()
-        assertEquals("text fields whose hint no test reads", listOf("OTPInput/OTPInput.kt"), (files - read).sorted())
+        assertEquals("text fields whose hint no test reads", listOf("ColorPicker/ColorValueBox.kt", "OTPInput/OTPInput.kt"), (files - read).sorted())
         assertEquals("files that make no text field", emptyList<String>(), (read - files).sorted())
     }
 

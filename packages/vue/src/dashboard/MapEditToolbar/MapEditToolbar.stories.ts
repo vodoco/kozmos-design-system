@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/vue3";
-import { h } from "vue";
+import { h, ref } from "vue";
 import {
   Circle,
   Code02,
@@ -7,6 +7,7 @@ import {
   FlipBackward,
   FlipForward,
   MarkerPin01,
+  Merge,
   Pencil01,
   Pentagon,
   RefreshCcw01,
@@ -15,9 +16,12 @@ import {
   Transform,
   XSquare,
 } from "@kozmos-ds/icons/vue";
+import { KozmosButton } from "../../components/Button/Button";
 import { KozmosInput } from "../../components/Input/Input";
+import { KozmosTourStep } from "../../components/TourStep/TourStep";
 import {
   KozmosMapEditToolbar,
+  mapEditToolbarItem,
   type KozmosMapEditToolbarAction,
   type KozmosMapEditToolbarItem,
   type KozmosMapEditToolbarTool,
@@ -87,6 +91,15 @@ const straighten: KozmosMapEditToolbarAction = {
   label: "Straighten",
   icon: Ruler,
 };
+/** MAP-619's Merge, with fewer than two areas selected. */
+const merge: KozmosMapEditToolbarAction = {
+  type: "action",
+  id: "merge",
+  label: "Merge",
+  icon: Merge,
+  disabled: true,
+  disabledReason: "Select two areas to merge them",
+};
 const divider: KozmosMapEditToolbarItem = { type: "divider" };
 const off = <T extends KozmosMapEditToolbarTool | KozmosMapEditToolbarAction>(
   item: T,
@@ -155,6 +168,7 @@ const MAP_EDIT_MODES = {
     off(redo),
     clear,
   ],
+  merging: [adjust, divider, cutOut, split, merge, divider, undo, clear],
   json: [undo, off(redo), clear, reset],
   editExisting: [
     adjust,
@@ -258,5 +272,77 @@ export const RightToLeft: Story = {
   render: (args) => ({
     setup: () => () =>
       h("div", { dir: "rtl" }, [h(KozmosMapEditToolbar, args as never)]),
+  }),
+};
+
+/**
+ * Merge's reason shown open, with no pointer or focus on it: the product
+ * names the item in `openTooltip` (GAP-328). Escape puts it away.
+ */
+export const TooltipShown: Story = {
+  args: {
+    items: MAP_EDIT_MODES.merging,
+    defaultValue: "adjust",
+    openTooltip: "merge",
+  },
+  decorators: [
+    // Room for it over the toolbar.
+    () => ({
+      template: '<div style="padding-block-start: 3rem"><story /></div>',
+    }),
+  ],
+};
+
+/**
+ * A tour step on one item: `mapEditToolbarItem` gives the step the item, or
+ * the More button while the item is in its menu, as on a phone (GAP-328).
+ */
+export const TourStepOnAnItem: Story = {
+  args: { items: MAP_EDIT_MODES.editExisting, defaultValue: "adjust" },
+  render: (args, { viewMode }) => ({
+    setup: () => {
+      const toolbar = ref<InstanceType<typeof KozmosMapEditToolbar> | null>(
+        null,
+      );
+      // Shut on the docs page, where an open step would dim the page's text.
+      const open = ref(viewMode !== "docs");
+      const target = mapEditToolbarItem(toolbar, "straighten");
+      const close = () => {
+        open.value = false;
+      };
+      return () =>
+        h("div", { style: { minBlockSize: "20rem" } }, [
+          h(KozmosMapEditToolbar, {
+            ...(args as object),
+            ref: toolbar,
+          } as never),
+          h(
+            KozmosButton,
+            {
+              variant: "ghost",
+              onClick: () => {
+                open.value = true;
+              },
+            },
+            () => "Start the tour",
+          ),
+          h(
+            KozmosTourStep,
+            {
+              open: open.value,
+              target,
+              nextLabel: "Done",
+              onNext: close,
+              onClose: close,
+            },
+            {
+              tourLabel: () => "Edit a shape",
+              title: () => "Straighten the walls",
+              body: () =>
+                "Straighten turns every corner that is nearly square into a right angle.",
+            },
+          ),
+        ]);
+    },
   }),
 };

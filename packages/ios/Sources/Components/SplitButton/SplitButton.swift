@@ -27,7 +27,8 @@ public struct KozmosSplitButton: View {
     /// halves: the size is the room beside the words, 16, 12 or 32, and every
     /// size is 44 tall. `.icon` is drawn as the default, since the pair has
     /// words. Ghost and link have no fill, so a thin pale edge goes round the
-    /// pair (decision 327); glass is for over a map or a picture.
+    /// pair (decision 327); glass is for over a map or a picture. `.ai` has one
+    /// edge of the assistant's colours round the pair (GAP-532).
     public init(label: String, mainAction: @escaping () -> Void, menuItems: [(String, () -> Void)] = [], menuLabel: String = "More options",
                 variant: KozmosButtonVariant = .default, size: KozmosButtonSize = .default) {
         self.label = label
@@ -83,6 +84,7 @@ public struct KozmosSplitButton: View {
     /// the disabled pair (decision 197), the pair's fill under its
     /// foreground, not at half.
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.kozmosAnalytics) private var trackEvent
 
     private var look: KozmosButtonLook { KozmosButtonLook(variant: variant) }
 
@@ -131,7 +133,20 @@ public struct KozmosSplitButton: View {
         case .ghost, .link:
             let bare = variant == .link || isEnabled
             halves.overlay(pair.strokeBorder(bare ? KozmosColors.semanticsBorderSubtle : .clear, lineWidth: 1))
+        case .ai:
+            halves.overlay { if isEnabled { KozmosAIEdge(shape: pair) } }
         default: halves
+        }
+    }
+
+    /// The menu half's arrow, in the words' colour. The assistant's is an
+    /// icon, and takes its colours as one.
+    @ViewBuilder private var arrow: some View {
+        let mark = KozmosPartMark("chevron-down", size: 16, growsWith: .body)
+        if look.wearsAIColors(disabled: !isEnabled) {
+            mark.modifier(KozmosAIMark(ink: nil))
+        } else {
+            mark
         }
     }
 
@@ -145,7 +160,10 @@ public struct KozmosSplitButton: View {
                         .frame(width: KozmosSplitHalvesLayout.line)
                 }
 
-            Button(action: mainAction) {
+            Button {
+                trackEvent(KozmosAnalyticsEvent(eventName: "split_button_main_clicked", component: "SplitButton"))
+                mainAction()
+            } label: {
                 // Pressed and focused, the button's own tokens. The menu
                 // half is a `Menu`, whose press is the system's on iOS and
                 // the borderless style's dimming on a Mac: neither draws the
@@ -172,7 +190,7 @@ public struct KozmosSplitButton: View {
             Menu {
                 menuRows
             } label: {
-                KozmosPartMark("chevron-down", size: 16, growsWith: .body)
+                arrow
                     .padding(.horizontal, KozmosDimensions.primitivesLayoutSpacing100)
                     .frame(minWidth: 44, minHeight: 44)
                     .foregroundColor(ink(isPressed: false, isFocused: false))
@@ -244,12 +262,18 @@ private struct KozmosSplitHalvesLayout: Layout {
 struct KozmosSplitButtonMenuRows: View {
     let items: [KozmosSplitButtonMenuItem]
     let content: AnyView?
+    @Environment(\.kozmosAnalytics) private var trackEvent
 
     var body: some View {
         ForEach(items.indices, id: \.self) { index in
             switch items[index] {
             case let .action(words, icon, disabled, action):
-                Button(action: action) {
+                Button {
+                    // The menu's item, and then the button's own.
+                    trackEvent(KozmosAnalyticsEvent(eventName: "menu_item_selected", component: "Menu"))
+                    trackEvent(KozmosAnalyticsEvent(eventName: "split_button_menu_item_clicked", component: "SplitButton", properties: ["label": words]))
+                    action()
+                } label: {
                     if let icon {
                         Label { Text(words) } icon: { icon.accessibilityHidden(true) }
                     } else {

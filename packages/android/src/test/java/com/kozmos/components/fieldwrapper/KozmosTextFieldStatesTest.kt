@@ -10,6 +10,7 @@ import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.live
 import com.kozmos.components.passwordinput.KozmosPasswordInput
 import com.kozmos.components.readSemantics
+import com.kozmos.components.search.KozmosSearch
 import com.kozmos.components.searchbar.KozmosSearchBar
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.textarea.KozmosTextarea
@@ -25,6 +26,7 @@ import org.junit.Test
  * The text fields' states React's take, read from what TalkBack is given:
  * Textarea's read only, disabled and count (GAP-461), Input's count
  * (GAP-432), SearchBar's disabled, read only and clear's name (GAP-449),
+ * Search's read only (GAP-490),
  * PasswordInput's `onVisibleChange` (GAP-485), and FormField's `hideLabel`
  * and `error` (GAP-489).
  */
@@ -141,6 +143,17 @@ class KozmosTextFieldStatesTest {
         assertTrue(readOnly.enabled)
         val named = tree { KozmosSearchBar(value = "Gate", onValueChange = {}, onClear = {}, clearLabel = "Suche leeren") }
         assertTrue(named.names().toString(), named.names().contains("Suche leeren"))
+    }
+
+    /** GAP-490: it took no typing and said nothing of it. Disabled, it is disabled and no more, as Textarea is. */
+    @Test fun aReadOnlySearchSaysSo() {
+        val readOnly = tree { KozmosSearch(value = "Gate", onValueChange = {}, readOnly = true) }.field()
+        assertEquals("Read only", readOnly.stateDescription)
+        assertTrue("a read-only search is read as disabled", readOnly.enabled)
+        val theirs = tree { KozmosSearch(value = "Gate", onValueChange = {}, readOnly = true, required = true, readOnlyLabel = "Nur lesen") }.field()
+        assertEquals("Required, Nur lesen", theirs.stateDescription)
+        assertNull(tree { KozmosSearch(value = "Gate", onValueChange = {}) }.field().stateDescription)
+        assertNull(tree { KozmosSearch(value = "Gate", onValueChange = {}, readOnly = true, enabled = false) }.field().stateDescription)
     }
 
     @Test fun aHeldPasswordsToggleAsksForTheOtherState() {

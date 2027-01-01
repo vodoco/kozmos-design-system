@@ -21,6 +21,9 @@ import com.kozmos.components.LiveSemantics
 import com.kozmos.components.live
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
+import com.kozmos.providers.KozmosAnalyticsEvent
+import com.kozmos.providers.KozmosAnalyticsTracker
+import com.kozmos.providers.LocalKozmosAnalytics
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
@@ -109,7 +112,7 @@ class KozmosFileUploadNameTest {
     }
 
     /** Composes the part over [documents] and [picker], and runs [script] against it. */
-    private fun upload(documents: Documents, picker: ActivityResultRegistryOwner, script: suspend LiveSemantics.() -> Unit) =
+    private fun upload(documents: Documents, picker: ActivityResultRegistryOwner, track: KozmosAnalyticsTracker = {}, script: suspend LiveSemantics.() -> Unit) =
         paparazzi.live(durationMillis = 6000, content = {
             val base = LocalContext.current
             val resolver = resolverAnswering(base, documents)
@@ -118,6 +121,7 @@ class KozmosFileUploadNameTest {
             }
             CompositionLocalProvider(
                 LocalContext provides context,
+                LocalKozmosAnalytics provides track,
                 LocalActivityResultRegistryOwner provides picker
             ) {
                 KozmosMaterialTheme { KozmosFileUpload(onFileSelected = {}) }
@@ -176,6 +180,27 @@ class KozmosFileUploadNameTest {
             framesUntil { shown() == listOf("Grundriss Ebene 2.pdf") }
             assertEquals("for each query, whether it ran on the main thread", listOf(false), documents.onMain)
         }
+    }
+
+    /** Decision 346: a file's name, which the part reads and shows, is not in its events. */
+    @Test fun analyticsIsToldHowManyFilesAndNoName() {
+        val documents = Documents(names = mapOf(picked to "Grundriss Ebene 2.pdf"))
+        val events = mutableListOf<KozmosAnalyticsEvent>()
+        upload(documents, picker(picked), track = { events += it }) {
+            frames(2)
+            pick()
+            framesUntil { shown() == listOf("Grundriss Ebene 2.pdf") }
+            read().merged.single { it.description == "Remove file: Grundriss Ebene 2.pdf" }.click!!.invoke()
+            frames(2)
+        }
+        assertEquals(
+            listOf(
+                KozmosAnalyticsEvent("FileUpload", "files_selected", mapOf("count" to "1")),
+                KozmosAnalyticsEvent("FileUpload", "file_removed")
+            ),
+            events
+        )
+        assertEquals("asked once, off the main thread", listOf(false), documents.onMain)
     }
 
     @Test fun aNameThatArrivesForAnEarlierPickIsDropped() {

@@ -1,5 +1,6 @@
 package com.kozmos.components.contextmenu
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,6 +49,7 @@ internal fun KozmosHeadedMenuPanel(
     header: @Composable () -> Unit,
     label: String?,
     surface: Modifier = Modifier,
+    scroll: ScrollState = rememberScrollState(),
     rows: @Composable ColumnScope.() -> Unit
 ) {
     val headerFocus = remember { FocusRequester() }
@@ -61,7 +63,7 @@ internal fun KozmosHeadedMenuPanel(
             modifier = Modifier
                 .widthIn(min = 256.dp)
                 .kozmosInsideEdge()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(start = apart, end = apart, bottom = apart),
             content = {
                 Box(

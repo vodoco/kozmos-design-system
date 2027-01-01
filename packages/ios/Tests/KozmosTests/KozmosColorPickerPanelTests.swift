@@ -256,14 +256,15 @@ final class KozmosColorPickerPanelTests: XCTestCase {
     }
 
     /// VoiceOver hears what each value is, in the web's words: "220" alone said
-    /// nothing.
+    /// nothing. Read only, where they are words; the fields' are read in the
+    /// interaction host.
     @MainActor func testEachValueHasItsName() async throws {
         for (format, values) in [
             (.hsl, ["Hue value": "220", "Saturation value": "85", "Lightness value": "50", "Opacity value": "100"]),
             (.rgb, ["Red value": "19", "Green value": "91", "Blue value": "236", "Opacity value": "100"]),
             (.hex, ["Hex value": "#135BEC", "Opacity value": "100"]),
         ] as [(KozmosColorPickerFormat, [String: String])] {
-            let picker = KozmosColorPicker(value: .constant("#135BEC"), presets: [], format: format, defaultOpen: true)
+            let picker = KozmosColorPicker(value: .constant("#135BEC"), presets: [], format: format, defaultOpen: true, readOnly: true)
                 .frame(maxHeight: .infinity, alignment: .top)
             try await inspectAccessibility(picker, size: CGSize(width: 390, height: 700)) { window in
                 for (name, value) in values {
@@ -273,6 +274,56 @@ final class KozmosColorPickerPanelTests: XCTestCase {
                 }
             }
         }
+    }
+
+    /// `color_changed` tells the colour that was chosen, to an app that has yet
+    /// to put it in its binding too. It told the one before it.
+    @MainActor func testTheEventTellsTheColourThatWasChosen() async throws {
+        var chosen: [String] = [], told: [String] = []
+        let picker = KozmosColorPicker(value: Binding(get: { "#135BEC" }, set: { chosen.append($0) }), presets: ["#808080"], defaultOpen: true)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .environment(\.kozmosAnalytics) { event in
+                if event.eventName == "color_changed", case .string(let value)? = event.properties?["value"] { told.append(value) }
+            }
+        try await inspectAccessibility(picker) { window in
+            XCTAssertTrue(try accessibilityElement(named: "Use #808080", in: window).accessibilityActivate())
+            try await settle()
+            XCTAssertEqual(chosen, ["#808080"])
+            XCTAssertEqual(told, chosen)
+        }
+    }
+
+    /// What VoiceOver moves the hue to is told at once, and a grey, which has
+    /// no hue to lose, tells nothing.
+    @MainActor func testTheHueTellsAColourOnlyWhenItIsAnother() async throws {
+        for (colour, colours) in [("#135BEC", [256.0, 292].map { KozmosColorPicker.hex(HSLColor(h: $0, s: 85, l: 50)) }), ("#808080", [])] {
+            let app = App(colour)
+            var told: [String] = []
+            let host = Host(app: app).environment(\.kozmosAnalytics) { event in
+                if event.eventName == "color_changed", case .string(let value)? = event.properties?["value"] { told.append(value) }
+            }
+            try await inspectAccessibility(host, size: CGSize(width: 390, height: 700)) { window in
+                for _ in 0..<2 { try hue(window).accessibilityIncrement(); try await settle() }
+                XCTAssertEqual(try hue(window).accessibilityValue, colour == "#808080" ? "72" : "292")
+                XCTAssertEqual(told, colours, colour)
+                XCTAssertEqual(app.told, colours, "\(colour): the app hears what its analytics do")
+            }
+        }
+    }
+
+    /// A finger's colour is the last it chose, and none when it goes back to
+    /// the one it began from, whoever chose another since.
+    func testAFingersColourIsTheOneItEndsOn() {
+        let press = KozmosColorPress()
+        XCTAssertNil(press.end())
+        press.hold("#000001", over: "#000000")
+        press.hold("#000002", over: "#000001")
+        XCTAssertEqual(press.end(), "#000002")
+        press.hold("#000003", over: "#000002")
+        press.hold("#000002", over: "#000003")
+        XCTAssertNil(press.end(), "back where it was")
+        press.hold("#000002", over: "#000009")
+        XCTAssertEqual(press.end(), "#000002", "from another colour the same one is a change")
     }
 
     /// Chosen again, the option that is chosen tells nothing.

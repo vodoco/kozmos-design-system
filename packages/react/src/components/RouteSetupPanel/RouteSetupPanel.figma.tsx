@@ -3,7 +3,7 @@ import { RouteSetupPanel, type RouteSetupPanelProps } from "./RouteSetupPanel";
 
 // What the caller supplies, typed from the component's own props so the
 // example type-checks against them; Code Connect renders the names as written.
-declare const continueRoute: RouteSetupPanelProps["onContinue"];
+declare const continueRoute: NonNullable<RouteSetupPanelProps["onContinue"]>;
 declare const closeSetup: RouteSetupPanelProps["onClose"];
 
 /**

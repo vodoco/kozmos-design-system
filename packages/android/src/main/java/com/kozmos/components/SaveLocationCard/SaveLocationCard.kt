@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.dp
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonVariant
 import com.kozmos.components.button.KozmosButtonEmotion
+import com.kozmos.components.button.KozmosWithoutGenericClick
+import com.kozmos.components.button.kozmosButtonClick
 import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.surface.KozmosCorner
 import com.kozmos.components.surface.KozmosInk
@@ -125,7 +127,7 @@ fun KozmosSaveLocationCard(
 
                 if (isSaved && onEditNote != null) {
                     IconButton(
-                        onClick = onEditNote,
+                        onClick = kozmosButtonClick("ghost", onClick = onEditNote),
                         modifier = Modifier.kozmosCornerEnd().semantics { contentDescription = editNoteLabel }
                     ) {
                         Icon(KozmosPointrIcons.Edit03, contentDescription = null, tint = KozmosThemeTokens.primitivesColorsForeground400, modifier = Modifier.size(16.dp))
@@ -137,40 +139,46 @@ fun KozmosSaveLocationCard(
                 if (isSaved) {
                     // Black in the subtle edge, as a place's other buttons (decision 303).
                     KozmosPlaceButtons {
+                        KozmosWithoutGenericClick {
+                            KozmosButton(
+                                onClick = {
+                                    trackEvent(KozmosAnalyticsEvent(component = "SaveLocationCard", eventName = "save_toggled", properties = mapOf("isSaved" to (!isSaved).toString())))
+                                    onSaveToggle?.invoke()
+                                },
+                                variant = KozmosButtonVariant.Outline,
+                                emotion = KozmosButtonEmotion.Neutral
+                            ) {
+                                Icon(KozmosPointrIcons.MarkerPin01, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Text(removeLabel)
+                            }
+                        }
+                    }
+                } else {
+                    KozmosWithoutGenericClick {
                         KozmosButton(
                             onClick = {
                                 trackEvent(KozmosAnalyticsEvent(component = "SaveLocationCard", eventName = "save_toggled", properties = mapOf("isSaved" to (!isSaved).toString())))
                                 onSaveToggle?.invoke()
-                            },
-                            variant = KozmosButtonVariant.Outline,
-                            emotion = KozmosButtonEmotion.Neutral
+                            }
                         ) {
                             Icon(KozmosPointrIcons.MarkerPin01, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Text(removeLabel)
+                            Text(saveLabel)
                         }
-                    }
-                } else {
-                    KozmosButton(
-                        onClick = {
-                            trackEvent(KozmosAnalyticsEvent(component = "SaveLocationCard", eventName = "save_toggled", properties = mapOf("isSaved" to (!isSaved).toString())))
-                            onSaveToggle?.invoke()
-                        }
-                    ) {
-                        Icon(KozmosPointrIcons.MarkerPin01, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Text(saveLabel)
                     }
                 }
 
                 if (isSaved && onRouteToLocation != null) {
-                    KozmosButton(
-                        onClick = {
-                            trackEvent(KozmosAnalyticsEvent(component = "SaveLocationCard", eventName = "route_requested"))
-                            onRouteToLocation()
-                        },
-                        emotion = KozmosButtonEmotion.Success
-                    ) {
-                        Icon(KozmosPointrIcons.NavigationPointer01, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Text(routeLabel)
+                    KozmosWithoutGenericClick {
+                        KozmosButton(
+                            onClick = {
+                                trackEvent(KozmosAnalyticsEvent(component = "SaveLocationCard", eventName = "route_requested"))
+                                onRouteToLocation()
+                            },
+                            emotion = KozmosButtonEmotion.Success
+                        ) {
+                            Icon(KozmosPointrIcons.NavigationPointer01, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Text(routeLabel)
+                        }
                     }
                 }
             }

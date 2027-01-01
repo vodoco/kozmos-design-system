@@ -345,6 +345,31 @@ export const PORTS: Port[] = [
     sample: { shape: "circle", width: 48 },
   },
   {
+    vue: "KozmosSignalMeter",
+    react: "SignalMeter",
+    stories: "components/SignalMeter/SignalMeter.stories.tsx",
+    elsewhere: {
+      Default: "parity/signal-meter.parity.spec.ts",
+      Tones: "parity/signal-meter.parity.spec.ts",
+      Walking: "parity/signal-meter.parity.spec.ts",
+    },
+    drawnIn: "parity/signal-meter.parity.spec.ts",
+    sample: { label: "Signal strength", value: 78 },
+  },
+  {
+    vue: "KozmosCompletionBurst",
+    react: "CompletionBurst",
+    stories: "components/CompletionBurst/CompletionBurst.stories.tsx",
+    elsewhere: {
+      Default: "parity/completion-burst.parity.spec.ts",
+      OwnIcon: "parity/completion-burst.parity.spec.ts",
+      PlayedAgain: "parity/completion-burst.parity.spec.ts",
+    },
+    drawnIn: "parity/completion-burst.parity.spec.ts",
+    // It takes no prop it needs.
+    sample: {},
+  },
+  {
     vue: "KozmosProgress",
     react: "Progress",
     stories: "components/Progress/Progress.stories.tsx",
@@ -449,6 +474,7 @@ export const PORTS: Port[] = [
       Default: "parity/page-header.parity.spec.ts",
       Landing: "parity/page-header.parity.spec.ts",
       WithInfo: "parity/page-header.parity.spec.ts",
+      WithLeading: "parity/page-header.parity.spec.ts",
     },
     drawnIn: "parity/page-header.parity.spec.ts",
     sample: { title: "Settings", description: "Manage the site's map." },
@@ -525,6 +551,7 @@ export const PORTS: Port[] = [
       Compact: "parity/empty-state.parity.spec.ts",
       DownloadProgress: "parity/empty-state.parity.spec.ts",
       WithList: "parity/empty-state.parity.spec.ts",
+      TitleLevel: "parity/empty-state.parity.spec.ts",
     },
     drawnIn: "parity/empty-state.parity.spec.ts",
     sample: {
@@ -578,6 +605,7 @@ export const PORTS: Port[] = [
     elsewhere: {
       // Its items, with Badges and a yes and a no, drawn by its own render.
       Default: "parity/description-list.parity.spec.ts",
+      LongValue: "parity/description-list.parity.spec.ts",
     },
     drawnIn: "parity/description-list.parity.spec.ts",
     sample: { layout: "row", children: "Unit" },
@@ -1380,6 +1408,42 @@ export const PORTS: Port[] = [
     sample: { children: "Cancel" },
   },
   {
+    vue: "KozmosScannerViewfinder",
+    react: "ScannerViewfinder",
+    stories: "components/ScannerViewfinder/ScannerViewfinder.stories.tsx",
+    elsewhere: {
+      Default: "parity/scanner-viewfinder.parity.spec.ts",
+      Detected: "parity/scanner-viewfinder.parity.spec.ts",
+    },
+    drawnIn: "parity/scanner-viewfinder.parity.spec.ts",
+    sample: {
+      title: "Scan a code",
+      closeLabel: "Close",
+      hint: "Point at a code.",
+    },
+    events: { close: "parity/scanner-viewfinder.parity.spec.ts" },
+  },
+  {
+    vue: "KozmosCameraViewfinder",
+    react: "CameraViewfinder",
+    stories: "components/CameraViewfinder/CameraViewfinder.stories.tsx",
+    elsewhere: {
+      Default: "parity/camera-viewfinder.parity.spec.ts",
+      Busy: "parity/camera-viewfinder.parity.spec.ts",
+    },
+    drawnIn: "parity/camera-viewfinder.parity.spec.ts",
+    sample: {
+      title: "A photo",
+      closeLabel: "Close",
+      hint: "Frame it.",
+      shutterLabel: "Take the photo",
+    },
+    events: {
+      close: "parity/camera-viewfinder.parity.spec.ts",
+      shutter: "parity/camera-viewfinder.parity.spec.ts",
+    },
+  },
+  {
     vue: "KozmosPopover",
     react: "Popover",
     stories: "components/Popover/Popover.stories.tsx",
@@ -1920,6 +1984,39 @@ export const PORTS: Port[] = [
     sample: { placement: "inline" },
   },
   {
+    vue: "KozmosTreeSelect",
+    react: "TreeSelect",
+    stories: "components/TreeSelect/TreeSelect.stories.tsx",
+    elsewhere: {
+      Default: "parity/tree-select.parity.spec.ts",
+      WithValue: "parity/tree-select.parity.spec.ts",
+      LongPath: "parity/tree-select.parity.spec.ts",
+      Open: "parity/tree-select.parity.spec.ts",
+      LeavesOnly: "parity/tree-select.parity.spec.ts",
+      States: "parity/tree-select.parity.spec.ts",
+      RightToLeft: "parity/tree-select.parity.spec.ts",
+    },
+    drawnIn: "parity/tree-select.parity.spec.ts",
+    sample: { label: "Type", data: [{ id: "a", name: "A" }] },
+    events: {
+      "update:modelValue": "parity/tree-select.parity.spec.ts",
+      "update:open": "parity/tree-select.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosHotspot",
+    react: "Hotspot",
+    stories: "components/Hotspot/Hotspot.stories.tsx",
+    elsewhere: {
+      Default: "parity/hotspot.parity.spec.ts",
+      InATour: "parity/hotspot.parity.spec.ts",
+      RightToLeft: "parity/hotspot.parity.spec.ts",
+    },
+    // In the theme's portal, where an app's attributes are seen mounted.
+    drawnIn: "parity/hotspot.parity.spec.ts",
+    sample: { target: { top: 0, left: 0, width: 0, height: 0 } },
+  },
+  {
     vue: "KozmosTourStep",
     react: "TourStep",
     stories: "components/TourStep/TourStep.stories.tsx",
@@ -2441,6 +2538,7 @@ export const PORTS: Port[] = [
       Composed: "parity/tree.parity.spec.ts",
       RowPrimitive: "parity/tree.parity.spec.ts",
       Divided: "parity/tree.parity.spec.ts",
+      BandRows: "parity/tree.parity.spec.ts",
       SectionsAndRanges: "parity/tree.parity.spec.ts",
       MetaBelow: "parity/tree.parity.spec.ts",
       Virtualized: "parity/tree.parity.spec.ts",
@@ -2610,11 +2708,27 @@ export const PORTS: Port[] = [
       Results: "parity/location-pin.parity.spec.ts",
       Selected: "parity/location-pin.parity.spec.ts",
       Featured: "parity/location-pin.parity.spec.ts",
+      Status: "parity/location-pin.parity.spec.ts",
+      StatusSelected: "parity/location-pin.parity.spec.ts",
+      Route: "parity/location-pin.parity.spec.ts",
+      Moved: "parity/location-pin.parity.spec.ts",
       OnAMap: "parity/location-pin.parity.spec.ts",
       RightToLeft: "parity/location-pin.parity.spec.ts",
     },
     events: {
       open: "parity/location-pin.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosLocationPinMove",
+    react: "LocationPinMove",
+    // LocationPin's Moved story draws it, beside the pin it leads to.
+    stories: null,
+    drawnIn: "parity/location-pin.parity.spec.ts",
+    sample: {
+      from: { x: 40, y: 60 },
+      to: { x: 140, y: 60 },
+      label: "Beacon 7, its old place",
     },
   },
   {
@@ -2845,6 +2959,18 @@ export const PORTS: Port[] = [
     events: {
       click: "parity/poi-card.parity.spec.ts",
     },
+  },
+  {
+    vue: "KozmosMapHeaderScrim",
+    react: "MapHeaderScrim",
+    stories: "components/MapHeaderScrim/MapHeaderScrim.stories.tsx",
+    elsewhere: {
+      Default: "parity/map-header-scrim.parity.spec.ts",
+      InTheMapShell: "parity/map-header-scrim.parity.spec.ts",
+      ReducedTransparency: "parity/map-header-scrim.parity.spec.ts",
+    },
+    drawnIn: "parity/map-header-scrim.parity.spec.ts",
+    sample: { height: 120 },
   },
   {
     vue: "KozmosMapOverlay",
@@ -3199,6 +3325,9 @@ export const PORTS: Port[] = [
     elsewhere: {
       Default: "parity/routing-input-group.parity.spec.ts",
       WithStop: "parity/routing-input-group.parity.spec.ts",
+      TwoPlaces: "parity/route-points.parity.spec.ts",
+      ChoosingAStop: "parity/route-points.parity.spec.ts",
+      PlacesWithStops: "parity/route-points.parity.spec.ts",
     },
     drawnIn: "parity/routing-input-group.parity.spec.ts",
     sample: {
@@ -3212,6 +3341,10 @@ export const PORTS: Port[] = [
       swap: "parity/routing-input-group.parity.spec.ts",
       addPoint: "parity/routing-input-group.parity.spec.ts",
       removePoint: "parity/routing-input-group.parity.spec.ts",
+      editPoint: "parity/route-points.parity.spec.ts",
+      selectPlace: "parity/route-points.parity.spec.ts",
+      cancelEdit: "parity/route-points.parity.spec.ts",
+      movePoint: "parity/route-points.parity.spec.ts",
     },
   },
   {
@@ -3248,6 +3381,7 @@ export const PORTS: Port[] = [
       MapConfirmation: "parity/route-setup-panel.parity.spec.ts",
       InvalidMapPoint: "parity/route-setup-panel.parity.spec.ts",
       Standalone: "parity/route-setup-panel.parity.spec.ts",
+      Stops: "parity/route-setup-panel.parity.spec.ts",
     },
     events: {
       continue: "parity/route-setup-panel.parity.spec.ts",
@@ -3546,6 +3680,8 @@ export const PORTS: Port[] = [
       GeometrySet: "parity/map-edit-toolbar.parity.spec.ts",
       Json: "parity/map-edit-toolbar.parity.spec.ts",
       EditExisting: "parity/map-edit-toolbar.parity.spec.ts",
+      TooltipShown: "parity/map-edit-toolbar.parity.spec.ts",
+      TourStepOnAnItem: "parity/map-edit-toolbar.parity.spec.ts",
     },
     drawnIn: "parity/map-edit-toolbar.parity.spec.ts",
     sample: {
@@ -3698,6 +3834,13 @@ export const FUNCTIONS: {
     entry: "dashboard" as const,
     drawnIn: "parity/rating-editor.parity.spec.ts",
   })),
+  // One item of a drawn toolbar, for a tour step to point at (GAP-328).
+  {
+    vue: "mapEditToolbarItem",
+    react: "mapEditToolbarItem",
+    entry: "dashboard",
+    drawnIn: "parity/map-edit-toolbar.parity.spec.ts",
+  },
 ];
 
 /**

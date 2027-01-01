@@ -26,14 +26,18 @@ class KozmosDisabledNeverFadedTest {
 
     /** What is drawn less than whole, and why it is not a disabled part's. */
     private val kept = mapOf(
-        "AIMessage.kt" to "the dots of an answer on its way",
         "ColorPicker.kt: alpha = alpha," to "the opacity being picked",
+        "CompletionBurst.kt: alpha = out.value" to "the sparks on their way out",
+        "DonutChart.kt: alpha = if (read == null" to "a donut's other parts while one is read",
+        "Drawer.kt: alpha = move?.shaded" to "the page's dim, on its way in or out",
         "FloorSelector.kt: .alpha(if (visible) 1f else 0f)" to "the arrow for floors out of sight, there or not",
+        "Hotspot.kt: alpha = (paint.alpha * opacity).roundToInt()" to "a ripple going out, and the circle that stays",
         "ImageCropper.kt" to "the photo being cropped has no grey of ours",
         "LayeredGlyph.kt" to "an icon's own layers",
         "LocationPin.kt: .alpha(KozmosDisabled.pictureAlpha(enabled))" to "a logo has no grey of ours",
         "MapControlButton.kt: .alpha(if (isLoading) 0f else 1f)" to "the icon a spinner stands in for",
         "MenuPopup.kt: alpha = shown" to "a menu on its way in or out",
+        "PlotChart.kt: alpha = if (value == 0.0)" to "a chart's gridlines, lighter than the line at zero",
         "POIResultCard.kt: .alpha(KozmosDisabled.pictureAlpha(available, KozmosDisabled.ResultPicture))" to "a place's photo has no grey of ours",
         "Radio.kt: .alpha(KozmosDisabled.pictureAlpha(enabled))" to "a card's or a tile's media is a picture as often as an icon",
         "SearchBar.kt: .alpha(if (clearTakesPress) 1f else KozmosDisabled.Clear)" to "the bar's own ruling, decision 267",

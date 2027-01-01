@@ -16,6 +16,8 @@ import com.kozmos.components.icon.KozmosPointrIcons
 import com.kozmos.components.input.KozmosInputStatus
 import com.kozmos.components.pickerInitialValue
 import com.kozmos.components.popover.KozmosPickerPopover
+import com.kozmos.providers.KozmosAnalyticsEvent
+import com.kozmos.providers.LocalKozmosAnalytics
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.DecimalStyle
@@ -83,6 +85,7 @@ fun KozmosDatePicker(
     /** Words between the label and the field, what to know before a date is chosen. Last, so a call by position still compiles. */
     description: String? = null
 ) {
+    val trackEvent = LocalKozmosAnalytics.current
     val words = locale ?: LocalConfiguration.current.locales[0]
     var ownOpen by remember { mutableStateOf(false) }
     val isOpen = open ?: ownOpen
@@ -129,6 +132,10 @@ fun KozmosDatePicker(
                 // Mixed (GAP-255), the calendar opens on no day.
                 value = pickerInitialValue(date, mixed),
                 onValueChange = { day ->
+                    // After its calendar's own, as the web's; not for the day it has.
+                    if (day != pickerInitialValue(date, mixed)) {
+                        trackEvent(KozmosAnalyticsEvent(component = "DatePicker", eventName = "date_selected", properties = mapOf("value" to day.toString())))
+                    }
                     onDateSelected(day)
                     setOpen(false)
                 },

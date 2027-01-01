@@ -54,7 +54,7 @@ export const NOTICE_SUMMARY_CLASS =
   "min-w-0 flex-1 text-sm font-semibold leading-snug";
 
 export const NOTICE_MORE_CLASS =
-  "kozmos-notice-more -mr-1 inline-flex shrink-0 items-center gap-1 rounded-control px-1 py-0.5 text-xs font-semibold underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "kozmos-notice-more -mr-1 inline-flex shrink-0 items-center gap-1 rounded-icon-control-xs px-1 py-0.5 text-xs font-semibold underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 export const NOTICE_DETAIL_TEXT_CLASS = "text-sm leading-snug";
 
@@ -68,7 +68,7 @@ export const NOTICE_DETAIL_TEXT_CLASS = "text-sm leading-snug";
  * row's end, the 20 box reaching 2 past it (`-me-0.5`).
  */
 export const NOTICE_DISMISS_CLASS =
-  "kozmos-notice-dismiss ms-1.5 -me-0.5 inline-flex shrink-0 items-center justify-center rounded-control p-0.5 transition-colors hover:bg-hover-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+  "kozmos-notice-dismiss ms-1.5 -me-0.5 inline-flex shrink-0 items-center justify-center rounded-icon-control-xs p-0.5 transition-colors hover:bg-hover-fill focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 /**
  * The close's box by where the icon sits: at the start its × centres on the

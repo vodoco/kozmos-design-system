@@ -16,9 +16,12 @@ export const Default: Story = {
   args: { children: "The closest accessible restroom is on the second floor." },
 };
 
-/** Story 10: an acknowledgement is itself the first visible response. */
+/**
+ * Story 10: what the assistant is doing is itself the first visible response.
+ * From the reply's first word it is gone, and the words stand alone.
+ */
 export const Streaming: Story = {
-  args: { status: "streaming", children: "Looking through this building…" },
+  args: { status: "streaming", activity: "Looking through this building" },
 };
 
 /** Story 10: the ten-second stop, drawn rather than left silent. */

@@ -75,9 +75,12 @@ struct KozmosLanguageSwitcherState: Equatable {
     /// What VoiceOver calls the trigger: the label, then the language.
     var accessibilityLabel: String { "\(label), \(display)" }
 
-    /// What VoiceOver says after it, as React's `aria-describedby`: the
-    /// error, else the pending words while pending.
-    var accessibilityHint: String? { error ?? (pending ? pendingLabel : nil) }
+    /// The trigger's hint: the pending words while pending, unless an error
+    /// is said in their place, as React's `aria-describedby` has it.
+    var accessibilityHint: String? { error == nil && pending ? pendingLabel : nil }
+
+    /// The error's words, said on the trigger (GAP-394).
+    var accessibilityError: String? { KozmosFieldState.errorWords(inError: true, message: error) }
 
     /// Whether choosing `locale` asks the host for it: only a change to an
     /// enabled language, and only while a change can be made.
@@ -176,6 +179,8 @@ public struct KozmosLanguageSwitcher: View {
             // The list in the order given, top to bottom, wherever the system
             // opens it.
             .menuOrder(.fixed)
+            // On the menu: one said on the trigger inside it is not heard.
+            .kozmosFieldError(state.accessibilityError)
 
             if pending {
                 Text(pendingLabel)
@@ -297,8 +302,8 @@ struct KozmosLanguageSwitcherTrigger: View {
         .clipShape(shape)
         .contentShape(shape)
         .kozmosElevation(KozmosShadows.semanticsElevationMapControl, in: shape, fill: KozmosFieldLook.fill(disabled: state.dimmed))
-        // One element: "Language, Deutsch", then the error or the pending
-        // words, as React's aria-label and aria-describedby.
+        // One element: "Language, Deutsch", then the pending words, as
+        // React's aria-label and aria-describedby.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(state.accessibilityLabel)
         .modifier(KozmosOptionalHint(hint: state.accessibilityHint))

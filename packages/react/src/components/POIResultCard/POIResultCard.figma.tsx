@@ -23,7 +23,9 @@ figma.connect(POIResultCard, poiResultCardUrl, {
     }),
   },
   // State reads off result.selected, result.featured and result.available —
-  // fields of the POIResultPresentation rather than props of their own. Host
+  // fields of the POIResultPresentation rather than props of their own. So do
+  // Hours Open, Soon and Closed off poi.availability and its label, and Travel
+  // Time and Nearby off result.travelEstimate and its band (GAP-381). Host
   // Action is one of result.hostActions (GAP-028), which onHostAction runs.
   example: ({ featuredLabel }) => (
     <POIResultCard

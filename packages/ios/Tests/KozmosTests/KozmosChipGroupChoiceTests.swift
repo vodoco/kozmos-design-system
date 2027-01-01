@@ -82,7 +82,7 @@ final class KozmosChipGroupChoiceTests: XCTestCase {
         for mode in [nil, KozmosChipGroupSelectionMode.multiple] {
             let app = App("G")
             try await inspectAccessibility(Floors(app: app, mode: mode)) { window in
-                XCTAssertEqual(self.chosen(window), [], "the group chooses none: \(describeAccessibility(window))")
+                XCTAssertEqual(self.chosen(window), ["First"], "its own state, the group chooses none: \(describeAccessibility(window))")
                 XCTAssertEqual(accessibilityElements(window).compactMap(\.accessibilityLabel).count, 4, "the remove too")
                 try await self.press("Ground", window)
                 XCTAssertEqual(app.pressed, ["G"])

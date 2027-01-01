@@ -164,10 +164,12 @@ fun VenueField(venue: String, onVenueChange: (String) -> Unit) {
   `required` on the control too, which the browser enforces and a screen
   reader says. `optionalText` is the inverse convention if you mark optional
   fields instead.
-- On iOS and Android the wrapper only draws, but for `group` and `mixed`. It has no `inputId` and ties no
-  label, description or message to the control, so the control names itself;
-  `hideLabel` removes the label for VoiceOver and TalkBack too, and `required`
-  is a drawn mark, never heard: pass `required` to the control too, which says
+- On iOS and Android the wrapper only draws, but for `group`, `mixed` and `hideLabel`. It has no
+  `inputId` and ties no description or message to the control, and its drawn label is words before it, so the
+  control names itself. A hidden label names the Kozmos field in it that has none of its own, as the
+  web's does (GAP-493), and is read before any other control; on Android that is so of `KozmosInput`,
+  `KozmosPasswordInput`, `KozmosNumberInput`, `KozmosMultiSelect` and `KozmosSelect` too, which their label
+  does not name. `required` is a drawn mark, never heard: pass `required` to the control too, which says
   "Required" to VoiceOver and TalkBack.
 
 ## Stories

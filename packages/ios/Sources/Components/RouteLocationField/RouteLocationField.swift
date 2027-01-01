@@ -151,6 +151,7 @@ public struct KozmosRouteLocationField: View {
                     openLabel: openLabel, closeLabel: closeLabel, filterLocally: filterMode == .local,
                     popupActions: popupActions)
                     .labelledByPart()
+                    .keepingTheChoiceFromAnalytics()
             }
         }.foregroundColor(KozmosInk.default).frame(maxWidth: .infinity, alignment: .leading)
     }

@@ -14,7 +14,10 @@ export const CHECKBOX_WRAPPER_CLASS = "flex flex-col gap-1.5 w-full";
  * the box sits by the label's first line, else in the row's middle.
  */
 export function checkboxRowClass(described: boolean) {
-  return cn("flex min-h-11 gap-2", described ? "items-start" : "items-center");
+  return cn(
+    "flex min-h-icon-control gap-2",
+    described ? "items-start" : "items-center",
+  );
 }
 
 /**

@@ -44,6 +44,8 @@ public struct KozmosFieldWrapper<Content: View>: View {
     private let content: Content
     private var labelActionView: AnyView?
     @AccessibilityFocusState private var controlFocused: Bool
+    /// The field in it is named by its hidden label (GAP-493).
+    @State private var hiddenLabelTaken = false
     @Environment(\.isEnabled) private var isEnabled
 
     public init(
@@ -100,6 +102,8 @@ public struct KozmosFieldWrapper<Content: View>: View {
             KozmosFieldDescription(description)
 
             control
+                .environment(\.kozmosHiddenFieldLabel, hiddenLabel)
+                .onPreferenceChange(KozmosHiddenLabelTaken.self) { hiddenLabelTaken = $0 }
 
             if KozmosMixedValue.showsReset(mixed: mixed, onReset: onResetMixed, disabled: !isEnabled) {
                 KozmosMixedReset(label: resetMixedLabel) {
@@ -120,6 +124,8 @@ public struct KozmosFieldWrapper<Content: View>: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        // Behind the field, so before it.
+        .background(alignment: .topLeading) { hiddenWords }
         .overlay(alignment: .bottomLeading) {
             if messageLine == nil { mixedWords }
         }
@@ -177,17 +183,30 @@ public struct KozmosFieldWrapper<Content: View>: View {
         }
     }
 
+    /// The label it does not draw, for the field in it: a group's names the
+    /// group.
+    private var hiddenLabel: String? { hideLabel && !group ? KozmosFieldState.name(label, orHidden: nil) : nil }
+
+    /// A hidden label no field took as its name, before a control of the
+    /// app's own: said, as React's is read, and not drawn (GAP-493).
+    @ViewBuilder private var hiddenWords: some View {
+        if let hiddenLabel, !hiddenLabelTaken { Self.said(hiddenLabel) }
+    }
+
+    /// Words VoiceOver reads and nobody sees.
+    private static func said(_ words: String) -> some View {
+        Color.clear
+            .frame(width: 1, height: 1)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: words))
+            .allowsHitTesting(false)
+    }
+
     /// What a mixed field says and does not draw. Never put on the control:
     /// several controls in one wrapper would each say it, and a view that
     /// came and went with `mixed` would take a field's keyboard with it.
     @ViewBuilder private var mixedWords: some View {
-        if mixed, !mixedLabel.isEmpty {
-            Color.clear
-                .frame(width: 1, height: 1)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(verbatim: mixedLabel))
-                .allowsHitTesting(false)
-        }
+        if mixed, !mixedLabel.isEmpty { Self.said(mixedLabel) }
     }
 
     /// `errorMessage` alone is an error too, as in every other field: React's

@@ -44,7 +44,7 @@ public struct KozmosSegmentedControlItem: Equatable, Hashable, Sendable {
 /// ring are, and the chosen option's words are the danger text role, as
 /// React's are; its label and its message, drawn under the track, are the
 /// danger text role (decision 255). VoiceOver hears the message on each
-/// option, as its hint. Disabled, its words are the disabled grey and its
+/// option, after its name (GAP-394). Disabled, its words are the disabled grey and its
 /// chosen option stands on background/200 (decision 301); its label and its
 /// message keep the status.
 public struct KozmosSegmentedControl: View {
@@ -62,6 +62,7 @@ public struct KozmosSegmentedControl: View {
     private let resetMixedLabel: String
     @AccessibilityFocusState private var chosenFocused: Bool
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.kozmosAnalytics) private var trackEvent
 
     public init(
         selection: Binding<Int>,
@@ -148,10 +149,8 @@ public struct KozmosSegmentedControl: View {
 
     var edgeWidth: CGFloat { inError ? 2 : 1 }
 
-    /// What VoiceOver hears after each option: the error message, in error.
-    var optionHint: String {
-        KozmosFieldState.hint(readOnly: false, readOnlyLabel: "", inError: inError, errorMessage: errorMessage)
-    }
+    /// The error's words, said on each option (GAP-394).
+    var optionError: String? { KozmosFieldState.errorWords(inError: inError, message: errorMessage) }
 
     public var body: some View {
         // A label over the track, and a line under it, as a field draws them.
@@ -202,6 +201,10 @@ public struct KozmosSegmentedControl: View {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 Button {
                     guard !drawsDisabled, !item.disabled else { return }
+                    // The one it has is no choice made, as on the web.
+                    if mixed || index != selection {
+                        trackEvent(KozmosAnalyticsEvent(eventName: "segmented_control_toggled", component: "SegmentedControl", properties: ["value": item.value]))
+                    }
                     selection = index
                 } label: {
                     Text(item.label)
@@ -223,7 +226,7 @@ public struct KozmosSegmentedControl: View {
                 .buttonStyle(KozmosPlainPressButtonStyle(hoverShape: RoundedRectangle(cornerRadius: 12, style: .continuous)))
                 .disabled(disabled || item.disabled)
                 .accessibilityAddTraits(isSelected(index) ? .isSelected : [])
-                .accessibilityHint(optionHint)
+                .kozmosFieldError(optionError)
                 .modifier(KozmosSegmentResetFocus(focus: resetFocus && index == resetOption ? $chosenFocused : nil))
             }
         }

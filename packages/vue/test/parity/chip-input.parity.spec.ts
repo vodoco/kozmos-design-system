@@ -174,6 +174,9 @@ describe("KozmosChipInput, mounted, as React's", () => {
       "entry_added",
       "entry_added",
     ]);
+    // Never what was typed: it can be an address (decision 348).
+    for (const event of heard.react.events)
+      expect(event.properties ?? {}).toEqual({});
   });
 
   it("removes the last entry on Backspace in the empty field, none while text is typed; a chip's remove keeps focus in the field", async () => {
@@ -191,6 +194,15 @@ describe("KozmosChipInput, mounted, as React's", () => {
       [entries(["coffee", "tea", "wifi"]), text()],
     );
     expect(values(heard.react)).toEqual([["coffee", "tea"], ["tea"]]);
+    expect(
+      heard.react.events.map(({ eventName, properties }) => [
+        eventName,
+        properties ?? {},
+      ]),
+    ).toEqual([
+      ["entry_removed", {}],
+      ["entry_removed", {}],
+    ]);
   });
 
   it("says each change in the product's words, and the same words twice", async () => {

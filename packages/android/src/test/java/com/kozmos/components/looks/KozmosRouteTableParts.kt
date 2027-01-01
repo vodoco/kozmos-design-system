@@ -392,7 +392,8 @@ private val options = listOf(
     }) { Option(it) }
 )
 
-@Composable private fun Preview(state: String) = Phone {
+/** From side to side of the phone, as the panel is in its sheet: two ways share the row of a narrower one (GAP-653). */
+@Composable private fun Preview(state: String) = Phone(width = 402, window = 402) {
     val status = when (state) {
         "waiting" -> KozmosRouteReadiness.Calculating
         "failed" -> KozmosRouteReadiness.Error
@@ -710,7 +711,7 @@ private const val LongQuestion = "And is there step-free access to it from the e
 
 @Composable private fun Reply(state: String) = Phone {
     when (state) {
-        "waiting" -> KozmosAIMessage("Two minutes", tag, status = KozmosAIMessageStatus.Streaming)
+        "waiting" -> KozmosAIMessage(activity = "Two minutes", modifier = tag, status = KozmosAIMessageStatus.Streaming)
         "failed" -> KozmosAIMessage(null, tag, status = KozmosAIMessageStatus.TimedOut, timedOutLabel = "Two minutes")
         "long" -> KozmosAIMessage(Long, tag)
         else -> KozmosAIMessage("Two minutes", tag)
@@ -726,30 +727,14 @@ private fun ListDrawing.question() = said("You said")
 /** What a bubble says, whose words TalkBack hears as the bubble's own: their ink, inside its line. */
 private fun ListDrawing.inkIn(bubble: Rect, role: String? = null): Rect? = Rect(bubble.left + 6f, bubble.top + 10f, bubble.right - 6f, bubble.bottom - 10f).let { if (role == null) drawnIn(it, drawing.at(bubble.center.x, bubble.top + 4f)) else drawnIn(it, role) }
 
-/** The three dots before a reply's words. */
-private fun ListDrawing.dots(): List<Rect> {
-    val all = edged(reply().deflate(6f), Theme600, role("primitives-colors-background-0"))!!
-    return List(3) { at -> edged(Rect(all.left + at * 10f - 1f, all.top - 1f, all.left + at * 10f + 7f, all.bottom + 1f), Theme600, role("primitives-colors-background-0"))!! }
-}
-
 private val messages = listOf(
-    PlacePart("AIMessage", box = { reply() }, unheard = "AIMessage: message" to { if (state == "waiting") afterDots() else inkIn(reply()) }, measures = {
-        val waits = state == "waiting"
-        mapOf("start" to startOf(all(), reply()), "words" to startOf(reply().inside, (if (waits) afterDots() else inkIn(reply()))!!)) +
-            if (waits) mapOf("dots" to startOf(reply().inside, dots().let { if (rtl) it.last() else it.first() })) else emptyMap()
-    }) { Reply(it) },
-    PlacePart("AIMessage dot", box = { dots()[0] }, measures = {
-        dots().let { mapOf("between" to steps(it) { one, other -> other.left - one.right }, "last" to between(if (rtl) it.first() else it.last(), afterDots()!!)) }
+    PlacePart("AIMessage", box = { reply() }, unheard = "AIMessage: message" to { inkIn(reply()) }, measures = {
+        mapOf("start" to startOf(all(), reply()), "words" to startOf(reply().inside, inkIn(reply())!!))
     }) { Reply(it) },
     PlacePart("UserMessage", box = { question() }, unheard = "UserMessage: message" to { inkIn(question()) }, measures = {
         mapOf("end" to endOf(all(), question()), "words" to startOf(question(), inkIn(question())!!))
     }) { Question(it) }
 )
-
-private fun ListDrawing.afterDots(): Rect? = dots().let { dots ->
-    val bubble = reply().deflate(6f)
-    drawnIn(if (rtl) bubble.copy(right = dots.first().left - 1f) else bubble.copy(left = dots.last().right + 1f), role("primitives-colors-background-0"))
-}
 
 private fun voice(state: String) = when (state) {
     "failed" -> KozmosAIVoiceState.Error

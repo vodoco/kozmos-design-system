@@ -814,17 +814,9 @@ final class KozmosAIMessageListTests: XCTestCase {
     }
 
     /// The reader scrolls, and the thread settles. They scroll only once the
-    /// thread is still. The thread asks for its own scroll, to where it opens
-    /// or follows, on one layout, and SwiftUI makes it on a later one: a
-    /// scroll made in one step between the two is undone by it, and the
-    /// thread never hears the reader left. Two tests here failed so on CI,
-    /// one with the reader back at the end ("offset 800.0, end 800.0" after
-    /// a scroll to 100), and with the settle in `inspectAccessibility` taken
-    /// out, the narrowing test failed so in both of two runs. These tests are
-    /// about what the thread does once the reader has left, so the reader
-    /// leaves when nothing is on its way. A reader's one step in that gap,
-    /// as VoiceOver's three-finger scroll is, being undone is the thread's
-    /// own gap: GAP-522, open, whose test comes with its fix.
+    /// thread is still: these tests are about what it does once the reader
+    /// has left. A scroll made as the thread is laid out is
+    /// KozmosAIMessageListPlaceTests' to prove (GAP-522).
     @MainActor private func scroll(_ scroll: Scroll, to offset: CGFloat) async {
         await still(scroll)
         scroll.scroll(to: offset)
@@ -1328,9 +1320,12 @@ final class KozmosAIMessageListTests: XCTestCase {
             // Nothing is to come, and a slow runner's late report would bring
             // it after any one read: the reader's place and the control's
             // words are watched for 1.5 s.
+            // What they read went down with the turns above it, and they with
+            // it, as the thread narrowed (GAP-393).
+            let place = scroll.offset
             var broke = ""
             let lasted = await self.held {
-                if abs(scroll.offset - 100) > 1 {
+                if abs(scroll.offset - place) > 1 {
                     broke = "the reader kept their place: \(scroll.described)"
                 } else if named().isEmpty {
                     broke = "still away: the control went"

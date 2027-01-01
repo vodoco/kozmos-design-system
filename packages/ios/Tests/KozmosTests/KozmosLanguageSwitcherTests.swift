@@ -90,8 +90,10 @@ final class KozmosLanguageSwitcherTests: XCTestCase {
     }
 
     func testErrorDescribesTheTriggerAheadOfPending() {
-        XCTAssertEqual(state(error: "Couldn't change the language.").accessibilityHint, "Couldn't change the language.")
-        XCTAssertEqual(state(pending: true, error: "Failed").accessibilityHint, "Failed")
+        XCTAssertEqual(state(error: "Couldn't change the language.").accessibilityError, "Couldn't change the language.")
+        XCTAssertEqual(state(pending: true, error: "Failed").accessibilityError, "Failed")
+        XCTAssertNil(state(pending: true, error: "Failed").accessibilityHint, "the pending words are said with the error")
+        XCTAssertNil(state().accessibilityError)
         XCTAssertNil(state().accessibilityHint)
     }
 

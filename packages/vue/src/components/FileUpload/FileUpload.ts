@@ -252,10 +252,7 @@ export const KozmosFileUpload = defineComponent({
         : chosen;
       if (isImagePreview() && next.length > 0) pendingFocus = "change";
       updateFiles(next);
-      trackEvent("FileUpload", "files_selected", {
-        count: next.length,
-        names: next.map((file) => file.name),
-      });
+      trackEvent("FileUpload", "files_selected", { count: next.length });
     };
 
     // The picker keeps no selection of its own, so choosing the same file
@@ -269,7 +266,7 @@ export const KozmosFileUpload = defineComponent({
       internalError.value = null;
       pendingFocus = isImagePreview() ? "dropzone" : files().indexOf(file);
       updateFiles(next);
-      trackEvent("FileUpload", "file_removed", { name: file.name });
+      trackEvent("FileUpload", "file_removed");
       clearInput();
     };
 

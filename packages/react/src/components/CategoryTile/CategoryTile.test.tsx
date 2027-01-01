@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ShoppingBag01 as ShoppingBag } from "@kozmos-ds/icons";
 import { describe, expect, it, vi } from "vitest";
+import { AnalyticsProvider } from "../../utils/analytics";
 import { CategoryTile } from "./CategoryTile";
 
 describe("CategoryTile", () => {
@@ -18,6 +19,37 @@ describe("CategoryTile", () => {
     expect(button).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(button);
     expect(onSelect).toHaveBeenCalledWith("shopping");
+  });
+
+  it("reports the category chosen by its id, and no press on an unavailable one", async () => {
+    const dispatched = vi.fn();
+    render(
+      <AnalyticsProvider batchDelayMs={0} onDispatch={dispatched}>
+        {[false, true].map((disabled) => (
+          <CategoryTile
+            key={String(disabled)}
+            category={{
+              id: disabled ? "service" : "shopping",
+              label: disabled ? "Service" : "Shopping",
+              selected: false,
+              disabled,
+            }}
+            icon={<ShoppingBag />}
+            onSelect={() => {}}
+          />
+        ))}
+      </AnalyticsProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Service" }));
+    fireEvent.click(screen.getByRole("button", { name: "Shopping" }));
+    await waitFor(() => expect(dispatched).toHaveBeenCalled());
+    expect(dispatched.mock.calls.flat(2)).toEqual([
+      expect.objectContaining({
+        component: "CategoryTile",
+        eventName: "category_selected",
+        properties: { categoryId: "shopping" },
+      }),
+    ]);
   });
 
   it("prevents selection for unavailable categories", () => {

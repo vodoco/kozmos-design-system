@@ -138,3 +138,40 @@ describe("KozmosDescriptionList draws what React's DescriptionList draws", () =>
     expect(vue).toBe(react);
   });
 });
+
+describe("KozmosDescriptionListItem's maxLines (GAP-331)", () => {
+  const NOTES =
+    "Merged on 12 March from units 104, 105 and 106 after the wall between them came down. Unit 104 keeps its name and its opening hours; the other two were closed. The sign over the north door still says 105, and the fire plan on the east wall is the old one until the next inspection.";
+
+  it("LongValue: draws what React's story draws", async () => {
+    const { react, vue } = await both(
+      element("div", { style: { maxWidth: "320px" } }, [
+        list({ "aria-label": "Unit" }, [
+          item({ label: "Name", value: "Bean & Leaf Café", maxLines: 3 }),
+          item({ label: "Notes", value: NOTES, maxLines: 3 }),
+          item({ label: "Featured", value: true }),
+        ]),
+      ]),
+    );
+    expect(vue.match(/--kz-lines:\s*3/g)).toHaveLength(2);
+    expect(vue).toBe(react);
+  });
+
+  it.each([
+    ["tags", { label: "Tags", maxLines: 2 }, { default: [badge("Café")] }],
+    ["a yes", { label: "Featured", value: true, maxLines: 2 }, {}],
+    [
+      "an action after it",
+      { label: "FID", value: "f-1042", maxLines: 1 },
+      { action: [element("button", { "aria-label": "Copy FID" }, ["Copy"])] },
+    ],
+  ] as const)("holds %s", async (_name, props, slots) => {
+    const { react, vue } = await both(
+      list({}, [
+        item({ ...props }, slots as Record<string, (Drawn | string)[]>),
+      ]),
+    );
+    expect(vue).toContain("--kz-lines");
+    expect(vue).toBe(react);
+  });
+});

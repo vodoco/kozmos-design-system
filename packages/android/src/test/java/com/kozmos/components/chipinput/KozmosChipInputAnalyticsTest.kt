@@ -19,9 +19,9 @@ import org.junit.Test
 
 /**
  * React's `entry_added` and `entry_removed` on Compose (GAP-234's
- * follow-up): one `entry_added` per entry an edit adds, with its `value`,
- * for a comma, a pasted list or Enter, never for an entry already in the
- * field; one `entry_removed` per entry removed, by Backspace in the empty
+ * follow-up): one `entry_added` per entry an edit adds, for a comma, a
+ * pasted list or Enter, never for an entry already in the field and never
+ * with what was typed, which can be an address (decision 348); one `entry_removed` per entry removed, by Backspace in the empty
  * field or by a chip's remove; nothing while the field is read-only or
  * disabled (typed and by a chip's remove: a Backspace the locked field
  * refuses falls to the text field, which layoutlib's key map cannot run).
@@ -39,11 +39,9 @@ class KozmosChipInputAnalyticsTest {
     private var enabled by mutableStateOf(true)
     private var readOnly by mutableStateOf(false)
 
-    private fun added(value: String) =
-        KozmosAnalyticsEvent(component = "ChipInput", eventName = "entry_added", properties = mapOf("value" to value))
+    private val added = KozmosAnalyticsEvent(component = "ChipInput", eventName = "entry_added")
 
-    private fun removed(value: String) =
-        KozmosAnalyticsEvent(component = "ChipInput", eventName = "entry_removed", properties = mapOf("value" to value))
+    private val removed = KozmosAnalyticsEvent(component = "ChipInput", eventName = "entry_removed")
 
     private fun chipInput(start: List<String>, script: suspend LiveSemantics.() -> Unit) {
         values = start
@@ -90,18 +88,18 @@ class KozmosChipInputAnalyticsTest {
             // A pasted list: tea and water are added, coffee is already there.
             enter("tea, coffee,water\njuice")
             assertEquals(listOf("coffee", "tea", "water"), values)
-            assertEquals(listOf(added("tea"), added("water")), events)
+            assertEquals(listOf(added, added), events)
             // Enter on the duplicate left typed adds nothing and sends nothing.
             assertEquals("coffee", field().editableText)
             key(KeyEvent.KEYCODE_ENTER)
-            assertEquals("a duplicate was reported", listOf(added("tea"), added("water")), events)
+            assertEquals("a duplicate was reported", listOf(added, added), events)
             // A comma typed after one entry.
             enter("juice,")
             // Enter adds what is typed.
             enter(" milk ")
             key(KeyEvent.KEYCODE_ENTER)
             assertEquals(listOf("coffee", "tea", "water", "juice", "milk"), values)
-            assertEquals(listOf(added("tea"), added("water"), added("juice"), added("milk")), events)
+            assertEquals(listOf(added, added, added, added), events)
         }
     }
 
@@ -114,7 +112,7 @@ class KozmosChipInputAnalyticsTest {
             assertTrue("coffee's remove did not press", read().named("Remove coffee").click!!.invoke())
             frames(3)
             assertEquals(listOf("tea"), values)
-            assertEquals(listOf(removed("water"), removed("coffee")), events)
+            assertEquals(listOf(removed, removed), events)
         }
     }
 
@@ -142,7 +140,7 @@ class KozmosChipInputAnalyticsTest {
             assertTrue(read().named("Remove tea").click!!.invoke())
             frames(3)
             assertEquals(listOf("coffee"), values)
-            assertEquals(listOf(removed("tea")), events)
+            assertEquals(listOf(removed), events)
         }
     }
 }

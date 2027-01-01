@@ -202,6 +202,7 @@ export type {
   KozmosEmptyStateProgress,
   KozmosEmptyStateSize,
 } from "./components/EmptyState/types";
+export { KozmosCompletionBurst } from "./components/CompletionBurst/CompletionBurst";
 export { KozmosCounter } from "./components/Counter/Counter";
 export type {
   KozmosCounterSize,
@@ -276,7 +277,12 @@ export { KozmosMultiSelect } from "./components/MultiSelect/MultiSelect";
 export { KozmosChipInput } from "./components/ChipInput/ChipInput";
 export { KozmosBackdrop } from "./components/Backdrop/Backdrop";
 export { KozmosTourStep } from "./components/TourStep/TourStep";
+export { KozmosTreeSelect } from "./components/TreeSelect/TreeSelect";
+export { KozmosHotspot } from "./components/Hotspot/Hotspot";
+export type { KozmosHotspotTarget } from "./components/Hotspot/types";
 export { KozmosToggleButton } from "./components/ToggleButton/ToggleButton";
+export { KozmosCameraViewfinder } from "./components/CameraViewfinder/CameraViewfinder";
+export { KozmosScannerViewfinder } from "./components/ScannerViewfinder/ScannerViewfinder";
 export { KozmosScrollArea } from "./components/ScrollArea/ScrollArea";
 export type {
   KozmosTourStepAlign,
@@ -447,6 +453,7 @@ export type {
   KozmosNavigationItemState,
 } from "./components/NavigationItem/types";
 export { KozmosSidebar } from "./components/Sidebar/Sidebar";
+export { KozmosSignalMeter } from "./components/SignalMeter/SignalMeter";
 export { KozmosNavbar } from "./components/Navbar/Navbar";
 export { KozmosBottomNavigation } from "./components/BottomNavigation/BottomNavigation";
 export {
@@ -510,7 +517,10 @@ export type {
 } from "./components/FileUpload/types";
 export { KozmosDynamicIsland } from "./components/DynamicIsland/DynamicIsland";
 export { KozmosMapView } from "./components/MapView/MapView";
-export { KozmosLocationPin } from "./components/LocationPin/LocationPin";
+export {
+  KozmosLocationPin,
+  KozmosLocationPinMove,
+} from "./components/LocationPin/LocationPin";
 export { KozmosUserLocationMarker } from "./components/UserLocationMarker/UserLocationMarker";
 export { KozmosNavigationAnnouncer } from "./components/NavigationAnnouncer/NavigationAnnouncer";
 export { KozmosMapAttribution } from "./components/MapAttribution/MapAttribution";
@@ -538,6 +548,7 @@ export { KozmosAdaptiveMapShell } from "./components/AdaptiveMapShell/AdaptiveMa
 export { KozmosResizeHandle } from "./components/ResizeHandle/ResizeHandle";
 export type { KozmosResizeHandlePanelPlacement } from "./components/ResizeHandle/types";
 export { KozmosPOIDetailPanel } from "./components/POIDetailPanel/POIDetailPanel";
+export { KozmosMapHeaderScrim } from "./components/MapHeaderScrim/MapHeaderScrim";
 export { KozmosMapInfoPanel } from "./components/MapInfoPanel/MapInfoPanel";
 export { KozmosMapInfo } from "./components/MapInfoPanel/MapInfo";
 export { KozmosClientAppBanner } from "./components/ClientAppBanner/ClientAppBanner";
@@ -592,7 +603,12 @@ export type {
 } from "./components/ImageCropper/types";
 export type { KozmosDynamicIslandState } from "./components/DynamicIsland/types";
 export type { KozmosMapViewVariant } from "./components/MapView/types";
-export type { KozmosLocationPinLabelPlacement } from "./components/LocationPin/types";
+export type {
+  KozmosLocationPinLabelPlacement,
+  KozmosLocationPinPoint,
+  KozmosLocationPinRoute,
+  KozmosLocationPinStatus,
+} from "./components/LocationPin/types";
 export type {
   KozmosMapAttributionAppearance,
   KozmosMapAttributionCredit,

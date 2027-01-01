@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.dp
+import com.kozmos.components.film
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import org.junit.Assert.assertEquals
@@ -83,7 +84,7 @@ class KozmosButtonTouchTest {
                 }
             }
             view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
-            paparazzi.gif(view, "touch", start = 0L, end = 1500L, fps = 20)
+            paparazzi.film(view, "touch", end = 1500L)
             assertEquals("Material's minimum interactive size", 48f, frame.height / density, 0.5f)
             assertEquals("enabled=$enabled loading=$loading frame=$frame density=$density target=$target", if (enabled && !loading) 3 else 0, received)
         }

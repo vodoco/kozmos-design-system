@@ -83,11 +83,9 @@ public struct KozmosCalendar: View {
     @State private var focusedDay: Int?
     @State private var pointerDay: Int?
     @State private var hoveredDay: Int?
-    @FocusState private var gridFocused: Bool
-    /// Whether a month button has the keyboard's focus (Full Keyboard Access,
-    /// a Mac's keyboard navigation): the grid's keys and ring are then not
-    /// the grid's, whatever SwiftUI says of the focus within it.
-    @State private var monthButtonFocused = false
+    /// Which of the months shown has the keyboard's focus on its grid, from 0:
+    /// the one that holds the keyboard's day.
+    @FocusState private var focusedGrid: Int?
     /// Whether a key, not a tap or a click, moved last: the ring is drawn only
     /// then. Unset, whether it rings as it opens (`kozmosRingOnOpen`).
     @State private var keyboardMoved: Bool?
@@ -97,6 +95,7 @@ public struct KozmosCalendar: View {
     @Environment(\.kozmosRingOnOpen) private var ringOnOpen
     @Environment(\.kozmosPanelScroller) private var panelScroller
     @Environment(\.locale) private var environmentLocale
+    @Environment(\.kozmosAnalytics) private var trackEvent
     @Environment(\.timeZone) private var timeZone
     @Environment(\.layoutDirection) private var layoutDirection
     /// React's rem: 16 at the default text size, scaled with it.
@@ -271,12 +270,12 @@ public struct KozmosCalendar: View {
         model.first = dayOf(month?.wrappedValue).map(KozmosCalendarDays.monthOf) ?? ownMonth ?? opening
         model.focusedDay = focusedDay
         model.pointerDay = pointerDay
-        model.gridFocused = gridFocused
+        model.gridFocused = focusedGrid != nil
         return model
     }
 
-    /// The grid itself has the keyboard's focus, not a month button in it.
-    private var gridOwnFocus: Bool { gridFocused && !monthButtonFocused }
+    /// Which of the months shown from `first` on `day` is in, from 0.
+    private func place(of day: Int, from first: Int) -> Int { KozmosCalendarDays.monthOf(day) - first }
 
     public var body: some View {
         let model = self.model
@@ -291,11 +290,23 @@ public struct KozmosCalendar: View {
                 metrics: metrics,
                 disabled: disabled,
                 readOnly: readOnly,
-                ringShown: gridOwnFocus && (keyboardMoved ?? ringOnOpen),
+                ringShown: focusedGrid != nil && (keyboardMoved ?? ringOnOpen),
                 hoveredDay: hoveredDay,
                 spokenDay: autoFocus ? $spokenDay : nil,
                 previousMonthLabel: previousMonthLabel,
                 nextMonthLabel: nextMonthLabel,
+                keyboard: KozmosCalendarKeyboard(
+                    focused: $focusedGrid,
+                    place: offset,
+                    // One that has the focus keeps it until it has gone on
+                    // to the other month's.
+                    enabled: !disabled && (place(of: model.activeDay, from: model.first) == offset || focusedGrid == offset),
+                    onKey: press,
+                    onChoose: {
+                        keyboardMoved = true
+                        choose(model.activeDay)
+                    }
+                ),
                 choose: tap,
                 step: step,
                 hover: hover
@@ -325,18 +336,11 @@ public struct KozmosCalendar: View {
                     panelScroller?.scrollTo(KozmosCalendarKeyboardRow())
                 }
         }
-        .onPreferenceChange(KozmosCalendarMonthButtonFocus.self) { monthButtonFocused = $0 }
-        .modifier(KozmosCalendarKeyboard(
-            focused: $gridFocused,
-            buttonFocused: monthButtonFocused,
-            enabled: !disabled,
-            autoFocus: autoFocus,
-            onKey: press,
-            onChoose: {
-                keyboardMoved = true
-                choose(model.activeDay)
-            }
-        ))
+        // The focus goes with the keyboard's day to the other month's grid,
+        // as React's roving focus does, once that grid can take it.
+        .onChange(of: place(of: model.activeDay, from: model.first)) { now in
+            if focusedGrid != nil { focusedGrid = now }
+        }
         .onAppear {
             if ownMonth == nil { ownMonth = model.first }
             var opening = model
@@ -348,6 +352,7 @@ public struct KozmosCalendar: View {
                 // VoiceOver's focus on the day that takes focus, once
                 // the calendar is on screen, as React focuses it.
                 let day = opening.activeDay
+                focusedGrid = place(of: day, from: opening.first)
                 DispatchQueue.main.async { spokenDay = day }
             }
         }
@@ -372,6 +377,7 @@ public struct KozmosCalendar: View {
         switch value {
         case let .single(selection, onValueChange):
             let date = KozmosCalendarDays.date(of: choice.start, keeping: selection.wrappedValue ?? keptTime, in: calendar)
+            trackEvent(KozmosAnalyticsEvent(eventName: "date_selected", component: "Calendar", properties: ["value": KozmosCalendarDays.iso(choice.start)]))
             selection.wrappedValue = date
             onValueChange?(date)
         case let .range(range, onValueChange):
@@ -380,6 +386,9 @@ public struct KozmosCalendar: View {
                 start: KozmosCalendarDays.date(of: choice.start, keeping: held.start ?? keptTime, in: calendar),
                 end: choice.end.map { KozmosCalendarDays.date(of: $0, keeping: held.end ?? held.start ?? keptTime, in: calendar) }
             )
+            var days = ["start": KozmosCalendarDays.iso(choice.start)]
+            days["end"] = choice.end.map(KozmosCalendarDays.iso)
+            trackEvent(KozmosAnalyticsEvent(eventName: "date_range_changed", component: "Calendar", properties: days))
             range.wrappedValue = next
             onValueChange?(next)
         }
@@ -503,6 +512,7 @@ struct KozmosCalendarMonth: View {
     let spokenDay: AccessibilityFocusState<Int?>.Binding?
     let previousMonthLabel: String
     let nextMonthLabel: String
+    let keyboard: KozmosCalendarKeyboard
     let choose: (Int) -> Void
     let step: (Int) -> Void
     let hover: (Int?, Bool) -> Void
@@ -512,11 +522,16 @@ struct KozmosCalendarMonth: View {
         VStack(alignment: .leading, spacing: KozmosCalendarMetrics.headerGap) {
             header(title)
             grid
+                // A focus stop of its own, after the month's buttons, as
+                // React's table is (GAP-386): round the months it came before
+                // them, and they read its focus as theirs.
+                .modifier(keyboard)
                 // Each month is its grid, named by its title.
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(title)
         }
         .frame(width: metrics.monthWidth, alignment: .leading)
+        .modifier(KozmosCalendarMonthIsASection())
     }
 
     private func header(_ title: String) -> some View {
@@ -647,6 +662,7 @@ struct KozmosCalendarDayView: View {
                     }
                 }
                 .onHover { hover(cell.day, $0) }
+                .modifier(KozmosCalendarDayIsNoStop())
                 .accessibilityLabel(name)
                 .accessibilityValue(cell.today ? todayWord : "")
                 .accessibilityAddTraits(cell.selected ? .isSelected : [])
@@ -655,6 +671,30 @@ struct KozmosCalendarDayView: View {
                 .id(KozmosCalendarDayID(day: cell.day))
                 .anchorPreference(key: KozmosCalendarDayFrames.self, value: .bounds) { [cell.day: $0] }
         }
+    }
+}
+
+/// A month's stops are reached before the next month's, beside it, as React's
+/// are: a Mac goes from one stop to the next by where they stand, row by row.
+private struct KozmosCalendarMonthIsASection: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        content.focusSection()
+        #else
+        content
+        #endif
+    }
+}
+
+/// The grid is the days' one stop for a Mac's keyboard navigation, as React's
+/// roving tab stop is: each day was one of its own.
+private struct KozmosCalendarDayIsNoStop: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(macOS)
+        content.focusable(false)
+        #else
+        content
+        #endif
     }
 }
 
@@ -801,22 +841,13 @@ private struct KozmosCalendarMonthButtonLabel: View {
             .padding(reach)
             .contentShape(Rectangle())
             .padding(-reach)
-            .preference(key: KozmosCalendarMonthButtonFocus.self, value: focused)
     }
-}
-
-/// Whether a month button has the keyboard's focus, for the calendar round
-/// it: its keys and its ring are the grid's alone.
-struct KozmosCalendarMonthButtonFocus: PreferenceKey {
-    static let defaultValue = false
-    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
 }
 
 /// What a key on the calendar does: nothing unless the grid itself has the
 /// keyboard's focus, as React takes the keys on its table alone. A key on a
-/// focused month button is the button's: Space chose the keyboard's day and
-/// the arrows moved it, as the keys went on from the button to the grid
-/// round it. Where SwiftUI has the keys (iOS 17, macOS 14).
+/// focused month button is the button's. Where SwiftUI has the keys (iOS 17,
+/// macOS 14).
 @available(iOS 17.0, macOS 14.0, *)
 enum KozmosCalendarKeyPress: Equatable {
     case move(KozmosCalendarKey, shift: Bool)
@@ -837,22 +868,21 @@ enum KozmosCalendarKeyPress: Equatable {
     }
 }
 
-/// The grid's keys on a hardware keyboard, where SwiftUI has them (iOS 17,
-/// macOS 14): the calendar is one focus stop, as React's grid is.
+/// A month's grid on a hardware keyboard, where SwiftUI has the keys (iOS 17,
+/// macOS 14): one focus stop while it holds the keyboard's day, as React's.
 struct KozmosCalendarKeyboard: ViewModifier {
-    let focused: FocusState<Bool>.Binding
-    /// A month button in the grid has the focus, not the grid itself.
-    let buttonFocused: Bool
+    let focused: FocusState<Int?>.Binding
+    /// Which of the months shown it is, from 0.
+    let place: Int
+    /// The grid can be used, and holds the keyboard's day or its focus.
     let enabled: Bool
-    let autoFocus: Bool
     let onKey: (KozmosCalendarKey, Bool) -> Void
     let onChoose: () -> Void
 
     func body(content: Content) -> some View {
         if #available(iOS 17.0, macOS 14.0, *) {
             content.modifier(KozmosCalendarKeys(
-                focused: focused, buttonFocused: buttonFocused, enabled: enabled, autoFocus: autoFocus, onKey: onKey,
-                onChoose: onChoose
+                focused: focused, place: place, enabled: enabled, onKey: onKey, onChoose: onChoose
             ))
         } else {
             content
@@ -862,23 +892,22 @@ struct KozmosCalendarKeyboard: ViewModifier {
 
 @available(iOS 17.0, macOS 14.0, *)
 private struct KozmosCalendarKeys: ViewModifier {
-    let focused: FocusState<Bool>.Binding
-    let buttonFocused: Bool
+    let focused: FocusState<Int?>.Binding
+    let place: Int
     let enabled: Bool
-    let autoFocus: Bool
     let onKey: (KozmosCalendarKey, Bool) -> Void
     let onChoose: () -> Void
 
     func body(content: Content) -> some View {
         content
             .focusable(enabled)
-            .focused(focused)
+            .focused(focused, equals: place)
             // The ring is the day's, drawn by the calendar, not round the grid.
             .focusEffectDisabled()
             .onKeyPress(keys: KozmosCalendarKeyPress.taken) { press in
                 let action = KozmosCalendarKeyPress.of(
                     press.key, shift: press.modifiers.contains(.shift),
-                    gridFocused: focused.wrappedValue && !buttonFocused, enabled: enabled
+                    gridFocused: focused.wrappedValue == place, enabled: enabled
                 )
                 switch action {
                 case .none:
@@ -890,7 +919,6 @@ private struct KozmosCalendarKeys: ViewModifier {
                 }
                 return .handled
             }
-            .onAppear { if autoFocus && enabled { focused.wrappedValue = true } }
     }
 }
 

@@ -100,7 +100,7 @@ class KozmosContentLooksTest {
             // The panel starts 18 over its title, its 16 and the title's own
             // 2, and its line, on the edge that faces the page, is one more.
             val top = drawn.words("Layers").top - if (side == KozmosDrawerSide.Bottom) 19f else 18f
-            val end = window.left + if (side == KozmosDrawerSide.Left) minOf(window.width, 384f) else window.width
+            val end = window.left + if (side == KozmosDrawerSide.Left) minOf(window.width - 48f, 384f) else window.width
             val off = listOf(end - close.center.x, close.center.y - top).map { Math.round(it) }
             if (off != listOf(if (side == KozmosDrawerSide.Left) 31 else 30, if (side == KozmosDrawerSide.Bottom) 31 else 30)) wrong += "$side: the close's centre is $off from the panel's end and top"
             // Its 44 as drawn starts 2 inside its 48 target.

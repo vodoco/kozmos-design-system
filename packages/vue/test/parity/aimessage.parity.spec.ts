@@ -17,13 +17,14 @@ import { e, serverBoth, useOverlayPage } from "./overlays";
  * AIMessage in both: its three stories are drawn from their args by
  * stories.parity.spec.ts; here, on a server, each state React's tests draw
  * (AIMessage.test.tsx) and what a Vue slot can hold that a React node
- * cannot, and, mounted, a turn moving through its states. Its dots rest
- * under reduced motion by owned CSS both draw (`kozmos-ai-message-dot`),
+ * cannot, and, mounted, a turn moving through its states. What it is doing
+ * rests under reduced motion by owned CSS both draw (`kozmos-ai-activity`),
  * which React's test reads from the stylesheet.
  */
 type Status = "complete" | "streaming" | "timedOut";
 interface Props {
   status?: Status;
+  activity?: string;
   streamingLabel?: string;
   timedOutLabel?: string;
   speakerLabel?: string;
@@ -68,14 +69,24 @@ const vueMessage = ({ words, card, replay, className, ...props }: Props) =>
 useOverlayPage();
 
 describe("KozmosAIMessage draws what React's AIMessage draws", () => {
-  const drawings: Record<string, [Props, string]> = {
-    "an acknowledgement beside its dots, not instead of it": [
-      { status: "streaming", words: "Looking through this building…" },
-      "Assistant is replying",
+  // Each with what it draws, and what it does not.
+  const drawings: Record<string, [Props, string, string?]> = {
+    "what it is doing, before the first word": [
+      { status: "streaming", activity: "Looking through this building" },
+      '<span class="kozmos-ai-activity">\n          "Looking through this building"',
     ],
-    "the dots alone, before the first word": [
+    "Thinking, where the app says nothing": [
       { status: "streaming" },
-      "kozmos-ai-message-dot",
+      '<span aria-hidden="true" class="kozmos-ai-activity">\n          "Thinking"',
+    ],
+    "the words alone, once one is here": [
+      {
+        status: "streaming",
+        activity: "Looking through this building",
+        words: "The closest",
+      },
+      '" The closest"',
+      "kozmos-ai-activity",
     ],
     "a turn that timed out, in words": [
       { status: "timedOut" },
@@ -112,12 +123,13 @@ describe("KozmosAIMessage draws what React's AIMessage draws", () => {
       "gap-4",
     ],
   };
-  for (const [name, [props, holds]] of Object.entries(drawings))
+  for (const [name, [props, holds, lacks]] of Object.entries(drawings))
     it(name, async () => {
       const { react, vue } = await serverBoth(reactMessage(props), () =>
         vueMessage(props),
       );
       expect(react).toContain(holds);
+      if (lacks) expect(react).not.toContain(lacks);
       expect(vue).toBe(react);
     });
 
@@ -214,18 +226,19 @@ describe.each(FRAMEWORKS)("%s's assistant turn", (framework) => {
     const app = await mountIn<Props>(
       framework,
       { react: reactMessage, vue: vueMessage },
-      { status: "streaming", words: "Looking through this building…" },
+      { status: "streaming", activity: "Looking through this building" },
     );
     const bubble = document.querySelector("[data-status] .rounded-container")!;
     expect(bubble.textContent).toBe(
-      "Assistant said Assistant is replyingLooking through this building…",
+      "Assistant said Assistant is replying Looking through this building",
     );
-    await app.set({ words: "Looking through this building… Found it." });
-    await app.set({ status: "complete" });
-    expect(bubble.isConnected).toBe(true);
+    await app.set({ words: "Found" });
     expect(bubble.textContent).toBe(
-      "Assistant said Looking through this building… Found it.",
+      "Assistant said Assistant is replying Found",
     );
+    await app.set({ status: "complete", words: "Found it." });
+    expect(bubble.isConnected).toBe(true);
+    expect(bubble.textContent).toBe("Assistant said Found it.");
     await app.set({ status: "timedOut", words: undefined });
     expect(bubble.isConnected).toBe(true);
     expect(bubble.textContent).toBe(

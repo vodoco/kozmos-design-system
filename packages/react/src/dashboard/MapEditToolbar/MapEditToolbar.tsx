@@ -23,6 +23,8 @@ import {
   MAP_EDIT_TOOLBAR_MORE as MORE,
   mapEditToolbarCount,
   mapEditToolbarExplained as explained,
+  mapEditToolbarFind,
+  mapEditToolbarHeld,
   mapEditToolbarHint,
   mapEditToolbarMove,
   mapEditToolbarSignature,
@@ -120,6 +122,56 @@ export interface MapEditToolbarProps extends Omit<
   field?: React.ReactNode;
   /** The overflow menu's button's label. */
   moreLabel?: string;
+  /**
+   * The id of one item whose tooltip is shown open, with no pointer or focus
+   * on it (GAP-328): its `disabledReason` while it is disabled, else its
+   * `tooltip`. For a reason that is needed at once, as after a press.
+   * Escape puts it away until another id is given. An item with neither, or
+   * one in the More menu, shows nothing.
+   */
+  openTooltip?: string | null;
+}
+
+/**
+ * One item of a toolbar, as a ref, for a TourStep's `target` or `anchor` or a
+ * Backdrop's `target` to point at (GAP-328), with no looking in the page:
+ * `target={mapEditToolbarItem(toolbar, "merge")}`, where `toolbar` is the ref
+ * given to the MapEditToolbar. It is read as the toolbar stands: while the
+ * item is in the More menu it is the More button, and with no such item it is
+ * nothing.
+ */
+export function mapEditToolbarItem(
+  toolbar: React.RefObject<Element | null>,
+  id: string,
+): React.RefObject<HTMLElement> {
+  return {
+    get current() {
+      return mapEditToolbarFind(toolbar.current, id);
+    },
+  };
+}
+
+/** An item and its tooltip: on hover and focus, or held open (GAP-328). */
+function ItemTooltip({
+  held,
+  hint,
+  children,
+}: {
+  held: boolean;
+  hint: React.ReactNode;
+  children: React.ReactElement;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const [away, setAway] = React.useState(false);
+  React.useEffect(() => setAway(false), [held]);
+  return (
+    <Tooltip open={open || (held && !away)} onOpenChange={setOpen}>
+      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipContent onEscapeKeyDown={() => setAway(true)}>
+        {hint}
+      </TooltipContent>
+    </Tooltip>
+  );
 }
 
 // Layout effects measure before the frame paints; on a server there is no
@@ -155,6 +207,7 @@ const MapEditToolbar = React.forwardRef<HTMLDivElement, MapEditToolbarProps>(
       onAction,
       field,
       moreLabel = "More",
+      openTooltip,
       ...props
     },
     ref,
@@ -310,10 +363,9 @@ const MapEditToolbar = React.forwardRef<HTMLDivElement, MapEditToolbarProps>(
       // The button is the trigger: a pressed tool's look reads aria-pressed,
       // which the trigger's data-state leaves alone (GAP-261).
       return (
-        <Tooltip>
-          <TooltipTrigger asChild>{button}</TooltipTrigger>
-          <TooltipContent>{hint}</TooltipContent>
-        </Tooltip>
+        <ItemTooltip held={openTooltip === item.id} hint={hint}>
+          {button}
+        </ItemTooltip>
       );
     };
 
@@ -363,6 +415,7 @@ const MapEditToolbar = React.forwardRef<HTMLDivElement, MapEditToolbarProps>(
                       tabIndex={tabStop === MORE ? 0 : -1}
                       onFocus={() => setFocusId(MORE)}
                       data-item="more"
+                      data-items={mapEditToolbarHeld(hidden)}
                     >
                       <DotsHorizontal
                         aria-hidden="true"

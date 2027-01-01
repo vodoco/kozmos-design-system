@@ -11,10 +11,11 @@
     "storybook:vue": "storybook dev -p 6007 -c .storybook-vue",
     "build-storybook": "storybook build",
     "build-storybook:vue": "storybook build -c .storybook-vue -o storybook-internal/vue",
-    "lint": "eslint .storybook .storybook-vue src stories",
+    "lint": "eslint .storybook .storybook-vue src stories stories-vue",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@kozmos-ds/charts": "workspace:*",
     "@kozmos-ds/icons": "workspace:*",
     "@kozmos-ds/react": "workspace:*",
     "@kozmos-ds/tokens": "workspace:*",

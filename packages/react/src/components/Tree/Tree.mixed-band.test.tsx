@@ -206,6 +206,29 @@ describe('Tree rowFill="band" (GAP-217, decision 196)', () => {
     expect(box.className).not.toContain("background-50");
   });
 
+  it("marks a divided tree's selected band, and no other row (GAP-329)", () => {
+    const tree = (more: Partial<React.ComponentProps<typeof Tree>>) => (
+      <Tree
+        data={[{ id: "l", name: "Level 1", children: data }]}
+        defaultExpandedIds={["l"]}
+        defaultSelectedId="b"
+        {...more}
+      />
+    );
+    const marked = (more: Partial<React.ComponentProps<typeof Tree>>) => {
+      const { container, unmount } = render(tree(more));
+      const names = [...container.querySelectorAll(".kozmos-tree-marked")].map(
+        (box) => box.textContent,
+      );
+      unmount();
+      return names;
+    };
+    expect(marked({ divided: true, rowFill: "band" })).toEqual(["Building B"]);
+    // Where an open row has no surface, the fill is seen without it.
+    expect(marked({ rowFill: "band" })).toEqual([]);
+    expect(marked({ divided: true })).toEqual([]);
+  });
+
   it("is the inset pill by default, and composed rows take it from the Tree", () => {
     const { unmount } = render(<Tree data={data} defaultSelectedId="a" />);
     expect(row("Building A").className).toContain("rounded-control");

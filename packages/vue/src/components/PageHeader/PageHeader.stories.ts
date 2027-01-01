@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/vue3";
 import { InfoCircle, Plus } from "@kozmos-ds/icons/vue";
 import {
+  KozmosAvatar,
+  KozmosAvatarFallback,
   KozmosBreadcrumb,
   KozmosBreadcrumbItem,
   KozmosBreadcrumbLink,
@@ -141,5 +143,26 @@ export const Plain: Story = {
       <KozmosContainer>
         <KozmosText size="sm">The content of the page starts here, on the same edge.</KozmosText>
       </KozmosContainer>`,
+  }),
+};
+
+/**
+ * GAP-327: a client's Home, its mark before the title: an Avatar of its
+ * initials, or its logo. It is on the title's line and outside the heading.
+ */
+export const WithLeading: Story = {
+  args: { size: "lg" },
+  render: (args) => ({
+    components: { ...components, KozmosAvatar, KozmosAvatarFallback },
+    setup: () => ({ args }),
+    template: `
+      <KozmosPageHeader v-bind="args">
+        <template #leading>
+          <KozmosAvatar aria-hidden="true"><KozmosAvatarFallback>NH</KozmosAvatarFallback></KozmosAvatar>
+        </template>
+        <template #title>Northgate Health</template>
+        <template #description>Three sites, forty buildings.</template>
+        <template #actions><KozmosButton>New site</KozmosButton></template>
+      </KozmosPageHeader>`,
   }),
 };

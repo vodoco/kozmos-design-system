@@ -347,6 +347,33 @@ class KozmosTourStepTest {
 
     // region taps and focus
 
+    /** GAP-383: 2 in from each corner of the cut-out's box is past its 16 curve, and dimmed: it went to what is under the dim, and was not reported. */
+    @Test fun aTapBetweenTheCutoutsCurveAndItsBoxIsOutsideAndReachesNothing() {
+        var under = 0
+        var outside = 0
+        paparazzi.live(content = {
+            KozmosMaterialTheme {
+                CompositionLocalProvider(LocalIndication provides UnpaintedIndication) {
+                    val place = rememberKozmosTourTarget()
+                    Box(Modifier.fillMaxSize()) {
+                        Box(Modifier.fillMaxSize().clickable { under++ })
+                        Box(Modifier.padding(40.dp).size(48.dp).kozmosTourTarget(place))
+                        KozmosTourStep(title = "Map layers", target = place, onInteractOutside = { outside++ })
+                    }
+                }
+            }
+        }) {
+            frames(3)
+            val dp = view.resources.displayMetrics.density
+            for (x in listOf(34f, 94f)) for (y in listOf(34f, 94f)) {
+                under = 0
+                outside = 0
+                press(Offset(x * dp, y * dp), Press.Finger)
+                assertEquals("$x, $y: outside, what is under it", 1 to 0, outside to under)
+            }
+        }
+    }
+
     @Test fun theLitTargetTakesATapThatIsOutsideTheCardAsATapOnTheDimIs() {
         var target = 0
         var outside = 0

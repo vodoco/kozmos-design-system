@@ -23,6 +23,7 @@ import com.kozmos.components.fieldwrapper.kozmosFieldMessageLine
 import com.kozmos.components.fieldwrapper.rememberKozmosHeldText
 import androidx.compose.ui.graphics.SolidColor
 import com.kozmos.components.fieldwrapper.kozmosFieldModifier
+import com.kozmos.components.fieldwrapper.kozmosFieldName
 import com.kozmos.components.fieldwrapper.kozmosFieldState
 import com.kozmos.components.fieldwrapper.kozmosInError
 import com.kozmos.components.input.KozmosInputStatus
@@ -95,7 +96,7 @@ fun KozmosTextarea(
     val counted = count?.resolve(value)
     val shownErrorMessage = kozmosCountedMessage(errorMessage, error, counted)
     val inError = kozmosInError(error, shownErrorMessage)
-    val named = label?.takeIf { it.isNotBlank() }
+    val named = kozmosFieldName(label)
     val parts = modifier.kozmosFieldModifier()
     KozmosFieldFrame(
         label = label,

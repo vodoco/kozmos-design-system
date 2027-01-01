@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
@@ -26,6 +27,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,7 +37,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -103,6 +108,17 @@ import kotlinx.coroutines.launch
  * announces depends on the scroll. [scrollState] is the scroll, for a product
  * that reads or moves it.
  *
+ * A reader away from the end reads on where they were as the thread changes
+ * above them (GAP-393): older turns loaded, a row that said they were loading
+ * gone, an earlier turn growing, the turns rewrapping. The turn at the top of
+ * their view stays where it was, at the very top of the thread too, where
+ * older turns are loaded from, in the frame that lays them out: so a product
+ * adds them above and does nothing about [scrollState]. A turn is a
+ * [KozmosUserMessage] or a [KozmosAIMessage], each under a `key` of its own,
+ * or Compose takes the one now in its place for it; a row of the product's own
+ * goes with the turns round it. With [followLatest] off the product moves the
+ * scroll, and it keeps its offset.
+ *
  * [jumpToLatest], on by default whatever [followLatest] is, floats a "Jump
  * to latest" control over the thread's bottom while the reader is more than
  * 16 dp from its end (decision 261): the small [KozmosFloatingActionButton],
@@ -110,9 +126,8 @@ import kotlinx.coroutines.launch
  * the bottom. TalkBack calls it [jumpToLatestLabel]. Once the turns have
  * grown below the reader at the width they had, it carries FloorSelector's
  * dot (decision 38) and its state is [newActivityLabel]: rewrapping taller
- * as the thread narrows is not news, though older turns inserted above and
- * an earlier turn growing are, as a scrolling column cannot tell them from a
- * turn added below (GAP-393). Activated, it scrolls to the end, at once when
+ * as the thread narrows is not news, nor are older turns inserted above or
+ * an earlier turn growing (GAP-393). Activated, it scrolls to the end, at once when
  * the system's animations are off, and following resumes, to the end
  * itself until the next send: the reader chose the end, so decision 262's
  * hold at the question is released (review round 2, fix 1). A keyboard's
@@ -174,7 +189,9 @@ fun KozmosAIMessageList(
                 sends = end.sends,
                 content = end.height,
                 following = follows,
-                width = end.width
+                width = end.width,
+                above = end.above,
+                moved = end.moved
             )
         }.collect { frame ->
             val target = following.next(frame, end.lowestTop(), slack, sentTop)
@@ -220,6 +237,7 @@ fun KozmosAIMessageList(
                 .focusRequester(threadFocus)
                 .onFocusChanged { if (!it.isFocused) handing = false }
                 .focusTarget()
+                .kozmosThreadPlace(end, scrollState)
                 .verticalScroll(scrollState)
                 // The turns' own coordinates, which scroll: where a visitor's
                 // message is in them never changes as the reader scrolls.
@@ -228,7 +246,8 @@ fun KozmosAIMessageList(
                     end.height = it.size.height
                     end.width = it.size.width
                 }
-                .padding(KozmosDimensions.primitivesLayoutSpacing200),
+                .padding(KozmosDimensions.primitivesLayoutSpacing200)
+                .kozmosThreadTurnsLaid(end, scrollState, above = KozmosDimensions.primitivesLayoutSpacing200),
             verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing200)
         ) {
             CompositionLocalProvider(
@@ -367,7 +386,11 @@ internal data class KozmosThreadFrame(
     /** Whether it follows: followLatest. */
     val following: Boolean,
     /** How wide its turns are: read with [content], as they are laid out. */
-    val width: Int = 0
+    val width: Int = 0,
+    /** How far, in all, its lowest turn has been moved down by what changed above it. */
+    val above: Int = 0,
+    /** How far, in all, the thread itself has moved the scroll to keep the reader's place ([KozmosThreadEnd.moved]). */
+    val moved: Int = 0
 )
 
 /**
@@ -422,6 +445,9 @@ internal class KozmosThreadFollowing {
     private var seenContent: Int? = null
     private var seenWidth = 0
     private var seenScrolled = 0
+    private var seenAbove = 0
+    /** The thread's own moves already taken in, which are none of the reader's: null until its first frame. */
+    private var moved: Int? = null
 
     /**
      * Whether the reader chose the end with decision 261's control (review
@@ -441,6 +467,10 @@ internal class KozmosThreadFollowing {
      * shows for the frame before a follow.
      */
     fun next(frame: KozmosThreadFrame, sent: Int?, slack: Int, top: Int): Int? {
+        val by = frame.moved - (moved ?: frame.moved)
+        moved = frame.moved
+        scrolled += by
+        seenScrolled += by
         val target = decide(frame, sent, slack, top)
         if (frame.extent != Int.MAX_VALUE) {
             away = frame.extent - (target ?: frame.scrolled) > slack
@@ -448,6 +478,7 @@ internal class KozmosThreadFollowing {
             seenContent = frame.content
             seenWidth = frame.width
             seenScrolled = frame.scrolled
+            seenAbove = frame.above
         }
         return target
     }
@@ -466,15 +497,14 @@ internal class KozmosThreadFollowing {
     /**
      * Decision 261: the turns grew, by more than any scroll down since,
      * under a reader it does not follow, at the width they had (review
-     * round 2, fix 4): rewrapping taller as the thread narrows is not news.
-     * A scrolling column keeps no place over turns inserted above, and
-     * cannot tell them, or an earlier turn growing, from a turn added below,
-     * so they count too (GAP-393).
+     * round 2, fix 4): rewrapping taller as the thread narrows is not news,
+     * nor is what moved the lowest turn down, older turns above it or an
+     * earlier one growing (GAP-393).
      */
     private fun noteGrowth(frame: KozmosThreadFrame) {
         val before = seenContent ?: return
         if ((!atEnd || !frame.following) && frame.width == seenWidth &&
-            frame.content - before > maxOf(0, frame.scrolled - seenScrolled)
+            frame.content - before - (frame.above - seenAbove) > maxOf(0, frame.scrolled - seenScrolled)
         ) news = true
     }
 
@@ -547,6 +577,65 @@ internal class KozmosSentMessage {
     var placed = false
 }
 
+/** A turn of the thread, as the thread finds it while it lays its turns out. */
+internal class KozmosThreadTurn {
+    /** Its top, for the thread to read in its own measuring, before anything is placed. */
+    val top = HorizontalAlignmentLine(::minOf)
+    var height = 0
+}
+
+/** Where a turn stood when the turns were last laid out, in px from the first one's top. */
+internal data class KozmosThreadStood(val turn: KozmosThreadTurn, val top: Int, val height: Int)
+
+/** This is a turn of the thread it is in ([KozmosThreadTurn]); nothing outside one. The outermost of its modifiers. */
+@Composable
+internal fun Modifier.kozmosThreadTurn(): Modifier {
+    val thread = LocalKozmosThreadEnd.current ?: return this
+    val turn = remember(thread) { KozmosThreadTurn() }
+    DisposableEffect(thread, turn) {
+        thread.add(turn)
+        onDispose { thread.remove(turn) }
+    }
+    return layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        turn.height = placeable.height
+        layout(placeable.width, placeable.height, mapOf(turn.top to 0)) { placeable.place(0, 0) }
+    }
+}
+
+/**
+ * The turns laid out, inside the scroll and under its padding of [above]:
+ * where each stands is known here, in the thread's own measuring, and the
+ * scroll the reader is at is still the one they read by: the scroll clamps it
+ * to the new turns after this.
+ *
+ * Compose keeps the lines it read last until one of them changes, and a turn
+ * that only moved changes none: the second modifier's own line, new each
+ * time, has them read again.
+ */
+private fun Modifier.kozmosThreadTurnsLaid(end: KozmosThreadEnd, scroll: ScrollState, above: Dp): Modifier = layout { measurable, constraints ->
+    val turns = measurable.measure(constraints)
+    end.laid(Snapshot.withoutReadObservation { scroll.value }, above.roundToPx()) { turns[it.top] }
+    layout(turns.width, turns.height) { turns.place(0, 0) }
+}.layout { measurable, constraints ->
+    val turns = measurable.measure(constraints)
+    layout(turns.width, turns.height, mapOf(KozmosThreadLaid to ++end.times)) { turns.place(0, 0) }
+}
+
+private val KozmosThreadLaid = HorizontalAlignmentLine(::maxOf)
+
+/**
+ * Round the scroll: once it knows the new turns' extent, and before it places
+ * them, it goes where what the reader reads went, so no frame is drawn with
+ * it elsewhere (GAP-393). Under a scroll in progress too, which it leaves
+ * running: a fling goes on, and a jump to the end is as far from it as it was.
+ */
+private fun Modifier.kozmosThreadPlace(end: KozmosThreadEnd, scroll: ScrollState): Modifier = layout { measurable, constraints ->
+    val thread = measurable.measure(constraints)
+    Snapshot.withoutReadObservation { end.keep(scroll) }
+    layout(thread.width, thread.height) { thread.place(0, 0) }
+}
+
 /**
  * What a thread tells its turns, and what they tell it: a [KozmosUserMessage]
  * says it is there as it is composed and as it leaves, and says where it is
@@ -582,6 +671,65 @@ internal class KozmosThreadEnd {
     var line: Int? = null
 
     private val messages = mutableListOf<KozmosSentMessage>()
+
+    private val turns = mutableListOf<KozmosThreadTurn>()
+
+    /** How many times the turns have been laid out. */
+    var times = 0
+
+    /** Where the turns stood when they were last laid out, from the top. */
+    private var stood = emptyList<KozmosThreadStood>()
+
+    /** Where the reader is to go for their turn to stay where it was, and where they were: null for nowhere. */
+    private var place: Pair<Int, Int>? = null
+
+    /** How far, in all, the lowest turn has been moved by what changed above it: none of it is news. */
+    var above by mutableIntStateOf(0)
+        private set
+
+    /** How far, in all, [keep] has moved the scroll: none of it is the reader's doing. */
+    var moved by mutableIntStateOf(0)
+        private set
+
+    fun add(turn: KozmosThreadTurn) {
+        turns += turn
+    }
+
+    fun remove(turn: KozmosThreadTurn) {
+        turns -= turn
+    }
+
+    /**
+     * The turns are laid out anew, each at [topOf] and all under [padding],
+     * for a reader who had scrolled [scrolled]. The first turn they had in view that is still
+     * there is what they read, and the scroll goes with it. The lowest one
+     * still there says how far what is below it was moved: that is no news,
+     * and a message in older turns that reach past where the thread ended is
+     * no send ([line]).
+     */
+    fun laid(scrolled: Int, padding: Int, topOf: (KozmosThreadTurn) -> Int) {
+        val now = turns.map { KozmosThreadStood(it, topOf(it), it.height) }
+            .filter { it.top != AlignmentLine.Unspecified }
+            .sortedBy { it.top }
+        val tops = now.associate { it.turn to it.top }
+        fun KozmosThreadStood.movedBy() = tops.getValue(turn) - top
+        val read = stood.firstOrNull { padding + it.top + it.height > scrolled && it.turn in tops }?.movedBy() ?: 0
+        val lowest = stood.lastOrNull { it.turn in tops }?.movedBy() ?: 0
+        stood = now
+        if (lowest != 0) {
+            above += lowest
+            line = line?.plus(lowest)
+        }
+        place = (scrolled to scrolled + read).takeIf { follows && read != 0 }
+    }
+
+    /** Takes [scroll] to where [laid] said the reader's turn went, as far as it can. */
+    fun keep(scroll: ScrollState) {
+        val (from, to) = place ?: return
+        place = null
+        scroll.dispatchRawDelta((to - scroll.value).toFloat())
+        moved += scroll.value - from
+    }
 
     fun add(message: KozmosSentMessage) {
         messages += message
@@ -631,7 +779,7 @@ private fun KozmosAIMessageListPreview() = KozmosMaterialTheme {
             KozmosUserMessage("Where's the nearest pharmacy?")
             KozmosAIMessage("Boots, on Level 1, about 2 minutes' walk.")
             KozmosUserMessage("Is it open now?")
-            KozmosAIMessage("Looking through this building…", status = KozmosAIMessageStatus.Streaming)
+            KozmosAIMessage(activity = "Looking through this building", status = KozmosAIMessageStatus.Streaming)
         }
     }
 }

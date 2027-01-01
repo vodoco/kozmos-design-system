@@ -58,6 +58,7 @@ public struct KozmosDescriptionListItem<Value: View, Action: View>: View {
     let valueWords: String?
     let value: Value
     let action: Action?
+    var long: KozmosDescriptionListLongValue?
 
     /// 4 between the label and its value.
     static var labelSpacing: CGFloat { KozmosDimensions.primitivesLayoutSpacing50 }
@@ -65,20 +66,152 @@ public struct KozmosDescriptionListItem<Value: View, Action: View>: View {
     @ScaledMetric(wrappedValue: KozmosTextStep.small.line, relativeTo: KozmosTextStep.small.curve) private var valueLine: CGFloat
 
     public var body: some View {
+        if long == nil {
+            row
+        } else {
+            // The value, its link and then the action, wherever they stand.
+            row.accessibilityElement(children: .contain)
+        }
+    }
+
+    private var row: some View {
         HStack(alignment: .kozmosItemValue, spacing: KozmosDimensions.primitivesLayoutSpacing100) {
-            VStack(alignment: .leading, spacing: Self.labelSpacing) {
-                Text(label)
-                    .kozmosFont(.caption)
-                    .foregroundColor(KozmosColors.primitivesColorsForeground400)
-                value
-                    .kozmosFont(.small)
-                    .foregroundColor(KozmosInk.default)
-                    .alignmentGuide(.kozmosItemValue) { $0[VerticalAlignment.center] }
+            Group {
+                if let long {
+                    KozmosDescriptionListFoldedValue(label: label, long: long)
+                        .accessibilityElement(children: .contain)
+                        .accessibilitySortPriority(1)
+                } else {
+                    VStack(alignment: .leading, spacing: Self.labelSpacing) {
+                        KozmosDescriptionListLabel(label)
+                        value
+                            .kozmosFont(.small)
+                            .foregroundColor(KozmosInk.default)
+                            .alignmentGuide(.kozmosItemValue) { $0[VerticalAlignment.center] }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .modifier(KozmosDescriptionListSpeech(label: label, valueWords: valueWords))
+                }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .modifier(KozmosDescriptionListSpeech(label: label, valueWords: valueWords))
             if let action { action.frame(height: valueLine) }
         }
+    }
+}
+
+/// An item's label, 12/16 in foreground 400.
+private struct KozmosDescriptionListLabel: View {
+    let label: String
+
+    init(_ label: String) { self.label = label }
+
+    var body: some View {
+        Text(label)
+            .kozmosFont(.caption)
+            .foregroundColor(KozmosColors.primitivesColorsForeground400)
+    }
+}
+
+/// A value held to its first lines (GAP-331), and what its link says.
+struct KozmosDescriptionListLongValue: Equatable {
+    let words: String
+    let maxLines: Int
+    let readMoreLabel: String
+    let readLessLabel: String
+
+    /// Nil where no lines are asked for, and the value is drawn whole.
+    init?(_ words: String, maxLines: Int?, readMoreLabel: String, readLessLabel: String) {
+        guard let maxLines, maxLines > 0 else { return nil }
+        self.words = words
+        self.maxLines = maxLines
+        self.readMoreLabel = readMoreLabel
+        self.readLessLabel = readLessLabel
+    }
+}
+
+/// The label over a value of so many lines, and under a value cut there a
+/// link that shows the rest and folds it again. Which of the two is drawn is
+/// settled as it is laid out, by what fits in those lines, so a record never
+/// draws one and then the other, and the link comes and goes with the width.
+/// VoiceOver hears the label and the whole value, then the link, which says
+/// whether the value is open.
+private struct KozmosDescriptionListFoldedValue: View {
+    let label: String
+    let long: KozmosDescriptionListLongValue
+    @State private var isOpen = false
+
+    var body: some View {
+        KozmosFoldedValueLayout {
+            // The room those lines take. Measured, and never seen.
+            item(lines: long.maxLines).hidden()
+            ViewThatFits(in: .vertical) {
+                item(lines: nil)
+                    .modifier(KozmosDescriptionListSpeech(label: label, valueWords: long.words))
+                VStack(alignment: .leading, spacing: 0) {
+                    item(lines: isOpen ? nil : long.maxLines)
+                        .modifier(KozmosDescriptionListSpeech(label: label, valueWords: long.words))
+                    link
+                }
+                // The middle of the value and its link, where an action stands.
+                .alignmentGuide(.kozmosItemValue) { ($0[.kozmosItemValueTop] + $0.height) / 2 }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func item(lines: Int?) -> some View {
+        VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
+            KozmosDescriptionListLabel(label)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(long.words)
+                .kozmosFont(.small)
+                .foregroundColor(KozmosInk.default)
+                .lineLimit(lines)
+                .fixedSize(horizontal: false, vertical: true)
+                .alignmentGuide(.kozmosItemValue) { $0[VerticalAlignment.center] }
+                .alignmentGuide(.kozmosItemValueTop) { $0[.top] }
+        }
+    }
+
+    /// Its words start where the value's do (decision 312), and its own room
+    /// is what stands between them.
+    @ViewBuilder private var link: some View {
+        let words = isOpen ? long.readLessLabel : long.readMoreLabel
+        let button = KozmosButton(words, variant: .link) { isOpen.toggle() }.startsWithText()
+        #if os(iOS)
+        if #available(iOS 18.0, *) {
+            button
+                .accessibilityRepresentation { EmptyView() }
+                .overlay(KozmosAccordionTriggerElement(label: words, identifier: nil, isExpanded: isOpen) { isOpen.toggle() })
+        } else {
+            button
+        }
+        #else
+        button
+        #endif
+    }
+}
+
+/// Offers its second view the height of its first, which is measured and
+/// nothing more, and is the size the second then takes.
+private struct KozmosFoldedValueLayout: Layout {
+    private func offer(_ width: CGFloat?, _ subviews: Subviews) -> ProposedViewSize {
+        ProposedViewSize(width: width, height: subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil)).height)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        subviews[1].sizeThatFits(offer(proposal.width, subviews))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for view in subviews {
+            view.place(at: bounds.origin, anchor: .topLeading, proposal: offer(proposal.width, subviews))
+        }
+    }
+
+    func explicitAlignment(of guide: VerticalAlignment, in bounds: CGRect, proposal: ProposedViewSize,
+                           subviews: Subviews, cache: inout ()) -> CGFloat? {
+        guard guide == .kozmosItemValue else { return nil }
+        return bounds.minY + subviews[1].dimensions(in: offer(proposal.width, subviews))[guide]
     }
 }
 
@@ -87,8 +220,14 @@ private extension VerticalAlignment {
         static func defaultValue(in context: ViewDimensions) -> CGFloat { context[VerticalAlignment.center] }
     }
 
+    private enum KozmosItemValueTop: AlignmentID {
+        static func defaultValue(in context: ViewDimensions) -> CGFloat { context[.top] }
+    }
+
     /// The middle of an item's value, under its label.
     static let kozmosItemValue = VerticalAlignment(KozmosItemValue.self)
+    /// Where the value starts, under the label.
+    static let kozmosItemValueTop = VerticalAlignment(KozmosItemValueTop.self)
 }
 
 /// One element, heard as the label, then the value: the words given, or,
@@ -111,9 +250,12 @@ private struct KozmosDescriptionListSpeech: ViewModifier {
 }
 
 public extension KozmosDescriptionListItem where Value == Text, Action == EmptyView {
-    /// A value in words.
-    init(label: String, value: String) {
-        self.init(label: label, valueWords: value, value: Text(value), action: nil)
+    /// A value in words. `maxLines` holds a long one, such as a record's
+    /// notes, to its first lines, with a link under it, where it is cut, that
+    /// shows the rest and folds it again (GAP-331).
+    init(label: String, value: String, maxLines: Int? = nil, readMoreLabel: String = "Read more", readLessLabel: String = "Read less") {
+        self.init(label: label, valueWords: value, value: Text(value), action: nil,
+                  long: .init(value, maxLines: maxLines, readMoreLabel: readMoreLabel, readLessLabel: readLessLabel))
     }
 
     /// A yes or no, in words: `yesLabel` or `noLabel`, "Yes" and "No"
@@ -125,9 +267,12 @@ public extension KozmosDescriptionListItem where Value == Text, Action == EmptyV
 }
 
 public extension KozmosDescriptionListItem where Value == Text {
-    /// A value in words with a trailing action, such as Copy.
-    init(label: String, value: String, @ViewBuilder action: () -> Action) {
-        self.init(label: label, valueWords: value, value: Text(value), action: action())
+    /// A value in words with a trailing action, such as Copy, and with
+    /// `maxLines` one held to its first lines (GAP-331).
+    init(label: String, value: String, maxLines: Int? = nil, readMoreLabel: String = "Read more", readLessLabel: String = "Read less",
+         @ViewBuilder action: () -> Action) {
+        self.init(label: label, valueWords: value, value: Text(value), action: action(),
+                  long: .init(value, maxLines: maxLines, readMoreLabel: readMoreLabel, readLessLabel: readLessLabel))
     }
 }
 

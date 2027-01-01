@@ -66,7 +66,7 @@ class KozmosFileUploadButtonTest {
             frames(3)
             assertEquals("it opens the drop area's picker, for images", listOf<Any?>("image/*"), picker.asked)
             assertEquals(listOf(logo), picked)
-            assertEquals(listOf("acme.png", "acme.png", "Change", "Remove file: acme.png"), words())
+            assertEquals(listOf("acme.png", "acme.png", "Change: acme.png", "Change", "Remove file: acme.png"), words())
             read().merged.single { it.description == "Remove file: acme.png" }.click!!.invoke()
             frames(3)
             val back = read().merged.single { it.click != null }
