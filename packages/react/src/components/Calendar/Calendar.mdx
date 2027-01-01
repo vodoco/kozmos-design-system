@@ -56,6 +56,12 @@ that they are unavailable. A range may cross a closed day; only its ends must be
 The grid is one tab stop, after the previous- and next-month buttons, on the chosen day, else today,
 else the month's first. It follows the WAI-ARIA date picker dialog's grid:
 
+<div
+  className="kozmos-docs-properties"
+  role="region"
+  aria-label="The keyboard"
+  tabIndex={0}
+>
 <table>
   <thead>
     <tr>
@@ -90,6 +96,7 @@ else the month's first. It follows the WAI-ARIA date picker dialog's grid:
     </tr>
   </tbody>
 </table>
+</div>
 
 Where a month is shorter, the date is its last day. Leaving the months shown shows the next.
 
