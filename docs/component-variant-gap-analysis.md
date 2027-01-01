@@ -41,7 +41,7 @@ token was declined, so this is not a gap to close.
 | Components with variant gaps — Figma      | 27/78  |
 | Components with variant gaps — Vue        | 0/78   |
 | Components absent entirely — iOS          | 6/140  |
-| Components absent entirely — Android      | 6/140  |
+| Components absent entirely — Android      | 5/140  |
 | Components absent entirely — Figma        | 9/140  |
 | Components absent entirely — Vue          | 0/140  |
 
@@ -209,9 +209,9 @@ The design-system contract here is the **spacing token**, not the container.
 
 CameraViewfinder, CompletionBurst, MapHeaderScrim, ResizeHandle, ScannerViewfinder, SignalMeter.
 
-### Android — 6 of 140
+### Android — 5 of 140
 
-CameraViewfinder, CompletionBurst, MapHeaderScrim, ResizeHandle, ScannerViewfinder, SignalMeter.
+CameraViewfinder, CompletionBurst, MapHeaderScrim, ResizeHandle, ScannerViewfinder.
 
 ### Figma — 9 of 140
 

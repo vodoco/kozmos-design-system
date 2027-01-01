@@ -287,10 +287,6 @@
         "why": "what is drawn over a camera while a person scans a code: React and Vue build it first, and the phones' is to come",
         "row": "GAP-241"
       },
-      "SignalMeter": {
-        "why": "how strongly a thing is heard now, a bar with its reading: React and Vue build it first, and the phones' is to come",
-        "row": "GAP-242"
-      },
       "TooltipTrigger": "React's anchor, Radix's wrapper round the caller's own control: KozmosTooltip's `content` is the anchor itself, the caller's own, with its own `enabled`"
     }
   },

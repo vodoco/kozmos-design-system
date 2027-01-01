@@ -261,18 +261,38 @@ fun KozmosProgress(
     // Material's was 240 by 4 and square wherever it was put. One node, a
     // progress bar at its fraction, as Material's is.
     val fraction = if (progress.isFinite()) progress.coerceIn(0f, 1f) else 0f
+    val fill = KozmosThemeTokens.primitivesColorsTheme600
+    KozmosProgressBar(
+        fraction = { fraction },
+        fill = { fill },
+        modifier = modifier,
+        semantics = Modifier.kozmosProgressSemantics(fraction, getValueLabel)
+    )
+}
+
+/**
+ * The bar in the flow, as it is drawn: Progress's own, and SignalMeter's in its
+ * tone's colour. [fraction] and [fill] are read as it is drawn, so a bar that
+ * moves is not composed again. It says nothing but [semantics].
+ */
+@Composable
+internal fun KozmosProgressBar(
+    fraction: () -> Float,
+    fill: () -> Color,
+    modifier: Modifier = Modifier,
+    semantics: Modifier = Modifier
+) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val track = KozmosThemeTokens.primitivesColorsBackground200
-    val fill = KozmosThemeTokens.primitivesColorsTheme600
     Canvas(
         modifier
             .fillMaxWidth()
             .height(kozmosProgressBarHeight(KozmosProgressPlacement.Inline))
-            .kozmosProgressSemantics(fraction, getValueLabel)
+            .then(semantics)
             .clip(RoundedCornerShape(percent = 50))
     ) {
         drawRect(track)
-        val done = this.size.width * fraction
+        val done = this.size.width * fraction()
         if (done <= 0f) return@Canvas
         // Its moving end is round, as the bar's own ends are. It begins half
         // its round before the bar does, which the bar's clip cuts, so a
@@ -280,7 +300,7 @@ fun KozmosProgress(
         val round = this.size.height
         val width = done + round
         drawRoundRect(
-            fill,
+            fill(),
             topLeft = Offset(if (rtl) this.size.width - done else -round, 0f),
             size = Size(width, round),
             cornerRadius = CornerRadius(round / 2)
