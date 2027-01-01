@@ -241,3 +241,47 @@ test("an owned declaration under a scoped one of the same side is contested, how
     await page.close();
   }
 });
+
+// Two owned rules over one side, one written `padding` and the other
+// `padding-block-start`: the later is what the side computes, so the reading
+// is the later's. Read by each rule's own name until 1 Jan 2027, WayfindingCard's
+// title had its `kozmos-corner-title` lead put down to `kozmos-own-spacing`'s 0.
+test("two owned declarations of one side are one reading, the later's, however each is written", async () => {
+  const page = await browser.newPage();
+  try {
+    await page.setContent(
+      `<!doctype html><html><body>
+        <style>
+          .kozmos-none { padding: 0 }
+          .kozmos-lead { padding-block-start: 4px; padding-inline-start: 6px }
+        </style>
+        <div data-kozmos-root>
+        <p class="kozmos-none kozmos-lead">ltr</p>
+        <p class="kozmos-none kozmos-lead" dir="rtl">rtl</p>
+        </div>
+      </body></html>`,
+    );
+    await page.evaluate(installVueProbes);
+    const read = await page.evaluate(() =>
+      Object.entries(window.__kozmosVue.ownedDeclarations())
+        .map(([key, { value, selector }]) => [
+          key.match(/"(.*)" (.*)$/).slice(1).join(" "),
+          value,
+          selector,
+        ])
+        .sort(),
+    );
+    assert.deepEqual(read, [
+      ["ltr padding-bottom", "0px", ".kozmos-none"],
+      ["ltr padding-left", "6px", ".kozmos-lead"],
+      ["ltr padding-right", "0px", ".kozmos-none"],
+      ["ltr padding-top", "4px", ".kozmos-lead"],
+      ["rtl padding-bottom", "0px", ".kozmos-none"],
+      ["rtl padding-left", "0px", ".kozmos-none"],
+      ["rtl padding-right", "6px", ".kozmos-lead"],
+      ["rtl padding-top", "4px", ".kozmos-lead"],
+    ]);
+  } finally {
+    await page.close();
+  }
+});

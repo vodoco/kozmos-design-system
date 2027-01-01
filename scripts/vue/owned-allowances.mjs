@@ -25,13 +25,14 @@ export const FLEX_SIZED = [
 
 /**
  * Owned declarations that compute otherwise once @scope goes, in React as in
- * Vue. Counted only where the two readings differ: once the cause goes, the
+ * Vue, by the side of the box they set (`padding-block-start` is
+ * `padding-top`). Counted only where the two readings differ: once the cause goes, the
  * allowance fails.
  */
 export const MOVED_WITHOUT_SCOPE = [
   {
     selector: ".kozmos-corner-title",
-    properties: ["padding-block-start"],
+    properties: ["padding-top"],
     drawnBy: "vue-sdk-navigation-routesetuppanel--standalone",
     reason:
       "the lead over a corner's title is read from the title's own line (1lh), which a text utility makes 25 in RouteSummary (leading-tight), 28 in RouteSetupPanel (text-xl) and 20 in WayfindingCard (text-sm) where the owned line is 24: each lead is right for its line, and the title level with its button in each",
