@@ -40,6 +40,9 @@ What a route needs pressed is in view without a drag: while RoutePreviewPanel or
 than the panel, its buttons stay at the panel's edge and the rest scrolls under them, except in a sheet
 put away to `collapsed`. RouteSummary's End is in its first row.
 
+On the web a panel that scrolls and holds nothing to press, a route's steps for one, is a stop for a keyboard, named by
+`panelLabel`, and the arrows, Home and End scroll it.
+
 A side panel opens at the start (decision 297): the left in English, the right in a right-to-left
 page, as Pointr's web SDK opens its one panel, which holds the search and its categories, then the
 results, then a place's details, each in place of the last. Put the search inside the panel, in
@@ -587,8 +590,7 @@ any reading direction:
   each step, and where it will rest once it is let go.
 
 The panel's content is moved, not started again, when one of them puts it somewhere else. The sheet's
-grip is named by `panelHandleLabel`, and `panelDetentLabel` says where it is. Where the panel scrolls and holds
-nothing to press, a route's steps for one, its content is a stop too, named by `panelLabel`, and the arrows scroll it.
+grip is named by `panelHandleLabel`, and `panelDetentLabel` says where it is.
 
 A `controls` column too tall for the room over the sheet is not drawn there, with a logo or without. It
 is kept as it is, and is back once there is room.
