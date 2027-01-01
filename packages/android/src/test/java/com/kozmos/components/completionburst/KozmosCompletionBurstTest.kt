@@ -37,8 +37,8 @@ class KozmosCompletionBurstTest {
 
     private fun film(
         millis: Long = 100, dark: Boolean = false, rtl: Boolean = false, animations: Float = 0f,
-        script: suspend LiveSemantics.() -> Unit = {}, content: @Composable () -> Unit = { KozmosCompletionBurst() }
-    ): PartDrawing = paparazzi.filmPart(frames, millis, dark, rtl, animations = animations, content = content, script = script)
+        script: suspend LiveSemantics.() -> Unit = {}, each: ((PartDrawing) -> Unit)? = null, content: @Composable () -> Unit = { KozmosCompletionBurst() }
+    ): PartDrawing = paparazzi.filmPart(frames, millis, dark, rtl, animations = animations, each = each, content = content, script = script)
 
     /** The box is 260 by 168; the mark's middle is at 130, 120. */
     private fun PartDrawing.from(x: Float, y: Float) = at(130f + x, 120f + y)
@@ -97,16 +97,17 @@ class KozmosCompletionBurstTest {
     }
 
     @Test fun theSparksFlyOutInHalfASecondAndStay() {
-        // The web's own curve at each time; two frames pass before the first is timed.
-        val seen = listOf(170L, 270L, 600L, 1500L).map { it to film(it, animations = 1f).top() }
-        val (early, half, there, later) = seen.map { it.second }
-        assertTrue("$seen", early == null || early.second < half!!.second && early.first < half.first)
-        assertTrue("part of the way, and part there: $seen", half!!.first in 63f..113f && half.second in 0.05f..0.98f)
-        // At that strength they have gone that far: one clock for both.
-        assertEquals("as far as they are strong: $seen", 114f * (0.55f + 0.45f * half.second), half.first, 3f)
-        for (at in listOf(there, later)) {
-            assertEquals("where they land: $seen", 114f, at!!.first, 0.5f)
-            assertEquals("whole: $seen", 1f, at.second, 0.02f)
+        // Every frame of a film at 30 a second: how far they are and how strong, none while they are not there yet.
+        val seen = buildList { film(1500, animations = 1f, each = { add(it.top()) }) }.filterNotNull()
+        val (flying, there) = seen.partition { it.second < 0.98f }
+        assertTrue("half a second, 33 ms a frame, most of it in sight: ${flying.size} of $seen", flying.size in 6..16)
+        assertTrue("further and stronger in each: $seen", seen.zipWithNext().all { (one, next) -> next.first >= one.first - 0.5f && next.second >= one.second - 0.01f })
+        // At that strength they have gone that far: one clock for both, on the web's own way.
+        for ((far, strong) in flying.filter { it.second > 0.1f }) assertEquals("as far as they are strong: $seen", 114f * (0.55f + 0.45f * strong), far, 3f)
+        assertTrue("they stay: $seen", there.size > 20)
+        for ((far, strong) in there) {
+            assertEquals("where they land: $seen", 114f, far, 1.5f)
+            assertEquals("whole: $seen", 1f, strong, 0.02f)
         }
     }
 

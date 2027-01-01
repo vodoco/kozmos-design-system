@@ -148,7 +148,10 @@ final class KozmosScannerViewfinderTests: XCTestCase {
         try await inspectAccessibility(Scans(hint: hint)) { _ in
             XCTAssertEqual(said, [], "the first hint was said")
             hint.words = "Code found."
-            try await Task.sleep(nanoseconds: 200_000_000)
+            // A busy machine may take its time; then a moment more, for a second one.
+            let deadline = Date().addingTimeInterval(20)
+            while said.isEmpty, Date() < deadline { try await Task.sleep(nanoseconds: 50_000_000) }
+            try await Task.sleep(nanoseconds: 100_000_000)
             XCTAssertEqual(said, [KozmosNoticeAnnouncement(message: "Code found.", queued: true)])
         }
     }

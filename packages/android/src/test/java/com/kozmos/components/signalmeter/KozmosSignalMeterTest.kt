@@ -32,8 +32,8 @@ class KozmosSignalMeterTest {
     /** A meter 200 wide, at the last frame of [millis]. */
     private fun draw(
         dark: Boolean = false, rtl: Boolean = false, fontScale: Float = 1f, millis: Long = 200, animations: Float = 0f,
-        script: suspend LiveSemantics.() -> Unit = {}, meter: @Composable () -> Unit
-    ): PartDrawing = paparazzi.filmPart(frames, millis, dark, rtl, fontScale, animations, content = { Box(Modifier.width(200.dp)) { meter() } }, script = script)
+        script: suspend LiveSemantics.() -> Unit = {}, each: ((PartDrawing) -> Unit)? = null, meter: @Composable () -> Unit
+    ): PartDrawing = paparazzi.filmPart(frames, millis, dark, rtl, fontScale, animations, each = each, content = { Box(Modifier.width(200.dp)) { meter() } }, script = script)
 
     /** The web's own colours, read off its picture: light, then dark. */
     private val tones = mapOf(
@@ -137,24 +137,25 @@ class KozmosSignalMeterTest {
     @Test fun itMovesToANewValueAndColourIn150MsAndIsThereAtOnceWithTheAnimationsOff() {
         var value by mutableFloatStateOf(10f)
         var tone by mutableStateOf(KozmosEmotion.Danger)
-        fun after(millis: Long, animations: Float): Pair<Float, PartDrawing> {
+        /** Where the bar ends and its colour, in every frame of a film at 30 a second. */
+        fun moments(animations: Float): List<Pair<Float, Int>> = buildList {
             value = 10f; tone = KozmosEmotion.Danger
-            val drawn = draw(millis = 400 + millis, animations = animations, script = { frames(10); value = 90f; tone = KozmosEmotion.Success }) {
-                KozmosSignalMeter("Signal strength", value, tone = tone)
-            }
-            // Where the track begins: the fill's own colour moves too.
-            val end = (0..800).map { it / 4f }.first { it >= 199.5f || DrawnPixels.matches(drawn.at(it, 4f), 0xFFC7CAD1.toInt(), 3) && it > 3f }
-            return end to drawn
+            draw(
+                millis = 1000, animations = animations, script = { frames(5); value = 90f; tone = KozmosEmotion.Success },
+                // Where the track begins: the fill's own colour moves too.
+                each = { drawn -> add((0..800).map { it / 4f }.first { it >= 199.5f || DrawnPixels.matches(drawn.at(it, 4f), 0xFFC7CAD1.toInt(), 3) && it > 3f } to drawn.at(10f, 4f)) }
+            ) { KozmosSignalMeter("Signal strength", value, tone = tone) }
         }
-        // The script's ten frames and the two before them are 400 ms of a film at 30 a second.
-        val (half, moving) = after(70, 1f)
-        assertTrue("part of the way: $half", half in 30f..170f)
-        assertTrue("its colour too: ${DrawnPixels.hex(moving.at(10f, 4f))}", listOf(0xFFB01736, 0xFF14653D).none { DrawnPixels.matches(moving.at(10f, 4f), it.toInt(), 3) })
-        val (end, there) = after(300, 1f)
-        assertEquals("there", 180f, end, 0.6f)
-        assertTrue(DrawnPixels.matches(there.at(10f, 4f), 0xFF14653D.toInt(), 3))
-        val (still, at) = after(70, 0f)
-        assertEquals("at once", 180f, still, 0.6f)
-        assertTrue(DrawnPixels.matches(at.at(10f, 4f), 0xFF14653D.toInt(), 3))
+        val moved = moments(1f)
+        assertEquals("it was at 10: $moved", 20f, moved.first().first, 0.6f)
+        assertEquals("it is at 90: $moved", 180f, moved.last().first, 0.6f)
+        assertTrue(DrawnPixels.matches(moved.last().second, 0xFF14653D.toInt(), 3))
+        val between = moved.filter { it.first in 21f..179f }
+        assertTrue("on its way for 150 ms, 33 a frame: $between", between.size in 2..5)
+        assertEquals("one way: $between", between.sortedBy { it.first }, between)
+        assertTrue("its colour too: $between", between.any { (_, ink) -> listOf(0xFFB01736, 0xFF14653D).none { DrawnPixels.matches(ink, it.toInt(), 3) } })
+        val still = moments(0f)
+        assertEquals("at once: $still", 180f, still.last().first, 0.6f)
+        assertTrue("and never between: $still", still.none { it.first in 21f..179f })
     }
 }
