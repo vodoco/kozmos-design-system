@@ -3904,6 +3904,28 @@ final class InteractionTests: XCTestCase {
         received("action")
     }
 
+    /// The shutter is 72 to press. Busy from the first press, it is read as
+    /// dimmed, hears no second one, and the close still works.
+    func testACamerasShutterHearsOnePressWhileItIsBusy() {
+        launch("camera-viewfinder")
+        let shutter = app.buttons["Take the photo"]
+        XCTAssertTrue(shutter.waitForExistence(timeout: 3))
+        XCTAssertEqual(app.images["Keep the beacon inside the square"].frame.width, 326, accuracy: 0.5)
+        XCTAssertEqual(shutter.frame.width, 72, accuracy: 0.5)
+        XCTAssertEqual(shutter.frame.height, 72, accuracy: 0.5)
+        XCTAssertTrue(shutter.isEnabled)
+        let middle = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: shutter.frame.midX, dy: shutter.frame.midY))
+        // Its edge, inside the ring and outside the disc, takes the press too.
+        middle.withOffset(CGVector(dx: 30, dy: 0)).tap()
+        let busy = app.buttons["Taking the photo"]
+        XCTAssertTrue(busy.waitForExistence(timeout: 3))
+        XCTAssertFalse(busy.isEnabled)
+        middle.tap()
+        middle.tap()
+        app.buttons["Close the camera without a photo"].tap()
+        received("shutter|close")
+    }
+
     // MARK: GAP-324: a dot on the control to press
 
     /// Whether the dot is on the corner of the control, by its middle: theme

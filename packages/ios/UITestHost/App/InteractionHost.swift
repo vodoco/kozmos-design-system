@@ -25,7 +25,7 @@ struct InteractionHost: App {
 /// Parts that reach the screen's edges: the fixture is the whole screen, with
 /// what it was told small at its foot. "-dark" and "-rtl" after any of them.
 private struct WholeScreenFixture: View {
-    static let scenarios = ["map-header-scrim", "scanner-viewfinder"]
+    static let scenarios = ["map-header-scrim", "scanner-viewfinder", "camera-viewfinder"]
     let scenario: String
     @State private var events: [String] = []
 
@@ -110,11 +110,13 @@ private struct MapHeaderScrimFixture: View {
 }
 
 /// A viewfinder over a wall, a stand-in for the camera's picture: "-white" a
-/// white one, "-low" in a box 300 tall. Its action finds a code.
+/// white one, "-low" in a box 300 tall. The scanner's action finds a code, and
+/// the camera is busy from its shutter's first press.
 private struct ViewfinderFixture: View {
     let scenario: String
     let record: (String) -> Void
     @State private var detected = false
+    @State private var busy = false
 
     private var wall: some View {
         let white = scenario.hasSuffix("-white")
@@ -140,8 +142,28 @@ private struct ViewfinderFixture: View {
         }
     }
 
+    private var camera: some View {
+        KozmosCameraViewfinder(
+            title: "Photo of the beacon", closeLabel: "Close the camera without a photo", frameLabel: "Keep the beacon inside the square",
+            hint: "Frame the beacon with its label in view.", shutterLabel: busy ? "Taking the photo" : "Take the photo", busy: busy,
+            onShutter: {
+                record("shutter")
+                busy = true
+            },
+            onClose: { record("close") }
+        ) {
+            wall
+        }
+    }
+
     var body: some View {
-        if scenario.hasSuffix("-low") { scanner.frame(height: 300) } else { scanner }
+        if scenario.hasPrefix("camera") {
+            camera
+        } else if scenario.hasSuffix("-low") {
+            scanner.frame(height: 300)
+        } else {
+            scanner
+        }
     }
 }
 

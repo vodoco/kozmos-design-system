@@ -26,6 +26,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     but for a clear square of 250, a close button and a title, and a card with a hint and one action. Your app opens the
     camera, gives its picture as `feed`, reads the code and passes `detected`. It runs to the screen's edges. At the
     largest text the square grows smaller first, then it all scrolls.
+  - **`KozmosCameraViewfinder`** (GAP-246) is the same over a camera that takes a photo: a clear square of 326 and, under
+    the card, a shutter of 72 with your words under it. Your app takes the picture when `onShutter` is called and passes
+    `busy` until it has it: an arc turns on the shutter, which keeps its focus and hears no second press.
 - **The assistant says what it is doing** (GAP-619). `KozmosAIMessage(status: .streaming, activity: "Looking through this
 building")`, new: until the reply's first word is here the bubble holds those words, with a light in the assistant's
   colours passing over them from the reading side. They are plain and still under Reduce Motion, and from the first word
