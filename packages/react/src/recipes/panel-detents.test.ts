@@ -81,6 +81,25 @@ describe("panel detents", () => {
     ).toEqual(["content"]);
   });
 
+  it("keeps the content's own of two as tall to the pixel, whichever is less", () => {
+    // A tablet's fifth is 238.8, and a content is read in whole pixels: read
+    // once at 239, the put away height stayed, and stretched what it holds.
+    for (const contentHeight of [238, 238.6, 239, 239.4])
+      expect(
+        orderPanelDetents(["content", "collapsed"], 1194, {
+          contentHeight,
+          hugs: true,
+        }),
+        String(contentHeight),
+      ).toEqual(["content"]);
+    expect(
+      orderPanelDetents(["content", "collapsed"], 1194, {
+        contentHeight: 241,
+        hugs: true,
+      }),
+    ).toEqual(["collapsed", "content"]);
+  });
+
   it("clamps a fraction to the usable range and a height to the shell", () => {
     expect(panelDetentHeight({ fraction: 0.05 }, 800)).toBe(96);
     expect(panelDetentHeight({ fraction: 0.99 }, 800)).toBe(752);

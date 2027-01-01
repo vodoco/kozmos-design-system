@@ -445,7 +445,7 @@ interface MapOcclusion {
 - `anchoredCollapsedHeight`: `(peekBottom: number, shellHeight: number) => number`. The collapsed detent when the content marks a peek anchor.
 - `panelDetentHeight`: `(detent: PanelDetent, shellHeight: number, measures?: PanelDetentMeasures) => number`. A detent's height in a shell of `shellHeight` pixels.
 - `panelDetentEquals`: `(a: PanelDetent, b: PanelDetent) => boolean`.
-- `orderPanelDetents`: `(detents: readonly PanelDetent[], shellHeight: number, measures?: PanelDetentMeasures) => PanelDetent[]`. The offered detents in ascending height, one per distinct height.
+- `orderPanelDetents`: `(detents: readonly PanelDetent[], shellHeight: number, measures?: PanelDetentMeasures) => PanelDetent[]`. The offered detents in ascending height, one per distinct height, to the pixel.
 - `nearestPanelDetent`: `(detents: readonly PanelDetent[], height: number, shellHeight: number, measures?: PanelDetentMeasures) => PanelDetent | undefined`. The offered detent closest to a height: where a drag snaps once it ends.
 - `PanelDragKind` (type). What a drag that starts on the sheet does, decided once at its first move.
 
