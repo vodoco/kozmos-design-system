@@ -29,6 +29,7 @@ import {
   POI_RESULT_BREAKDOWN_CLASS,
   POI_RESULT_CATEGORY_CLASS,
   POI_RESULT_CURRENT_FLOOR_DOT_CLASS,
+  POI_RESULT_HEADING_CLASS,
   POI_RESULT_INLINE_NUMBER_ROW_CLASS,
   POI_RESULT_INLINE_TAB_CLASS,
   POI_RESULT_LANGUAGE_NOT_LISTED_CLASS,
@@ -38,12 +39,11 @@ import {
   POI_RESULT_NUMBER_NAME_CLASS,
   POI_RESULT_SELECT_CLASS,
   POI_RESULT_STAR_CLASS,
+  POI_RESULT_START_CLASS,
   POI_RESULT_SUMMARY_CLASS,
   POI_RESULT_TAB_CLASS,
-  POI_RESULT_TRAILING_CLASS,
   POI_RESULT_TRUNCATE_CLASS,
   POI_RESULT_UNAVAILABLE_CLASS,
-  POI_RESULT_WORDS_CLASS,
   poiResultAttributeClasses,
   poiResultAttributes,
   poiResultAvailabilityClasses,
@@ -57,6 +57,8 @@ import {
   poiResultTab,
   poiResultTimeClasses,
   poiResultTimeSucceeds,
+  poiResultTrailingClasses,
+  poiResultWordsClasses,
   travelEstimateBreakdownLabel,
 } from "#kozmos-recipes";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
@@ -247,6 +249,8 @@ export const KozmosPOIResultCard = defineComponent({
       const showActions = available && actions.length + hostActions.length > 0;
       const actionsId = `${id}-actions`;
       const attributes = poiResultAttributes(poi);
+      // With neither a logo nor a time the SDK's words have the whole width.
+      const hasEnd = !!(poi.logo || result.travelEstimate);
 
       const name = h(
         "span",
@@ -284,9 +288,10 @@ export const KozmosPOIResultCard = defineComponent({
           )
         : null;
 
-      const words: (VNode | string | null)[] = [];
+      // The name, and its number before it.
+      const heading: (VNode | string)[] = [];
       if (sdk && (number !== undefined || tab))
-        words.push(
+        heading.push(
           h("span", { class: POI_RESULT_NUMBER_NAME_CLASS }, [
             [number, tab?.kind !== "number" ? tab?.label : undefined]
               .filter(Boolean)
@@ -299,11 +304,11 @@ export const KozmosPOIResultCard = defineComponent({
         // The number leads the result's name, "2, Burger King": the tab that
         // draws it is decorative. The space after it keeps WebKit from
         // running it into the name.
-        words.push(
+        heading.push(
           h("span", { class: POI_RESULT_NUMBER_NAME_CLASS }, `${number},`),
           " ",
         );
-      words.push(
+      heading.push(
         !sdk && appearance === "row" && number !== undefined
           ? // A row in a group has no edge to hang a tab from, so its number
             // stands before its name, painted as the tab is.
@@ -323,6 +328,9 @@ export const KozmosPOIResultCard = defineComponent({
             ])
           : name,
       );
+      const words: (VNode | string)[] = sdk
+        ? [h("span", { class: POI_RESULT_HEADING_CLASS }, heading)]
+        : [...heading];
       if (poi.categoryLabel)
         words.push(
           h("span", { class: POI_RESULT_CATEGORY_CLASS }, poi.categoryLabel),
@@ -406,29 +414,41 @@ export const KozmosPOIResultCard = defineComponent({
           ),
         );
 
-      const trailing = h("span", { class: POI_RESULT_TRAILING_CLASS }, [
-        poi.logo
-          ? h("img", {
-              alt: poi.logo.alt,
-              class: POI_RESULT_LOGO_CLASS,
-              src: poi.logo.src,
-            })
-          : null,
-        result.travelEstimate
-          ? h(
-              "span",
-              {
-                class: cn(
-                  poiResultTimeClasses(poiResultTimeSucceeds(band, bandLabel)),
-                ),
-              },
-              bandLabel || result.travelEstimate.durationLabel,
-            )
-          : null,
-        breakdownLabel
-          ? h("span", { class: POI_RESULT_BREAKDOWN_CLASS }, breakdownLabel)
-          : null,
-      ]);
+      const wordsColumn = h(
+        "span",
+        {
+          class: cn(poiResultWordsClasses({ sdk, hasTab: !!tab, hasEnd })),
+        },
+        words,
+      );
+
+      const trailing = () =>
+        h("span", { class: cn(poiResultTrailingClasses(sdk)) }, [
+          poi.logo
+            ? h("img", {
+                alt: poi.logo.alt,
+                class: POI_RESULT_LOGO_CLASS,
+                src: poi.logo.src,
+              })
+            : null,
+          result.travelEstimate
+            ? h(
+                "span",
+                {
+                  class: cn(
+                    poiResultTimeClasses(
+                      sdk,
+                      poiResultTimeSucceeds(band, bandLabel),
+                    ),
+                  ),
+                },
+                bandLabel || result.travelEstimate.durationLabel,
+              )
+            : null,
+          breakdownLabel
+            ? h("span", { class: POI_RESULT_BREAKDOWN_CLASS }, breakdownLabel)
+            : null,
+        ]);
 
       const actionLabel = (label: string) =>
         h("span", { class: POI_RESULT_ACTION_LABEL_CLASS }, label);
@@ -551,7 +571,6 @@ export const KozmosPOIResultCard = defineComponent({
                     type: "button",
                   },
                   [
-                    sdk ? cornerTab : null,
                     h(
                       "span",
                       {
@@ -560,12 +579,18 @@ export const KozmosPOIResultCard = defineComponent({
                             sdk,
                             appearance,
                             hasTab: !!tab,
+                            hasEnd,
                           }),
                         ),
                       },
                       [
-                        h("span", { class: POI_RESULT_WORDS_CLASS }, words),
-                        trailing,
+                        sdk
+                          ? h("span", { class: POI_RESULT_START_CLASS }, [
+                              cornerTab,
+                              wordsColumn,
+                            ])
+                          : wordsColumn,
+                        !sdk || hasEnd ? trailing() : null,
                       ],
                     ),
                   ],
