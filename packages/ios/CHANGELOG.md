@@ -31,7 +31,6 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   as MapLibre's own takes them, `fillColor` for `fill-color` and a `UIColor` for a colour. A map's layer cannot follow the
   colour scheme, so its colours are given for one, `KozmosMapChartColours(in: colorScheme)`: reckon the chart again when it
   changes.
-  ||||||| base
 - **Parts for an app that installs and finds things**, such as beacons. All are new, or off until you pass them.
   - **`KozmosLocationPin(label:status:)`** (GAP-240) is a marker that isn't a search result: a disc of 28 in the tone of
     its state, `.success`, `.alert`, `.danger` or `.neutral`, with a glyph of its own, or your `icon`, and its centre on
