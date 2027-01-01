@@ -1,0 +1,67 @@
+/* OnScreenKeyboard (decisions 353 and 354). A letter is one of `--kz-keys`
+   across the row, which is as many as its widest row has, so every letter is
+   as wide as every other. The keys that are not letters share what is left.
+   Those take the subtle neutral button's fill, and a letter half of it, which
+   is background/50 in light and /100 in dark. */
+@kozmos-owned {
+  .kozmos-keyboard {
+    --kz-key: calc((100% + 6px) / var(--kz-keys));
+    display: grid;
+    gap: 6px;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  .kozmos-keyboard-row {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+  }
+  /* Its corner is a panel's less the 12 it stands in from the edge. */
+  .kozmos-keyboard-key {
+    @apply text-xl font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+    flex: 0 0 calc(var(--kz-key) - 6px);
+    min-width: 0;
+    min-height: 3rem;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: calc((var(--semantics-radius-panel) - 12) * 1px);
+    padding: 0;
+    --kz-fill: color-mix(
+      in srgb,
+      var(--components-subtle-buttons-neutral-button-background-idle) 50%,
+      var(--primitives-colors-background-0)
+    );
+    outline: 1px solid transparent;
+    outline-offset: -1px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .kozmos-keyboard-side {
+    @apply text-base;
+    flex: 1 0 calc(1.5 * var(--kz-key) - 6px);
+    --kz-fill: var(--components-subtle-buttons-neutral-button-background-idle);
+  }
+  .kozmos-keyboard-side svg {
+    width: 1.375rem;
+    height: 1.375rem;
+  }
+  .kozmos-keyboard-key:active {
+    --kz-fill: var(
+      --components-subtle-buttons-neutral-button-background-pressed
+    );
+  }
+  .kozmos-keyboard-key:not(.kozmos-button-default) {
+    background-color: var(--kz-fill);
+    color: var(--primitives-colors-foreground-0);
+  }
+  .kozmos-keyboard-space {
+    flex: 99 1 0%;
+  }
+  .kozmos-keyboard-enter {
+    @apply text-base font-semibold;
+    flex: 1 0 auto;
+    min-width: calc(2.25 * var(--kz-key) - 6px);
+    padding-inline: 0.75rem;
+  }
+}

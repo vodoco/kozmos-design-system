@@ -19,6 +19,8 @@
 /* After the popover's rules, which the step card's own outweigh by class. */
 @import "./styles/owned-tour-step.css";
 @import "./styles/owned-hotspot.css";
+/* After the Button's rules, whose fill its Enter takes. */
+@import "./styles/owned-kiosk.css";
 /* After the Button's rules, which a modal close's place outweighs by order. */
 @import "./styles/owned-overlays.css";
 /* After every part whose corner button it places. */

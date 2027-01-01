@@ -101,6 +101,7 @@ export * from "./navigation-announcer";
 export * from "./navigation-item";
 export * from "./notice";
 export * from "./number-input";
+export * from "./on-screen-keyboard";
 export * from "./option";
 export * from "./otp-input";
 export * from "./page-header";

@@ -102,6 +102,7 @@ export * from "./components/BrowseCategoriesPanel";
 export * from "./components/RouteOptionCard";
 export * from "./components/RoutePreviewPanel";
 export * from "./components/BottomSheet/BottomSheet";
+export * from "./components/OnScreenKeyboard/OnScreenKeyboard";
 export * from "./components/OTPInput/OTPInput";
 export * from "./components/Rating/Rating";
 export * from "./components/FileUpload/FileUpload";
