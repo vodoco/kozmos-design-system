@@ -1701,6 +1701,29 @@
       ]
     },
     {
+      "file": "apps/docs/stories/examples/Kiosk.stories.tsx",
+      "id": "examples-kiosk",
+      "title": "Examples/Kiosk/From search to route",
+      "exports": [
+        "TryIt",
+        "Wide",
+        "WideTyping",
+        "WideResults",
+        "WidePlace",
+        "WideRoute",
+        "WideNextFloor",
+        "WideInformation",
+        "WideStillThere",
+        "Upright",
+        "UprightTyping",
+        "UprightResults",
+        "UprightPlace",
+        "UprightRoute",
+        "UprightStepFree",
+        "UprightInformation"
+      ]
+    },
+    {
       "file": "apps/docs/stories/examples/MapBrowseFlow.stories.tsx",
       "id": "examples-map-browse-flow",
       "title": "Examples/Map browsing/Browse and select",

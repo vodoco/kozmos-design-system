@@ -120,6 +120,13 @@ It forwards its ref to `HTMLElement`. Its props are `POIDetailPanelProps`, which
 - `readLessLabel`: `string`, optional, default `"Read less"`.
 - `tagsLabel`: `string`, optional, default `"Tags"`.
 - `presentation`: `"inline" | "sheet" | "panel"`, optional, default `"inline"`.
+- `columns`: `1 | 2`, optional, default `1`.
+
+  2 stands what is under the place's facts, its `children` among it, beside
+  them, in a card wide enough for both: a wide kiosk's, say. The name and
+  the card's buttons stay across the top. A card with less room, or larger
+  text, keeps the one column.
+
 - `titleLevel`: `2 | 3`, optional, default `2`.
 - `children`: `React.ReactNode`, optional.
 

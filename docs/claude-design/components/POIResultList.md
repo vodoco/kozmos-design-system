@@ -142,6 +142,13 @@ It forwards its ref to `HTMLElement`. Its props are `POIResultListProps`, which 
   Featured or badge labels. Legacy presentation retains its old precedence.
   POIResultCard's `numbered`, given to every card.
 
+- `columns`: `1 | 2`, optional, default `1`.
+
+  How many results stand side by side, in a list wide enough for them: 2 on
+  a wide kiosk's card, say. They read across, then down. A list with less
+  room, or larger text, draws one under another, and a group always takes
+  the whole row.
+
 - `presentationStyle`: `POIResultCardProps["presentationStyle"]`, optional.
 
   Forward the SDK presentation consistently to standalone results and groups.
