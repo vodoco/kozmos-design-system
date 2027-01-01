@@ -2809,7 +2809,8 @@ private struct ThreadPlaceFixture: View {
             await frames(6)
             let to = scroll.contentOffset.y - 200
             reply += " The ramp is past the lifts, by gate \(trial)."
-            try? await Task.sleep(nanoseconds: UInt64(trial % 20) * 1_000_000)
+            // At 0, in the same turn of the run loop as the growth.
+            if trial % 20 > 0 { try? await Task.sleep(nanoseconds: UInt64(trial % 20) * 1_000_000) }
             scroll.setContentOffset(CGPoint(x: 0, y: to), animated: false)
             await frames(6)
             if abs(scroll.contentOffset.y - to) > 1 { undone.append(trial % 20) }

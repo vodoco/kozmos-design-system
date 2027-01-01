@@ -18,6 +18,35 @@ import SwiftUI
     weak var view: NSScrollView?
     #endif
 
+    /// Where the scroll view was at the last report that had the reader where
+    /// it has them, and the turns' top in that report.
+    private var agreed: (offset: CGFloat, top: CGFloat)?
+
+    /// `report` with the reader where the scroll view has them. SwiftUI lays a
+    /// change out before it has heard of a scroll made in the same turn of the
+    /// run loop, so a report of a thread that grew says the reader is still at
+    /// the end they have just left. Only a move up is read from the scroll
+    /// view, and only while the reports have the turns where they were: as
+    /// SwiftUI scrolls by itself, it is the scroll view that comes after.
+    func caughtUp(_ report: KozmosThreadReport) -> KozmosThreadReport {
+        guard let top = report.top, let offset else { return report }
+        guard let agreed, abs(top - agreed.top) <= 0.5, offset < agreed.offset - 0.5 else {
+            agreed = (offset, top)
+            return report
+        }
+        return report.scrolled(by: offset - agreed.offset)
+    }
+
+    private var offset: CGFloat? {
+        #if canImport(UIKit) && !os(watchOS)
+        return view?.contentOffset.y
+        #elseif canImport(AppKit)
+        return view?.contentView.bounds.minY
+        #else
+        return nil
+        #endif
+    }
+
     /// Moves the scroll by `distance`, down where it is more than none.
     /// False where there is no scroll view to move.
     func move(by distance: CGFloat) -> Bool {
