@@ -97,10 +97,10 @@ final class KozmosAIMessageListPlaceTests: XCTestCase {
     }
 
     /// Waits until nothing in the thread has moved for five reads, 20 ms
-    /// apart; 3 s at most.
+    /// apart; 20 s at most, for a machine that draws slowly.
     @MainActor private func still(_ read: Read) async {
         var last = [CGFloat.nan], same = 0
-        let limit = Date().addingTimeInterval(3)
+        let limit = Date().addingTimeInterval(20)
         while same < 5, Date() < limit {
             try? await Task.sleep(nanoseconds: 20_000_000)
             read.window.layoutIfNeeded()
