@@ -79,6 +79,19 @@ async function geometry(page, id, density, { strip = false } = {}) {
   assert.equal(await shown.jsonValue(), "the story", `${id} did not render`);
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  // A page counts as idle once, and a slow machine asks for a story's picture
+  // after that. Each is loaded, or has failed and given its place to the
+  // part's own stand-in, before anything is measured.
+  await page.evaluate(async () => {
+    await Promise.all(
+      [...document.images].map((image) =>
+        image.decode().catch(() => undefined),
+      ),
+    );
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
+  });
   if (strip)
     await page.evaluate(
       () =>
