@@ -45,6 +45,20 @@
   [data-kozmos-density="kiosk"] > span[style*="absolute"] > svg {
     zoom: var(--kozmos-zoom);
   }
+  /* The popper reads it once, as the popup opens, and a popup that grows or
+     slides in is such a box itself until it has done so: its arrow was left
+     where a smaller popup's would be. One with an arrow only fades. Stronger
+     than the utilities that move it, and weaker than what stops all motion. */
+  [data-kozmos-density="kiosk"][data-state]:has(
+      > span[style*="absolute"] > svg
+    ) {
+    animation-name: crossfade;
+  }
+  [data-kozmos-density="kiosk"][data-state="closed"]:has(
+      > span[style*="absolute"] > svg
+    ) {
+    animation-direction: reverse;
+  }
 }
 /* OnScreenKeyboard (decisions 353 and 354). A letter is one of `--kz-keys`
    across the row, which is as many as its widest row has, so every letter is
