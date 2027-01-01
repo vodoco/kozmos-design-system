@@ -605,8 +605,13 @@ struct KozmosIndeterminateBar: View {
 /// VoiceOver it is still the system's progress bar: named, with its value as
 /// a percentage, or in the product's words.
 struct KozmosValueBar: View {
+    /// The fill where no tone says otherwise: the theme's.
+    static let themed = KozmosColors.primitivesColorsTheme600
+
     let placement: KozmosProgressPlacement
     let fraction: Double
+    /// What fills it: `KozmosSignalMeter`'s tone, else the theme's.
+    var fill: Color = KozmosValueBar.themed
     var accessibilityName: String = "Progress"
     var spokenValue: String?
 
@@ -616,7 +621,7 @@ struct KozmosValueBar: View {
                 Rectangle().fill(KozmosColors.primitivesColorsBackground200)
                 // Round where it ends: its start is under the bar's own.
                 KozmosProgressBarShape(placement: placement)
-                    .fill(KozmosColors.primitivesColorsTheme600)
+                    .fill(fill)
                     .frame(width: geometry.size.width * CGFloat(fraction) + placement.height / 2)
                     .padding(.leading, -placement.height / 2)
             }
