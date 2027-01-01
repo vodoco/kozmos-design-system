@@ -25,6 +25,8 @@ public struct KozmosRoutePreviewPanel<StatusContent: View, AlertContent: View>: 
     @Environment(\.kozmosPanelFitsContent) private var panelFitsContent
     /// The room the options have, once drawn.
     @State private var room: CGFloat?
+    /// 16 as the reader's text size has it.
+    @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 16
 
     private let destinationName: String
     private let destinationLabel: String
@@ -116,7 +118,17 @@ public struct KozmosRoutePreviewPanel<StatusContent: View, AlertContent: View>: 
     /// next one shows beside it.
     private var optionWidth: CGFloat {
         guard let room, room > 0 else { return 224 }
-        return min(224, max(0, room - 2 * KozmosDimensions.primitivesLayoutSpacing200) * 0.78)
+        return Self.optionWidth(options.count, in: max(0, room - 2 * KozmosDimensions.primitivesLayoutSpacing200), textScale: textScale / 16)
+    }
+
+    /// Two ways share the row in a panel under 381 wide, narrower than a phone
+    /// 402 wide is, each 136 or more: the second was cut, with nothing after it
+    /// to go on to (GAP-653). Larger text needs more than half the row, and
+    /// keeps an option's own width.
+    static func optionWidth(_ count: Int, in row: CGFloat, textScale: CGFloat = 1) -> CGFloat {
+        let own = min(224, row * 0.78)
+        guard count == 2, row <= 348.8 else { return own }
+        return min(own, max(136 * textScale, (row - KozmosDimensions.primitivesLayoutSpacing150) / 2))
     }
 
     public var body: some View {

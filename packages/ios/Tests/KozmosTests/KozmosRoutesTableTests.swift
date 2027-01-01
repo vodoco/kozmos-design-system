@@ -488,8 +488,10 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
         }
 
         /// The part 16 in from the page's corner, as wide as a phone's screen.
-        func draw(_ view: some View, height: CGFloat, inset: CGFloat = 16) async throws -> Look {
-            let placed = view.frame(width: 402 - 2 * inset).padding(inset)
+        /// `side` is how far in from its sides alone.
+        func draw(_ view: some View, height: CGFloat, inset: CGFloat = 16, side: CGFloat? = nil) async throws -> Look {
+            let side = side ?? inset
+            let placed = view.frame(width: 402 - 2 * side).padding(.vertical, inset).padding(.horizontal, side)
             return Look(scene: try await PlaceScene.draw(placed, width: 402, height: height, scheme: scheme, direction: direction), width: 402, direction: direction)
         }
         /// The same in a window, once it has settled and `press` is pressed.
@@ -767,10 +769,12 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
         }
     }
 
+    /// From side to side of the phone, as the panel is in its sheet: two ways
+    /// share the row of a narrower one (GAP-653).
     @MainActor func testAPreviewStandsAsTheTableSays() async throws {
-        let panel = CGRect(x: 16, y: 16, width: 370, height: Self.previewTall("rest"))
+        let panel = CGRect(x: 0, y: 16, width: 402, height: Self.previewTall("rest"))
         try await reads("RoutePreviewPanel") { r in
-            let look = try await r.draw(Self.preview("rest"), height: panel.height + 32)
+            let look = try await r.draw(Self.preview("rest"), height: panel.height + 32, side: 0)
             let caption = try look.text("TO"), name = try look.text("Gate 12")
             let across = CGRect(x: 150, y: name.maxY + 2, width: 20, height: 40)
             let line = try look.line(in: across), foot = try look.line(in: CGRect(x: 150, y: panel.maxY - 90, width: 20, height: 80))
@@ -797,12 +801,12 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
             let back = try look.box(Self.subtle, in: CGRect(x: panel.minX, y: foot.maxY + 1, width: 66, height: panel.maxY - foot.maxY - 1))
             try r.hold("RoutePreviewPanel Back / rest", in: look, ["start": back.minX - panel.minX, "over": back.minY - foot.maxY, "under": panel.maxY - back.maxY])
             for state in ["rest", "waiting", "failed", "none chosen"] {
-                let look = try await r.draw(Self.preview(state), height: Self.previewTall(state) + 32)
+                let look = try await r.draw(Self.preview(state), height: Self.previewTall(state) + 32, side: 0)
                 let go = try look.block(state == "rest" ? Self.theme500 : Self.greyFill, in: CGRect(x: back.maxX + 2, y: 16 + Self.previewTall(state) - 74, width: panel.maxX - back.maxX, height: 74))
                 try r.hold("RoutePreviewPanel Continue / \(state)", in: look, ["after": go.minX - back.maxX, "end": panel.maxX - go.maxX])
             }
             for state in ["waiting", "failed", "no route"] {
-                let look = try await r.draw(Self.preview(state), height: Self.previewTall(state) + 32)
+                let look = try await r.draw(Self.preview(state), height: Self.previewTall(state) + 32, side: 0)
                 let words = try look.text("One moment")
                 let box = try look.box(Self.subtle, in: CGRect(x: panel.minX + 2, y: line.maxY + 4, width: panel.width - 4, height: 92))
                 XCTAssertEqual(box.minX - panel.minX, 16, accuracy: 0.6, state)
@@ -831,11 +835,13 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
     }
 
     /// The options are as tall as the tallest of them, and in a narrow panel
-    /// narrower, so the next one still shows.
+    /// narrower, so the next one still shows. Two of them share the row of a
+    /// panel under 381 wide, each 136 or more (GAP-653).
     @MainActor func testAPreviewsOptionsShareTheirRow() async throws {
-        for (width, wide) in [(CGFloat(370), CGFloat(224)), (280, 248 * 0.78)] {
+        for (width, ways, wide) in [(CGFloat(370), 3, CGFloat(224)), (280, 3, 248 * 0.78), (402, 2, 224), (353, 2, 154.5), (280, 2, 136)] {
+            let options = [Self.route(selected: true, warning: "A lift is shut on the way"), Self.route("other", "Quiet"), Self.route("third", "Dry")]
             let panel = KozmosRoutePreviewPanel(
-                destinationName: "Gate 12", options: [Self.route(selected: true, warning: "A lift is shut on the way"), Self.route("other", "Quiet")], status: .ready,
+                destinationName: "Gate 12", options: Array(options.prefix(ways)), status: .ready,
                 backLabel: "Back", continueLabel: "Go", onOptionSelect: { _ in }, onBack: {}, onContinue: { _ in }
             ).frame(width: width, height: 360)
             let scene = try await PlaceScene.draw(panel, width: width, height: 360)
@@ -843,12 +849,12 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
             let row = CGRect(x: 0, y: 84, width: width, height: 190)
             let one = try look.box(Self.theme600, in: CGRect(x: 0, y: row.minY, width: 16 + wide + 4, height: row.height))
             let next = try look.box(Self.subtle, in: CGRect(x: one.maxX + 4, y: one.minY - 10, width: width - one.maxX - 4, height: one.height + 20))
-            XCTAssertEqual(one.width, wide, accuracy: 0.7, "\(width) wide")
+            XCTAssertEqual(one.width, wide, accuracy: 0.7, "\(ways) in \(width)")
             XCTAssertGreaterThan(one.height, 100, "the warning makes it taller")
-            XCTAssertEqual(next.height, one.height, accuracy: 0.7, "\(width) wide")
+            XCTAssertEqual(next.height, one.height, accuracy: 0.7, "\(ways) in \(width)")
             // The quiet one's time is at its own foot.
             let times = scene.texts.filter { $0.words == "4 min" }.compactMap(\.baselines.last)
-            XCTAssertEqual(times.count, 2)
+            XCTAssertEqual(times.count, ways)
             XCTAssertGreaterThan(times.max() ?? 0, one.maxY - 24)
         }
     }
