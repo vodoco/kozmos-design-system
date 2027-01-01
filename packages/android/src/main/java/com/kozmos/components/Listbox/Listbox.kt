@@ -53,6 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.composed
 import com.kozmos.components.aimessagelist.kozmosHairline
 import androidx.compose.ui.Alignment
@@ -191,6 +192,7 @@ fun KozmosListbox(
 )
 
 /** [KozmosListbox]. With [followsActive] its active row is brought into view, for a field whose arrows move it. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun KozmosListboxRows(
     options: List<KozmosListboxOption>,
@@ -212,10 +214,24 @@ internal fun KozmosListboxRows(
     // moves its own is told anew from there.
     val active = remember(activeValue) { arrayOf(activeValue) }
     val tell by rememberUpdatedState(onActiveValueChange)
+    // The one a mouse came over, or the focus: it is seen already, and a list
+    // that moved under the mouse would put it over the next.
+    val reached = remember { arrayOfNulls<String>(1) }
     fun activate(value: String) {
         if (value == active[0]) return
         active[0] = value
+        reached[0] = value
         tell?.invoke(value)
+    }
+    // One to each row from the start: a row given one later is not laid out again for it, and asks for nothing.
+    val seen = remember { mutableMapOf<String, BringIntoViewRequester>() }
+    if (followsActive && activeValue != null) LaunchedEffect(activeValue, options) {
+        val own = reached[0]
+        reached[0] = null
+        if (own == activeValue) return@LaunchedEffect
+        // A row that came with the option is laid out first.
+        withFrameNanos { }
+        seen[activeValue]?.bringIntoView()
     }
     val ordered = options.orderedByGroup()
     val listed = ordered.filter { enabled && !it.disabled }.map { it.value }
@@ -239,11 +255,11 @@ internal fun KozmosListboxRows(
         embedded = embedded, activeValue = activeValue, apart = KozmosDimensions.primitivesLayoutSpacing50,
         // Always in view, it does not open.
         startsAtChosen = false,
-        inSight = activeValue.takeIf { followsActive },
         rowModifier = { value ->
             if (value !in listed) Modifier
             else Modifier
                 .focusRequester(rows.getOrPut(value) { FocusRequester() })
+                .then(if (followsActive) Modifier.bringIntoViewRequester(seen.getOrPut(value) { BringIntoViewRequester() }) else Modifier)
                 .onFocusChanged { if (it.isFocused) activate(value) }
                 .pointerInput(value, active) {
                     awaitPointerEventScope {
@@ -451,13 +467,9 @@ internal fun KozmosOptionList(
     activeValue: String? = null,
     apart: androidx.compose.ui.unit.Dp = KozmosOptionRowsApart,
     startsAtChosen: Boolean = true,
-    /** The value of a row that is brought into view as it changes; null for none. */
-    inSight: String? = null,
     /** On each row, given its option's value or its action's [rowKey]. */
     rowModifier: (String) -> Modifier = { Modifier }
 ) {
-    val seen = remember { BringIntoViewRequester() }
-    if (inSight != null) LaunchedEffect(inSight, options) { seen.bringIntoView() }
     val between = with(LocalDensity.current) { apart.toPx() }
     Column(
         modifier = modifier
@@ -499,7 +511,7 @@ internal fun KozmosOptionList(
                     }
                     onSelectionChange(nextValues, option)
                 },
-                modifier = named.then(rowModifier(option.value)).then(if (option.value == inSight) Modifier.bringIntoViewRequester(seen) else Modifier),
+                modifier = named.then(rowModifier(option.value)),
                 selected = selected,
                 enabled = !inert,
                 active = option.value == activeValue

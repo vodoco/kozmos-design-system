@@ -215,7 +215,7 @@
       "components": ["RoutingInputGroup"],
       "react": "sent",
       "swiftui": "SwiftUI's RoutingInputGroup has no handle yet (GAP-653): its points are typed in place.",
-      "compose": "Compose's RoutingInputGroup has no handle yet (GAP-653): its points are typed in place."
+      "compose": "sent"
     },
     "point_removed": {
       "components": ["RoutingInputGroup"],
