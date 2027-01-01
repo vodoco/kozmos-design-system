@@ -36,7 +36,7 @@ import {
  */
 function useRouteSteps(initiallyOpen = false, hasTurn = true) {
   const [open, setOpen] = React.useState(initiallyOpen);
-  const [inPanel, setInPanel] = React.useState(false);
+  const [inPanel, setInPanel] = React.useState(!hasTurn);
   return {
     setOpen,
     /** The turn's own props. */

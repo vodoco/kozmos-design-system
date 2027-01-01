@@ -57,7 +57,7 @@ const LARGE_BUTTON = "h-auto min-h-11 max-w-full whitespace-normal";
  */
 function useRouteSteps(initiallyOpen = false, hasTurn = true) {
   const open = ref(initiallyOpen);
-  const inPanel = ref(false);
+  const inPanel = ref(!hasTurn);
   return {
     open,
     /** The turn's own props. */
