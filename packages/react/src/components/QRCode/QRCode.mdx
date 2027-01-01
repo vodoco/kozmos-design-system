@@ -1,0 +1,83 @@
+import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Controls } from "../DocumentationControls";
+import * as QRCodeStories from "./QRCode.stories";
+import { PlatformSnippets } from "../PlatformSnippets";
+
+<Meta of={QRCodeStories} />
+
+# QRCode
+
+A text, usually a web address, as a code to scan: a route to take along on a phone, a map to open.
+With the words that say what it opens beside it, use ScanCard.
+
+<Canvas>
+  <Story of={QRCodeStories.Default} />
+</Canvas>
+
+<Controls />
+
+## What it draws
+
+- **Black squares on a white tile**, in the dark theme and in forced colours too. A scanner reads
+  dark on light.
+- **A light edge of at least four squares** round the code. It is part of the tile, and a scanner
+  needs it, so never crop the tile or put anything on it.
+- **The same picture in every writing direction.** A code is never mirrored.
+- **Whole pixels.** Every square is the same whole number of the screen's pixels, the most that
+  fit, and what is left over widens the light edge.
+
+The tile's corner is 8: the inner corner of a card whose corner is 24 and whose padding is 16.
+
+## How large
+
+`size` is the whole tile, 132 unless you say. Give it a tenth of the distance a person scans from,
+at the least: 96 for a screen in the hand or on a desk, more on a wall.
+
+<Canvas>
+  <Story of={QRCodeStories.Sizes} />
+</Canvas>
+
+Keep the address short. A longer one makes more squares in the same tile, and each is smaller: an
+address of 27 letters is 29 squares across, and one of 100 is 41.
+
+## Error correction
+
+`errorCorrection` is how much of the code can be covered or dirty and still be read: about 7 %
+(`low`), 15 % (`medium`, unless you say), 25 % (`quartile`) or 30 % (`high`). On a screen `medium` is
+enough. Take a higher level for a code that is printed.
+
+<Canvas>
+  <Story of={QRCodeStories.ErrorCorrection} />
+</Canvas>
+
+## When there is no code
+
+- **No text:** nothing is drawn, so an address still on its way needs no code of yours.
+- **Too long a text:** nothing is drawn, and development warns. The most is 2,331 bytes at `medium`,
+  and 2,953, 1,663 and 1,273 at `low`, `quartile` and `high`.
+
+## Accessibility
+
+A screen reader finds one image, named by `label`. Say what the code opens, in your words: "Opens
+the route on your phone", not "QR code". It takes no focus and does nothing when it is pressed.
+
+Never let the code be the only way. Put a Link to the same address beside it wherever the person may
+already be on the phone it is for.
+
+## Implementation
+
+<PlatformSnippets
+    react={`
+import { QRCode } from "@kozmos-ds/react";
+export function Example() {
+  return (
+    <QRCode
+      value="https://example.com/r/4x9k2"
+      label="Opens the route on your phone"
+      size={132}
+    />
+  );
+}
+    `}
+
+/>

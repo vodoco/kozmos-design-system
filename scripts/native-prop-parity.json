@@ -205,8 +205,13 @@
       "PopoverTrigger": "React's opener, Radix's wrapper round the caller's own control: on SwiftUI the view `.kozmosPopover(isPresented:)` modifies is the anchor, and the caller's own control sets `isPresented` and takes its own `.disabled()`",
       "PropertyField": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "PropertyPicker": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
+      "QRCode": {
+        "why": "a text as a code to scan: React and Vue build it first, and the phones' is to come",
+        "row": "GAP-126"
+      },
       "RatingEditor": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "ResizeHandle": "a panel's edge dragged on a wide screen: React and Vue build it first, and whether an iPad's or a tablet's side panel takes one is GAP-530's to say",
+      "ScanCard": "a code to scan with its words, for a kiosk: decision 354 builds the kiosk's parts on the web alone (React and Vue), a decided exception to decision 70",
       "ToastProvider": {
         "why": "SwiftUI has no toaster: KozmosToast is one toast the caller presents (`isPresented`), with no queue a product adds toasts to, no region and no limit, so nothing compares React's ToastProvider (GAP-167 says SwiftUI still has no `toast()`)",
         "row": "GAP-464"
@@ -245,8 +250,13 @@
       "PopoverTrigger": "React's opener, Radix's wrapper round the caller's own control: KozmosPopover opens from `isExpanded`, which the caller's own control sets, and that control takes its own `enabled`",
       "PropertyField": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "PropertyPicker": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
+      "QRCode": {
+        "why": "a text as a code to scan: React and Vue build it first, and the phones' is to come",
+        "row": "GAP-126"
+      },
       "RatingEditor": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "ResizeHandle": "a panel's edge dragged on a wide screen: React and Vue build it first, and whether an iPad's or a tablet's side panel takes one is GAP-530's to say",
+      "ScanCard": "a code to scan with its words, for a kiosk: decision 354 builds the kiosk's parts on the web alone (React and Vue), a decided exception to decision 70",
       "TooltipTrigger": "React's anchor, Radix's wrapper round the caller's own control: KozmosTooltip's `content` is the anchor itself, the caller's own, with its own `enabled`"
     }
   },

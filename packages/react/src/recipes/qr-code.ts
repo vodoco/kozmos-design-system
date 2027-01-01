@@ -461,3 +461,59 @@ export function qrPath({ size, modules }: QRMatrix, quiet = 4): string {
     }
   return path;
 }
+
+/** How wide and tall a code's tile is unless told. */
+export const QR_CODE_SIZE = 132;
+
+/** The tile's corner, in a card of 24 padded 16 (decision 313). */
+const TILE_CORNER = 8;
+
+/**
+ * A text's code as a part draws it: its path and how many squares it is
+ * across. No text has no code, and neither has one too long for any: then
+ * `problem` says so, and nothing is thrown.
+ */
+export function qrDrawing(
+  text: string,
+  level: QRErrorCorrection,
+): { across: number; path: string; problem?: string } {
+  try {
+    const matrix = encodeQR(text, level);
+    return { across: matrix.size, path: text && qrPath(matrix, 0) };
+  } catch (error) {
+    return {
+      across: 0,
+      path: "",
+      problem: `QRCode draws nothing. ${(error as Error).message}`,
+    };
+  }
+}
+
+/**
+ * Where the squares stand on a tile `size` wide, in the screen's own pixels,
+ * `ratio` to one of the page's. Every square is as many whole pixels as fit
+ * with four light squares round the code, and what is left over widens that
+ * light edge. Only a tile with less than a pixel for a square has part of one.
+ */
+export function qrTile(across: number, size: number, ratio: number) {
+  const pixels = size * ratio;
+  const whole = Math.floor(pixels / (across + 8));
+  const square = whole || pixels / (across + 8);
+  const start = whole ? Math.floor((pixels - across * square) / 2) : 4 * square;
+  return {
+    viewBox: `0 0 ${pixels} ${pixels}`,
+    transform: `translate(${start} ${start}) scale(${square})`,
+    style: {
+      flex: "none",
+      // White in the dark theme and in forced colours: a scanner reads dark
+      // squares on a light ground.
+      background: "var(--primitives-colors-white)",
+      forcedColorAdjust: "none",
+      // Never so round that it reaches the code.
+      borderRadius: `${Math.min(TILE_CORNER, start / ratio)}px`,
+    } as const,
+  };
+}
+
+/** Black in every theme, as the tile is white. */
+export const QR_CODE_INK = "#000";
