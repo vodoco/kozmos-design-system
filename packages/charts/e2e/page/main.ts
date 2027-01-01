@@ -21,8 +21,8 @@ Object.assign(window, { pageColours });
 
 const { mount } =
   asked.get("framework") === "vue"
-    ? await import("./vue")
-    : await import("./react");
+    ? await import("./in-vue")
+    : await import("./in-react");
 mount(
   root,
   charts(pageColours(root)).filter(({ id }) => !only || only.includes(id)),

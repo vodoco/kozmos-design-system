@@ -23,7 +23,7 @@ export default defineConfig({
   reporter: "list",
   use: { baseURL: `http://localhost:${port}`, trace: "on-first-retry" },
   webServer: {
-    command: `vite e2e/page --port ${port} --strictPort`,
+    command: `vite e2e/page --port ${port} --strictPort --mode test-${port}`,
     url: `http://localhost:${port}`,
     reuseExistingServer: false,
   },
