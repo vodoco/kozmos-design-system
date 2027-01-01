@@ -22,6 +22,9 @@ const postcss = require("postcss");
 const compilerVariables = new Set(
   Object.keys(require("./postcss/scoped-css.cjs").TAILWIND_4_REGISTRATION),
 );
+// Kozmos's own registered properties, which are no compiler's, and whether each
+// inherits: a root's rem is read by everything in it (postcss/zoomed-rem.cjs).
+const OWN = new Map([["--kozmos-rem", "true"]]);
 const { code, css } = await buildReactFixture("compiler-defaults-host.tsx");
 const stylesheet = postcss.parse(css);
 
@@ -51,9 +54,15 @@ stylesheet.walkAtRules("property", (rule) => {
   const descriptors = Object.fromEntries(
     rule.nodes.map((node) => [node.prop, node.value]),
   );
+  if (OWN.has(rule.params)) {
+    assert.equal(descriptors.inherits, OWN.get(rule.params), rule.params);
+    OWN.delete(rule.params);
+    return;
+  }
   assert.equal(descriptors.inherits, "false", `${rule.params} never inherits`);
   registered.set(rule.params, descriptors);
 });
+assert.deepEqual([...OWN.keys()], [], "Kozmos's own are registered, once each");
 const unread = new Set(registered.keys());
 const bare = new Set();
 stylesheet.walkDecls((decl) => {
