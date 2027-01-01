@@ -10,14 +10,13 @@ npm install @kozmos-ds/code-editor @kozmos-ds/react @kozmos-ds/styles
 ```tsx
 import "@kozmos-ds/styles/style.css";
 import "@kozmos-ds/code-editor/style.css";
+import { useState } from "react";
 import { CodeEditor } from "@kozmos-ds/code-editor";
 
-<CodeEditor
-  label="Zone rules"
-  value={text}
-  onChange={setText}
-  onCheck={(error) => setCanSave(!error)}
-/>;
+export function ZoneRules({ rules }: { rules: string }) {
+  const [text, setText] = useState(rules);
+  return <CodeEditor label="Zone rules" value={text} onChange={setText} />;
+}
 ```
 
 Vue's is `KozmosCodeEditor` in `@kozmos-ds/code-editor/vue`, with `v-model` and the same props; it asks for

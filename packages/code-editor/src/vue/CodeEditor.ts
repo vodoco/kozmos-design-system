@@ -193,7 +193,7 @@ export const KozmosCodeEditor = /* @__PURE__ */ defineComponent({
       return h(
         KozmosFieldWrapper,
         {
-          class: ["kozmos-code-editor", className],
+          class: className,
           style: style as string | undefined,
           label,
           hideLabel: props.hideLabel,

@@ -206,7 +206,7 @@ export const CodeEditor = /* @__PURE__ */ React.forwardRef<
 
   return (
     <FieldWrapper
-      className={describedBy("kozmos-code-editor", className)}
+      className={className}
       style={style}
       label={label}
       hideLabel={hideLabel}
