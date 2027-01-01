@@ -61,3 +61,34 @@ export function RoutePreviewWithOptions({ dir }: { dir: "ltr" | "rtl" }) {
     </ThemeProvider>
   );
 }
+
+/** Two ways there, in a panel of a width. */
+export function RoutePreviewOfTwo({ width }: { width: number }) {
+  return (
+    <ThemeProvider theme="light">
+      <div style={{ width }}>
+        <RoutePreviewPanel
+          backLabel="Back"
+          continueLabel="Continue"
+          destinationName="Gate 12"
+          onBack={() => {}}
+          onContinue={() => {}}
+          onOptionSelect={() => {}}
+          options={[
+            ...options,
+            {
+              ...options[0],
+              id: "step-free",
+              label: "Step-free",
+              durationLabel: "12 min",
+              distanceLabel: "1.2 km",
+              preference: "accessible",
+              selected: false,
+            },
+          ]}
+          status="ready"
+        />
+      </div>
+    </ThemeProvider>
+  );
+}

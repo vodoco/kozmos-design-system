@@ -138,16 +138,15 @@ export const RoutePointFields = React.forwardRef<
 
     // In the order the list draws them, which the arrows follow.
     const places = React.useMemo(() => orderByGroup(options), [options]);
+    // The next search starts with none picked, though its words be the same.
+    const search = JSON.stringify([editingPointId, query]);
     const [movedTo, setMovedTo] = React.useState<{
       place: string | null;
-      query: string;
-    }>({ place: null, query });
-    const active = routeActivePlace(
-      places,
-      movedTo.query === query ? movedTo.place : null,
-      query,
-    );
-    const moveTo = (place: string | null) => setMovedTo({ place, query });
+      search: string;
+    }>({ place: null, search });
+    if (movedTo.search !== search) setMovedTo({ place: null, search });
+    const active = routeActivePlace(places, movedTo.place, query);
+    const moveTo = (place: string | null) => setMovedTo({ place, search });
 
     const now = React.useRef({ edited, movedPointLabel, points });
     now.current = { edited, movedPointLabel, points };
