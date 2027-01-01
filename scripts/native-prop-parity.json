@@ -4253,113 +4253,49 @@
       "part": "RoutingInputGroup",
       "prop": "cancelEditLabel",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-653",
-      "why": "The search's close, for a point looked for in its own field: Compose's points are typed in place (GAP-653, decision 345)."
-    },
-    {
-      "part": "RoutingInputGroup",
-      "prop": "editingPointId",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-653",
-      "why": "Compose's points are typed in place, so none is being looked for (GAP-653, decision 345)."
+      "kind": "idiom",
+      "alias": "labels",
+      "why": "Compose's `labels`, a KozmosRoutePlaceLabels, holds `cancelEdit` with the group's other words."
     },
     {
       "part": "RoutingInputGroup",
       "prop": "moveDownLabel",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-653",
-      "why": "What a press on a handle gives, which Compose's group has not (GAP-653, decision 345)."
+      "kind": "idiom",
+      "alias": "labels",
+      "why": "Compose's `labels`, a KozmosRoutePlaceLabels, holds `moveDown` with the group's other words."
     },
     {
       "part": "RoutingInputGroup",
       "prop": "movedPointLabel",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-653",
-      "why": "What is said of a point moved, which Compose's group cannot do (GAP-653, decision 345)."
+      "kind": "idiom",
+      "alias": "labels",
+      "why": "Compose's `labels`, a KozmosRoutePlaceLabels, holds `movedPoint` with the group's other words."
     },
     {
       "part": "RoutingInputGroup",
       "prop": "movePointLabel",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-653",
-      "why": "A handle's name, which Compose's group has not (GAP-653, decision 345)."
+      "kind": "idiom",
+      "alias": "labels",
+      "why": "Compose's `labels`, a KozmosRoutePlaceLabels, holds `movePoint` with the group's other words."
     },
     {
       "part": "RoutingInputGroup",
       "prop": "moveUpLabel",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-653",
-      "why": "What a press on a handle gives, which Compose's group has not (GAP-653, decision 345)."
-    },
-    {
-      "part": "RoutingInputGroup",
-      "prop": "onCancelEdit",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-653",
-      "why": "The search given up, for a point looked for in its own field: Compose's points are typed in place (GAP-653, decision 345)."
-    },
-    {
-      "part": "RoutingInputGroup",
-      "prop": "onEditPoint",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-653",
-      "why": "Turns each point into a place in a field of its own, on the web and iPhone first: Compose's points are typed in place (GAP-653, decision 345)."
-    },
-    {
-      "part": "RoutingInputGroup",
-      "prop": "onMovePoint",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-653",
-      "why": "A handle that moves a point, on the web and iPhone first (GAP-653, decision 345)."
-    },
-    {
-      "part": "RoutingInputGroup",
-      "prop": "onSelectPlace",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-653",
-      "why": "A place chosen from the group's own suggestions, on the web and iPhone first (GAP-653, decision 345)."
-    },
-    {
-      "part": "RoutingInputGroup",
-      "prop": "options",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-653",
-      "why": "The places offered under the points, on the web and iPhone first (GAP-653, decision 345)."
+      "kind": "idiom",
+      "alias": "labels",
+      "why": "Compose's `labels`, a KozmosRoutePlaceLabels, holds `moveUp` with the group's other words."
     },
     {
       "part": "RoutingInputGroup",
       "prop": "pointLabel",
       "platform": "android",
-      "kind": "gap",
-      "row": "GAP-653",
-      "why": "A point's name by where it stands, as it changes when it is moved: Compose's points do not move, and take a label each (GAP-653, decision 345)."
-    },
-    {
-      "part": "RoutingInputGroup",
-      "prop": "presentation",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-653",
-      "why": "The points alone, in a panel that is the card, on the web and iPhone first: Compose's group is always a card (GAP-653, decision 345)."
-    },
-    {
-      "part": "RoutingInputGroup",
-      "prop": "query",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-653",
-      "why": "The words of the group's own search, on the web and iPhone first (GAP-653, decision 345)."
+      "kind": "idiom",
+      "alias": "labels",
+      "why": "Compose's `labels`, a KozmosRoutePlaceLabels, holds `point` with the group's other words."
     },
     {
       "part": "RoutingInputGroup",
@@ -4368,14 +4304,6 @@
       "kind": "idiom",
       "alias": "labels",
       "why": "Compose's `labels`, a KozmosRoutingInputLabels, holds `removePoint` with the group's other words."
-    },
-    {
-      "part": "RoutingInputGroup",
-      "prop": "statusText",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-653",
-      "why": "What the group's own search has to say, on the web and iPhone first (GAP-653, decision 345)."
     },
     {
       "part": "RoutingInputGroup",

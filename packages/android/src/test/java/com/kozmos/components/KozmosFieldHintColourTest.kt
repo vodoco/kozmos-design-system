@@ -21,6 +21,8 @@ import com.kozmos.components.listbox.KozmosListboxOption
 import com.kozmos.components.multiselect.KozmosMultiSelect
 import com.kozmos.components.numberinput.KozmosNumberInput
 import com.kozmos.components.passwordinput.KozmosPasswordInput
+import com.kozmos.components.routinginputgroup.KozmosRoutePoint
+import com.kozmos.components.routinginputgroup.KozmosRoutingInputGroup
 import com.kozmos.components.search.KozmosSearch
 import com.kozmos.components.searchbar.KozmosSearchBar
 import com.kozmos.components.textarea.KozmosTextarea
@@ -98,6 +100,9 @@ class KozmosFieldHintColourTest {
         Field("WayfindingCard/WayfindingCard.kt", states = listOf(State.Enabled)) { _, _ ->
             KozmosWayfindingInputRow(originValue = "", onOriginChange = {}, destinationValue = "", onDestinationChange = {},
                 onSwap = {}, originPlaceholder = HINT, destinationPlaceholder = HINT)
+        },
+        Field("RoutingInputGroup/RoutePointFields.kt", states = listOf(State.Enabled)) { _, _ ->
+            KozmosRoutingInputGroup(listOf(KozmosRoutePoint("a", "Door 6"), KozmosRoutePoint("b", "", placeholder = HINT)), { _, _ -> }, {}, editingPointId = "b")
         }
     )
 

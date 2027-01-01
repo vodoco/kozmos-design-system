@@ -95,9 +95,8 @@ and End move through the options in the order they are drawn and never stop on a
 Filtering, the first match made active and `aria-activedescendant` are unchanged. Listbox
 and MultiSelect take the same `group`.
 
-SwiftUI groups them the same way, by `KozmosListboxOption`'s `group`, and VoiceOver finds
-each label as a heading. Compose does not group yet: it lists the options in the order
-given.
+SwiftUI and Compose group them the same way, by `KozmosListboxOption`'s `group`, and
+VoiceOver and TalkBack find each label as a heading.
 
 <PlatformSnippets
     react={`

@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.BringIntoViewResponder
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewResponder
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,6 +38,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.material3.Icon
@@ -50,6 +53,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.composed
 import com.kozmos.components.aimessagelist.kozmosHairline
 import androidx.compose.ui.Alignment
@@ -59,6 +63,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -94,8 +100,28 @@ data class KozmosListboxOption(
     /** A leading Avatar, drawn before the label (decision 215). Decoration: the label stays the option's name. */
     val media: KozmosOptionMedia? = null,
     /** What the option shows at its end, before the check (GAP-260): a property's type. Muted, and said after the label. */
-    val trailing: String? = null
+    val trailing: String? = null,
+    /**
+     * The group the option is listed under (GAP-192), as React's. Options with
+     * no group come first, unlabelled; then the groups, in the order they
+     * first appear, each under its name, a heading to TalkBack. The name is
+     * trimmed, and a blank one is no group.
+     */
+    val group: String? = null
 )
+
+/** The group an option is in, or null: a blank one is none. */
+internal val KozmosListboxOption.inGroup: String? get() = group?.trim()?.ifEmpty { null }
+
+/**
+ * Options as a list draws them: those with no group first, then each group's
+ * together, in their own order. The groups come as they first appear in [all],
+ * the whole list, so filtering never moves one past another.
+ */
+internal fun List<KozmosListboxOption>.orderedByGroup(all: List<KozmosListboxOption> = this): List<KozmosListboxOption> {
+    val groups = all.mapNotNull { it.inGroup }.distinct()
+    return if (groups.isEmpty()) this else sortedBy { groups.indexOf(it.inGroup) }
+}
 
 /** A row's fill: background/100 chosen, the hover fill active (GAP-260), none otherwise. */
 @Composable
@@ -159,20 +185,58 @@ fun KozmosListbox(
      * nothing but what it chooses.
      */
     onActiveValueChange: ((String) -> Unit)? = null
+) = KozmosListboxRows(
+    options = options, selectedValues = selectedValues, onSelectionChange = onSelectionChange, modifier = modifier,
+    multiple = multiple, enabled = enabled, maxHeight = maxHeight, actions = actions, emptyText = emptyText,
+    embedded = embedded, activeValue = activeValue, onActiveValueChange = onActiveValueChange
+)
+
+/** [KozmosListbox]. With [followsActive] its active row is brought into view, for a field whose arrows move it. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun KozmosListboxRows(
+    options: List<KozmosListboxOption>,
+    selectedValues: List<String> = emptyList(),
+    onSelectionChange: (List<String>, KozmosListboxOption) -> Unit = { _, _ -> },
+    modifier: Modifier = Modifier,
+    multiple: Boolean = false,
+    enabled: Boolean = true,
+    maxHeight: Dp = 256.dp,
+    actions: List<KozmosPickerAction> = emptyList(),
+    emptyText: String? = null,
+    embedded: Boolean = false,
+    activeValue: String? = null,
+    onActiveValueChange: ((String) -> Unit)? = null,
+    followsActive: Boolean = false
 ) {
     val rows = remember { mutableMapOf<String, FocusRequester>() }
     // The active one, the product's or the last it was told: a product that
     // moves its own is told anew from there.
     val active = remember(activeValue) { arrayOf(activeValue) }
     val tell by rememberUpdatedState(onActiveValueChange)
+    // The one a mouse came over, or the focus: it is seen already, and a list
+    // that moved under the mouse would put it over the next.
+    val reached = remember { arrayOfNulls<String>(1) }
     fun activate(value: String) {
         if (value == active[0]) return
         active[0] = value
+        reached[0] = value
         tell?.invoke(value)
     }
-    val listed = options.filter { enabled && !it.disabled }.map { it.value }
+    // One to each row from the start: a row given one later is not laid out again for it, and asks for nothing.
+    val seen = remember { mutableMapOf<String, BringIntoViewRequester>() }
+    if (followsActive && activeValue != null) LaunchedEffect(activeValue, options) {
+        val own = reached[0]
+        reached[0] = null
+        if (own == activeValue) return@LaunchedEffect
+        // A row that came with the option is laid out first.
+        withFrameNanos { }
+        seen[activeValue]?.bringIntoView()
+    }
+    val ordered = options.orderedByGroup()
+    val listed = ordered.filter { enabled && !it.disabled }.map { it.value }
     KozmosOptionList(
-        options = options, selectedValues = selectedValues,
+        options = ordered, selectedValues = selectedValues,
         onSelectionChange = { values, option ->
             activate(option.value)
             onSelectionChange(values, option)
@@ -195,6 +259,7 @@ fun KozmosListbox(
             if (value !in listed) Modifier
             else Modifier
                 .focusRequester(rows.getOrPut(value) { FocusRequester() })
+                .then(if (followsActive) Modifier.bringIntoViewRequester(seen.getOrPut(value) { BringIntoViewRequester() }) else Modifier)
                 .onFocusChanged { if (it.isFocused) activate(value) }
                 .pointerInput(value, active) {
                     awaitPointerEventScope {
@@ -237,11 +302,12 @@ private class ChosenRow(var top: Int = AlignmentLine.Unspecified, var foot: Int 
 /**
  * A row that asks to be seen, as one a key gives the focus to does, asks with
  * [room] over and under it: it stops that far from the panel's edge, where it
- * stood on it (GAP-599). The scroller round it does the moving.
+ * stood on it (GAP-599). A group's first row asks with its group's name over
+ * it, [over] tall. The scroller round it does the moving.
  */
 @OptIn(ExperimentalFoundationApi::class)
-private class KeepsRoom(private val room: Float) : BringIntoViewResponder {
-    override fun calculateRectForParent(localRect: Rect) = Rect(localRect.left, localRect.top - room, localRect.right, localRect.bottom + room)
+private class KeepsRoom(private val room: Float, private val over: () -> Float = { room }) : BringIntoViewResponder {
+    override fun calculateRectForParent(localRect: Rect) = Rect(localRect.left, localRect.top - over(), localRect.right, localRect.bottom + room)
     override suspend fun bringChildIntoView(localRect: () -> Rect?) = Unit
 }
 
@@ -367,7 +433,25 @@ internal fun KozmosOptionWords(text: AnnotatedString, modifier: Modifier = Modif
     maxLines = maxLines
 )
 
-/** [KozmosListbox], and the list Combobox and MultiSelect open: the same rows, [apart]. */
+/**
+ * A group's name over its options (GAP-192): 14 on 20 semibold, 12 in and 6
+ * over and under it, as the web's. A heading to TalkBack, and never chosen.
+ */
+@Composable
+private fun KozmosOptionGroupName(name: String, modifier: Modifier) = Text(
+    text = name,
+    modifier = modifier
+        .semantics { heading() }
+        .padding(horizontal = KozmosDimensions.primitivesLayoutSpacing150, vertical = KozmosDimensions.primitivesLayoutSpacing75),
+    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+    color = KozmosInk.Default
+)
+
+/**
+ * [KozmosListbox], and the list Combobox and MultiSelect open: the same rows,
+ * [apart], the [options] in the order [orderedByGroup] gives them.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun KozmosOptionList(
     options: List<KozmosListboxOption>,
@@ -386,6 +470,7 @@ internal fun KozmosOptionList(
     /** On each row, given its option's value or its action's [rowKey]. */
     rowModifier: (String) -> Modifier = { Modifier }
 ) {
+    val between = with(LocalDensity.current) { apart.toPx() }
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -402,7 +487,14 @@ internal fun KozmosOptionList(
                 color = KozmosThemeTokens.primitivesColorsForeground400,
                 modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing150))
         }
-        options.forEach { option ->
+        options.forEachIndexed { index, option ->
+            val group = option.inGroup?.takeIf { index == 0 || options[index - 1].inGroup != it }
+            // A group's first row, asked for, is seen with its group's name.
+            val named = if (group == null) Modifier else {
+                val tall = remember { floatArrayOf(0f) }
+                KozmosOptionGroupName(group, Modifier.onSizeChanged { tall[0] = it.height.toFloat() })
+                Modifier.bringIntoViewResponder(remember(between) { KeepsRoom(0f) { tall[0] + between } })
+            }
             val selected = selectedValues.contains(option.value)
             // The list's own flag draws every row as a disabled option's.
             val inert = !enabled || option.disabled
@@ -419,7 +511,7 @@ internal fun KozmosOptionList(
                     }
                     onSelectionChange(nextValues, option)
                 },
-                modifier = rowModifier(option.value),
+                modifier = named.then(rowModifier(option.value)),
                 selected = selected,
                 enabled = !inert,
                 active = option.value == activeValue

@@ -10,6 +10,24 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   (decision 350): `KozmosLocationPinRoute.Start` a ring of 20 in the theme's colour, `Stop` a grey ring of 16, each centred on its
   point, and `End` a pin of 32 whose tip is on its point. No letters or numbers. `label` is required and says which point it is, in
   your words: "Start, Main entrance". Place it with `Modifier.kozmosLocationPinAt { point }` as any pin.
+- **A route can have stops, as React's can** (decision 345, GAP-653). A new overload of `KozmosRoutingInputGroup` takes `onEditPoint`, and each
+  point is then a place in a field of its own, with its name and level in a small line over it ("From · Ground floor"). A circle marks the
+  start, a smaller one a stop and a pin the end. A call without `onEditPoint` draws and does what it did.
+  - **Change a place** with a press on its field. Set `editingPointId` and the field is typed in, with your `options` under the points: what
+    is on the way, say, and what each adds to it. A press, Enter or the keyboard's Search chooses one, and the X, Escape or Back gives up.
+    `query`, `onSelectPlace`, `onCancelEdit` and `statusText` are the rest of it.
+  - **Add a stop** with `onAddPoint`, take one out with `onRemovePoint`, and turn two points round with `onSwap`.
+  - **Move any point** with `onMovePoint`: drag its handle, press the arrow keys on it, or press it for Move up and Move down. TalkBack has both
+    as actions of the point, and hears where it went once your app has moved it.
+  - `presentation = KozmosRoutePresentation.Hosted` draws the points alone, for a `KozmosRouteSetupPanel` or a sheet that is the card.
+  - Every word is in `labels`, a `KozmosRoutePlaceLabels`, in English until you give yours. `KozmosRoutePoint` has a `description`, the place's
+    level or building.
+- **`KozmosRouteSetupPanel`'s `onContinue` may be `null`** (decision 345): a step that ends by itself, such as choosing a stop, then has no Continue.
+- **`KozmosRoutePreviewPanel` shows two ways side by side** (GAP-653), for every app: in a panel under 381 wide each takes half the row, and is no
+  narrower than 136. Each was 224 wide or 0.78 of the row, so the second was cut at the panel's edge. One way, three or more, and a wider
+  panel are as they were.
+- **Options under their groups** (GAP-192): give a `KozmosListboxOption` a `group`, and `KozmosListbox`, `KozmosCombobox` and `KozmosMultiSelect` list
+  it under that name, as React does. Options with none come first. TalkBack finds each name as a heading, and it is no option.
 - **The parts of an app that installs beacons, as React has them.** All are new: nothing you have changes.
   - **`KozmosLocationPin(label, status)`** (GAP-240): a pin that isn't a search result but a thing with a state, a
     `KozmosLocationPinStatus`. It is a disc of 28 in the state's tone with a ring of 2 round it, its centre on the point:

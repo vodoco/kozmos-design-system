@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonEmotion
@@ -33,7 +34,8 @@ import com.kozmos.tokens.KozmosShadowRole
 /**
  * An icon's button a part colours itself, as a route's swap, add and remove:
  * 44 as it is drawn, on the control's corner (decision 302), its icon 16. It
- * takes 44 of the layout, and presses in Android's 48 round it.
+ * takes 44 of the layout, and presses in Android's 48 round it. [target] is
+ * what else the 48 answers to, a drag or the focus it is given.
  */
 @Composable
 internal fun KozmosPartButton(
@@ -43,7 +45,9 @@ internal fun KozmosPartButton(
     ink: Color,
     modifier: Modifier = Modifier,
     fill: Color = Color.Transparent,
-    shadow: KozmosShadowRole? = null
+    shadow: KozmosShadowRole? = null,
+    markSize: Dp = 16.dp,
+    target: Modifier = Modifier
 ) {
     val shape = RoundedCornerShape(KozmosCorner.ButtonRadius)
     val source = remember { MutableInteractionSource() }
@@ -52,6 +56,7 @@ internal fun KozmosPartButton(
         modifier = modifier
             .kozmosDrawnSize()
             .size(KozmosCorner.Target)
+            .then(target)
             // The press is drawn on the 44 below, not on the target.
             .clickable(source, indication = null, role = Role.Button, onClickLabel = label, onClick = onClick)
             .semantics { contentDescription = label }
@@ -65,7 +70,7 @@ internal fun KozmosPartButton(
                 .background(fill)
                 .indication(source, LocalIndication.current)
         ) {
-            Icon(imageVector = icon, contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
+            Icon(imageVector = icon, contentDescription = null, tint = ink, modifier = Modifier.size(markSize))
         }
     }
 }

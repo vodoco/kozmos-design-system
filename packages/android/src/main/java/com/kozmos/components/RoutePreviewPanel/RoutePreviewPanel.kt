@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -122,7 +123,15 @@ fun KozmosRoutePreviewPanel(
     val bodyScrollState = rememberScrollState()
     // An option is 224 wide, or 78 % of the room they are in where that is
     // less, so the next one shows beside it: React's `min(78%, 14rem)`.
-    val optionWidth = minOf(224.dp, (maxWidth - padding * 2) * 0.78f)
+    // Two ways share the row in a panel under 381 wide, each 136 or more and
+    // more with large text: the second was cut, with nothing after it to go on
+    // to (GAP-653). Two that do not fit scroll, as any others do.
+    val room = maxWidth - padding * 2
+    val optionWidth = if (options.size == 2 && room < 349.dp) {
+        ((room - KozmosDimensions.primitivesLayoutSpacing150) / 2).coerceAtLeast(136.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)).coerceAtMost(224.dp)
+    } else {
+        minOf(224.dp, room * 0.78f)
+    }
 
     Column(
         modifier = Modifier
