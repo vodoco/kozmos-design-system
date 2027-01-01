@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as ThemeProviderStories from "./ThemeProvider.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -10,9 +10,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 Scopes light, dark or system appearance, reading direction and token overrides to a Kozmos subtree and its owned portals.
 It does not switch the host document's theme; persistence is opt-in through `storageKey`, or owned by the caller in controlled mode.
 
-<Canvas>
-  <Story of={ThemeProviderStories.Default} />
-</Canvas>
+<Canvas of={ThemeProviderStories.Default} />
 
 <Controls />
 
@@ -28,9 +26,7 @@ It does not switch the host document's theme; persistence is opt-in through `sto
 
 The Density toolbar above the canvas shows any story at either density.
 
-<Canvas>
-  <Story of={ThemeProviderStories.Density} />
-</Canvas>
+<Canvas of={ThemeProviderStories.Density} />
 
 ```tsx
 <ThemeProvider density="compact">

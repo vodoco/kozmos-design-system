@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as HeadingStories from "./Heading.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -10,9 +10,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 Renders a semantic heading using the Kozmos level-based type scale.
 `level` sets the visual size and default heading element; use `as` when the document hierarchy needs a different element.
 
-<Canvas>
-  <Story of={HeadingStories.Default} />
-</Canvas>
+<Canvas of={HeadingStories.Default} />
 
 <Controls />
 

@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../../components/DocumentationControls";
 import * as OpeningHoursEditorStories from "./OpeningHoursEditor.stories";
 import { PlatformSnippets } from "../../components/PlatformSnippets";
@@ -9,9 +9,7 @@ import { PlatformSnippets } from "../../components/PlatformSnippets";
 
 Pointr Cloud's Opening Hours property editor (CLOUD-UI-004): the seven days, each Hours, Closed or Always open, and for Hours its opening and closing time, typed or chosen. A Dashboard module: it ships from `@kozmos-ds/react/dashboard`, with `@kozmos-ds/react/dashboard.css` loaded after the package's `style.css`, and only on the web.
 
-<Canvas>
-  <Story of={OpeningHoursEditorStories.Default} />
-</Canvas>
+<Canvas of={OpeningHoursEditorStories.Default} />
 
 <Controls />
 
@@ -25,17 +23,13 @@ The value is the week, each day `{ closed: true }`, `{ alwaysOpen: true }` or `{
 
 A closing time before the opening time is the next day's (decision 179). "+1 day" says so beside it, and describes the closing field to a screen reader.
 
-<Canvas>
-  <Story of={OpeningHoursEditorStories.Overnight} />
-</Canvas>
+<Canvas of={OpeningHoursEditorStories.Overnight} />
 
 ## A multi-selection
 
 The days in `mixedDays` differ across the selection (GAP-153): they choose nothing and say "Multiple values" until one is chosen. `onResetMixed` offers, per day, to go back to the several hours.
 
-<Canvas>
-  <Story of={OpeningHoursEditorStories.Mixed} />
-</Canvas>
+<Canvas of={OpeningHoursEditorStories.Mixed} />
 
 ## Implementation
 

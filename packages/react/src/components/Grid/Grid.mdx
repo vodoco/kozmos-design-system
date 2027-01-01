@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as GridStories from "./Grid.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -10,9 +10,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 Arranges children in a CSS grid with explicit column, row, flow, alignment and gap options.
 Use it for two-dimensional layouts; use Stack for a row or column of content.
 
-<Canvas>
-  <Story of={GridStories.Default} />
-</Canvas>
+<Canvas of={GridStories.Default} />
 
 <Controls />
 
@@ -30,9 +28,7 @@ hands focus to the Grid, which takes the keyboard's scrolling, so focus is never
 `{ index }`; without it the default slot draws the range `@range-change` reports.
 SwiftUI's and Compose's Grids are lazy already, a `LazyVGrid` and a `LazyVerticalGrid`, and draw only what shows.
 
-<Canvas>
-  <Story of={GridStories.Virtualized} />
-</Canvas>
+<Canvas of={GridStories.Virtualized} />
 
 <PlatformSnippets
     react={`

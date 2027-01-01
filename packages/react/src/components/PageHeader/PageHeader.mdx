@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as PageHeaderStories from "./PageHeader.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -11,9 +11,7 @@ The top of a page: where the page is (a breadcrumb), its title with an info butt
 the page is for, and the page's actions (GAP-036). One PageHeader serves every page (decision 135): Home's band and a
 settings page's header are the same part.
 
-<Canvas>
-  <Story of={PageHeaderStories.Default} />
-</Canvas>
+<Canvas of={PageHeaderStories.Default} />
 
 <Controls />
 
@@ -24,18 +22,14 @@ Its content sits in a [Container](?path=/docs/foundations-container--docs), so i
 Container's block inset (GAP-116): 32 above and 24 below. `tone="default"` paints no band, for a header on the page's
 own background.
 
-<Canvas>
-  <Story of={PageHeaderStories.Plain} />
-</Canvas>
+<Canvas of={PageHeaderStories.Plain} />
 
 ## Title size
 
 The title is the page's one `h1` at either size. `size="md"`, the default, draws it at Heading 3's 24/32, for a page
 within a section; `size="lg"` at Heading 2's 30/36, for a landing page such as Home.
 
-<Canvas>
-  <Story of={PageHeaderStories.Landing} />
-</Canvas>
+<Canvas of={PageHeaderStories.Landing} />
 
 ## Info and actions
 
@@ -49,9 +43,7 @@ SwiftUI's and Compose's `KozmosPageHeader` follow the same rule: the actions on 
 actions fit, and otherwise 16 under the text at its start (at the right in right to left). An actions slot that draws
 nothing, such as an `if` that leaves its button out, takes no room and no gap.
 
-<Canvas>
-  <Story of={PageHeaderStories.WithInfo} />
-</Canvas>
+<Canvas of={PageHeaderStories.WithInfo} />
 
 ## A mark before the title
 
@@ -61,9 +53,7 @@ description. The actions stay on the same middle. It is outside the `h1`: the he
 Avatar's initials keep their own type. Where the title already names what the logo shows, give the image an empty `alt`,
 or `aria-hidden` to the Avatar, so it is not read twice. A logo wider than half the line is held to half of it.
 
-<Canvas>
-  <Story of={PageHeaderStories.WithLeading} />
-</Canvas>
+<Canvas of={PageHeaderStories.WithLeading} />
 
 ```tsx
 <PageHeader

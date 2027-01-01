@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as FloorSelectorStories from "./FloorSelector.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -12,9 +12,7 @@ presentations, and a deprecated compact-stepper. The host supplies top-first flo
 renders selection, availability cues and optional result counts without choosing a floor
 or changing the map itself.
 
-<Canvas>
-  <Story of={FloorSelectorStories.VerticalList} />
-</Canvas>
+<Canvas of={FloorSelectorStories.VerticalList} />
 
 <Controls />
 

@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as FloatingActionButtonStories from "./FloatingActionButton.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -12,9 +12,7 @@ It stays inline unless `placement="fixed"` is selected; give an icon-only action
 It takes Button's `emotion`, which decides the fill over the variant, and `isLoading`. SwiftUI's and Compose's
 `KozmosFloatingActionButton` take both; Compose's takes `loadingLabel` too, what TalkBack says while it is busy.
 
-<Canvas>
-  <Story of={FloatingActionButtonStories.Default} />
-</Canvas>
+<Canvas of={FloatingActionButtonStories.Default} />
 
 <Controls />
 

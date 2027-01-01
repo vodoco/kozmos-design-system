@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as ResizeHandleStories from "./ResizeHandle.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -11,9 +11,7 @@ The edge of a panel, dragged to resize it (GAP-530): a dashboard's side panel be
 It draws the line between the two and says how wide the panel should be; you lay out the row, and give the panel that
 width.
 
-<Canvas>
-  <Story of={ResizeHandleStories.Default} />
-</Canvas>
+<Canvas of={ResizeHandleStories.Default} />
 
 <Controls />
 
@@ -27,9 +25,7 @@ press or the key is done, which is the one to save.
 `panelPlacement` is the side of the handle the panel is on: `"start"`, or `"end"` for a panel at the end of the row.
 Right to left mirrors both.
 
-<Canvas>
-  <Story of={ResizeHandleStories.PanelAtTheEnd} />
-</Canvas>
+<Canvas of={ResizeHandleStories.PanelAtTheEnd} />
 
 ## A panel that can be put away
 
@@ -37,9 +33,7 @@ With `collapsible`, a drag past half of `min` puts the panel away, and so does a
 is then 0, and the handle stays at the edge with its grip in view. A press or Enter brings the panel back as wide as it
 was. Hide the panel's contents at 0, so that Tab does not reach what cannot be seen: the examples set `hidden`.
 
-<Canvas>
-  <Story of={ResizeHandleStories.Collapsible} />
-</Canvas>
+<Canvas of={ResizeHandleStories.Collapsible} />
 
 ## Keyboard and screen readers
 

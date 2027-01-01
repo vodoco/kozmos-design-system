@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as SidebarStories from "./Sidebar.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -9,9 +9,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 
 Vertical navigation shell. Compose persistent destinations with `NavigationItem` inside the `navigation` slot, and place workspace, tools, or account surfaces through the named `header`, `tools`, and `footer` slots.
 
-<Canvas>
-  <Story of={SidebarStories.Default} />
-</Canvas>
+<Canvas of={SidebarStories.Default} />
 
 <Controls />
 

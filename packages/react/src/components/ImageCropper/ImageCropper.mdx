@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as ImageCropperStories from "./ImageCropper.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -11,9 +11,7 @@ An image framed to an aspect ratio (GAP-273): the frame is the box, and the imag
 logo takes a square (MAP-32); a cover takes 16:9. The result is the frame as fractions of the image, never pixels: the
 product crops, on its server or in a canvas.
 
-<Canvas>
-  <Story of={ImageCropperStories.Default} />
-</Canvas>
+<Canvas of={ImageCropperStories.Default} />
 
 <Controls />
 
@@ -24,9 +22,7 @@ and Zoom in, from 100% (the most of the image the ratio allows) to `maxZoom` (4 
 leaves it out. The frame is one tab stop: the arrow keys move it by a tenth of itself and plus and minus zoom about its
 middle. The arrows are physical in right to left too, because an image does not mirror.
 
-<Canvas>
-  <Story of={ImageCropperStories.Landscape} />
-</Canvas>
+<Canvas of={ImageCropperStories.Landscape} />
 
 ## The result
 
@@ -37,18 +33,14 @@ they draw back to `crop` once it is drawn, for the same reason.
 Pass `value` with `onCrop` to control the frame, or `defaultValue` to open on a frame the product kept; either is held
 to the ratio and inside the image.
 
-<Canvas>
-  <Story of={ImageCropperStories.CropResult} />
-</Canvas>
+<Canvas of={ImageCropperStories.CropResult} />
 
 ## In a dialog
 
 The cropper has no Apply of its own: as a step, put it in a Dialog with Apply and Cancel, and keep the last `onCrop` for
 Apply.
 
-<Canvas>
-  <Story of={ImageCropperStories.InADialog} />
-</Canvas>
+<Canvas of={ImageCropperStories.InADialog} />
 
 ## Accessibility
 

@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as LinkStories from "./Link.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -13,9 +13,7 @@ Under the pointer the line is heavier, and a subtle link's words darken.
 SwiftUI's `KozmosLink` takes the subtle one as `variant: .subtle` and Compose's as `variant = KozmosLinkVariant.Subtle`.
 Supply `href` and meaningful link text; use Button for an action that does not navigate.
 
-<Canvas>
-  <Story of={LinkStories.Default} />
-</Canvas>
+<Canvas of={LinkStories.Default} />
 
 <Controls />
 
@@ -27,9 +25,7 @@ so twice: a new-tab icon at the link's end, in its colour and size, and "opens i
 the link's name. A product's own `target` or `rel` still wins, and a `target` that keeps it in this tab
 (`_self`, `_parent`, `_top`) opens no new tab, so the link draws no icon and says nothing of one.
 
-<Canvas>
-  <Story of={LinkStories.External} />
-</Canvas>
+<Canvas of={LinkStories.External} />
 
 - **Wrapping.** The icon is joined to the link's last word, so it never starts a line alone. The underline
   stops at that word.
@@ -39,13 +35,9 @@ the link's name. A product's own `target` or `rel` still wins, and a `target` th
 - **Words.** `externalLabel` is the announcement, English by default: pass the product's own. An
   `aria-label` on the link replaces its content, the announcement with it, so say it there too.
 
-<Canvas>
-  <Story of={LinkStories.ExternalInText} />
-</Canvas>
+<Canvas of={LinkStories.ExternalInText} />
 
-<Canvas>
-  <Story of={LinkStories.ExternalRightToLeft} />
-</Canvas>
+<Canvas of={LinkStories.ExternalRightToLeft} />
 
 On iOS and Android a link that leaves the app opens the browser, not a tab. `KozmosLink`'s `external`
 draws the same icon there, and says where the link goes as each platform says what a control does:

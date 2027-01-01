@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as SplitButtonStories from "./SplitButton.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -28,13 +28,9 @@ SwiftUI and Compose draw the same line and the same halves, 44 tall and the menu
 halves stay one height, and in Compose the caret and its half grow as the words do. Both take `variant` and `size`,
 Button's own, for both halves; every size is 44 tall there, and differs in the room beside the words.
 
-<Canvas>
-  <Story of={SplitButtonStories.Default} />
-</Canvas>
+<Canvas of={SplitButtonStories.Default} />
 
-<Canvas>
-  <Story of={SplitButtonStories.Variants} />
-</Canvas>
+<Canvas of={SplitButtonStories.Variants} />
 
 <Controls />
 

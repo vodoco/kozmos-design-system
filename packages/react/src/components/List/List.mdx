@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as ListStories from "./List.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -10,9 +10,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 A bordered vertical list with standard or compact row density.
 Compose ListItem children for content rows; use POIResultList for SDK search results and their selection/action contract.
 
-<Canvas>
-  <Story of={ListStories.Default} />
-</Canvas>
+<Canvas of={ListStories.Default} />
 
 <Controls />
 
@@ -30,9 +28,7 @@ The Get started checklist is a List of these rows. `ListItemStatus` is its statu
 started (and the step statuses below), drawn as Stepper's step marks at 20 and read in words ("Done", or the product's own `label`). It is first in
 the row, so a screen reader hears each tour's status with its name.
 
-<Canvas>
-  <Story of={ListStories.Checklist} />
-</Canvas>
+<Canvas of={ListStories.Checklist} />
 
 ### Step status
 
@@ -113,24 +109,16 @@ Only the mark is coloured: each step's name stays in ink, and a running step's n
 trail the row, in `trailing` as muted text; draw it with `aria-hidden="true"`, because the mark already says its
 word first. `label` replaces any status's word in the product's language.
 
-<Canvas>
-  <Story of={ListStories.StepStatus} />
-</Canvas>
+<Canvas of={ListStories.StepStatus} />
 
-<Canvas>
-  <Story of={ListStories.StepStatusFailed} />
-</Canvas>
+<Canvas of={ListStories.StepStatusFailed} />
 
-<Canvas>
-  <Story of={ListStories.AllStatuses} />
-</Canvas>
+<Canvas of={ListStories.AllStatuses} />
 
 Pointr Cloud's Map Persona Visibility list is the same row: a persona's mark, its name, an info button beside it and
 a checkbox at the end, tinted while it is ticked. The mark here is a stand-in for the persona's own (GAP-106).
 
-<Canvas>
-  <Story of={ListStories.PersonaVisibility} />
-</Canvas>
+<Canvas of={ListStories.PersonaVisibility} />
 
 A setting is SettingsRow, which is this row with a setting in it.
 
@@ -284,17 +272,11 @@ message, a dialog, a page.
 - **A list inside a list** goes in the ListItem it belongs to, after its words.
 - **A ListItem here holds words**, and links or Tags among them. The slots above are for rows.
 
-<Canvas>
-  <Story of={ListStories.Numbered} />
-</Canvas>
+<Canvas of={ListStories.Numbered} />
 
-<Canvas>
-  <Story of={ListStories.NumberedFrom} />
-</Canvas>
+<Canvas of={ListStories.NumberedFrom} />
 
-<Canvas>
-  <Story of={ListStories.Bulleted} />
-</Canvas>
+<Canvas of={ListStories.Bulleted} />
 
 <PlatformSnippets
     react={`

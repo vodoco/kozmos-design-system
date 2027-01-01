@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as SearchBarStories from "./SearchBar.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -22,9 +22,7 @@ Enabled clearing calls `onChange("")` and `onClear` once and reports SearchBar's
 `search_cleared` event alone, without the Core Button's own. The decorated
 input itself still awaits the shared Core field-composition capability.
 
-<Canvas>
-  <Story of={SearchBarStories.DisabledAndReadOnly} />
-</Canvas>
+<Canvas of={SearchBarStories.DisabledAndReadOnly} />
 
 Clearing returns focus to the input before calling the host, so `onClear` may
 deliberately move focus elsewhere. Forwarded refs still expose the input. Host
@@ -41,9 +39,7 @@ For a search by a visitor's own name or address, `autoComplete` has the browser
 offer it, and Compose's `autoComplete`, a `KozmosAutoComplete`, has the phone
 (GAP-474).
 
-<Canvas>
-  <Story of={SearchBarStories.Default} />
-</Canvas>
+<Canvas of={SearchBarStories.Default} />
 
 <Controls />
 

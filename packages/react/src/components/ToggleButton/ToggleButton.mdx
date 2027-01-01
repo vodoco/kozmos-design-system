@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as ToggleButtonStories from "./ToggleButton.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -10,9 +10,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 A button that maintains a pressed/unpressed choice, with default or outline styling.
 Use `pressed` and `onPressedChange` for controlled state, or `defaultPressed` for an initial uncontrolled value.
 
-<Canvas>
-  <Story of={ToggleButtonStories.Default} />
-</Canvas>
+<Canvas of={ToggleButtonStories.Default} />
 
 <Controls />
 
@@ -33,9 +31,7 @@ A ToggleButton can be a tooltip's trigger, `TooltipTrigger asChild`, and it keep
 the trigger writes the tooltip's `data-state` onto the button, so the pressed fill is read from
 `aria-pressed`, which no trigger touches. To restyle the pressed look, key on `aria-pressed` too.
 
-<Canvas>
-  <Story of={ToggleButtonStories.InTooltip} />
-</Canvas>
+<Canvas of={ToggleButtonStories.InTooltip} />
 
 ## Mixed
 

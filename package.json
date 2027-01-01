@@ -55,7 +55,7 @@
     "test:temporal-css": "node scripts/check-temporal-css.mjs",
     "test:storybook-regressions": "node scripts/check-storybook-regressions.mjs",
     "test:storybook-security": "node --test scripts/storybook/dev-server-security.test.mjs",
-    "test:storybook-catalogue": "node --test scripts/storybook/catalogue.test.mjs scripts/storybook/scaffolder.test.mjs apps/site/scripts/generate-reference.test.mjs",
+    "test:storybook-catalogue": "node --test scripts/storybook/catalogue.test.mjs scripts/storybook/docs-canvases.test.mjs scripts/storybook/scaffolder.test.mjs apps/site/scripts/generate-reference.test.mjs",
     "test:route-track": "node scripts/check-route-track.mjs",
     "test:storybook-docs": "node scripts/check-storybook-docs.mjs",
     "test:storybook-audit-fixes": "node scripts/check-storybook-audit-fixes.mjs",

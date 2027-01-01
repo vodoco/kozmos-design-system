@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as IconStories from "./Icon.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -10,9 +10,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 Renders a Pointr icon supplied as a component or registry name with standard size and colour variants.
 Icons are decorative by default; provide an accessible label when the icon itself conveys information.
 
-<Canvas>
-  <Story of={IconStories.Default} />
-</Canvas>
+<Canvas of={IconStories.Default} />
 
 <Controls />
 
@@ -46,9 +44,7 @@ warning ink, which reads on a page and on a Dialog's warning tint in light and d
 reader: name the icon, or say the warning in the words beside it. SwiftUI's is
 `KozmosIcon("alert-triangle", color: .warning)`; Compose's `KozmosIcon` takes it as `KozmosIconColor.Warning`.
 
-<Canvas>
-  <Story of={IconStories.Colors} />
-</Canvas>
+<Canvas of={IconStories.Colors} />
 
 ## Implementation
 

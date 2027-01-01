@@ -1,5 +1,5 @@
 
-import { Canvas, Meta, Story, Source } from "@storybook/blocks";
+import { Canvas, Meta, Source } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as BadgeStories from './Badge.stories';
 import { PlatformSnippets } from '../PlatformSnippets';
@@ -10,17 +10,11 @@ import { PlatformSnippets } from '../PlatformSnippets';
 
 Displays compact metadata, status, or categorization. Opt-in counts are rendered with the shared Counter primitive.
 
-<Canvas>
-  <Story of={BadgeStories.Default} />
-</Canvas>
+<Canvas of={BadgeStories.Default} />
 
-<Canvas>
-  <Story of={BadgeStories.WithCounter} />
-</Canvas>
+<Canvas of={BadgeStories.WithCounter} />
 
-<Canvas>
-  <Story of={BadgeStories.Icon} />
-</Canvas>
+<Canvas of={BadgeStories.Icon} />
 
 <Controls />
 
@@ -41,9 +35,7 @@ draw it so, and their counter sits the same way.
 
 On a filled Badge, `secondary` among them, the counter takes Counter's `inverse` tone, so its pill shows on the fill.
 
-<Canvas>
-  <Story of={BadgeStories.ConcentricEnds} />
-</Canvas>
+<Canvas of={BadgeStories.ConcentricEnds} />
 
 ## Implementation
 

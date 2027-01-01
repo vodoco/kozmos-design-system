@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as MenuStories from "./Menu.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -10,9 +10,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 A dropdown menu composition for commands, checkbox or radio choices, groups and submenus.
 Compose its trigger and content parts; use Select for a form value and Popover for arbitrary supporting content.
 
-<Canvas>
-  <Story of={MenuStories.Default} />
-</Canvas>
+<Canvas of={MenuStories.Default} />
 
 <Controls />
 
@@ -56,9 +54,7 @@ page (`target="_blank"`, `rel="noopener noreferrer"`); your own `target` and `re
 product's words. SwiftUI says "Opens in your browser", as a hint, and Compose "open in your browser", as the click's
 label (decision 142); opening the page is yours there.
 
-<Canvas>
-  <Story of={MenuStories.ExternalItem} />
-</Canvas>
+<Canvas of={MenuStories.ExternalItem} />
 
 <PlatformSnippets
     react={`

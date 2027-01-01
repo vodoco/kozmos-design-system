@@ -1,5 +1,5 @@
 
-import { Canvas, Meta, Story, Source } from "@storybook/blocks";
+import { Canvas, Meta, Source } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as CardStories from './Card.stories';
 import { PlatformSnippets } from '../PlatformSnippets';
@@ -25,9 +25,7 @@ unless you say otherwise; Compose has no level to set.
 
 <Canvas of={CardStories.TitleLevel} />
 
-<Canvas>
-  <Story of={CardStories.Default} />
-</Canvas>
+<Canvas of={CardStories.Default} />
 
 <Controls />
 
