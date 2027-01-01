@@ -26,6 +26,7 @@ import {
   cn,
   createPanelDrag,
   keepMapShellMeasures,
+  leaveCoveredTurn,
   MAP_SHELL_ATTRIBUTION_CONTENT,
   MAP_SHELL_BOTTOM_ROW_CLASS,
   MAP_SHELL_CLASS,
@@ -572,6 +573,13 @@ export const KozmosAdaptiveMapShell = defineComponent({
       watch(
         () => shell.value.contentFrame,
         () => reread(),
+        post,
+      );
+      watch(
+        () => shell.value.turnCovered,
+        (covered) => {
+          if (covered) leaveCoveredTurn(bar.element.value, handle.value);
+        },
         post,
       );
       watch(

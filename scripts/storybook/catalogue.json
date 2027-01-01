@@ -161,7 +161,8 @@
         "OnATabletUpright",
         "OnATabletOnItsSide",
         "InformationUnderExitBuilding",
-        "InformationBesideATabletsMap",
+        "InformationOverATabletsMap",
+        "InformationOnAPhoneOnItsSide",
         "RouteNoticeOnAPhone",
         "RouteNoticeTooLong"
       ]
@@ -727,7 +728,9 @@
         "PhoneGermanItinerary",
         "PhoneEnglishNotice",
         "OnAPhoneOnItsSide",
-        "OnATabletUpright"
+        "OnAPhoneOnItsSideSteps",
+        "OnATabletUpright",
+        "OnADesktop"
       ]
     },
     {

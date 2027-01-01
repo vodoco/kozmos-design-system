@@ -40,6 +40,8 @@ export interface PanelDetentMeasures {
    * `panelDetentHeight`.
    */
   headerBottom?: number;
+  /** The content detent is the content's own height, however short it is. */
+  hugs?: boolean;
 }
 
 const clamp = (value: number, low: number, high: number) =>
@@ -93,7 +95,7 @@ export function panelDetentHeight(
       return shellHeight * rules.medium;
     return clamp(
       measures.contentHeight,
-      panelDetentHeight("collapsed", shellHeight, measures),
+      measures.hugs ? 0 : panelDetentHeight("collapsed", shellHeight, measures),
       largest,
     );
   }

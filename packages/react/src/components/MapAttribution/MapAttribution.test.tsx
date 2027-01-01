@@ -198,7 +198,7 @@ describe("MapAttribution", () => {
         </MapShellPresentationContext.Provider>
       </MapShellScreenContext.Provider>
     );
-    it("draws the logo alone on a phone on its side too, beside its panel", () => {
+    it("draws the logo alone on a phone whose panel an app asked to stand beside the map", () => {
       const { rerender } = render(
         shell("side", <MapAttribution credits={credits} />, false, "phone"),
       );

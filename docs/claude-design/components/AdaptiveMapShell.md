@@ -372,9 +372,9 @@ From `@kozmos-ds/product-contracts`.
  * - `desktop`: from 1024 wide.
  *
  * It says what a map should hold, not where its panel stands: that is
- * `presentation`. A phone on its side has its panel beside the map and is
- * still a phone, so its map draws no language switcher, no written credits
- * under the logo and no Exit building.
+ * `presentation`. A phone's map, upright or on its side, draws no language
+ * switcher, no written credits under the logo and no Exit building; a
+ * tablet's may, though its panel is a sheet too.
  */
 type MapScreen = "phone" | "tablet" | "desktop";
 ```
@@ -432,6 +432,8 @@ interface MapOcclusion {
      * `panelDetentHeight`.
      */
     headerBottom?: number;
+    /** The content detent is the content's own height, however short it is. */
+    hugs?: boolean;
   }
   ```
 

@@ -2,12 +2,17 @@ import React from "react";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, waitFor } from "@storybook/test";
 import { Accessibility } from "@kozmos-ds/icons";
-import { AdaptiveMapShell } from "../AdaptiveMapShell";
+import {
+  AdaptiveMapShell,
+  type AdaptiveMapLayoutSnapshot,
+  type AdaptiveMapShellProps,
+} from "../AdaptiveMapShell";
 import { FloorSelector } from "../FloorSelector";
 import { MapControlButton } from "../MapControlButton";
 import { MapStatusPill } from "../MapStatusPill";
 import { Button } from "../Button";
 import { Itinerary, type ItineraryStep } from "../Itinerary";
+import { Separator } from "../Separator";
 import { ManoeuvreCard } from "./ManoeuvreCard";
 import { RouteProgressRail } from "../RouteProgressRail";
 import { RouteSummary } from "../RouteSummary";
@@ -21,13 +26,72 @@ import {
 } from "./NavigationExamples.fixtures";
 
 /**
- * The navigation screen: the manoeuvre card in the shell's top slot, opening
- * into the itinerary; the shell owns the summary's surface. The buttons below
- * the map simulate host updates and are explicitly not navigation UI.
+ * Where a product puts a route's steps, by the screen the shell is on. Upright
+ * on a phone, and on a tablet, the turn opens into them over the map. On a
+ * phone on its side (decision 336) and on a desktop (decision 338) they are in
+ * the panel, under the summary: pulled up with the sheet on the phone, which
+ * is what pressing the turn does there, and always in view on the desktop,
+ * where the turn is the panel's top and has nothing to open.
+ */
+function useRouteSteps(initiallyOpen = false) {
+  const [open, setOpen] = React.useState(initiallyOpen);
+  const [screen, setScreen] = React.useState<
+    "upright" | "on its side" | "desktop"
+  >("upright");
+  const inPanel = screen !== "upright";
+  return {
+    setOpen,
+    /** The turn's own props. */
+    turn: {
+      expanded: open && !inPanel,
+      onToggle:
+        screen === "desktop" ? undefined : () => setOpen((value) => !value),
+    },
+    /** The shell's, from the summary and the steps. */
+    shell: (
+      summary: React.ReactNode,
+      steps: React.ReactNode,
+    ): Partial<AdaptiveMapShellProps> => ({
+      onLayoutChange: ({
+        screen: kind,
+        mapBounds,
+      }: AdaptiveMapLayoutSnapshot) =>
+        setScreen(
+          kind === "phone" && mapBounds.width > mapBounds.height
+            ? "on its side"
+            : kind === "desktop"
+              ? kind
+              : "upright",
+        ),
+      ...(inPanel
+        ? {
+            panelHeader: <div className="px-4">{summary}</div>,
+            panel: (
+              <div className="flex flex-col gap-2 px-4">
+                <Separator />
+                {steps}
+              </div>
+            ),
+            panelDetents: ["collapsed", "large"],
+            panelDetent: open ? "large" : "collapsed",
+            onPanelDetentChange: (detent) => setOpen(detent === "large"),
+          }
+        : {
+            panel: <div className="px-4">{summary}</div>,
+            panelSizing: "content",
+          }),
+    }),
+  };
+}
+
+/**
+ * The navigation screen: the manoeuvre card in the shell's top slot and the
+ * summary in its panel, whose surface is the shell's. The buttons below the
+ * map simulate host updates and are explicitly not navigation UI.
  */
 function NavigationExample() {
   const [index, setIndex] = React.useState(0);
-  const [expanded, setExpanded] = React.useState(false);
+  const layout = useRouteSteps();
   const [legFraction, setLegFraction] = React.useState(0);
   const [live, setLive] = React.useState(true);
   const [animate, setAnimate] = React.useState(true);
@@ -54,6 +118,13 @@ function NavigationExample() {
     current: i === index,
   }));
   const last = index === route.steps.length - 1;
+  const itinerary = (
+    <Itinerary
+      origin={route.origin}
+      steps={steps}
+      destination={route.destination}
+    />
+  );
   return (
     <>
       <AdaptiveMapShell
@@ -61,56 +132,49 @@ function NavigationExample() {
         mapLabel="Example map"
         map={<div className="h-full w-full bg-muted/40" />}
         panelLabel="Directions"
-        panelSizing="content"
         panelSurface="glass"
         topBar={
           <ManoeuvreCard
             type={step.type}
             instruction={step.instruction}
             detail={`${step.metres} m · ${step.floor}`}
-            expanded={expanded}
-            onToggle={() => setExpanded((open) => !open)}
+            {...layout.turn}
           >
-            <Itinerary
-              origin={route.origin}
-              steps={steps}
-              destination={route.destination}
-            />
+            {itinerary}
           </ManoeuvreCard>
         }
-        panel={
-          <div className="flex flex-col gap-4 px-4">
-            <RouteSummary
-              data-navigation-summary
-              destination={route.destination}
-              durationText={minutes(
-                remainingSeconds - step.seconds * legFraction,
-              )}
-              distanceText={`${Math.round(remainingMetres - step.metres * legFraction)} m`}
-              arrivalText="Arrive 12:58"
-              onEndRoute={() => {
-                setIndex(0);
-                setLegFraction(0);
-              }}
-              progress={
-                <RouteProgressRail
-                  progress={position}
-                  positionMode={live ? "live" : "static"}
-                  motion={animate ? "directional" : "none"}
-                  valueText={
-                    live ? undefined : `Selected section: ${step.instruction}`
-                  }
-                  activeLeg={{ start: legStart, end: legEnd }}
-                  activeWaypointId={step.id}
-                  appearance="gradient"
-                  waypoints={transitions}
-                  type={step.type}
-                  label={`Step ${index + 1} of ${route.steps.length}`}
-                />
-              }
-            />
-          </div>
-        }
+        {...layout.shell(
+          <RouteSummary
+            data-navigation-summary
+            destination={route.destination}
+            durationText={minutes(
+              remainingSeconds - step.seconds * legFraction,
+            )}
+            distanceText={`${Math.round(remainingMetres - step.metres * legFraction)} m`}
+            arrivalText="Arrive 12:58"
+            onEndRoute={() => {
+              setIndex(0);
+              setLegFraction(0);
+            }}
+            progress={
+              <RouteProgressRail
+                progress={position}
+                positionMode={live ? "live" : "static"}
+                motion={animate ? "directional" : "none"}
+                valueText={
+                  live ? undefined : `Selected section: ${step.instruction}`
+                }
+                activeLeg={{ start: legStart, end: legEnd }}
+                activeWaypointId={step.id}
+                appearance="gradient"
+                waypoints={transitions}
+                type={step.type}
+                label={`Step ${index + 1} of ${route.steps.length}`}
+              />
+            }
+          />,
+          itinerary,
+        )}
       />
       <div
         className="flex flex-col gap-3 p-4"
@@ -174,8 +238,8 @@ function NavigationExample() {
 /**
  * The navigation screen, on a 390 phone unless told, in the visitor's
  * language: the card in the shell's top slot, grown to the whole instruction,
- * over the summary, which is in a sheet on an upright phone and beside the map
- * where there is room.
+ * over the summary in the sheet at the map's foot, or at the top of a desktop's
+ * panel.
  */
 function PhoneNavigation({
   route: phone,
@@ -192,9 +256,22 @@ function PhoneNavigation({
   width?: number;
   height?: number;
 }) {
-  const [expanded, setExpanded] = React.useState(initiallyExpanded);
+  const layout = useRouteSteps(initiallyExpanded);
   const step = phone.steps[phone.current];
   const { labels } = phone;
+  const itinerary = (
+    <Itinerary
+      origin={phone.origin}
+      steps={phone.steps.map((s, i) => ({
+        ...s,
+        current: i === phone.current,
+      }))}
+      destination={phone.destination}
+      originLabel={labels.from}
+      destinationLabel={labels.to}
+      label={labels.itinerary}
+    />
+  );
   return (
     <div lang={phone.lang}>
       <AdaptiveMapShell
@@ -224,74 +301,61 @@ function PhoneNavigation({
         mapLabel={labels.map}
         map={<div className="h-full w-full bg-muted/40" />}
         panelLabel={labels.panel}
-        panelSizing="content"
         panelSurface="glass"
         topBar={
           <ManoeuvreCard
             type={step.type}
             instruction={step.instruction}
             detail={phone.detail}
-            expanded={expanded}
-            onToggle={() => setExpanded((open) => !open)}
             manoeuvreLabel={labels.manoeuvre}
             expandLabel={labels.showItinerary}
             collapseLabel={labels.hideItinerary}
             itineraryLabel={labels.itinerary}
+            {...layout.turn}
           >
-            <Itinerary
-              origin={phone.origin}
-              steps={phone.steps.map((s, i) => ({
-                ...s,
-                current: i === phone.current,
-              }))}
-              destination={phone.destination}
-              originLabel={labels.from}
-              destinationLabel={labels.to}
-              label={labels.itinerary}
-            />
+            {itinerary}
           </ManoeuvreCard>
         }
-        panel={
-          <div className="px-4">
-            <RouteSummary
-              data-navigation-summary
-              destination={phone.destination}
-              durationText={phone.duration}
-              distanceText={phone.distance}
-              arrivalText={phone.arrival}
-              endLabel={labels.end}
-              onEndRoute={() => setExpanded(false)}
-              progress={
-                <RouteProgressRail
-                  progress={phone.travelledMetres / phone.routeMetres}
-                  motion="directional"
-                  activeLeg={{
-                    start: phone.legMetres.start / phone.routeMetres,
-                    end: phone.legMetres.end / phone.routeMetres,
-                  }}
-                  activeWaypointId={step.id}
-                  appearance="gradient"
-                  waypoints={[
-                    {
-                      id: step.id,
-                      position: phone.legMetres.end / phone.routeMetres,
-                      type: step.type,
-                      label: step.instruction,
-                    },
-                    {
-                      id: "destination",
-                      position: 1,
-                      type: "destination",
-                      label: phone.destination,
-                    },
-                  ]}
-                  type={step.type}
-                  label={phone.progress}
-                />
-              }
-            />
-          </div>
-        }
+        {...layout.shell(
+          <RouteSummary
+            data-navigation-summary
+            destination={phone.destination}
+            durationText={phone.duration}
+            distanceText={phone.distance}
+            arrivalText={phone.arrival}
+            endLabel={labels.end}
+            onEndRoute={() => layout.setOpen(false)}
+            progress={
+              <RouteProgressRail
+                progress={phone.travelledMetres / phone.routeMetres}
+                motion="directional"
+                activeLeg={{
+                  start: phone.legMetres.start / phone.routeMetres,
+                  end: phone.legMetres.end / phone.routeMetres,
+                }}
+                activeWaypointId={step.id}
+                appearance="gradient"
+                waypoints={[
+                  {
+                    id: step.id,
+                    position: phone.legMetres.end / phone.routeMetres,
+                    type: step.type,
+                    label: step.instruction,
+                  },
+                  {
+                    id: "destination",
+                    position: 1,
+                    type: "destination",
+                    label: phone.destination,
+                  },
+                ]}
+                type={step.type}
+                label={phone.progress}
+              />
+            }
+          />,
+          itinerary,
+        )}
       />
     </div>
   );
@@ -303,17 +367,21 @@ const meta = {
   component: NavigationExample,
   parameters: { layout: "fullscreen" },
   play: async ({ canvasElement }) => {
-    // The shell now owns the first 16px. A consumer's former p-4 wrapper
-    // must not double it; measure the real composition, not a class name.
+    // The shell owns the first 16px, under the turn where it is the panel's
+    // top. A consumer's former p-4 wrapper must not double it; measure the real
+    // composition, not a class name.
     await waitFor(() => {
       const panel = canvasElement.querySelector("aside");
       const summary = canvasElement.querySelector("[data-navigation-summary]");
       expect(panel).not.toBeNull();
       expect(summary).not.toBeNull();
+      const top = panel!.getBoundingClientRect().top + panel!.clientTop;
+      const turn = canvasElement
+        .querySelector(".kozmos-manoeuvre-card")!
+        .getBoundingClientRect();
       const gap =
         summary!.getBoundingClientRect().top -
-        panel!.getBoundingClientRect().top -
-        panel!.clientTop;
+        (turn.top < top + 1 && turn.bottom > top ? turn.bottom : top);
       expect(Math.abs(gap - 16)).toBeLessThanOrEqual(1);
     });
   },
@@ -344,31 +412,61 @@ export const PhoneEnglishNotice: Story = {
   ),
 };
 
+const notice = "Phone Pod 2.14 might be unavailable now. You can keep going.";
+
 /**
- * The same walk on a phone on its side, 874 by 402: the summary stands beside
- * the map at the start, and the map keeps more than half of the width.
+ * The same walk on a phone on its side, 874 by 402 (decision 336): the summary
+ * in the sheet at the map's start, the turn over it, and the map beside both.
  */
 export const OnAPhoneOnItsSide: Story = {
   name: "Phone on its side: a route notice",
   render: () => (
+    <PhoneNavigation route={english} notice={notice} width={874} height={402} />
+  ),
+};
+
+/** Every step, pulled up over the turn, which they stand for. */
+export const OnAPhoneOnItsSideSteps: Story = {
+  name: "Phone on its side: every step",
+  render: () => (
     <PhoneNavigation
       route={english}
-      notice="Phone Pod 2.14 might be unavailable now. You can keep going."
+      notice={notice}
+      initiallyExpanded
       width={874}
       height={402}
     />
   ),
 };
 
-/** And on an upright tablet, 834 by 1210: the notice is one line. */
+/**
+ * And on an upright tablet, 834 by 1210 (decision 337): the turn and the
+ * summary in the middle, each as wide as a phone's.
+ */
 export const OnATabletUpright: Story = {
   name: "Tablet, upright: a route notice",
   render: () => (
     <PhoneNavigation
       route={english}
-      notice="Phone Pod 2.14 might be unavailable now. You can keep going."
+      notice={notice}
       width={834}
       height={1210}
+    />
+  ),
+};
+
+/**
+ * And on a desktop (decision 338): the turn, the summary and the steps in one
+ * panel, where the steps scroll and the rest stays.
+ */
+export const OnADesktop: Story = {
+  name: "Desktop: the whole route in one panel",
+  render: () => (
+    <PhoneNavigation
+      route={english}
+      notice={notice}
+      width={1280}
+      height={720}
     />
   ),
 };

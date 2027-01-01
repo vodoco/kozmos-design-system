@@ -23,6 +23,7 @@ import type { SurfaceVariant } from "../../recipes/surface";
 import {
   createPanelDrag,
   keepMapShellMeasures,
+  leaveCoveredTurn,
   MAP_SHELL_ATTRIBUTION_CONTENT,
   MAP_SHELL_BOTTOM_ROW_CLASS,
   MAP_SHELL_CLASS,
@@ -466,6 +467,10 @@ const AdaptiveMapShell = React.forwardRef<
     useLayoutEffect(() => {
       if (measured.ready) reread.current();
     }, [shell.contentFrame]);
+    useLayoutEffect(() => {
+      if (shell.turnCovered)
+        leaveCoveredTurn(bar.current, handleElement.current);
+    }, [shell.turnCovered]);
     // A newly requested detent — from a drag, the handle, the keyboard or
     // the host — marks the sheet settling in the same render as its new
     // height, so the transition is in place when the height changes. The

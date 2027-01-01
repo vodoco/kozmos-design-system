@@ -51,43 +51,97 @@ describe("adaptive map geometry", () => {
         .presentation,
     ).toBe("bottom");
     expect(
-      resolveAdaptiveMapLayout({ width: 844, height: 390, hasPanel: true })
+      resolveAdaptiveMapLayout({ width: 1024, height: 390, hasPanel: true })
         .presentation,
     ).toBe("side");
     expect(
-      resolveAdaptiveMapLayout({ width: 844, height: 200, hasPanel: true })
-        .presentation,
-    ).toBe("side");
-    expect(
-      resolveAdaptiveMapLayout({ width: 844, height: 120, hasPanel: true })
+      resolveAdaptiveMapLayout({ width: 1024, height: 159, hasPanel: true })
         .presentation,
     ).toBe("bottom");
+    // A desktop page that gives its map less than 720 of its width.
+    expect(
+      resolveAdaptiveMapLayout({
+        width: 1024,
+        height: 700,
+        hasPanel: true,
+        safeAreaInsets: { left: 320 },
+      }).presentation,
+    ).toBe("bottom");
   });
-  it("stands the panel beside the map on a phone on its side, and leaves the map half of it", () => {
-    const beside = (width: number, height: number, chromeInsets = {}) => {
-      const layout = resolveAdaptiveMapLayout({
+  const across = (
+    width: number,
+    height: number,
+    input: Partial<Parameters<typeof resolveAdaptiveMapLayout>[0]> = {},
+  ) => {
+    const { presentation, panelBounds } = resolveAdaptiveMapLayout({
+      width,
+      height,
+      hasPanel: true,
+      ...input,
+    });
+    return [presentation, panelBounds?.x, panelBounds?.width];
+  };
+  it("stands a phone's sheet at its side of the map when the phone is on its side (decision 336)", () => {
+    expect(across(874, 402)).toEqual(["bottom", 48, 353]);
+    expect(across(667, 375)).toEqual(["bottom", 48, 353]);
+    expect(across(568, 320)).toEqual(["bottom", 48, 353]);
+    // At the start, and the other way round in a right-to-left page.
+    expect(across(874, 402, { direction: "rtl" })[1]).toBe(874 - 353 - 48);
+    expect(across(874, 402, { panelPlacement: "end" })[1]).toBe(874 - 353 - 48);
+    // The 48 is where a notch is: a device with one adds nothing to it.
+    expect(across(874, 402, { chromeInsets: { left: 59 } })[1]).toBe(48);
+    // At the foot of the map, which keeps the whole screen.
+    const { mapBounds, panelBounds } = resolveAdaptiveMapLayout({
+      width: 874,
+      height: 402,
+      hasPanel: true,
+    });
+    expect(mapBounds).toEqual({ x: 0, y: 0, width: 874, height: 402 });
+    expect(panelBounds!.y + panelBounds!.height).toBeCloseTo(402);
+  });
+  it("stands a tablet's sheet in the middle, as wide as a phone's (decision 337)", () => {
+    expect(across(834, 1210)).toEqual(["bottom", 216, 402]);
+    expect(across(669, 951)).toEqual(["bottom", 133.5, 402]);
+    expect(across(951, 669)).toEqual(["bottom", 274.5, 402]);
+    expect(across(834, 1210, { direction: "rtl" })[1]).toBe(216);
+    // 480 tall is where a phone on its side ends.
+    expect(across(700, 480)[1]).toBe(149);
+    expect(across(700, 479)[1]).toBe(48);
+  });
+  it("gives a sheet all of an upright phone, a narrow map, and a desktop that asks for one", () => {
+    expect(across(390, 844)).toEqual(["bottom", 0, 390]);
+    expect(across(599, 900)).toEqual(["bottom", 0, 599]);
+    // A keyboard leaves an upright phone short, never on its side.
+    expect(across(390, 300)).toEqual(["bottom", 0, 390]);
+    expect(
+      across(700, 720, {
+        usableRegions: [{ x: 0, y: 0, width: 340, height: 720 }],
+      }),
+    ).toEqual(["bottom", 0, 340]);
+    expect(across(1280, 800, { panelPresentation: "bottom" })).toEqual([
+      "bottom",
+      0,
+      1280,
+    ]);
+  });
+  it("gives a sheet the height its own screen leaves it", () => {
+    const height = (width: number, height: number) =>
+      resolveAdaptiveMapLayout({
         width,
         height,
         hasPanel: true,
-        chromeInsets,
-      });
-      return [layout.presentation, layout.panelBounds?.width];
-    };
-    // The smallest phone in use, 667 by 375, and a narrower one: 312, the
-    // room a sheet's own content has on the narrowest phone, while the map
-    // keeps half, and half less the gap where that is less.
-    expect(beside(667, 375)).toEqual(["side", 312]);
-    expect(beside(640, 360)).toEqual(["side", 304]);
-    expect(beside(600, 360)).toEqual(["side", 284]);
-    // Between a phone's notch and its other side, by the room they leave.
-    expect(beside(667, 375, { left: 44, right: 44 })).toEqual(["side", 273.5]);
-    // From 743 wide 42 % is more than 312, and 416 is the most.
-    expect(beside(874, 402)[1]).toBeCloseTo(367.08, 2);
-    expect(beside(1210, 834)).toEqual(["side", 416]);
-    // Too narrow for both, or upright: a sheet, as it was.
-    expect(beside(599, 360)[0]).toBe("bottom");
-    expect(beside(600, 480)[0]).toBe("bottom");
-    expect(beside(669, 951)[0]).toBe("bottom");
+        panelFraction: 0.94,
+        minimumMapHeight: (stand) =>
+          ({ edge: 300, column: 0, centre: 200 })[stand],
+      }).panelBounds?.height;
+    expect(height(390, 800)).toBe(500);
+    expect(height(800, 400)).toBeCloseTo(376);
+    expect(height(800, 1000)).toBe(800);
+  });
+  it("says a tablet's map with no panel has nothing at its foot", () => {
+    expect(across(834, 1210, { hasPanel: false })[0]).toBe("side");
+    expect(across(669, 951, { hasPanel: false })[0]).toBe("bottom");
+    expect(across(874, 402, { hasPanel: false })[0]).toBe("bottom");
   });
   it("puts a side panel at the start unless the end is asked for (decision 297)", () => {
     const left = (

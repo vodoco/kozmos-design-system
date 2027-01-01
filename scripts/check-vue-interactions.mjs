@@ -9330,10 +9330,13 @@ const INTERACTIONS = {
   },
 
   /**
-   * A guidance screen on a 390 phone, in the visitor's language (SDK S7):
-   * the card, a notice over the map, the corners and the sheet stand clear of
-   * one another as they are drawn (GAP-338); then the card, as
-   * manoeuvre-card, and End, a stop pressed and hovered.
+   * A guidance screen, in the visitor's language (SDK S7): the card, a notice
+   * over the map, the corners and the sheet stand clear of one another as they
+   * are drawn (GAP-338), but for a desktop's card, which is the panel's own
+   * top (decision 338). Then the card, as manoeuvre-card where it opens into
+   * the steps; on a phone on its side it pulls the sheet up over itself
+   * (decision 336), and on a desktop it has nothing to press. Then End, a stop
+   * pressed and hovered.
    */
   async "guidance-phone"(page) {
     // As drawn, before a press scrolls anything into view. What the shell has
@@ -9359,21 +9362,78 @@ const INTERACTIONS = {
             top,
             right,
             bottom,
+            turn: el.matches(".kozmos-manoeuvre-card"),
+            panel: el.matches("aside"),
           };
         })
         .filter((box) => box.right > box.left && box.bottom > box.top),
     );
-    assert(parts.length >= 2, "the screen draws a card and a sheet");
+    const shape = await controls(page, "[data-map-screen]").evaluate((el) =>
+      el.dataset.mapScreen === "desktop"
+        ? "desktop"
+        : el.dataset.mapScreen === "phone" && el.clientWidth > el.clientHeight
+          ? "on its side"
+          : "upright",
+    );
+    const joined = (a, b) =>
+      shape === "desktop" &&
+      (a.turn || b.turn) &&
+      (a.panel || b.panel) &&
+      ["left", "top", "right"].every((edge) => Math.abs(a[edge] - b[edge]) < 1);
+    assert(
+      parts.length >= (shape === "on its side" ? 1 : 2),
+      "the screen draws a card and a sheet",
+    );
     for (const [index, a] of parts.entries())
       for (const b of parts.slice(index + 1))
         assert(
-          a.right <= b.left + 0.5 ||
+          joined(a, b) ||
+            a.right <= b.left + 0.5 ||
             b.right <= a.left + 0.5 ||
             a.bottom <= b.top + 0.5 ||
             b.bottom <= a.top + 0.5,
           `nothing stands on another (${JSON.stringify([a, b])})`,
         );
-    const did = [await INTERACTIONS["manoeuvre-card"](page)];
+    const did = [];
+    const card = controls(page, ".kozmos-manoeuvre-card");
+    if (shape === "upright")
+      did.push(await INTERACTIONS["manoeuvre-card"](page));
+    else if (shape === "desktop") {
+      assert.equal(
+        await card.locator("button").count(),
+        0,
+        "the turn is words",
+      );
+      did.push("the turn has nothing to press");
+    } else {
+      const grip = controls(page, "aside [role=slider]");
+      const has = (control) =>
+        control.evaluate((el) => el === document.activeElement);
+      if (!(await card.isVisible())) {
+        await grip.focus();
+        await page.keyboard.press("Home");
+        await card.waitFor();
+        await settle(page);
+      }
+      const row = card.locator(".kozmos-manoeuvre-row");
+      await tabTo(page, row, "the turn");
+      await page.keyboard.press("Enter");
+      await card.waitFor({ state: "hidden" });
+      await settle(page);
+      assert(await has(grip), "covered, the turn gives its focus to the grip");
+      assert.equal(
+        await grip.getAttribute("aria-valuenow"),
+        await grip.getAttribute("aria-valuemax"),
+        "the turn pulls the sheet up",
+      );
+      await page.keyboard.press("Home");
+      await card.waitFor();
+      await settle(page);
+      assert(await has(grip), "put down, the sheet keeps the focus");
+      did.push(
+        "Enter pulled the steps up over the turn, and Home put them down",
+      );
+    }
     const end = controls(page, "[data-navigation-summary] h2 ~ button");
     await tabTo(page, end, "End");
     did.push(await pressButton(page, end, { tabbed: true }));

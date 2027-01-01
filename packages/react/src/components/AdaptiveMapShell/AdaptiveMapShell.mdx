@@ -11,11 +11,22 @@ Map-engine-neutral layout driven by its **container**, not the browser viewport.
 Give the shell a definite height (or a bounded parent for its default `height: 100%`).
 The old 448px minimum has been removed so a short landscape host can constrain it.
 
-Auto presentation uses a side panel in a local region at least 720×160px, or at least 600×160px on
-a phone on its side, otherwise
-a bottom panel. A side panel is 42% of the region's width, 416 at most, and at least 312 while the map
-keeps half of it. Leave a route's setup, its preview and the summary while walking to it too, as you do
-browse and a place's details: each stands beside a wide map and is a sheet on a phone. Override with `panelPresentation`; a bottom sheet rests at one of its `panelDetents` — collapsed (a fifth of the shell, or
+Auto presentation gives the panel its place by the screen (decisions 336, 337 and 338), and the same
+place to everything it holds: browse, a place's details, a route's setup, its preview and the summary
+while walking.
+
+| The screen               | Where the panel stands                                                       | Where the turn stands (ManoeuvreCard in `topBar`) |
+| ------------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------- |
+| a phone held upright     | a sheet as wide as the map                                                   | across the top                                    |
+| a phone on its side      | a sheet 353 wide, 48 from the map's start edge                               | above the sheet, as wide                          |
+| a tablet, either way up  | a sheet 402 wide, in the middle                                              | at the top, in the middle, as wide                |
+| a desktop, from 1024     | a side panel, 42% of the region's width and 416 at most, where it is 720×160 | the panel's own top, joined to it                 |
+
+Every sheet stands on the shell's foot with its grip, and the map keeps the rest of the screen: the map
+itself never changes size. On a phone on its side a sheet pulled up takes the turn's place, and the turn
+comes back as it goes down. Any other `topBar`, a notice for one, stays across the map.
+
+Override with `panelPresentation`; a bottom sheet rests at one of its `panelDetents` — collapsed (a fifth of the shell, or
 the content's peek anchor, marked with `panelPeekAnchorProps`), medium (54 %) and large
 (94 %) by default, resting at medium — dragged anywhere on it and snapping to the nearest;
 its content scrolls only at the largest detent. There a drag down scrolls back what is under the
@@ -169,10 +180,9 @@ your own parts choose by one rule what the map holds:
 | `"desktop"` | from 1024 wide                                                             | 1210 × 834, and a short map across a page, 1200 × 400 |
 
 It is the shell's box, not the window's: a map in a column of a wide page can be a phone's. The same
-value is on the shell's element as `data-map-screen`, for a stylesheet of yours. A phone on its side
-has its panel beside the map and is still a phone, so `presentation` alone takes it for a wide map.
-Nothing in Kozmos draws a tablet and a desktop apart today; the two names are there so your own parts
-can.
+value is on the shell's element as `data-map-screen`, for a stylesheet of yours. Decide what the map
+holds by `screen` alone: a tablet has a sheet as a phone does, and room at both sides of it for what a
+phone's map leaves out.
 
 `MapAttribution` follows the same rule: on a phone, and over a sheet, it draws the logo alone, so
 the Information button that opens the credits has to be on the map there too.
@@ -184,6 +194,9 @@ the Information button that opens the credits has to be on the map there too.
 <Canvas of={Stories.OnATabletUpright} />
 <Canvas of={Stories.OnATabletOnItsSide} />
 
+[Examples / Navigation](?path=/story/examples-navigation-guidance--on-a-phone-on-its-side) has a route
+on each: the turn, the summary and the steps.
+
 ### What a phone's map holds
 
 A phone's map shows no Exit building and no search over it (decision 298). Its search, or the
@@ -193,7 +206,7 @@ BrowseCategoriesPanel's search slot. The top of a phone's map is for guidance (M
 app banner (ClientAppBanner) and the map's information; the bottom start corner for the location
 control, or step-free on a route; the bottom end corner for the floors. The shell enforces none of
 this: the slots take what you give them, and `onLayoutChange` reports what to choose by: a phone's
-map is `screen: "phone"`, upright or on its side, and any map over a sheet, `presentation: "bottom"`.
+map is `screen: "phone"`, upright or on its side.
 The same goes for a phone's map in SwiftUI and Compose, whose `panelHeader` stays
 in view at the lowest detent too.
 
@@ -202,8 +215,8 @@ in view at the lowest detent too.
 Exit building is a recipe, not a part (SDK-UI-006). Put a labelled `MapControlButton` in
 `controlsTopEnd`, above the map's information, named after the building and shown only while a wide
 map is in one: the top start is where a side panel opens, with the search in it (decision 297). A
-phone shows no Exit building (decision 298), upright or on its side, so draw it by what
-`onLayoutChange` reports: not over a sheet, and not on a phone's `screen`. The
+phone shows no Exit building (decision 298), upright or on its side, so draw it by the `screen`
+`onLayoutChange` reports. The
 corner takes one node, so stack the two in a column, their ends level. With `MapInfo` round the shell,
 put Exit building alone in the corner and give MapInfo `triggerPlacement="shell"`: its own button then
 stands under what the corner holds, 16 below, and neither covers the other. Left out, MapInfo's button is
@@ -214,15 +227,12 @@ button. With `@kozmos-ds/pointr-map` the map is asked through the handle's `exit
 the answer comes through `onBuildingChange`. That package's README has the code.
 
 ```tsx
-// A phone shows no Exit building: upright its panel is a sheet, and on its
-// side `screen` still says phone.
+// A phone shows no Exit building, upright or on its side.
 const [wide, setWide] = useState(false);
 
 <AdaptiveMapShell
   map={map}
-  onLayoutChange={({ presentation, screen }) =>
-    setWide(presentation !== "bottom" && screen !== "phone")
-  }
+  onLayoutChange={({ screen }) => setWide(screen !== "phone")}
   controlsTopEnd={
     <div className="flex flex-col items-end gap-4">
       {wide && building && (
@@ -588,7 +598,8 @@ slot. Registered corner controls keep equal 16-unit side/bottom insets, plus saf
 or the same gap above a bottom sheet. In RTL the logical corners mirror.
 
 The attribution never moves (decision 296). It is centered across the full map, independent of a
-desktop search/POI panel, 16 above the map's bottom, or above the sheet and moves with it. Its box
+desktop search/POI panel, 16 above the map's bottom, or above a sheet as wide as the map, and moves with it.
+A sheet in part of the map, a tablet's or a phone's on its side, stands over what it reaches. Its box
 is the same with and without controls and messages. Every control keeps its own place too, as if
 there were no logo: with no room for both, the control covers the logo and the credits, is on top
 and takes the press. A keyboard still reaches a credit's link under one: while its focus is in the
@@ -606,9 +617,8 @@ draws both. `<MapAttribution showCredits credits={credits} />` is the way out fo
 Information panel: the credits sit under the logo, whole, and with no room for both they give way
 together, as the logo alone does. Credits drawn alone, with `showBrand={false}`, keep decision
 58's guarantee, and with no brand drawn an unset `showCredits` shows them on a phone too, as
-before: they are the only attribution there is. Beside a side panel on a tablet or a desktop the
-credits show unless turned off, and decision 58 holds as above. A phone on its side has its panel beside
-the map and is still a phone (`screen`, above), so its logo stands alone. SwiftUI's and Compose's
+before: they are the only attribution there is. Beside a desktop's side panel, and on a tablet's map
+with no panel, the credits show unless turned off, and decision 58 holds as above. SwiftUI's and Compose's
 shells tell their attribution their own layout the same way, a side panel in a regular horizontal
 size class and from 600dp wide.
 

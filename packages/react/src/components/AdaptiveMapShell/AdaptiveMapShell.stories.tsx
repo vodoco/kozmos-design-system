@@ -379,6 +379,7 @@ export const RoutePreviewOnASmallPhoneOnItsSide: Story = {
     className: undefined,
     style: { width: 667, height: 375, maxWidth: "100%" },
     panelPresentation: "auto",
+    panelSizing: "content",
     panel: routePreview("Busy area near the food court."),
   },
 };
@@ -583,12 +584,11 @@ export const RegisteredBottomCorners: Story = {
 
 /**
  * Whether the map may hold what a phone's never does: a language switcher and
- * Exit building (decisions 236 and 298). A phone on its side has its panel
- * beside the map, so the layout alone would take it for a wide map: the
- * shell's `screen` says it is a phone.
+ * Exit building (decisions 236 and 298). The shell's `screen` says a phone is
+ * one however it is held, and a tablet's sheet leaves both sides of its map.
  */
 const beyondAPhone = (layout: AdaptiveMapLayoutSnapshot) =>
-  layout.presentation !== "bottom" && layout.screen !== "phone";
+  layout.screen !== "phone";
 
 /**
  * The language switcher in the bottom start corner of a wide map, and nothing
@@ -979,8 +979,9 @@ const wholeMapOn = (width: number, height: number): Story => ({
 export const OnAPhone: Story = wholeMapOn(390, 760);
 
 /**
- * The same phone on its side. The panel stands beside the map, and it is
- * still a phone's map: no Exit building, languages or written credits.
+ * The same phone on its side (decision 336): the sheet stands at the map's
+ * start, and the map keeps the rest. It is still a phone's map: no Exit
+ * building, languages or written credits.
  */
 export const OnAPhoneOnItsSide: Story = wholeMapOn(874, 402);
 
@@ -988,12 +989,15 @@ export const OnAPhoneOnItsSide: Story = wholeMapOn(874, 402);
 export const OnASmallPhoneOnItsSide: Story = wholeMapOn(667, 375);
 
 /**
- * A phone that folds open, held upright: a tablet by its size, with too little
- * room for a panel beside the map, so it draws a sheet as a phone does.
+ * A phone that folds open, held upright: a tablet by its size, so its sheet is
+ * a phone's width, in the middle.
  */
 export const OnAFoldingPhoneUpright: Story = wholeMapOn(669, 951);
 
-/** A tablet, upright: the panel beside the map, and everything a wide map holds. */
+/**
+ * A tablet, upright (decision 337): the same sheet, and everything a wide map
+ * holds at both its sides.
+ */
 export const OnATabletUpright: Story = wholeMapOn(834, 1210);
 
 /** The same tablet on its side, a desktop by its width. */
@@ -1043,10 +1047,19 @@ export const InformationUnderExitBuilding: Story = {
 };
 
 /**
- * The information open beside an upright tablet's map. The map keeps 450 of
- * the 834, so while it is open the shell lays itself out as on a phone.
+ * The information open over an upright tablet's map, from its end edge. The map
+ * under it stays as it is.
  */
-export const InformationBesideATabletsMap: Story = {
+export const InformationOverATabletsMap: Story = {
   ...wholeMapOn(834, 1210),
+  render: (args) => <WholeMapWithInformation {...args} opens />,
+};
+
+/**
+ * And on a phone on its side: over the map, with the sheet, the way back, still
+ * beside it.
+ */
+export const InformationOnAPhoneOnItsSide: Story = {
+  ...wholeMapOn(874, 402),
   render: (args) => <WholeMapWithInformation {...args} opens />,
 };

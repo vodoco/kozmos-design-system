@@ -1,5 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/vue3";
-import { computed, defineComponent, h, ref, type PropType } from "vue";
+import {
+  computed,
+  defineComponent,
+  h,
+  ref,
+  type PropType,
+  type VNode,
+} from "vue";
+import type {
+  AdaptiveMapLayoutSnapshot,
+  PanelDetent,
+} from "@kozmos-ds/product-contracts";
 import { Accessibility } from "@kozmos-ds/icons/vue";
 // The routes are one set of data, React's stories' own, which names no React:
 // the two Storybooks walk the same way.
@@ -21,19 +32,79 @@ import {
   KozmosMapStatusPill,
   KozmosRouteProgressRail,
   KozmosRouteSummary,
+  KozmosSeparator,
 } from "../../index";
 
 /**
  * Vue's navigation screens: the stories React's "Examples/Navigation/Guidance"
- * has, with the same names. The manoeuvre card is in the shell's top slot,
- * opening into the itinerary, and the summary in its sheet, whose surface is
- * the shell's. test/parity/story-renders.parity.spec.ts draws each in both and
+ * has, with the same names. The manoeuvre card is in the shell's top slot and
+ * the summary in its panel, whose surface is the shell's. test/parity/story-renders.parity.spec.ts draws each in both and
  * holds Vue's render to React's.
  */
 const sum = (values: readonly number[]) =>
   values.reduce((total, value) => total + value, 0);
 const total = sum(route.steps.map((step) => step.metres));
 const LARGE_BUTTON = "h-auto min-h-11 max-w-full whitespace-normal";
+
+/**
+ * Where a product puts a route's steps, by the screen the shell is on. Upright
+ * on a phone, and on a tablet, the turn opens into them over the map. On a
+ * phone on its side (decision 336) and on a desktop (decision 338) they are in
+ * the panel, under the summary: pulled up with the sheet on the phone, which
+ * is what pressing the turn does there, and always in view on the desktop,
+ * where the turn is the panel's top and has nothing to open.
+ */
+function useRouteSteps(initiallyOpen = false) {
+  const open = ref(initiallyOpen);
+  const screen = ref<"upright" | "on its side" | "desktop">("upright");
+  const inPanel = computed(() => screen.value !== "upright");
+  return {
+    open,
+    /** The turn's own props. */
+    turn: () => ({
+      expanded: open.value && !inPanel.value,
+      onToggle:
+        screen.value === "desktop"
+          ? undefined
+          : () => (open.value = !open.value),
+    }),
+    /** The shell's own props. */
+    shell: () => ({
+      onLayoutChange: ({
+        screen: kind,
+        mapBounds,
+      }: AdaptiveMapLayoutSnapshot) =>
+        (screen.value =
+          kind === "phone" && mapBounds.width > mapBounds.height
+            ? "on its side"
+            : kind === "desktop"
+              ? kind
+              : "upright"),
+      ...(inPanel.value
+        ? {
+            panelDetents: ["collapsed", "large"] as const,
+            panelDetent: open.value
+              ? ("large" as const)
+              : ("collapsed" as const),
+            "onUpdate:panelDetent": (detent: PanelDetent) =>
+              (open.value = detent === "large"),
+          }
+        : { panelSizing: "content" as const }),
+    }),
+    /** The shell's slots, from the summary and the steps. */
+    slots: (summary: () => VNode, steps: () => VNode) =>
+      inPanel.value
+        ? {
+            panelHeader: () => h("div", { class: "px-4" }, [summary()]),
+            panel: () =>
+              h("div", { class: "flex flex-col gap-2 px-4" }, [
+                h(KozmosSeparator),
+                steps(),
+              ]),
+          }
+        : { panel: () => h("div", { class: "px-4" }, [summary()]) },
+  };
+}
 
 /**
  * The navigation screen. The buttons below the map simulate the product's
@@ -43,7 +114,7 @@ const NavigationExample = defineComponent({
   name: "NavigationExample",
   setup() {
     const index = ref(0);
-    const expanded = ref(false);
+    const layout = useRouteSteps();
     const legFraction = ref(0);
     const live = ref(true);
     const animate = ref(true);
@@ -81,6 +152,17 @@ const NavigationExample = defineComponent({
         label: `Step ${index.value + 1} of ${route.steps.length}`,
       });
     };
+    const itinerary = () =>
+      h(KozmosItinerary, {
+        origin: route.origin,
+        steps: route.steps.map((each, i) => ({
+          id: each.id,
+          instruction: each.instruction,
+          type: each.type,
+          current: i === index.value,
+        })),
+        destination: route.destination,
+      });
     const card = () =>
       h(
         KozmosManoeuvreCard,
@@ -88,21 +170,9 @@ const NavigationExample = defineComponent({
           type: step.value.type,
           instruction: step.value.instruction,
           detail: `${step.value.metres} m · ${step.value.floor}`,
-          expanded: expanded.value,
-          onToggle: () => (expanded.value = !expanded.value),
+          ...layout.turn(),
         },
-        () => [
-          h(KozmosItinerary, {
-            origin: route.origin,
-            steps: route.steps.map((each, i) => ({
-              id: each.id,
-              instruction: each.instruction,
-              type: each.type,
-              current: i === index.value,
-            })),
-            destination: route.destination,
-          }),
-        ],
+        () => [itinerary()],
       );
     const summary = () =>
       h(
@@ -127,14 +197,13 @@ const NavigationExample = defineComponent({
           class: "h-[720px]",
           mapLabel: "Example map",
           panelLabel: "Directions",
-          panelSizing: "content",
           panelSurface: "glass",
+          ...layout.shell(),
         },
         {
           map: () => h("div", { class: "h-full w-full bg-muted/40" }),
           topBar: card,
-          panel: () =>
-            h("div", { class: "flex flex-col gap-4 px-4" }, [summary()]),
+          ...layout.slots(summary, itinerary),
         } as never,
       ),
       h(
@@ -209,8 +278,8 @@ const NavigationExample = defineComponent({
 /**
  * The navigation screen, on a 390 phone unless told, in the visitor's
  * language: the card in the shell's top slot, grown to the whole instruction,
- * over the summary, which is in a sheet on an upright phone and beside the map
- * where there is room.
+ * over the summary in the sheet at the map's foot, or at the top of a desktop's
+ * panel.
  */
 const PhoneNavigation = defineComponent({
   name: "PhoneNavigation",
@@ -224,10 +293,22 @@ const PhoneNavigation = defineComponent({
     height: { type: Number, default: 844 },
   },
   setup(props) {
-    const expanded = ref(props.initiallyExpanded);
+    const layout = useRouteSteps(props.initiallyExpanded);
     const phone = props.route;
     const { labels, legMetres, routeMetres } = phone;
     const step = phone.steps[phone.current];
+    const itinerary = () =>
+      h(KozmosItinerary, {
+        origin: phone.origin,
+        steps: phone.steps.map((each, i) => ({
+          ...each,
+          current: i === phone.current,
+        })),
+        destination: phone.destination,
+        originLabel: labels.from,
+        destinationLabel: labels.to,
+        label: labels.itinerary,
+      });
     const card = () =>
       h(
         KozmosManoeuvreCard,
@@ -235,26 +316,13 @@ const PhoneNavigation = defineComponent({
           type: step.type,
           instruction: step.instruction,
           detail: phone.detail,
-          expanded: expanded.value,
-          onToggle: () => (expanded.value = !expanded.value),
           manoeuvreLabel: labels.manoeuvre,
           expandLabel: labels.showItinerary,
           collapseLabel: labels.hideItinerary,
           itineraryLabel: labels.itinerary,
+          ...layout.turn(),
         },
-        () => [
-          h(KozmosItinerary, {
-            origin: phone.origin,
-            steps: phone.steps.map((each, i) => ({
-              ...each,
-              current: i === phone.current,
-            })),
-            destination: phone.destination,
-            originLabel: labels.from,
-            destinationLabel: labels.to,
-            label: labels.itinerary,
-          }),
-        ],
+        () => [itinerary()],
       );
     const rail = () =>
       h(KozmosRouteProgressRail, {
@@ -283,6 +351,20 @@ const PhoneNavigation = defineComponent({
         type: step.type,
         label: phone.progress,
       });
+    const summary = () =>
+      h(
+        KozmosRouteSummary,
+        {
+          "data-navigation-summary": true,
+          destination: phone.destination,
+          durationText: phone.duration,
+          distanceText: phone.distance,
+          arrivalText: phone.arrival,
+          endLabel: labels.end,
+          onEndRoute: () => (layout.open.value = false),
+        },
+        { progress: () => [rail()] },
+      );
     // While navigating the bottom-start corner is step-free alone, and the
     // end the floors (decision 233's screen).
     const corners = {
@@ -313,29 +395,14 @@ const PhoneNavigation = defineComponent({
             },
             mapLabel: labels.map,
             panelLabel: labels.panel,
-            panelSizing: "content",
             panelSurface: "glass",
+            ...layout.shell(),
           },
           {
             ...(props.notice ? corners : {}),
             map: () => h("div", { class: "h-full w-full bg-muted/40" }),
             topBar: card,
-            panel: () =>
-              h("div", { class: "px-4" }, [
-                h(
-                  KozmosRouteSummary,
-                  {
-                    "data-navigation-summary": true,
-                    destination: phone.destination,
-                    durationText: phone.duration,
-                    distanceText: phone.distance,
-                    arrivalText: phone.arrival,
-                    endLabel: labels.end,
-                    onEndRoute: () => (expanded.value = false),
-                  },
-                  { progress: () => [rail()] },
-                ),
-              ]),
+            ...layout.slots(summary, itinerary),
           } as never,
         ),
       ]);
@@ -377,31 +444,46 @@ export const PhoneEnglishNotice: Story = {
     }),
 };
 
+const notice = "Phone Pod 2.14 might be unavailable now. You can keep going.";
+
 /**
- * The same walk on a phone on its side, 874 by 402: the summary stands beside
- * the map at the start, and the map keeps more than half of the width.
+ * The same walk on a phone on its side, 874 by 402 (decision 336): the summary
+ * in the sheet at the map's start, the turn over it, and the map beside both.
  */
 export const OnAPhoneOnItsSide: Story = {
   name: "Phone on its side: a route notice",
+  render: () => phone({ route: english, notice, width: 874, height: 402 }),
+};
+
+/** Every step, pulled up over the turn, which they stand for. */
+export const OnAPhoneOnItsSideSteps: Story = {
+  name: "Phone on its side: every step",
   render: () =>
     phone({
       route: english,
-      notice: "Phone Pod 2.14 might be unavailable now. You can keep going.",
+      notice,
+      initiallyExpanded: true,
       width: 874,
       height: 402,
     }),
 };
 
-/** And on an upright tablet, 834 by 1210: the notice is one line. */
+/**
+ * And on an upright tablet, 834 by 1210 (decision 337): the turn and the
+ * summary in the middle, each as wide as a phone's.
+ */
 export const OnATabletUpright: Story = {
   name: "Tablet, upright: a route notice",
-  render: () =>
-    phone({
-      route: english,
-      notice: "Phone Pod 2.14 might be unavailable now. You can keep going.",
-      width: 834,
-      height: 1210,
-    }),
+  render: () => phone({ route: english, notice, width: 834, height: 1210 }),
+};
+
+/**
+ * And on a desktop (decision 338): the turn, the summary and the steps in one
+ * panel, where the steps scroll and the rest stays.
+ */
+export const OnADesktop: Story = {
+  name: "Desktop: the whole route in one panel",
+  render: () => phone({ route: english, notice, width: 1280, height: 720 }),
 };
 
 /** US1-DE-Turn on a 390 phone: the turn, "rechts ab", is on the card. */

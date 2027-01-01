@@ -717,12 +717,12 @@ describe("what covers the map", () => {
 
 describe("the side its panel opens at (decision 297)", () => {
   beforeEach(() =>
-    layOut({ clientWidth: () => 1000, clientHeight: () => 600 }),
+    layOut({ clientWidth: () => 1024, clientHeight: () => 600 }),
   );
   it.each([
     ["the start when none is asked for: the left", "ltr", {}, "16px"],
-    ["the start in a right-to-left page: the right", "rtl", {}, "568px"],
-    ["the end when asked for", "ltr", { panelPlacement: "end" }, "568px"],
+    ["the start in a right-to-left page: the right", "rtl", {}, "592px"],
+    ["the end when asked for", "ltr", { panelPlacement: "end" }, "592px"],
     [
       "the end in a right-to-left page",
       "rtl",
@@ -748,9 +748,9 @@ describe("what kind of screen it is on", () => {
   // own box, whatever the window's.
   it.each([
     [390, 760, "phone", "bottom"],
-    [874, 402, "phone", "side"],
+    [874, 402, "phone", "bottom"],
     [669, 951, "tablet", "bottom"],
-    [834, 1210, "tablet", "side"],
+    [834, 1210, "tablet", "bottom"],
     [1210, 834, "desktop", "side"],
   ])(
     "tells %s by %s as a %s, its panel at the %s",

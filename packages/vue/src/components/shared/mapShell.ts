@@ -72,8 +72,8 @@ export const MapShellPresentationKey: InjectionKey<
 
 /**
  * The kind of screen the map shell is on, for its attribution, and null
- * elsewhere: a phone on its side has its panel beside the map, and
- * MapAttribution still draws the logo alone there.
+ * elsewhere: a phone on its side, with a panel or none, has MapAttribution
+ * draw the logo alone.
  */
 export const MapShellScreenKey: InjectionKey<
   Readonly<Ref<MapShellScreen | null>>

@@ -34,8 +34,8 @@ export const RightToLeft: Story = {
 };
 /**
  * In a wide map's bottom start corner. On a phone, however it is held, the map
- * draws none: a phone follows its own language. The shell reports its bottom
- * sheet's layout, or `screen` as a phone, for it.
+ * draws none: a phone follows its own language. The shell reports `screen` for
+ * it.
  */
 export const EmbeddedMap: Story = {
   render: function Demo(args, { globals }) {
@@ -51,9 +51,7 @@ export const EmbeddedMap: Story = {
         <AdaptiveMapShell
           style={{ width: 800, maxWidth: "100%", height: 480 }}
           map={<div />}
-          onLayoutChange={({ presentation, screen }) =>
-            setWide(presentation !== "bottom" && screen !== "phone")
-          }
+          onLayoutChange={({ screen }) => setWide(screen !== "phone")}
           controlsBottomStart={
             wide && (
               <LanguageSwitcher

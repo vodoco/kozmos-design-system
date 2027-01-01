@@ -16,7 +16,7 @@ export const MapShellPresentationContext =
 
 /**
  * The kind of screen the map shell is on, by its own box: a phone on its side
- * has its panel beside the map and is still a phone. Set for the shell's
+ * is still a phone. Set for the shell's
  * attribution, which draws less on a phone; null elsewhere. Internal: an app
  * reads `screen` from `onLayoutChange`.
  */

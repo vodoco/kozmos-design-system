@@ -114,10 +114,8 @@ export function MapBrowseFlow({
   const [floor, setFloor] = useState("G");
   const [locale, setLocale] = useState("en");
   const [location, setLocation] = useState<LocationState>("off");
-  // The product's choice: with its panel beside it, on a tablet or wider, the
-  // map offers its languages. On a phone it follows the device's: upright,
-  // where the panel is a bottom sheet, and on its side, where the panel is
-  // beside the map and the shell's `screen` still says phone.
+  // The product's choice: on a tablet or wider the map offers its languages,
+  // and on a phone, however it is held, it follows the device's.
   const [showsLanguage, setShowsLanguage] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -221,9 +219,7 @@ export function MapBrowseFlow({
           style={{ width: "100%", height: "100%" }}
           data-testid="shell"
           onLayoutChange={(layout) => {
-            setShowsLanguage(
-              layout.presentation !== "bottom" && layout.screen !== "phone",
-            );
+            setShowsLanguage(layout.screen !== "phone");
             onLayoutChange?.(layout);
           }}
           map={
@@ -362,8 +358,8 @@ export function MapBrowseFlow({
             </div>
           }
           attribution={
-            // Beside the panel the map draws the credits under the logo; on a
-            // phone, the logo alone. There they are in the Information panel
+            // Beside the panel the map draws the credits under the logo; over a
+            // sheet, and on a phone, the logo alone. There they are in the Information panel
             // its button opens, which lists the same ones (decision 296).
             <MapAttribution data-testid="attribution" credits={mapCredits} />
           }

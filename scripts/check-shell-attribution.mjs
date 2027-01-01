@@ -176,8 +176,8 @@ try {
   // Decision 246: on a phone the attribution is the Pointr logo alone unless the product turns the
   // credits on; on a tablet and a desktop they show unless turned off. With no brand drawn (white
   // label) they show unless turned off, on a phone too. A phone is the screen, not the layout: one
-  // on its side (844 by 390) has its panel at the side and is still a phone, and an upright tablet
-  // (768 by 1024) is not.
+  // on its side (844 by 390) is still a phone, and an upright tablet (768 by 1024) is not: its map
+  // with no panel has the credits, and with one has a sheet over its foot.
   let defaults = 0;
   for (const dir of ["ltr", "rtl"])
     for (const [width, height] of [
@@ -233,10 +233,11 @@ try {
               showCredits,
               state,
             });
+            const sheet = phone || (width === 768 && panel);
             assert.equal(
               state.presentation,
-              width === 390 ? "bottom" : "side",
-              `an upright phone's panel is a sheet, any other's a side panel: ${where}`,
+              sheet ? "bottom" : "side",
+              `a desktop's panel is beside the map, any other's a sheet: ${where}`,
             );
             assert.equal(
               state.screen,
@@ -246,8 +247,8 @@ try {
             assert.equal(state.logo, showBrand, `the logo shows: ${where}`);
             assert.equal(
               state.credits,
-              showCredits ?? (!showBrand || !phone),
-              `the credits show ${phone && showBrand ? "only when turned on" : "unless turned off"}: ${where}`,
+              showCredits ?? (!showBrand || !sheet),
+              `the credits show ${sheet && showBrand ? "only when turned on" : "unless turned off"}: ${where}`,
             );
             // On a phone the logo and the credits under it are one box the shell measures: the
             // logo never gives way to them. Beside a panel the brand is its own (decision 58), and
@@ -259,8 +260,8 @@ try {
             );
             assert.equal(
               state.wholeMarked,
-              showBrand && (phone || !state.credits),
-              `the whole attribution is the box on a phone: ${where}`,
+              showBrand && (sheet || !state.credits),
+              `the whole attribution is the box with the logo alone, and over a sheet: ${where}`,
             );
             defaults++;
           }

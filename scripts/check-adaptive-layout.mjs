@@ -166,9 +166,7 @@ try {
         const handle = await page
           .getByRole("slider", { name: "Panel height" })
           .boundingBox();
-        const grip = await page
-          .locator(".kozmos-map-sheet-grip")
-          .boundingBox();
+        const grip = await page.locator(".kozmos-map-sheet-grip").boundingBox();
         sheetsMeasured++;
         assert.deepEqual(
           [
@@ -194,6 +192,12 @@ try {
           Math.abs(map.y - host.y - layout.mapBounds.y) < 1,
         "reported map position differs from rendered bounds",
       );
+      // At one side of the map: a side panel, and the sheet of a phone on its
+      // side (decision 336), which leaves the far side free.
+      const atOneSide =
+        layout.presentation !== "bottom" ||
+        (layout.screen === "phone" &&
+          layout.panelBounds.width < layout.mapBounds.width);
       if (scenario.separated) {
         assert.equal(layout.presentation, "separated");
         assert.deepEqual(
@@ -210,12 +214,11 @@ try {
           "separated panel must not pad the map",
         );
       } else {
-        const edge =
-          layout.presentation === "bottom"
-            ? "bottom"
-            : scenario.direction === "rtl"
-              ? "left"
-              : "right";
+        const edge = atOneSide
+          ? scenario.direction === "rtl"
+            ? "left"
+            : "right"
+          : "bottom";
         const expected =
           edge === "bottom"
             ? layout.mapBounds.height -
@@ -258,18 +261,19 @@ try {
         layout.collisionInsets.top >= topBar.y + topBar.height - map.y - 1,
         "top bar must contribute camera padding",
       );
-      // Which side the controls take. Against a docked side panel they sit
-      // clear of it; against a bottom sheet, which spans the full width, there
+      // Which side the controls take. Against a panel at one side they sit
+      // clear of it; against a sheet across the map or in its middle, there
       // is nothing to sit clear of and they belong at the inline end — where
       // every map app puts them, and where a thumb reaches. Read from the same
       // measured direction the shell uses, so this holds in RTL too.
-      const rtl = (await page.evaluate(
-        () => getComputedStyle(document.documentElement).direction,
-      )) === "rtl";
+      const rtl =
+        (await page.evaluate(
+          () => getComputedStyle(document.documentElement).direction,
+        )) === "rtl";
       const mapMid = map.x + map.width / 2;
       const controlsAtInlineEnd =
         controls.x + controls.width / 2 > mapMid ? !rtl : rtl;
-      if (layout.presentation === "bottom") {
+      if (!atOneSide) {
         assert(
           controlsAtInlineEnd,
           `a sheet leaves no side to avoid, so the controls belong at the inline end (${scenario.name})`,

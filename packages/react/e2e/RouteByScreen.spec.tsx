@@ -1,0 +1,122 @@
+import { test, expect } from "@playwright/experimental-ct-react";
+import type { Locator } from "@playwright/test";
+import React from "react";
+import { WalkedRoute } from "./RouteByScreen.fixture";
+
+const box = async (part: Locator) => {
+  const { x, y, width, height } = (await part.boundingBox())!;
+  return { left: x, top: y, right: x + width, bottom: y + height, width };
+};
+/** The line the panel draws round itself. */
+const EDGE = 1;
+const turnOf = (shell: Locator) =>
+  shell.getByRole("region", { name: "Current manoeuvre" });
+const panelOf = (shell: Locator) =>
+  shell.getByRole("complementary", { name: "Directions" });
+
+for (const dir of ["ltr", "rtl"] as const) {
+  test(`a phone on its side: the turn over a sheet 353 wide, which covers it pulled up (decision 336), ${dir}`, async ({
+    mount,
+    page,
+  }) => {
+    await page.setViewportSize({ width: 900, height: 420 });
+    const shell = await mount(
+      <WalkedRoute width={874} height={402} dir={dir} />,
+    );
+    const turn = turnOf(shell);
+    const panel = panelOf(shell);
+    const [map, card, sheet] = [
+      await box(page.locator("[data-map-screen]")),
+      await box(turn),
+      await box(panel),
+    ];
+    expect(sheet.width).toBeCloseTo(353, 0);
+    expect(
+      dir === "ltr" ? sheet.left - map.left : map.right - sheet.right,
+    ).toBeCloseTo(48, 0);
+    expect(sheet.bottom).toBeCloseTo(map.bottom, 0);
+    expect([card.left, card.right]).toEqual([sheet.left, sheet.right]);
+    expect(card.bottom).toBeLessThanOrEqual(sheet.top);
+
+    await turn.getByRole("button", { name: "Turn right" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(turn).toBeHidden();
+    // What had the focus is gone: the grip that brings it back has it.
+    await expect(panel.getByRole("slider")).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(turn).toBeVisible();
+  });
+
+  test(`a tablet: the turn and the sheet 402 wide, in the middle (decision 337), ${dir}`, async ({
+    mount,
+    page,
+  }) => {
+    await page.setViewportSize({ width: 860, height: 1220 });
+    const shell = await mount(
+      <WalkedRoute width={834} height={1194} dir={dir} />,
+    );
+    const map = await box(page.locator("[data-map-screen]"));
+    for (const part of [turnOf(shell), panelOf(shell)]) {
+      const at = await box(part);
+      expect(at.width).toBeCloseTo(402, 0);
+      expect(at.left + at.right).toBeCloseTo(map.left + map.right, 0);
+    }
+  });
+
+  test(`a desktop: the turn, the summary and the steps in one panel (decision 338), ${dir}`, async ({
+    mount,
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1300, height: 640 });
+    const shell = await mount(
+      <WalkedRoute width={1280} height={600} dir={dir} opens={false} />,
+    );
+    const [card, panel] = [turnOf(shell), panelOf(shell)];
+    const [turn, whole, end] = [
+      await box(card),
+      await box(panel),
+      await box(panel.getByRole("button", { name: "End" })),
+    ];
+    expect([turn.left, turn.top, turn.right]).toEqual([
+      whole.left,
+      whole.top,
+      whole.right,
+    ]);
+    await expect(card.getByRole("button")).toHaveCount(0);
+    expect(end.top - turn.bottom - EDGE).toBeCloseTo(16, 0);
+    // The steps scroll under the summary, which stays.
+    await panel.getByText("Walk past shop 14").scrollIntoViewIfNeeded();
+    await expect(panel.getByText("Walk past shop 14")).toBeInViewport();
+    expect((await box(panel.getByRole("button", { name: "End" }))).top).toBe(
+      end.top,
+    );
+    expect((await box(card)).top).toBe(turn.top);
+  });
+}
+
+test("a summary in the panel draws no card of its own (GAP-654), and End is 8 from the sheet's corner", async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize({ width: 860, height: 1220 });
+  const shell = await mount(<WalkedRoute width={834} height={1194} />);
+  const panel = panelOf(shell);
+  const summary = panel.locator("[data-presentation]").first();
+  await expect(summary).toHaveAttribute("data-presentation", "hosted");
+  const drawn = await summary.evaluate((node) => {
+    const { backgroundColor, backgroundImage, borderTopWidth, boxShadow } =
+      getComputedStyle(node);
+    return { backgroundColor, backgroundImage, borderTopWidth, boxShadow };
+  });
+  expect(drawn).toEqual({
+    backgroundColor: "rgba(0, 0, 0, 0)",
+    backgroundImage: "none",
+    borderTopWidth: "0px",
+    boxShadow: "none",
+  });
+  const [end, sheet] = [
+    await box(panel.getByRole("button", { name: "End" })),
+    await box(panel),
+  ];
+  expect(sheet.right - end.right - EDGE).toBeCloseTo(8, 0);
+});

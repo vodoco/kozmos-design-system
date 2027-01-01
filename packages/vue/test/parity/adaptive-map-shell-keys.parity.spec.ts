@@ -111,7 +111,7 @@ describe("the presentation, provided by the shell", () => {
       const open = () => press($("aside [role=combobox], aside button")!);
       const { react, vue } = await shellBoth(
         { slots: { map, panel: [field] } },
-        [open, frame(1000, 600), frame(390, 600)],
+        [open, frame(1024, 600), frame(390, 600)],
         {
           reset: phone,
           // The list's, not the panel's own content's.
@@ -142,7 +142,7 @@ describe("the presentation, provided by the shell", () => {
           slots: { map, panel: ["Places"], controlsBottomEnd: [floors()] },
           props: { panelDetent: "collapsed" },
         },
-        [openFloors, resized, frame(1000, 600), frame(390, 600)],
+        [openFloors, resized, frame(1024, 600), frame(390, 600)],
         {
           reset: phone,
           see: () => $(scroll)?.getAttribute("data-kozmos-scrollbar") ?? null,
@@ -159,7 +159,7 @@ describe("the presentation, provided by the shell", () => {
     async () => {
       const { react, vue } = await shellBoth(
         { slots: { map, panel: ["Places"], attribution: [credits] } },
-        [frame(1000, 600), frame(390, 600)],
+        [frame(1024, 600), frame(390, 600)],
         { reset: phone, see: drawnCredits },
       );
       expect(react.seen).toEqual([
@@ -186,7 +186,7 @@ describe("the presentation, provided to the top bar too", () => {
       });
       const { react, vue } = await shellBoth(
         { slots: { map, topBar: [card], panel: ["Directions"] } },
-        [frame(1000, 600), frame(390, 600)],
+        [frame(1024, 600), frame(390, 600)],
         {
           reset: phone,
           see: () =>
@@ -263,11 +263,11 @@ describe("the attribution giving way, provided by its slot", () => {
 
 describe("the kind of screen, provided to the attribution's slot", () => {
   it(
-    "MapAttribution: the logo alone on a phone on its side, whose panel stands beside the map, and the credits on a tablet",
+    "MapAttribution: the logo alone on a phone on its side, with a panel and with none, and the credits beside a desktop's",
     async () => {
       const { react, vue } = await shellBoth(
         { slots: { map, panel: ["Places"], attribution: [credits] } },
-        [frame(834, 1210), frame(874, 402)],
+        [frame(1210, 834), frame(874, 402), { slots: { panel: null } }],
         {
           reset: () => void Object.assign(size, { width: 874, height: 402 }),
           see: () => [
@@ -278,9 +278,10 @@ describe("the kind of screen, provided to the attribution's slot", () => {
         },
       );
       expect(react.seen).toEqual([
-        ["phone", "side", "Pointr"],
-        ["tablet", "side", "Pointr", "© Example"],
-        ["phone", "side", "Pointr"],
+        ["phone", "bottom", "Pointr"],
+        ["desktop", "side", "Pointr", "© Example"],
+        ["phone", "bottom", "Pointr"],
+        ["phone", "bottom", "Pointr"],
       ]);
       expect(vue).toEqual(react);
     },
@@ -413,7 +414,7 @@ describe("the panel, provided to its header and its content", () => {
             [...elsewhere, ...inPanel].map((name) => [name, summary(name)]),
           ),
         },
-        [frame(1000, 600), frame(390, 600)],
+        [frame(1024, 600), frame(390, 600)],
         {
           reset: phone,
           see: () =>
