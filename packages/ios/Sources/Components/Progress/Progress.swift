@@ -605,7 +605,7 @@ struct KozmosIndeterminateBar: View {
 /// VoiceOver it is still the system's progress bar: named, with its value as
 /// a percentage, or in the product's words. It moves to a new value as the web's.
 struct KozmosValueBar: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @KozmosReduceMotion private var reduceMotion
 
     /// The fill where no tone says otherwise: the theme's.
     static let themed = KozmosColors.primitivesColorsTheme600

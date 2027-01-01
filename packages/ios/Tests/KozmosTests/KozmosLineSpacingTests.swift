@@ -21,6 +21,7 @@ final class KozmosLineSpacingTests: XCTestCase {
     private static let tighterThanTheFont: [String: CGFloat] = [
         "sectionCount": 2.2, "smallTight": 2.5, "marker": 0.5, "bodyTight": 2.9, "largeTight": 3.3,
         "titleTight": 3.6, "heading3Tight": 4.4, "heading1": 2.5, "display": 2.7,
+        "donut": 1,
     ]
 
     /// The height a view needs on a 390pt-wide screen at the default text size.
