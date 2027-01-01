@@ -69,6 +69,16 @@ class KozmosSignalMeterTest {
         }
     }
 
+    @Test fun theReadingRunsItsOwnWayOnAPageRightToLeft() {
+        for (rtl in listOf(false, true)) {
+            val drawn = draw(rtl = rtl) { KozmosSignalMeter("Signal strength", 25f, tone = KozmosEmotion.Success, reading = "−58 dBm") }
+            val dark = { it: Int -> DrawnPixels.matches(it, 0xFF14653D.toInt(), 60) }
+            val words = checkNotNull(drawn.extent(Rect(-4f, 0f, 204f, 24f), dark)) { "rtl $rtl: no reading" }
+            val first = checkNotNull(drawn.extent(Rect(words.left, 0f, words.left + 4f, 24f), dark))
+            assertTrue("rtl $rtl: its minus comes first, a low stroke and no letter: $first", first.height < 3f)
+        }
+    }
+
     @Test fun theReadingStandsOverTheBarAtTheStartAndTheWordsUnderIt() {
         for (rtl in listOf(false, true)) {
             val drawn = draw(rtl = rtl) { KozmosSignalMeter("Signal strength", 25f, tone = KozmosEmotion.Success, reading = "−58 dBm", description = "Strong") }

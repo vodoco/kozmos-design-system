@@ -66,7 +66,8 @@ const SignalMeter = React.forwardRef<HTMLDivElement, SignalMeterProps>(
       >
         {reading && (
           <Tag aria-hidden="true" emotion={tone} variant="secondary">
-            {reading}
+            {/* "−58 dBm" runs its own way, whatever the page's. */}
+            <bdi>{reading}</bdi>
           </Tag>
         )}
         <ProgressBar

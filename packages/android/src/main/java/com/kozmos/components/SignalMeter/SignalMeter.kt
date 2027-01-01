@@ -78,7 +78,8 @@ fun KozmosSignalMeter(
             .clearAndSetSemantics { contentDescription = "$label, $sentence" },
         verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
     ) {
-        if (!reading.isNullOrEmpty()) KozmosTag(reading, KozmosTagVariant.Secondary, emotion = tone)
+        // "−58 dBm" runs its own way, whatever the page's: it stands between the marks that set it apart.
+        if (!reading.isNullOrEmpty()) KozmosTag("\u2068$reading\u2069", KozmosTagVariant.Secondary, emotion = tone)
         KozmosProgressBar(fraction = { shown.value }, fill = { colour.value })
         if (!description.isNullOrEmpty()) {
             Text(description, color = kozmosMutedForeground(), style = kozmosTextStyle(14.sp))
