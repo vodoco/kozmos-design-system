@@ -9,7 +9,7 @@ export interface Element {
   style?: Readonly<Record<string, string>>;
   attrs?: Readonly<Record<string, string | number | undefined>>;
   /** What the framework hands back the element of, or listens on. */
-  part?: "control" | "numbers" | "names" | "table";
+  part?: "control" | "numbers" | "names" | "total" | "table";
   children?: readonly Child[];
 }
 

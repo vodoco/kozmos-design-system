@@ -292,8 +292,8 @@ private fun plotColours(inks: List<SeriesInk>): PlotColours {
 /** Words measured and placed, in pixels from the start and the top. */
 private class PlacedWords(val words: TextLayoutResult, val x: Float, val y: Float, val strong: Boolean)
 
-/** A plot at one width: what is reckoned, where it stands in the part, and its words. */
-private class PlotRoom(val plot: Plot, val box: Rect, val words: List<PlacedWords>)
+/** A plot at one width: what is reckoned, where it stands in the part, its words, and each gridline's runs in dp. */
+private class PlotRoom(val plot: Plot, val box: Rect, val words: List<PlacedWords>, val lines: List<List<ClosedFloatingPointRange<Double>>> = emptyList())
 
 /**
  * A chart's plot, with its axis's numbers before it and its names under it; or,
@@ -366,12 +366,13 @@ private class PlotDrawing(
             val words = cut(names[step], box.width)
             placed += PlacedWords(words, box.left + px(centre) - words.size.width / 2f, box.bottom + gap, strong = false)
         }
-        plot.totals.forEachIndexed { at, total ->
-            val words = written[at]
-            val top = box.top + px(total.end) + if (total.under) grown(4) else -grown(4) - words.size.height
-            placed += PlacedWords(words, box.left + px(total.centre) - words.size.width / 2f, top, strong = true)
+        // One bar's number stands in the plot, and the lines stop beside it.
+        val number = plot.totals.firstOrNull()?.let {
+            val (wide, high) = written.first().size
+            standingNumber(it.centre, it.end, it.under, dp(wide.toFloat()), dp(high.toFloat()), dp(box.width), gap = dp(grown(4)), before = dp(before))
         }
-        return PlotRoom(plot, box, placed)
+        if (number != null) placed += PlacedWords(written.first(), box.left + px(number.centre - number.width / 2), box.top + px(number.top), strong = true)
+        return PlotRoom(plot, box, placed, plot.ticks.map { lineRuns(it.at, dp(box.width), number, clear = dp(grown(4))) })
     }
 
     private fun lying(width: Float): PlotRoom {
@@ -447,9 +448,12 @@ private fun CacheDrawScope.plotDrawing(drawing: PlotDrawing, colours: PlotColour
             }
             /** A line a pixel can hold, so none is two of half its colour. */
             fun upright(at: Float, colour: Color) = drawRect(colour, Offset((at - hair / 2).roundToInt().toFloat(), box.top), Size(hair, box.height))
-            if (!rows) plot.ticks.forEach { (value, at) ->
+            if (!rows) plot.ticks.forEachIndexed { line, (value, at) ->
                 val y = (box.top + at.toFloat() * density - hair / 2).roundToInt().toFloat()
-                drawRect(colours.grid, Offset(box.left, y), Size(box.width, hair), alpha = if (value == 0.0) 1f else 0.6f)
+                room.lines[line].forEach {
+                    val (start, end) = it.start.toFloat() * density to it.endInclusive.toFloat() * density
+                    drawRect(colours.grid, Offset(box.left + start, y), Size(end - start, hair), alpha = if (value == 0.0) 1f else 0.6f)
+                }
             }
             if (read >= 0 && plot.points.isNotEmpty()) upright(box.left + centre, colours.reading)
             translate(box.left, box.top) {

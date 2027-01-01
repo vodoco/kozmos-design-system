@@ -99,3 +99,22 @@ test("a name a condition chooses is read, each one it can be", () => {
       name,
     );
 });
+
+test("a part's name is read from the event's own call, not from one beside it", () => {
+  const root = join(sandbox, "calls");
+  const source = join(root, "packages/android/src/main/java");
+  mkdirSync(source, { recursive: true });
+  writeFileSync(
+    join(source, "Split.kt"),
+    `trackEvent(KozmosAnalyticsEvent(component = "Menu", eventName = "menu_item_selected"))
+trackEvent(KozmosAnalyticsEvent(eventName = "split_item_clicked", properties = mapOf("label" to told(entry)), component = "SplitButton"))`,
+  );
+  const events = readCompose(root);
+  assert.deepEqual(
+    [...events].map(([name, { components }]) => [name, [...components]]),
+    [
+      ["menu_item_selected", ["Menu"]],
+      ["split_item_clicked", ["SplitButton"]],
+    ],
+  );
+});

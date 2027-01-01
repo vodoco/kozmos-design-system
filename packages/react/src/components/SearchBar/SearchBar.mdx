@@ -31,6 +31,12 @@ deliberately move focus elsewhere. Forwarded refs still expose the input. Host
 `onKeyDown` handlers run first; prevented or IME-composing Enter events do not
 emit `search_initiated`.
 
+That event carries the words searched for, as `query`, on React, Vue, SwiftUI
+and Compose: what visitors look for is what a product learns from a search. They
+are the visitor's own words, so an app that may not keep them drops `query` in
+its analytics handler. No other Kozmos event carries free text a visitor
+typed (decision 348).
+
 For a search by a visitor's own name or address, `autoComplete` has the browser
 offer it, and Compose's `autoComplete`, a `KozmosAutoComplete`, has the phone
 (GAP-474).

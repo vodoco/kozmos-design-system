@@ -26,6 +26,10 @@ export const visits: ChartSeries[] = [{ id: "visits", label: "Visits" }];
 export const week = steps("Mon,Tue,Wed,Thu,Fri,Sat,Sun", {
   visits: [820, 940, 1010, 980, 1260, 640, 410],
 });
+/** Its highest bar ends just under a gridline, which its number stands on. */
+export const close = steps("Mon,Tue,Wed,Thu,Fri", {
+  visits: [820, 940, 1010, 980, 1400],
+});
 export const people: ChartSeries[] = [
   { id: "visitors", label: "Visitors" },
   { id: "staff", label: "Staff" },

@@ -474,7 +474,12 @@ export function handVersionedNamed(changesets) {
 }
 
 function git(...args) {
-  return execFileSync("git", args, { encoding: "utf8" });
+  // What git says of a file that isn't there is not for the reader: the caller
+  // knows a new package.json by it.
+  return execFileSync("git", args, {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
 }
 
 function main() {

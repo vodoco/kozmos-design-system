@@ -11,17 +11,19 @@ import {
   type FormatValue,
 } from "../core";
 import {
+  boxOf,
   donutChart,
   mapLegend,
   partUnder,
   plotChart,
   scrollTable,
   stepUnder,
+  widthsOf,
   type DonutSize,
   type PlotModel,
 } from "../draw";
 import type { MapChart } from "../map";
-import { useLocale, useNameWidths, useReader, useWidth } from "./hooks";
+import { useLocale, useReader, useSizes, useWidth } from "./hooks";
 import { toReact } from "./render";
 
 export interface ChartProps extends Omit<
@@ -114,9 +116,11 @@ const PlotChart = /* @__PURE__ */ React.forwardRef<
   );
   const [width, plotRef] = useWidth();
   const [numbersWidth, numbersRef] = useWidth();
-  const [nameWidths, namesRef] = useNameWidths(
+  const [nameWidths, namesRef] = useSizes(
+    widthsOf,
     data.map((point) => point.label).join("\n"),
   );
+  const [totalSize, totalRef] = useSizes(boxOf);
   const { step, open, reading, control } = useReader();
   const drawn = plotChart({
     kind,
@@ -137,6 +141,7 @@ const PlotChart = /* @__PURE__ */ React.forwardRef<
     width,
     nameWidths,
     numbersWidth,
+    totalSize,
     at: step,
     open,
   });
@@ -168,6 +173,7 @@ const PlotChart = /* @__PURE__ */ React.forwardRef<
             control: { ...control, ref: tied },
             numbers: { ref: numbersRef },
             names: { ref: namesRef },
+            total: { ref: totalRef },
             table,
           })}
         </React.Fragment>

@@ -182,28 +182,25 @@ class KozmosFileUploadNameTest {
         }
     }
 
-    /** GAP-648: the event waits for the names, asks for each once, and says nothing for a file without one. */
-    @Test fun analyticsIsToldTheNamesTheProviderGives() {
-        for ((name, told) in listOf("Grundriss Ebene 2.pdf" to "Grundriss Ebene 2.pdf", null to "")) {
-            val documents = Documents(names = listOfNotNull(name?.let { picked to it }).toMap())
-            val events = mutableListOf<KozmosAnalyticsEvent>()
-            upload(documents, picker(picked), track = { events += it }) {
-                frames(2)
-                pick()
-                framesUntil { events.isNotEmpty() }
-                frames(4)
-                read().merged.single { it.description.orEmpty().startsWith("Remove file") }.click!!.invoke()
-                frames(2)
-            }
-            assertEquals(
-                listOf(
-                    KozmosAnalyticsEvent("FileUpload", "files_selected", mapOf("count" to "1", "names" to told)),
-                    KozmosAnalyticsEvent("FileUpload", "file_removed", mapOf("name" to told))
-                ),
-                events
-            )
-            assertEquals("asked once, off the main thread", listOf(false), documents.onMain)
+    /** Decision 346: a file's name, which the part reads and shows, is not in its events. */
+    @Test fun analyticsIsToldHowManyFilesAndNoName() {
+        val documents = Documents(names = mapOf(picked to "Grundriss Ebene 2.pdf"))
+        val events = mutableListOf<KozmosAnalyticsEvent>()
+        upload(documents, picker(picked), track = { events += it }) {
+            frames(2)
+            pick()
+            framesUntil { shown() == listOf("Grundriss Ebene 2.pdf") }
+            read().merged.single { it.description == "Remove file: Grundriss Ebene 2.pdf" }.click!!.invoke()
+            frames(2)
         }
+        assertEquals(
+            listOf(
+                KozmosAnalyticsEvent("FileUpload", "files_selected", mapOf("count" to "1")),
+                KozmosAnalyticsEvent("FileUpload", "file_removed")
+            ),
+            events
+        )
+        assertEquals("asked once, off the main thread", listOf(false), documents.onMain)
     }
 
     @Test fun aNameThatArrivesForAnEarlierPickIsDropped() {

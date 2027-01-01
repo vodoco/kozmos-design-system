@@ -168,8 +168,8 @@ final class KozmosButtonEventsTests: XCTestCase {
     /// The button's and then the part's own, as on the web.
     @MainActor func testAMapControlSendsItsPressAndWhatItDoes() async throws {
         try await check("MapControlsGroup", [
-            ("Zoom in", ghost + ["MapControlsGroup zoom_in"]), ("Zoom out", ghost + ["MapControlsGroup zoom_out"]),
-            ("Reset bearing", ghost + ["MapControlsGroup compass_reset"]), ("Locate", ghost + ["MapControlsGroup my_location_triggered"]),
+            ("Zoom in", ghost + ["MapControls zoom_in"]), ("Zoom out", ghost + ["MapControls zoom_out"]),
+            ("Reset bearing", ghost + ["MapControls compass_reset"]), ("Locate", ghost + ["MapControls my_location_triggered"]),
         ]) {
             KozmosMapControlsGroup(
                 compassBearing: 40, onZoomIn: {}, onZoomOut: {}, onCompassReset: {}, onMyLocation: {}, zoomInLabel: "Zoom in",

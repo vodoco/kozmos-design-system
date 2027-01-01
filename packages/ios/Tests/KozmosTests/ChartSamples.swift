@@ -21,6 +21,8 @@ enum ChartSamples {
         KozmosDonutPart(id: "tag", label: "Asset tags", value: 185),
     ]
     static let visits = [KozmosChartSeries(id: "visits", label: "Visits")]
+    /// Its highest bar ends just under a gridline, which its number stands on.
+    static let close = steps("Mon,Tue,Wed,Thu,Fri", ["visits": [820, 940, 1400, 980, 410]])
     static let week = steps("Mon,Tue,Wed,Thu,Fri,Sat,Sun", ["visits": [820, 940, 1010, 980, 1260, 640, 410]])
     static let people = [
         KozmosChartSeries(id: "visitors", label: "Visitors"),

@@ -9,6 +9,7 @@ import {
   donutPlot,
   drawnParts,
   linePlot,
+  lineRuns,
   nearestStep,
   numberFormat,
   partAt,
@@ -20,6 +21,7 @@ import {
   seriesInks,
   shareFormat,
   stack,
+  standingNumber,
   stepForKey,
   stepRange,
   stepWords,
@@ -297,6 +299,36 @@ it("is what the phones' tests read", async () => {
         ),
       };
     }),
+    // A standing bar's number, and the room there is for it.
+    numbers: [
+      { centre: 100, end: 40, under: false, width: 30, before: 0 },
+      { centre: 100, end: 40, under: true, width: 30, before: 0 },
+      { centre: 290, end: 40, under: false, width: 60, before: 30 },
+      { centre: 10, end: 40, under: false, width: 60, before: 0 },
+      { centre: 10, end: 40, under: false, width: 60, before: 30 },
+      { centre: 150, end: 40, under: false, width: 400, before: 0 },
+    ].map(({ width, before, ...total }) => ({
+      ...total,
+      width,
+      before,
+      height: 16,
+      length: 300,
+      placed: standingNumber(total, { width, height: 16 }, 300, { before }),
+    })),
+    // A gridline at each height, and the bar's number it may meet.
+    lines: [
+      { at: 50, number: { centre: 100, top: 44, width: 30, height: 16 } },
+      { at: 44, number: { centre: 100, top: 44, width: 30, height: 16 } },
+      { at: 60, number: { centre: 100, top: 44, width: 30, height: 16 } },
+      { at: 50, number: { centre: 12, top: 44, width: 30, height: 16 } },
+      { at: 50, number: { centre: 290, top: 44, width: 30, height: 16 } },
+      { at: 50, number: { centre: 150, top: 44, width: 300, height: 16 } },
+    ].map(({ at, number }) => ({
+      at,
+      ...number,
+      length: 300,
+      runs: lineRuns(at, 300, number).map(([start, end]) => ({ start, end })),
+    })),
     names: [
       { widths: [24, 24, 24, 24], length: 300, before: 0 },
       { widths: [60, 60, 60, 60, 60, 60], length: 300, before: 0 },

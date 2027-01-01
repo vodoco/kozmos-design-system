@@ -406,7 +406,7 @@ class KozmosAnalyticsEventsTest {
         }
     }
 
-    @Test fun aFileUploadSendsItsFilesByTheirNames() {
+    @Test fun aFileUploadSendsHowManyFilesAndNoName() {
         val files = listOf(Uri.parse("file:///plans/ground.pdf"), Uri.parse("file:///plans/first.pdf"))
         val picker = object : ActivityResultRegistryOwner {
             override val activityResultRegistry = object : ActivityResultRegistry() {
@@ -416,9 +416,9 @@ class KozmosAnalyticsEventsTest {
         run({ CompositionLocalProvider(LocalActivityResultRegistryOwner provides picker) { KozmosFileUpload(multiple = true) {} } }) {
             read().merged.first { it.click != null }.click!!()
             repeat(30) { if (sent.isEmpty()) { Thread.sleep(10); frames(1) } }
-            assertEquals(listOf(event("FileUpload", "files_selected", "count" to "2", "names" to "ground.pdf,first.pdf")), sent)
+            assertEquals(listOf(event("FileUpload", "files_selected", "count" to "2")), sent)
             frames(4)
-            assertEquals(listOf(event("FileUpload", "file_removed", "name" to "first.pdf")), pressing("Remove file: first.pdf"))
+            assertEquals(listOf(plain("FileUpload", "file_removed")), pressing("Remove file: first.pdf"))
         }
     }
 
@@ -561,10 +561,10 @@ class KozmosAnalyticsEventsTest {
 
         // The button's and then the part's own.
         part(
-            "MapControlsGroup", "Zoom in" to ghost + own("MapControlsGroup", "zoom_in"), "Zoom out" to ghost + own("MapControlsGroup", "zoom_out"),
-            "Reset bearing" to ghost + own("MapControlsGroup", "compass_reset"), "Locate me" to ghost + own("MapControlsGroup", "my_location_triggered")
+            "MapControlsGroup", "Zoom in" to ghost + own("MapControls", "zoom_in"), "Zoom out" to ghost + own("MapControls", "zoom_out"),
+            "Reset bearing" to ghost + own("MapControls", "compass_reset"), "Locate me" to ghost + own("MapControls", "my_location_triggered")
         ) { KozmosMapControlsGroup(compassBearing = 40f, onZoomIn = {}, onZoomOut = {}, onCompassReset = {}, onMyLocation = {}) }
-        part("MapControlsGroup", "Step-free, Off" to ghost + own("MapControlsGroup", "step_free_toggled", "stepFree" to "true")) { KozmosMapControlsGroup(onStepFreeChange = {}) }
+        part("MapControlsGroup", "Step-free, Off" to ghost + own("MapControls", "step_free_toggled", "stepFree" to "true")) { KozmosMapControlsGroup(onStepFreeChange = {}) }
 
         // The part's own alone.
         part("FeedbackCard", "Rate 4 out of 5 stars" to own("Rating", "rating_changed", "value" to "4", "max" to "5", "variant" to "stars"), "Submit Feedback" to own("FeedbackCard", "feedback_submitted", "rating" to "4")) { KozmosFeedbackCard() }
@@ -578,13 +578,13 @@ class KozmosAnalyticsEventsTest {
             // With a finger: TalkBack's press is the picker's own.
             if (tapping("Choose file").isNotEmpty()) wrong += "FileUpload, Choose file: $sent, where React's sends none until a file is picked"
         }
-        part("FileUpload", "Remove file: logo.png" to own("FileUpload", "file_removed", "name" to "logo.png")) {
+        part("FileUpload", "Remove file: logo.png" to own("FileUpload", "file_removed")) {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides noPicker) { KozmosFileUpload(value = held, variant = KozmosFileUploadVariant.Button) {} }
         }
-        part("FileUpload", "Change: logo.png" to emptyList(), "Remove file: logo.png" to own("FileUpload", "file_removed", "name" to "logo.png")) {
+        part("FileUpload", "Change: logo.png" to emptyList(), "Remove file: logo.png" to own("FileUpload", "file_removed")) {
             CompositionLocalProvider(LocalActivityResultRegistryOwner provides noPicker) { KozmosFileUpload(value = held, preview = KozmosFileUploadPreview.Image) {} }
         }
-        part("FloorSelector", "Level 1" to own("FloorSelector", "floor_selector_expanded", "floor" to "1")) {
+        part("FloorSelector", "Level 1" to ghost + own("FloorSelector", "floor_selector_expanded", "floor" to "1")) {
             KozmosFloorSelector(listOf(KozmosFloorPresentation("2", "Level 2", "2"), KozmosFloorPresentation("1", "Level 1", "1")), "1", {}, variant = KozmosFloorSelectorVariant.Collapsible)
         }
         part("POIResultCard", "Go" to own("POIResultCard", "poi_result_action", "poiId" to "coffee", "resultIndex" to "1", "action" to "navigate"), "Reserve" to own("POIResultCard", "poi_result_action", "poiId" to "coffee", "resultIndex" to "1", "action" to "host", "hostActionId" to "reserve")) {

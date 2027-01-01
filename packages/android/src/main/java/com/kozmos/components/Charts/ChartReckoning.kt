@@ -147,6 +147,37 @@ internal fun placedNames(widths: List<Double>, centres: List<Double>, length: Do
     return if (centres.isEmpty()) emptyList() else listOf(placed(0))
 }
 
+/** A bar's number where it stands: its middle, its top, and its own size. */
+internal data class StandingNumber(val centre: Double, val top: Double, val width: Double, val height: Double)
+
+/**
+ * Where a standing bar's number goes: [gap] off the bar's end, over its middle.
+ * As with a name under the axis, one at an end is moved in until it is inside.
+ */
+internal fun standingNumber(
+    centre: Double,
+    end: Double,
+    under: Boolean,
+    width: Double,
+    height: Double,
+    length: Double,
+    gap: Double = 4.0,
+    before: Double = 0.0
+): StandingNumber {
+    val half = min(width, length + before) / 2
+    return StandingNumber(max(half - before, min(length - half, centre)), if (under) end + gap else end - gap - height, width, height)
+}
+
+/**
+ * The runs a gridline is drawn in, from the plot's start: one, or what is left
+ * of it [clear] of a bar's number it would go through.
+ */
+internal fun lineRuns(at: Double, length: Double, number: StandingNumber?, clear: Double = 4.0): List<ClosedFloatingPointRange<Double>> {
+    if (number == null || at <= number.top || at >= number.top + number.height) return listOf(0.0..length)
+    val reach = number.width / 2 + clear
+    return listOf(0.0..number.centre - reach, number.centre + reach..length).filter { it.endInclusive > it.start }
+}
+
 /** The data colours, in the order several series take them: every neighbour can be told apart by a colour-blind reader. */
 internal enum class SeriesColour { Blue, Orange, Teal, Yellow, Purple, Red }
 

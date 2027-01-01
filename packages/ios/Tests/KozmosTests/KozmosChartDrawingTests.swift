@@ -48,6 +48,17 @@ final class KozmosChartDrawingTests: XCTestCase {
         near("8 and a line of names under it", 22 + 160 + 8 + 16, drawn.size.height)
     }
 
+    /// 1,400 stands on the line of 1,500, at the top of the plot.
+    func testAGridlineStopsBesideABarsNumber() throws {
+        for rightToLeft in [false, true] {
+            let drawn = try ChartDrawing(KozmosBarChart(data: Samples.close, series: Samples.visits, label: "Visits"), rightToLeft: rightToLeft)
+            let number = try drawn.ink(in: rect(60, 12, 240, 29))
+            func clear(_ x: CGFloat) -> Bool { drawn.hex(x, 22) == "#FFFFFF" }
+            XCTAssertTrue(clear(number.minX - 2) && clear(number.maxX + 2), "rtl \(rightToLeft): clear on both sides of \(number)")
+            XCTAssertFalse(clear(number.minX - 8) || clear(number.maxX + 8), "rtl \(rightToLeft): and there again past that")
+        }
+    }
+
     func testALyingBarStartsAtTheLineAndEndsAtItsNumber() throws {
         let drawn = try ChartDrawing(KozmosBarChart(data: Samples.week, series: Samples.visits, label: "Visits", direction: .along))
         let first = try drawn.box(theme, in: rect(0, 0, 300, 34))

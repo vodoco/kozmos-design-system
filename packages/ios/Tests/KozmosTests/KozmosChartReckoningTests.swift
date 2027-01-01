@@ -228,6 +228,32 @@ final class KozmosChartReckoningTests: XCTestCase {
         XCTAssertEqual(names.count, 5)
     }
 
+    func testABarsNumberStandsWhereTheWebsDoes() {
+        let rows = ChartFixture.rows("numbers")
+        for row in rows {
+            let placed = chartStandingNumber(
+                centre: row.number("centre"), end: row.number("end"), under: row["under"] as? Bool == true,
+                size: CGSize(width: row.number("width"), height: row.number("height")), length: row.number("length"), before: row.number("before")
+            )
+            same("numbers", row["placed"], [
+                "centre": Double(placed.midX), "top": Double(placed.minY), "width": Double(placed.width), "height": Double(placed.height)
+            ] as Row)
+        }
+        XCTAssertEqual(rows.count, 6)
+    }
+
+    func testAGridlineStopsBesideANumberAsTheWebsDoes() {
+        let rows = ChartFixture.rows("lines")
+        for row in rows {
+            let number = CGRect(
+                x: row.number("centre") - row.number("width") / 2, y: row.number("top"), width: row.number("width"), height: row.number("height")
+            )
+            let runs = chartLineRuns(at: row.number("at"), length: row.number("length"), number: number)
+            same("lines", row["runs"], runs.map { ["start": $0.lowerBound, "end": $0.upperBound] as Row })
+        }
+        XCTAssertEqual(rows.count, 6)
+    }
+
     func testTheArrowsGoWhereTheWebsDo() {
         let ways: [String: ChartStepDirection] = ["across": .across, "down": .down, "both": .both]
         let rows = ChartFixture.rows("keys")

@@ -6,11 +6,19 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **`KozmosChipInput`'s events no longer carry what was typed** (decision 348). `entry_added` and `entry_removed` are still sent,
+  one for each entry, without the entry in `value`, which is often an e-mail address. `values` tells your app as before.
+  `KozmosSearchBar`'s `search_initiated` still carries the words searched for, in `query`: drop it in your tracker if you may not
+  keep them.
+- **`KozmosMapControlsGroup` sends its events as `MapControls`** (GAP-661), as the web does. They were sent as
+  `MapControlsGroup`: change any report that counts by that name.
+
 - **Charts** (GAP-038), as `@kozmos-ds/charts` draws them for the web: `KozmosBarChart`, `KozmosLineChart` and
   `KozmosDonutChart`, in the same colours, sizes and words.
   - A chart takes its `data` as `KozmosChartPoint`s, one a step, and its `series` as `KozmosChartSeries`; a donut takes
     `KozmosDonutPart`s, six at most (`KozmosDonutPart.foldSmall` folds the rest). Bars stand or lie (`direction`), as the
     parts of one bar or beside one another (`layout`); a line breaks where nothing was measured, and `area` fills under it.
+  - A standing bar's number keeps clear of the gridlines: a line stops 4 before it and goes on 4 after it (GAP-666).
   - A series keeps its colour by its place in the list. One with a `tone` takes that state's colour, and always its sign and
     its name, so no state is told by colour alone.
   - A finger, a pointer, or from iOS 17 the arrows, read one step at a time; Escape ends it. A drag that goes up or down
@@ -113,8 +121,8 @@ building")`, new: until the reply's first word is here the bubble holds those wo
     `KozmosDateRangePicker` send their calendar's and then their own, so a day chosen there is two events, as on the web: count by the
     component. `KozmosTimePicker` sends `time_selected` as `09:30`. A day or a time chosen again that the field has already is no
     change of the field's.
-  - `KozmosFileUpload` sends `files_selected` with the `count`, and `file_removed`. Unlike React's, neither carries a file's name, which
-    can be personal: take it from `onFilesChange` or `onFileRemoved` where you need it.
+  - `KozmosFileUpload` sends `files_selected` with the `count`, and `file_removed`. Neither carries a file's name, which can be
+    personal: take it from `onFilesChange` or `onFileRemoved` where you need it.
   - `KozmosMenu` and `kozmosContextMenu` send `menu_item_selected`, not for a ticked row or one that opens a submenu.
     `KozmosSplitButton` sends `split_button_main_clicked`, and for an item its menu's event and then `split_button_menu_item_clicked`
     with the `label`.
