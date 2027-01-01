@@ -2,7 +2,7 @@
 
 One set of parts for Pointr's indoor mapping products, drawn from one set of
 tokens and built for four surfaces: React on the web, SwiftUI on iOS, Jetpack
-Compose on Android, and a Vue proxy. The tokens come out of Figma, the
+Compose on Android, and Vue 3 as a preview. The tokens come out of Figma, the
 components are checked against the file they came from, and every platform
 reads the same names.
 
@@ -101,7 +101,8 @@ component, with every prop and an example that compiles.
 | `packages/product-contracts` | The shapes a product passes the product components   |
 | `packages/ios`               | The SwiftUI library                                  |
 | `packages/android`           | The Jetpack Compose library                          |
-| `packages/vue`               | The Vue proxy (private)                              |
+| `packages/vue`               | Kozmos for Vue 3, on npm's `next` tag                |
+| `packages/charts`            | Charts for React and Vue (npm, from Kozmos 0.21.0)   |
 | `apps/site`                  | The website, built from the workspace's packages     |
 | `apps/playground-*`          | A place to try web, Android and Vue                  |
 | `apps/Playground.swiftpm`    | The same for iOS, as a Swift Playground              |

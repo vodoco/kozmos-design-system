@@ -997,6 +997,48 @@
       backdrop-filter: none;
     }
   }
+  /* CompletionBurst's icon, 32 whatever size it is given at (decision 283). */
+  .kozmos-completion-burst-disc > svg {
+    width: 2rem;
+    height: 2rem;
+  }
+  /* The app's camera picture in a viewfinder fills it (decision 278). */
+  .kozmos-viewfinder-feed > * {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* MapHeaderScrim (decision 283): the map under the words at its top, blurred
+     for 55% of its height and fading out below, with no tint. Where nothing may show
+     through it, by the design config's glass, by the system or in a browser
+     with no backdrop blur, the same shape is filled with surface 0. */
+  .kozmos-map-header-scrim {
+    position: absolute;
+    inset: 0 0 auto;
+    pointer-events: none;
+    background-color: color-mix(
+      in srgb,
+      var(--semantics-surface-0)
+        calc(var(--kozmos-surface-glass-opacity, 0) * 100%),
+      transparent
+    );
+    -webkit-backdrop-filter: blur(28px) saturate(1.2);
+    backdrop-filter: blur(28px) saturate(1.2);
+    -webkit-mask-image: linear-gradient(#000 55%, transparent);
+    mask-image: linear-gradient(#000 55%, transparent);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .kozmos-map-header-scrim {
+      background-color: var(--semantics-surface-0);
+    }
+  }
+  @supports not (
+    (-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))
+  ) {
+    .kozmos-map-header-scrim {
+      background-color: var(--semantics-surface-0);
+    }
+  }
   /* The map shell's bottom sheet: its height and top ease between detents
      on the standard motion (the prototype's 280 ms curve) while the shell
      marks it settling, after a detent change or a drag's release. Never
@@ -4044,6 +4086,11 @@
   .kozmos-location-pin[data-kind="featured"],
   .kozmos-location-pin[data-kind="place"] {
     transform: translate(-50%, calc(-100% + 3px));
+  }
+  /* A state's disc (GAP-240) is the result's pill with no pointer, in its
+     state's colours (recipes/location-pin.ts), its centre on its point. */
+  .kozmos-location-pin[data-kind="status"] {
+    transform: translate(-50%, -50%);
   }
   .kozmos-location-pin[data-interactive] {
     cursor: pointer;

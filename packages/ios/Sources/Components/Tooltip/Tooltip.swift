@@ -230,9 +230,10 @@ private struct KozmosTooltipHint: ViewModifier {
     }
 }
 
-/// Behind the view while the app's own tooltip shows: closes it at a press
-/// anywhere but on the view, whose own gestures close it, and at Escape.
-private struct KozmosTooltipDismiss: View {
+/// Behind the view while the app's own tooltip shows, or a chart what a step
+/// says: closes it at a press anywhere but on the view, whose own gestures close
+/// it, and at Escape.
+struct KozmosTooltipDismiss: View {
     let dismiss: () -> Void
 
     var body: some View {

@@ -299,8 +299,11 @@ class KozmosAnalyticsEventsTest {
             assertEquals("$type", emptyList<KozmosAnalyticsEvent>(), pressing("Labels"))
         }
         run({ KozmosMenu(true, {}, KozmosMenuContent(items = listOf(KozmosMenuItem("More", submenuItems = listOf("One")), KozmosMenuItem("Plain")), contentType = KozmosMenuContentType.Submenu)) }) {
-            assertEquals("a submenu's own row", emptyList<KozmosAnalyticsEvent>(), pressing("More"))
             assertEquals(chosen, pressing("Plain"))
+            assertEquals("a submenu's own row", emptyList<KozmosAnalyticsEvent>(), pressing("More"))
+            assertEquals("the row back", emptyList<KozmosAnalyticsEvent>(), pressing("Back, More"))
+            pressing("More")
+            assertEquals("an item in it", chosen, pressing("One"))
         }
     }
 

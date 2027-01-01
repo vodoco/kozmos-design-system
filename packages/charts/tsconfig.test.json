@@ -1,0 +1,12 @@
+{
+  // The tests, with the source they test. tsconfig.json stays the publish list.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
+    "rootDir": ".",
+    "types": ["vite/client", "node"]
+  },
+  "include": ["src", "fixtures", "tests", "e2e", "playwright.config.ts"]
+}

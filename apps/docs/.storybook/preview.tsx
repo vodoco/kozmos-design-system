@@ -3,6 +3,8 @@ import "../../../packages/react/dist/style.css";
 // The Dashboard modules' sheet (decision 183), after style.css as a product
 // loads it: their stories are under Dashboard/.
 import "../../../packages/react/dist/dashboard.css";
+// The charts' own sheet, which reads style.css's tokens: a package of its own.
+import "../../../packages/charts/src/style.css";
 import { DesignConfigProvider } from "@kozmos-ds/react";
 import "./preview.css";
 
@@ -60,6 +62,7 @@ const preview: Preview = {
           "Core",
           "SDK",
           "Dashboard",
+          "Charts",
           "Examples",
           "Guides",
         ],

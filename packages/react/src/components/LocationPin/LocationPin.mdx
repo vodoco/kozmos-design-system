@@ -175,6 +175,60 @@ is the point. It wins over `featured` and `number`.
   <Story of={LocationPinStories.Place} />
 </Canvas>
 
+## A thing with a state
+
+`status` is for a marker that isn't a search result: a beacon that is installed, skipped or not heard. It is
+a disc of 28 in the state's tone with a ring of 2 round it, and its centre is the point. Each tone has a
+glyph of its own, drawn at 16:
+
+- **`success`**, a check: it is done, and good.
+- **`alert`**, a cloud struck through: it is done and not kept yet, such as installed but not saved.
+- **`danger`**, a struck circle: something is wrong with it.
+- **`neutral`**, a skip: it was passed over.
+
+<Canvas>
+  <Story of={LocationPinStories.Status} />
+</Canvas>
+
+- **Say the state in `label`** ("Beacon 12, installed"). A tone and a glyph say it to nobody who can't see
+  them, so `label` is required with `status`: React's types refuse a pin without one, and Vue's part warns
+  while you develop.
+- **`icon`** is drawn in place of the tone's glyph, at 16 whatever its own size, where one tone has two
+  states: a flag for one left to someone else, beside a skip.
+- **Chosen,** with `selected`, it is the numbered pin, with its `number` where it has one and a dot where it
+  has none. At rest the disc shows no number.
+- **It presses and opens as every pin does,** with a target of 44, and draws no different when it can be
+  pressed. Disabled, it is in the greys and keeps its glyph.
+- **It wins over `featured`,** and `place` wins over it.
+
+<Canvas>
+  <Story of={LocationPinStories.StatusSelected} />
+</Canvas>
+
+## Where a moved thing stood
+
+`LocationPinMove` shows where a thing was before a new plan moved it: a dashed ring of 26 on its old point and a
+dashed line to its new one, where its pin stands.
+
+<Canvas>
+  <Story of={LocationPinStories.Moved} />
+</Canvas>
+
+```tsx
+<div style={{ position: "relative" }}>
+  <LocationPinMove from={project(old)} to={project(now)} label="Beacon 7, its old place" />
+  {/* the pins, after it */}
+</div>
+```
+
+- **`from` and `to` are pixels,** from the top left of the box your pins stand in, as your map projects them
+  (MapLibre's `map.project`). Give them again when the map moves.
+- **`label` names the ring** and is required. The line is not read, so say in the pin's own `label` that the
+  thing moved.
+- **Put it before the pins,** so the pin is drawn over the line's end. It takes no press: a pan that starts on
+  it is the map's.
+- **It is not mirrored** right to left, as the map is not.
+
 ## Its name
 
 With `externalLabel` the marker's name is drawn beside it, under it unless `labelPlacement` says

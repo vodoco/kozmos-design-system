@@ -5,7 +5,8 @@ export type Lane =
   | "code-only"
   | "product-sdk"
   | "platform-form-factor"
-  | "dashboard";
+  | "dashboard"
+  | "charts";
 
 /** The four places a component can exist, in the order the site shows them. */
 export type Platform = "react" | "swiftui" | "compose" | "figma";

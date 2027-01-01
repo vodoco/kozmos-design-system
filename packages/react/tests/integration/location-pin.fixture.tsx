@@ -1,8 +1,10 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
+import { Flag01 } from "@kozmos-ds/icons";
 import {
   DesignConfigProvider,
   LocationPin,
+  LocationPinMove,
   ThemeProvider,
 } from "@kozmos-ds/react";
 
@@ -96,6 +98,40 @@ const markers: [string, React.ComponentProps<typeof LocationPin>][] = [
     "result-disabled",
     { label: "Result 9", number: 9, disabled: true, onOpen: () => {} },
   ],
+  // Things with a state (GAP-240): a disc on its point.
+  [
+    "status-neutral",
+    { label: "Beacon 11, skipped", number: 11, status: "neutral" },
+  ],
+  [
+    "status-success",
+    {
+      label: "Beacon 12, installed",
+      status: "success",
+      externalLabel: "Beacon 12",
+      labelPlacement: "right",
+      onClick: () => {},
+    },
+  ],
+  ["status-alert", { label: "Beacon 13, not saved", status: "alert" }],
+  ["status-danger", { label: "Beacon 14, not heard", status: "danger" }],
+  [
+    "status-icon",
+    { label: "Beacon 15, left", status: "neutral", icon: <Flag01 /> },
+  ],
+  [
+    "status-disabled",
+    { label: "Beacon 16, installed", status: "success", disabled: true },
+  ],
+  [
+    "status-selected",
+    {
+      label: "Beacon 17, installed",
+      status: "success",
+      number: 17,
+      selected: true,
+    },
+  ],
 ];
 
 function Board({
@@ -111,7 +147,12 @@ function Board({
     <ThemeProvider dir={dir} theme={theme}>
       <div
         data-board={`${theme}-${dir}${configured ? "-configured" : ""}`}
-        style={{ display: "flex", gap: 24, padding: "80px 24px 24px" }}
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: "80px 24px",
+          padding: "80px 24px 24px",
+        }}
       >
         {markers.map(([id, props]) => (
           <div
@@ -127,6 +168,15 @@ function Board({
             </div>
           </div>
         ))}
+        {/* A moved thing's old place, 100 left of and 40 below its new one. */}
+        <div data-moved-box style={{ position: "relative", width: 160 }}>
+          <LocationPinMove
+            data-moved=""
+            from={{ x: 20, y: 40 }}
+            label="Beacon 7, its old place"
+            to={{ x: 120, y: 0 }}
+          />
+        </div>
       </div>
     </ThemeProvider>
   );

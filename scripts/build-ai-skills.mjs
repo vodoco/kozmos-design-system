@@ -217,6 +217,18 @@ lines.push(
 lines.push("checkout and are not published.");
 lines.push("There is no React Native package.");
 lines.push("");
+lines.push(
+  "Charts are not in the table below. SwiftUI and Compose have `KozmosBarChart`,",
+);
+lines.push("`KozmosLineChart`, `KozmosDonutChart` and, for a chart on a map,");
+lines.push(
+  "`KozmosMapChartLegend`. On the web they are in `@kozmos-ds/charts`, which is",
+);
+lines.push(
+  "on npm from Kozmos 0.21.0, and an app adds it itself. Each has its page in",
+);
+lines.push("Storybook under Charts.");
+lines.push("");
 lines.push(`## Components (${directories.length})`);
 lines.push("");
 lines.push(

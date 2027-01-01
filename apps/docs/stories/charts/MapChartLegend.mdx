@@ -1,0 +1,337 @@
+import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Controls } from "../../../../packages/react/src/components/DocumentationControls";
+import { PlatformSnippets } from "../../src/components/PlatformSnippets";
+import * as Stories from "./MapChartLegend.stories";
+
+<Meta of={Stories} />
+
+# MapChartLegend
+
+A chart on the map your app already has: which spaces are busiest, where people gather, how many went from one place to another. Kozmos
+reckons it as sources and layers in the shape of a MapLibre style, and draws the legend that says what the colours and the sizes mean. It
+loads no map, and adds none to your bundle.
+
+<table>
+  <thead>
+    <tr>
+      <th>On the map</th>
+      <th>Function</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Each space filled by its value</td>
+      <td>
+        <code>spacesByValue</code>
+      </td>
+    </tr>
+    <tr>
+      <td>Warmth from many points</td>
+      <td>
+        <code>heatmap</code>
+      </td>
+    </tr>
+    <tr>
+      <td>A circle on each place, its area its value</td>
+      <td>
+        <code>placesByValue</code>
+      </td>
+    </tr>
+    <tr>
+      <td>Lines from place to place, the thicker the more</td>
+      <td>
+        <code>flows</code>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+They are in `@kozmos-ds/charts/map` on the web, and on `KozmosMapChart` on iPhone and Android. Each answers a chart: its `sources`, its `layers` in the order they are drawn, and what the legend reads.
+
+On the web it is in a package of its own, `@kozmos-ds/charts`, with its own stylesheet beside Kozmos's: React's parts from
+`@kozmos-ds/charts`, Vue's from `@kozmos-ds/charts/vue`. The package is on npm from Kozmos 0.21.0. On iPhone and Android it is in
+Kozmos itself.
+
+```ts
+import "@kozmos-ds/styles/style.css";
+import "@kozmos-ds/charts/style.css";
+```
+
+## Each space by its value
+
+One hue in five steps, from the least to the most. The steps are round numbers from the values, or your own `limits`, for when a few
+spaces are far over the rest. A space with no value has a grey of its own, with its key under the scale.
+
+<Canvas>
+  <Story of={Stories.Steps} />
+</Canvas>
+
+<Controls />
+
+## Where things gather
+
+The points have no names, so give the table its rows: visits by area, say.
+
+<Canvas of={Stories.Warmth} />
+
+## A circle on each place
+
+Its area is its value, not its width. The largest are drawn first, so none hides a smaller one.
+
+<Canvas of={Stories.Circles} />
+
+## From place to place
+
+A flow of two places is a curve that bends to the right of its own way, so a flow there and a flow back stand side by side. Given a path
+of more, it follows it.
+
+<Canvas of={Stories.Flows} />
+
+## As a table
+
+A map cannot be read by everyone: always give its legend, and the table where you can. A screen reader has every place through the legend.
+
+<Canvas of={Stories.AsATable} />
+
+## Adding it to your map
+
+These add a chart to a map that has loaded its style. They are written from MapLibre's own documentation and source and are not compiled here, since
+Kozmos does not depend on MapLibre. Take the chart's layers and sources off again before you add it anew.
+
+A map keeps the colours it is given. Read them again and reckon the chart anew when the theme changes: `pageColours(element)` on the
+web, `KozmosMapChartColours(in: colorScheme)` on iPhone, `KozmosMapChartColours.current` on Android.
+
+On the web, with MapLibre GL JS:
+
+```ts
+import type { LayerSpecification, Map, SourceSpecification } from "maplibre-gl";
+import type { MapChart } from "@kozmos-ds/charts/map";
+
+/** `under` is the layer the chart goes beneath: the map's first names. */
+export function addChart(map: Map, chart: MapChart, under?: string) {
+  for (const [id, source] of Object.entries(chart.sources))
+    map.addSource(id, source as SourceSpecification);
+  for (const layer of chart.layers)
+    map.addLayer(layer as LayerSpecification, under);
+}
+```
+
+On iPhone, with MapLibre Native. `properties` has each value as MapLibre's own layer takes it:
+
+```swift
+import Kozmos
+import MapLibre
+
+func add(_ chart: KozmosMapChart, to style: MLNStyle) throws {
+    for (id, geoJSON) in chart.sources {
+        let shape = try MLNShape(data: geoJSON, encoding: String.Encoding.utf8.rawValue)
+        style.addSource(MLNShapeSource(identifier: id, shape: shape, options: nil))
+    }
+    for layer in chart.layers {
+        guard let source = style.source(withIdentifier: layer.source) else { continue }
+        let drawn: MLNVectorStyleLayer
+        switch layer.type {
+        case .fill: drawn = MLNFillStyleLayer(identifier: layer.id, source: source)
+        case .line: drawn = MLNLineStyleLayer(identifier: layer.id, source: source)
+        case .circle: drawn = MLNCircleStyleLayer(identifier: layer.id, source: source)
+        case .heatmap: drawn = MLNHeatmapStyleLayer(identifier: layer.id, source: source)
+        }
+        drawn.sourceLayerIdentifier = layer.sourceLayer
+        for (name, value) in layer.properties {
+            drawn.setValue(NSExpression(mglJSONObject: value), forKey: name)
+        }
+        style.addLayer(drawn)
+    }
+}
+```
+
+On Android, with MapLibre Native. A list is an expression:
+
+```kotlin
+import com.kozmos.components.charts.KozmosMapChart
+import org.json.JSONArray
+import org.maplibre.android.maps.Style
+import org.maplibre.android.style.expressions.Expression
+import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.FillLayer
+import org.maplibre.android.style.layers.HeatmapLayer
+import org.maplibre.android.style.layers.LayoutPropertyValue
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.PaintPropertyValue
+import org.maplibre.android.style.sources.GeoJsonSource
+
+fun Style.add(chart: KozmosMapChart) {
+    chart.sources.forEach { (id, geoJson) -> addSource(GeoJsonSource(id, geoJson)) }
+    chart.layers.forEach { layer ->
+        val drawn = when (layer.type) {
+            "fill" -> FillLayer(layer.id, layer.source).apply { layer.sourceLayer?.let(::setSourceLayer) }
+            "line" -> LineLayer(layer.id, layer.source).apply { layer.sourceLayer?.let(::setSourceLayer) }
+            "circle" -> CircleLayer(layer.id, layer.source)
+            else -> HeatmapLayer(layer.id, layer.source)
+        }
+        layer.layout.forEach { (name, value) -> drawn.setProperties(LayoutPropertyValue(name, value.forMapLibre())) }
+        layer.paint.forEach { (name, value) -> drawn.setProperties(PaintPropertyValue(name, value.forMapLibre())) }
+        addLayer(drawn)
+    }
+}
+
+private fun Any.forMapLibre(): Any = if (this is List<*>) Expression.raw(JSONArray(this).toString()) else this
+```
+
+## The chart and its legend
+
+<div className="subheading">Code</div>
+
+<PlatformSnippets
+    react={`
+import { useLayoutEffect, useRef, useState } from "react";
+import { MapChartLegend } from "@kozmos-ds/charts";
+import {
+  pageColours,
+  spacesByValue,
+  type MapChart,
+  type MapChartRow,
+} from "@kozmos-ds/charts/map";
+
+interface VisitsBySpaceProps {
+  spaces: MapChartRow[];
+  theme: "light" | "dark";
+  /** Puts the chart on the app's map: see "Adding it to your map". */
+  show: (chart: MapChart) => void;
+}
+
+// The map colours its spaces and the legend says what the colours mean.
+export function VisitsBySpace({ spaces, theme, show }: VisitsBySpaceProps) {
+  const box = useRef<HTMLDivElement>(null);
+  const [chart, setChart] = useState<MapChart>();
+  // A map keeps the colours it is given: again when the theme changes.
+  useLayoutEffect(() => {
+    const next = spacesByValue({
+      id: "visits",
+      source: "map",
+      sourceLayer: "spaces",
+      idProperty: "fid",
+      spaces,
+      colours: pageColours(box.current!),
+    });
+    setChart(next);
+    show(next);
+  }, [spaces, theme, show]);
+  return (
+    <div ref={box}>
+      {chart && (
+        <MapChartLegend
+          chart={chart}
+          label="Visits by space"
+          stepLabel="Space"
+          valueLabel="Visits"
+        />
+      )}
+    </div>
+  );
+}
+    `}
+    vue={`
+<script setup>
+import { ref, shallowRef, watch } from "vue"
+import { KozmosMapChartLegend } from "@kozmos-ds/charts/vue"
+import { pageColours, spacesByValue } from "@kozmos-ds/charts/map"
+
+const props = defineProps(["spaces", "theme"])
+// The app puts the chart on its map: see "Adding it to your map".
+const emit = defineEmits(["show"])
+const box = ref(null)
+// Shallow: the map copies the chart to its worker, and a deep proxy cannot be.
+const chart = shallowRef(null)
+
+// A map keeps the colours it is given: again when the theme changes.
+watch(
+  () => [box.value, props.spaces, props.theme],
+  () => {
+    if (!box.value) return
+    chart.value = spacesByValue({
+      id: "visits",
+      source: "map",
+      sourceLayer: "spaces",
+      idProperty: "fid",
+      spaces: props.spaces,
+      colours: pageColours(box.value),
+    })
+    emit("show", chart.value)
+  },
+  { flush: "post" },
+)
+</script>
+
+<template>
+  <div ref="box">
+    <KozmosMapChartLegend
+      v-if="chart"
+      :chart="chart"
+      label="Visits by space"
+      step-label="Space"
+      value-label="Visits"
+    />
+  </div>
+</template>
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+// The map colours its spaces and the legend says what the colours mean.
+struct VisitsBySpace: View {
+    let spaces: [KozmosMapChartValue]
+    /// Puts the chart on the app's map: see "Adding it to your map".
+    let show: (KozmosMapChart) -> Void
+    @Environment(\\.colorScheme) private var colorScheme
+
+    private var chart: KozmosMapChart {
+        .spacesByValue(
+            id: "visits",
+            source: "map",
+            sourceLayer: "spaces",
+            idProperty: "fid",
+            spaces: spaces,
+            colours: KozmosMapChartColours(in: colorScheme)
+        )
+    }
+
+    var body: some View {
+        KozmosMapChartLegend(chart: chart, label: "Visits by space", stepLabel: "Space", valueLabel: "Visits")
+            .onAppear { show(chart) }
+            // A map keeps the colours it is given.
+            .onChange(of: colorScheme) { _ in show(chart) }
+    }
+}
+`}
+    kotlin={`
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import com.kozmos.components.charts.KozmosMapChart
+import com.kozmos.components.charts.KozmosMapChartColours
+import com.kozmos.components.charts.KozmosMapChartLegend
+import com.kozmos.components.charts.KozmosMapChartValue
+
+// The map colours its spaces and the legend says what the colours mean.
+// \`show\` puts the chart on the app's map: see "Adding it to your map".
+@Composable
+fun VisitsBySpace(spaces: List<KozmosMapChartValue>, show: (KozmosMapChart) -> Unit) {
+    val colours = KozmosMapChartColours.current
+    val chart = remember(spaces, colours) {
+        KozmosMapChart.spacesByValue(
+            id = "visits",
+            source = "map",
+            sourceLayer = "spaces",
+            idProperty = "fid",
+            spaces = spaces,
+            colours = colours
+        )
+    }
+    // A map keeps the colours it is given: again when the theme changes.
+    LaunchedEffect(chart) { show(chart) }
+    KozmosMapChartLegend(chart = chart, label = "Visits by space", stepLabel = "Space", valueLabel = "Visits")
+}
+`}
+/>

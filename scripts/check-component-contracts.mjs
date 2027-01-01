@@ -10941,8 +10941,14 @@ if (counter.fill) {
   assertContains(
     files.reactLocationPin,
     source.reactLocationPin,
-    'place ? "place" : featured ? "featured" : "result"',
-    "React LocationPin: place wins over featured, featured over a result",
+    "locationPinKind({ place, featured, status, selected })",
+    "React LocationPin's marker is the recipe's choice",
+  );
+  assertContains(
+    "packages/react/src/recipes/location-pin.ts",
+    read("packages/react/src/recipes/location-pin.ts"),
+    /place\s*\? "place"\s*: status\s*\? selected\s*\? "result"\s*: "status"\s*: featured\s*\? "featured"\s*: "result"/,
+    "React LocationPin: place wins over a status, a status over featured, featured over a result, and a selected status is the numbered result",
   );
   assertContains(
     files.reactLocationPin,

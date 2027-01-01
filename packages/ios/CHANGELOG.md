@@ -6,6 +6,23 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **Charts** (GAP-038), as `@kozmos-ds/charts` draws them for the web: `KozmosBarChart`, `KozmosLineChart` and
+  `KozmosDonutChart`, in the same colours, sizes and words.
+  - A chart takes its `data` as `KozmosChartPoint`s, one a step, and its `series` as `KozmosChartSeries`; a donut takes
+    `KozmosDonutPart`s, six at most (`KozmosDonutPart.foldSmall` folds the rest). Bars stand or lie (`direction`), as the
+    parts of one bar or beside one another (`layout`); a line breaks where nothing was measured, and `area` fills under it.
+  - A series keeps its colour by its place in the list. One with a `tone` takes that state's colour, and always its sign and
+    its name, so no state is told by colour alone.
+  - A finger, a pointer, or from iOS 17 the arrows, read one step at a time; Escape ends it. A drag that goes up or down
+    scrolls the page. VoiceOver has the chart as one value it moves through, its summary, and an audio graph; `view: .table`
+    shows the numbers to everyone.
+  - Numbers are written in the environment's language, or in `locale`, or by `formatValue`.
+- **Charts on a map** (GAP-038): `KozmosMapChart.spacesByValue`, `.heatmap`, `.placesByValue` and `.flows` reckon the
+  sources (GeoJSON) and layers of a MapLibre style, and `KozmosMapChartLegend` says what the colours and sizes mean, or shows
+  the numbers as a table. Kozmos loads no map: your app adds the layers to the one it has, and each layer's `properties` are
+  as MapLibre's own takes them, `fillColor` for `fill-color` and a `UIColor` for a colour. A map's layer cannot follow the
+  colour scheme, so its colours are given for one, `KozmosMapChartColours(in: colorScheme)`: reckon the chart again when it
+  changes.
 - **The assistant says what it is doing** (GAP-619). `KozmosAIMessage(status: .streaming, activity: "Looking through this
 building")`, new: until the reply's first word is here the bubble holds those words, with a light in the assistant's
   colours passing over them from the reading side. They are plain and still under Reduce Motion, and from the first word
@@ -134,6 +151,18 @@ building")`, new: until the reply's first word is here the bubble holds those wo
   the tall bottom sheet stops, with its line along the top too, and still runs to the foot. On an iPad too, and under a
   navigation bar of yours where the drawer is inside it. Where the screen keeps nothing clear at the top, a phone on its
   side, it is as tall as the screen, as it was.
+- **A toast's time stops while it is held, and a swipe sends it away (decision 343, GAP-464),** for every app, as on the web
+  and on Compose. `KozmosToast` takes no new option and looks as it did.
+  - The time in `autoDismissAfter` stands still while a finger or a pointer is on the toast, while its action or its close
+    has the keyboard's focus and while your app is not in use. What is left of it runs on after. Two toasts that show
+    together stand still together. A toast can so be there for longer than its seconds: count on `isPresented`, not on a
+    timer of your own.
+  - A swipe toward the inline end, right or, in a right-to-left app, left, moves the toast with the finger. Past half its
+    width, or flung, it leaves that way and `isPresented` turns false; short of that it springs back. Its buttons keep
+    their taps, a page under it its scroll, and a page its swipe back from the screen's edge. Under Reduce Motion it
+    fades where it was let go.
+  - **Fixed: a toast shown again inside the last one's time was closed by the last one's timer.** Each has the whole of its
+    own, and a new `autoDismissAfter` given while it shows starts the time again.
 - **A drawer, a dialog and a tooltip are still under Reduce Motion** (GAP-637), the phone's or `KozmosDesignConfig`'s: they
   come and go at once, where they slid and grew. For every app.
   - **Changed motion:** a drawer slides in in 0.3 s and out in 0.2, a dialog grows from 95 % in 0.3 s, a tooltip in 0.15,
