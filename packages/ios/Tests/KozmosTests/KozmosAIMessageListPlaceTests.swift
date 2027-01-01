@@ -236,5 +236,25 @@ final class KozmosAIMessageListPlaceTests: XCTestCase {
             XCTAssertEqual(undone, [], "scrolls undone, by how many ms after the reply grew")
         }
     }
+
+    /// GAP-522: and one made in the same turn of the run loop as the growth,
+    /// before the thread is laid out, which moved the reader down by the line
+    /// the reply grew. The growth is still news to them.
+    @MainActor func testAOneStepScrollInTheTurnAReplyGrowsIsNeverMoved() async throws {
+        try await reading(Self.long + [Turn(id: "reply", words: "Yes.")]) { read in
+            var moved: [CGFloat] = []
+            for trial in 0..<20 {
+                read.scroll.setContentOffset(CGPoint(x: 0, y: read.end), animated: false)
+                await self.still(read)
+                let from = read.scroll.contentOffset.y, tall = read.scroll.contentSize.height
+                read.thread.turns[read.thread.turns.count - 1].words += " The ramp is past the lifts, by gate \(trial), and the stairs by the next one."
+                read.scroll.setContentOffset(CGPoint(x: 0, y: from - 200), animated: false)
+                await self.still(read)
+                XCTAssertGreaterThan(read.scroll.contentSize.height, tall + 10, "the reply grew, \(trial)")
+                moved.append(read.scroll.contentOffset.y - (from - 200))
+            }
+            XCTAssertEqual(moved.filter { abs($0) > 1 }, [], "how far the reader was moved from where they went")
+        }
+    }
 }
 #endif
