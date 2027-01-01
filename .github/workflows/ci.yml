@@ -955,7 +955,7 @@ jobs:
             run: ADAPTIVE_BROWSER=firefox pnpm -w test:map-sheet && ADAPTIVE_BROWSER=firefox pnpm -w test:search-sheet && ADAPTIVE_BROWSER=firefox pnpm -w test:navigation && ADAPTIVE_BROWSER=firefox pnpm -w test:sdk-density && ADAPTIVE_BROWSER=firefox pnpm -w test:kiosk-density
           - name: Map, Search & Navigation (webkit)
             port: 6112
-            run: ADAPTIVE_BROWSER=webkit pnpm -w test:map-sheet && ADAPTIVE_BROWSER=webkit pnpm -w test:search-sheet && ADAPTIVE_BROWSER=webkit pnpm -w test:navigation && ADAPTIVE_BROWSER=webkit pnpm -w test:sdk-density && ADAPTIVE_BROWSER=webkit pnpm -w test:kiosk-density
+            run: ADAPTIVE_BROWSER=webkit pnpm -w test:map-sheet && ADAPTIVE_BROWSER=webkit pnpm -w test:search-sheet && ADAPTIVE_BROWSER=webkit pnpm -w test:navigation && ADAPTIVE_BROWSER=webkit pnpm -w test:sdk-density
     # The web job's container, fonts and shell: why is written there.
     container:
       image: mcr.microsoft.com/playwright:v1.58.2-noble

@@ -18,6 +18,10 @@
  * alike fails until it is taken out. A control takes the zoom away from one
  * story and expects it to fail, or a pass would prove nothing.
  *
+ * CI runs it in Chromium and Firefox. The WebKit that Playwright has for Linux
+ * zooms as Safari did before 26.4, which leaves a rem as it was: run it in
+ * WebKit on a Mac.
+ *
  *   pnpm --filter @kozmos-ds/docs build-storybook
  *   STORYBOOK_URL=http://127.0.0.1:<port> node scripts/check-kiosk-density.mjs
  */
@@ -189,6 +193,18 @@ const failures = [];
 const queue = [...stories];
 let alike = 0;
 try {
+  const probe = await open(1, "");
+  await probe.setContent(
+    '<!doctype html><p style="zoom:2;height:1rem;margin:0"></p>',
+  );
+  assert.equal(
+    await probe.evaluate(
+      () => document.querySelector("p").getBoundingClientRect().height,
+    ),
+    32,
+    "this browser zooms as Safari did before 26.4 and leaves a rem as it was: it is not a kiosk's, so there is nothing to check in it",
+  );
+  await probe.close();
   await Promise.all(
     Array.from({ length: 3 }, async () => {
       const touchPage = await open(1, still);
