@@ -8523,7 +8523,7 @@ const INTERACTIONS = {
 
   /**
    * MapInfo (SDK S5), as check-map-info.mjs works React's. With room, its
-   * information stands beside the map and is not modal: the map gives it
+   * information stands over the map's end and is not modal: the map keeps
    * its width, a press on the map's search and an Escape there leave it
    * open, and an Escape in it closes it. Narrowed while it is open, it is a
    * modal over the whole window that keeps the open question and holds
@@ -8544,7 +8544,7 @@ const INTERACTIONS = {
     const map = () => host.locator(".kozmos-map-info-map").boundingBox();
     const viewport = page.viewportSize();
     const wideRoom = !PHONE && (await host.boundingBox()).width >= 704;
-    assert(PHONE || wideRoom, "a desktop's story has room beside the map");
+    assert(PHONE || wideRoom, "a desktop's story has map left beside it");
     await search.fill("Harbour");
     const across = (await map()).width;
     await trigger.focus();
@@ -8587,22 +8587,24 @@ const INTERACTIONS = {
     if (wideRoom) {
       const box = await dialog.boundingBox();
       assert.equal(await dialog.getAttribute("aria-modal"), null);
+      const under = await map();
       assert(
         Math.abs(box.width - 384) <= 1 &&
-          Math.abs(across - (await map()).width - box.width) <= 1,
-        `the map gives it its width (${JSON.stringify(box)}, the map ${across} then ${(await map()).width})`,
+          Math.abs(under.x + under.width - box.x - box.width) <= 1 &&
+          under.width === across,
+        `it is over the map's end, and the map keeps its width (${JSON.stringify(box)}, the map ${across} then ${JSON.stringify(under)})`,
       );
       await press(search);
       await page.keyboard.press("Escape");
       await settle(page);
       assert.equal(await dialog.count(), 1, "the map's Escape leaves it open");
       assert(await has(search), "and focus in the search");
-      did.push("beside the map, which keeps working");
+      did.push("over the map's end, and the rest keeps working");
       await page.setViewportSize({ width: 390, height: viewport.height });
       await settle(page);
       assert.equal(await faq.getAttribute("aria-expanded"), "true");
       await covers();
-      did.push("over it once narrowed, its question still open");
+      did.push("over all of it once narrowed, its question still open");
       await page.setViewportSize(viewport);
       await settle(page);
       assert.equal(await dialog.getAttribute("aria-modal"), null);
@@ -9275,7 +9277,15 @@ const INTERACTIONS = {
    * is a stop that takes the journey back to its first step.
    */
   async guidance(page) {
-    const did = [await INTERACTIONS["manoeuvre-card"](page)];
+    // On a desktop the steps are in the panel, and the turn has nothing to
+    // press (decision 338).
+    const opens =
+      (await controls(page, ".kozmos-manoeuvre-card button").count()) > 0;
+    const did = [
+      opens
+        ? await INTERACTIONS["manoeuvre-card"](page)
+        : "the turn has nothing to press",
+    ];
     const summary = controls(page, "[data-navigation-summary]");
     const words = () =>
       controls(page, ".kozmos-manoeuvre-instruction").textContent();
@@ -9288,17 +9298,21 @@ const INTERACTIONS = {
     await settle(page);
     const second = await words();
     assert.notEqual(second, first, "Next step changes the instruction");
-    await press(controls(page, ".kozmos-manoeuvre-row"), {
-      position: { x: 16, y: 6 },
-    });
-    await settle(page);
+    if (opens) {
+      await press(controls(page, ".kozmos-manoeuvre-row"), {
+        position: { x: 16, y: 6 },
+      });
+      await settle(page);
+    }
     assert.equal(
       (await controls(page, '[aria-current="step"]').textContent()).trim(),
       second.trim(),
       "the itinerary's current step is the card's",
     );
-    await press(controls(page, ".kozmos-manoeuvre-disclosure"));
-    await settle(page);
+    if (opens) {
+      await press(controls(page, ".kozmos-manoeuvre-disclosure"));
+      await settle(page);
+    }
     did.push(`on to "${second.trim()}"`);
     const at = await position();
     const left = await summary.textContent();
@@ -9409,29 +9423,38 @@ const INTERACTIONS = {
       const grip = controls(page, "aside [role=slider]");
       const has = (control) =>
         control.evaluate((el) => el === document.activeElement);
-      if (!(await card.isVisible())) {
+      if ((await grip.getAttribute("aria-valuenow")) !== "0") {
         await grip.focus();
         await page.keyboard.press("Home");
         await card.waitFor();
         await settle(page);
       }
       const row = card.locator(".kozmos-manoeuvre-row");
+      // A page that narrows its box leaves no column beside the map: the
+      // sheet then comes up under the turn, and not over it.
+      const covers = await controls(page, "[data-map-screen]").evaluate(
+        (el) => el.clientWidth >= 560,
+      );
       await tabTo(page, row, "the turn");
       await page.keyboard.press("Enter");
-      await card.waitFor({ state: "hidden" });
+      await card.waitFor({ state: covers ? "hidden" : "visible" });
       await settle(page);
-      assert(await has(grip), "covered, the turn gives its focus to the grip");
+      assert(
+        await has(covers ? grip : row),
+        "covered, the turn gives its focus to the grip, and keeps it in view",
+      );
       assert.equal(
         await grip.getAttribute("aria-valuenow"),
         await grip.getAttribute("aria-valuemax"),
         "the turn pulls the sheet up",
       );
+      await grip.focus();
       await page.keyboard.press("Home");
       await card.waitFor();
       await settle(page);
       assert(await has(grip), "put down, the sheet keeps the focus");
       did.push(
-        "Enter pulled the steps up over the turn, and Home put them down",
+        `Enter pulled the steps up ${covers ? "over" : "under"} the turn, and Home put them down`,
       );
     }
     const end = controls(page, "[data-navigation-summary] h2 ~ button");

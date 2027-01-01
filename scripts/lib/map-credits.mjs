@@ -2,12 +2,13 @@
  * The map's logo and credits, held by their drawn boxes (decision 296): they
  * keep one place, centred 16 above the map's bottom or the edge of a sheet as
  * wide as the map, whatever else is drawn. A sheet in part of the map, a
- * tablet's or a phone's on its side, stands over what it reaches of them. The controls keep theirs too, as if there were no
- * logo, and where the two meet the control is on top and takes the press. The
- * logo is clear of the credits, both are clear of the panel and of the words a
- * story's stand-in map draws, and the credits are whole: their line scrolls
- * only when it is wider than the map. For any page with one map shell on it: a
- * React or a Vue story, or a fixture.
+ * tablet's or a phone's on its side, stands over what it reaches of them. The
+ * controls keep theirs too, as if there were no logo, and where the two meet
+ * the control is on top and takes the press. The logo is clear of the credits,
+ * both are clear of the panel and of the words a story's stand-in map draws,
+ * and the credits are whole: their line scrolls only when it is wider than the
+ * map. For any page with one map shell on it: a React or a Vue story, or a
+ * fixture.
  */
 import assert from "node:assert/strict";
 import { readingSettled } from "./motion-waits.mjs";
@@ -58,6 +59,13 @@ const readCredits = (GAP) => {
         b.top - a.bottom,
       ),
     );
+  // Whether a press at a point is a part's. A shell held wider than an
+  // iPhone's page runs off it, where WebKit finds nothing under any point:
+  // that says nothing of what is on top, and a wide page reads it.
+  const takes = (part, x, y) => {
+    const at = document.elementFromPoint(x, y);
+    return part.contains(at) || (at === null && x >= innerWidth);
+  };
   const logo = around(
     [
       ...slot.querySelectorAll(
@@ -163,8 +171,7 @@ const readCredits = (GAP) => {
           Math.min(part.bottom, over.bottom),
           (over.top + over.bottom) / 2,
         );
-        const at = document.elementFromPoint(x, y);
-        if (!control.contains(at))
+        if (!takes(control, x, y))
           problems.push(
             `${name} takes the press on ${named(control)}, which it meets at ${round(x)}, ${round(y)}`,
           );
@@ -172,7 +179,7 @@ const readCredits = (GAP) => {
       if (partSheet && apart(part, partSheet) < 0) {
         const x = Math.max(part.left, partSheet.left) + 1;
         const y = Math.max(part.top, partSheet.top) + 1;
-        if (!panel.contains(document.elementFromPoint(x, y)))
+        if (!takes(panel, x, y))
           problems.push(`${name} is drawn over the sheet`);
       } else if (panelBox && !partSheet && apart(part, panelBox) < GAP - 1)
         problems.push(`${name} is ${apart(part, panelBox)} from the panel`);
