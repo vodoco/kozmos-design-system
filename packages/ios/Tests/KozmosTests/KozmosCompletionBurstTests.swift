@@ -105,7 +105,9 @@ final class KozmosCompletionBurstTests: XCTestCase {
     }
 
     @MainActor func testVoiceOverNeverMeetsIt() async throws {
-        try await inspectAccessibility(VStack { KozmosCompletionBurst(); Text("All 24 beacons installed") }) { window in
+        // An icon of the app's that has a name of its own isn't read either.
+        let named = KozmosCompletionBurst { Circle().frame(width: 32, height: 32).accessibilityLabel("Medal") }
+        try await inspectAccessibility(VStack { KozmosCompletionBurst(); named; Text("All 24 beacons installed") }) { window in
             XCTAssertEqual(accessibilityElements(window).compactMap(\.accessibilityLabel), ["All 24 beacons installed"])
         }
     }
