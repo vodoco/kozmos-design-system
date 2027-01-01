@@ -12,7 +12,8 @@ function theme(name: "light" | "dark") {
   const values = new Map<string, string>();
   const sheets = ["[data-kozmos-root]"];
   if (name === "dark") sheets.push("[data-kozmos-root][data-theme=dark]");
-  for (const [, selector, body] of kozmos.matchAll(/([^{}]+)\{([^{}]*)\}/g))
+  const plain = (own + kozmos).replace(/\/\*.*?\*\//gs, "").replace(/"/g, "");
+  for (const [, selector, body] of plain.matchAll(/([^{}]+)\{([^{}]*)\}/g))
     if (selector.split(",").some((one) => sheets.includes(one.trim())))
       for (const [, key, value] of body.matchAll(/(--[\w-]+):([^;]+)/g))
         values.set(key, value.trim());
@@ -77,6 +78,16 @@ describe.each(["light", "dark"] as const)("in %s", (name) => {
   )("%s can be read on the %s", (_, __, ink, fill) => {
     expect(contrast(colour(ink), colour(fill))).toBeGreaterThanOrEqual(4.5);
   });
+
+  // The two next to each other that were both nearly white in dark.
+  it.each(["key", "string", "number", "literal"] as const)(
+    "%s is a colour, not nearly the text's own",
+    (ink) => {
+      const hex = colour(INKS[ink]);
+      const parts = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+      expect(Math.max(...parts) - Math.min(...parts)).toBeGreaterThan(75);
+    },
+  );
 
   it("the words of an error, its number and its mark can be read", () => {
     const words = colour(set(".kozmos-code-editor-wrong", "color"));

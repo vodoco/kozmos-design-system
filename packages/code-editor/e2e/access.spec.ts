@@ -71,13 +71,13 @@ for (const framework of FRAMEWORKS)
             const one = document.createElement("span");
             document.getElementById("root")!.append(one);
             const inks = [
-              "emotional-info-800",
-              "emotional-success-900",
-              "emotional-alert-900",
-              "theme-variant-2-700",
-              "foreground-400",
+              "kozmos-code-key",
+              "kozmos-code-string",
+              "kozmos-code-number",
+              "kozmos-code-literal",
+              "primitives-colors-foreground-400",
             ].map((name) => {
-              one.style.color = `var(--primitives-colors-${name})`;
+              one.style.color = `var(--${name})`;
               return [name, getComputedStyle(one).color] as const;
             });
             one.remove();

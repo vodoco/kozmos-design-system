@@ -120,7 +120,7 @@
 .kozmos-code-editor-numbers > .kozmos-code-editor-lines {
   padding-inline: 1.5rem 0.5rem;
 }
-/* The room at a line's end keeps the field from ever scrolling inside itself. */
+/* With some room past the longest line's end, for the caret. */
 .kozmos-code-editor-sheet > .kozmos-code-editor-lines {
   position: relative;
   padding-inline: 0.75rem 1rem;
@@ -202,26 +202,39 @@
   white-space: nowrap;
 }
 
-/* Colours by kind. Between the pieces is punctuation. Each passes 4.5:1 on the
-   field's fills and on the wrong line's, light and dark (tests/contrast.test.ts). */
+/* Colours by kind. Each passes 4.5:1 on the field's fills and on the wrong
+   line's, and is a colour, not nearly the text's own, in light and in dark
+   (tests/contrast.test.ts). They are on the provider's box, where the theme is. */
+[data-kozmos-root] {
+  --kozmos-code-key: var(--primitives-colors-emotional-info-800);
+  --kozmos-code-string: var(--primitives-colors-emotional-success-900);
+  --kozmos-code-number: var(--primitives-colors-emotional-alert-900);
+  --kozmos-code-literal: var(--primitives-colors-theme-variant-2-700);
+}
+[data-kozmos-root][data-theme="dark"] {
+  --kozmos-code-key: var(--primitives-colors-emotional-info-700);
+  --kozmos-code-string: var(--primitives-colors-emotional-success-700);
+  --kozmos-code-number: var(--primitives-colors-emotional-alert-700);
+}
+/* Between the pieces is punctuation. */
 .kozmos-code-editor-lines > [data-inks] {
   color: var(--primitives-colors-foreground-400);
 }
 .kozmos-code-key,
 ::highlight(kozmos-code-key) {
-  color: var(--primitives-colors-emotional-info-800);
+  color: var(--kozmos-code-key);
 }
 .kozmos-code-string,
 ::highlight(kozmos-code-string) {
-  color: var(--primitives-colors-emotional-success-900);
+  color: var(--kozmos-code-string);
 }
 .kozmos-code-number,
 ::highlight(kozmos-code-number) {
-  color: var(--primitives-colors-emotional-alert-900);
+  color: var(--kozmos-code-number);
 }
 .kozmos-code-literal,
 ::highlight(kozmos-code-literal) {
-  color: var(--primitives-colors-theme-variant-2-700);
+  color: var(--kozmos-code-literal);
 }
 /* What is no JSON keeps the field's ink. */
 .kozmos-code-invalid,

@@ -279,14 +279,17 @@ for (const framework of FRAMEWORKS)
           for (let letter = 0; letter < 9; letter += 1) {
             const from = performance.now();
             document.execCommand("insertText", false, "x");
-            await Promise.resolve();
-            times.push(performance.now() - from + 0 * field.offsetHeight);
+            // With the page laid out and drawn: the next frame has begun.
             await new Promise((done) => requestAnimationFrame(done));
+            await new Promise((done) => setTimeout(done));
+            times.push(performance.now() - from);
           }
           return times.sort((a, b) => a - b);
         });
-        // About 15 ms here, in the slowest; a tenth of a second is felt.
-        expect(times[4], text).toBeLessThan(100);
+        // A frame or so here, and three in WebKit's one long line. Colouring
+        // all of it again at each letter takes WebKit 330 ms; a CI machine is
+        // two or three times slower than this.
+        expect(times[4], text).toBeLessThan(250);
       }
     });
 

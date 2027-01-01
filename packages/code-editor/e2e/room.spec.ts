@@ -42,6 +42,20 @@ for (const framework of FRAMEWORKS)
           expect(await faults(page)).toEqual([]);
         });
 
+    test("a long line doesn't widen what the editor stands in", async ({
+      page,
+    }) => {
+      await open(page, framework, {
+        width: "320",
+        only: "plain",
+        text: "wide",
+      });
+      // An item of a grid is as wide as what it can't shrink.
+      const { card } = editor(page, "plain");
+      await card.evaluate((one) => (one.style.display = "grid"));
+      expect(await faults(page)).toEqual([]);
+    });
+
     test("in a right-to-left page the code still runs left to right", async ({
       page,
     }) => {
