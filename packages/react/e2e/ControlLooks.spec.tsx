@@ -105,7 +105,7 @@ const WHERE: Record<string, Where | ((state: string) => Where)> = {
     mark: "svg",
   },
   SegmentedControl: {
-    box: ".rounded-\\[16px\\]",
+    box: ":has(> .kozmos-segment)",
     words: "[data-state=off]",
   },
   "SegmentedControl chosen": {

@@ -308,7 +308,7 @@ fun LevelControl(level: String, onLevelChange: (String) -> Unit) {
 under the trigger in the danger text role, read with it (`aria-describedby`). SwiftUI's
 `KozmosSelect` and Compose's `KozmosSelectTrigger` take `errorMessage` for the words since GAP-377,
 and keep `error` for the look alone: the same edge and the words under the field, which VoiceOver
-hears as the field's hint and TalkBack as its error. Compose's label comes from `KozmosFieldWrapper`;
+hears after the field's value (GAP-394) and TalkBack as its error. Compose's label comes from `KozmosFieldWrapper`;
 give the words to the trigger or to the wrapper, not both, or they are drawn twice.
 
 Disabled, the trigger is filled with the disabled fill, background 100, on every platform, and keeps its
@@ -349,8 +349,8 @@ import SwiftUI
 import Kozmos
 
 // Given words, the field is in error: its edge is danger 600, and the words
-// are drawn under it in the danger text role and said after the field, as
-// VoiceOver's hint. error: true is the look alone, as React's error={true}.
+// are drawn under it in the danger text role and said after the field's
+// value. error: true is the look alone, as React's error={true}.
 struct FloorChoice: View {
     @State private var floor: String?
     let problem: String?

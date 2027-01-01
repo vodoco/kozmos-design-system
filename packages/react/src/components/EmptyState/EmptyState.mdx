@@ -41,7 +41,51 @@ looks the same either way.
 />
 ```
 
-In Vue it is `:title-level="2"`. SwiftUI's and Compose's draw the title as text for now (GAP-326).
+In Vue it is `:title-level="2"`. SwiftUI's takes a `KozmosHeadingLevel`, and VoiceOver finds the title on its headings
+rotor, at that level. Compose's takes a `KozmosHeadingLevel` too; its headings have no level of their own, so any value
+makes the title one.
+
+```swift
+import SwiftUI
+import Kozmos
+
+struct NoClientAccess: View {
+    let signOut: () -> Void
+
+    var body: some View {
+        KozmosEmptyState(
+            title: "No client access",
+            description: "Your account is not in any client yet. Ask an administrator to add you.",
+            titleLevel: .h2
+        ) {
+            KozmosIcon("lock-01", size: .xl)
+        } action: {
+            KozmosButton("Sign out", variant: .outline, action: signOut)
+        }
+    }
+}
+```
+
+```kotlin
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import com.kozmos.components.button.KozmosButton
+import com.kozmos.components.button.KozmosButtonVariant
+import com.kozmos.components.emptystate.KozmosEmptyState
+import com.kozmos.components.heading.KozmosHeadingLevel
+
+@Composable
+fun NoClientAccess(onSignOut: () -> Unit) {
+    KozmosEmptyState(
+        title = "No client access",
+        description = "Your account is not in any client yet. Ask an administrator to add you.",
+        titleLevel = KozmosHeadingLevel.H2,
+        action = {
+            KozmosButton(onClick = onSignOut, variant = KozmosButtonVariant.Outline) { Text("Sign out") }
+        }
+    )
+}
+```
 
 ## A wait it explains
 

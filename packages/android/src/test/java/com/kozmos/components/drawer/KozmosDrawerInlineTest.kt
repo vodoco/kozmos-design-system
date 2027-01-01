@@ -160,8 +160,7 @@ class KozmosDrawerInlineTest {
     }
 
     /**
-     * The fixed side drawer is its window's width, at most 384, as React's
-     * `min(100vw, 24rem)`: in an 800 one its body, inside the line on the one
+     * The fixed side drawer is at most 384 wide: in an 800 one its body, inside the line on the one
      * edge that faces the page and the 16 of padding, is 351.
      */
     @Test fun aFixedSideDrawerIsAtMost384Wide() {
@@ -169,9 +168,9 @@ class KozmosDrawerInlineTest {
         assertEquals(384f - 33f, body.width, 1f)
     }
 
-    /** On a phone narrower than that it is the whole of it: it was 88%. */
-    @Test fun aFixedSideDrawerOnAPhoneIsAsWideAsIt() {
+    /** On a phone it leaves 48 of the page beside it (decision 334, KozmosDrawerStripTest). */
+    @Test fun aFixedSideDrawerOnAPhoneLeavesAStripOfThePage() {
         val body = read(width = 360, placement = KozmosDrawerPlacement.Fixed).named("Body").dp()
-        assertEquals(360f - 33f, body.width, 1f)
+        assertEquals(312f - 33f, body.width, 1f)
     }
 }

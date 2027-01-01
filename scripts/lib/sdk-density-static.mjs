@@ -20,7 +20,9 @@
  *   with a bare `hidden` and no class or style, which has no geometry to hold.
  * - A returned identifier is followed only to a `const` of its own render's
  *   top-level block that nothing reassigns or shadows.
- * - A component of the same file is followed into its own render, once.
+ * - A component of the same file, or of a file beside it (`./Name`), is
+ *   followed into its own render, once. One of another directory is not: it
+ *   answers for itself there.
  * - The assistant's parts alone (ASKS) may take their density from
  *   `useAssistantDensity` (GAP-500), as a `const` of their render that is
  *   that call and nothing else: a product may ask them for the page's
@@ -67,6 +69,10 @@ const rendersNoElement = (tag) =>
 export const EXEMPT = {
   DirectionIcon:
     "a decorative arrow: its size is its caller's class, and nothing in it follows the density",
+  LocationPinMove:
+    "a drawn ring and line between two points of the map: both are the map's pixels, and nothing in it is pressed",
+  MapHeaderScrim:
+    "a blur behind a header's words: its height is its caller's, and it takes no press",
 };
 
 /**
@@ -326,6 +332,33 @@ function densityScope(node, sf, part) {
   return [];
 }
 
+// The part a tag names: of this file, or imported by name from a file beside
+// it (`./Name`), with the file its render is in.
+function partOf(sf, tag) {
+  const own = renderOf(sf, tag);
+  if (own) return { render: own, name: tag, sf };
+  for (const statement of sf.statements) {
+    if (
+      !ts.isImportDeclaration(statement) ||
+      !/^\.\/[\w-]+$/.test(statement.moduleSpecifier.text)
+    )
+      continue;
+    const bindings = statement.importClause?.namedBindings;
+    const element =
+      bindings &&
+      ts.isNamedImports(bindings) &&
+      bindings.elements.find((each) => each.name.text === tag);
+    if (!element) continue;
+    const file = resolveModule(sf.fileName, statement.moduleSpecifier.text);
+    if (!file) return null;
+    const beside = parseSource(file, fs.readFileSync(file, "utf8"));
+    const name = (element.propertyName ?? element.name).text;
+    const render = renderOf(beside, name);
+    return render && { render, name, sf: beside };
+  }
+  return null;
+}
+
 /** What keeps `node`, one way a render returns, from being a touch root. */
 function held(node, sf, scope, seen, scopes, part) {
   node = unwrap(node);
@@ -339,7 +372,7 @@ function held(node, sf, scope, seen, scopes, part) {
     return [];
   if (ts.isIdentifier(node)) {
     // A name is its render's: the same name in another render is another.
-    const key = `${scope.pos}:${node.text}`;
+    const key = `${sf.fileName}:${scope.pos}:${node.text}`;
     if (seen.has(key)) return [];
     seen.add(key);
     const { value, problem } = constOf(node.text, scope);
@@ -392,13 +425,16 @@ function held(node, sf, scope, seen, scopes, part) {
         )
       : [`<${tag}> holds ${children.length} children`];
   }
-  // A part of the same file: its own render must hold its root, read once.
-  const inner = /^[A-Z]\w*$/.test(tag) && renderOf(sf, tag);
+  // A part of the same file, or of one beside it: its own render must hold
+  // its root, read once.
+  const inner = /^[A-Z]\w*$/.test(tag) && partOf(sf, tag);
   if (inner) {
-    if (seen.has(`part:${tag}`)) return [];
-    seen.add(`part:${tag}`);
-    return returnsOf(inner).flatMap((expression) =>
-      held(expression, sf, inner, seen, scopes, part),
+    const key = `part:${inner.sf.fileName}:${inner.name}`;
+    if (seen.has(key)) return [];
+    seen.add(key);
+    const innerScopes = inner.sf === sf ? scopes : scopeNames(inner.sf);
+    return returnsOf(inner.render).flatMap((expression) =>
+      held(expression, inner.sf, inner.render, seen, innerScopes, part),
     );
   }
   return [`returns <${tag}> at line ${line(node, sf)}`];

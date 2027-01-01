@@ -360,6 +360,8 @@ const EDGE_COLOUR = {
     ".kozmos-map-control-stack": "the SDK's map-control surface (decision 39)",
     ".kozmos-popover.kozmos-floor-selector-list":
       "the floor column on the map-control surface (decision 40)",
+    ".kozmos-map-header-scrim":
+      "no surface: a blur with no tint behind a map's header, the glass role's opacity where transparency is reduced (decision 283)",
   };
   const OWNED_DIR = "packages/styles/src/styles";
   const blurring = [];

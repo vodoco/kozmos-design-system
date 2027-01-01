@@ -15928,10 +15928,10 @@
   },
   "components": {
     "summary": {
-      "total": 135,
-      "stories": 135,
-      "tests": 135,
-      "exported": 135,
+      "total": 140,
+      "stories": 140,
+      "tests": 140,
+      "exported": 140,
       "codeConnectFiles": 126,
       "codeConnectScaffolds": 0,
       "codeConnectLinked": 126
@@ -16831,6 +16831,26 @@
         "variants": {}
       },
       {
+        "name": "CameraViewfinder",
+        "source": "packages/react/src/components/CameraViewfinder/CameraViewfinder.tsx",
+        "story": "packages/react/src/components/CameraViewfinder/CameraViewfinder.stories.tsx",
+        "test": "packages/react/src/components/CameraViewfinder/CameraViewfinder.test.tsx",
+        "exported": true,
+        "codeConnect": {
+          "file": null,
+          "linked": false,
+          "figmaUrl": null,
+          "needsNodeId": false,
+          "status": "missing",
+          "issues": [],
+          "connectedComponents": [],
+          "mappedProps": [],
+          "unmappedProps": []
+        },
+        "props": ["busy", "shutterLabel", "titleLevel"],
+        "variants": {}
+      },
+      {
         "name": "Card",
         "source": "packages/react/src/components/Card/Card.tsx",
         "story": "packages/react/src/components/Card/Card.stories.tsx",
@@ -17038,7 +17058,8 @@
             "helperText",
             "label",
             "placeholder",
-            "readOnly"
+            "readOnly",
+            "status"
           ],
           "unmappedProps": []
         },
@@ -17284,6 +17305,36 @@
           "title",
           "value",
           "wrapperClassName"
+        ],
+        "variants": {}
+      },
+      {
+        "name": "CompletionBurst",
+        "source": "packages/react/src/components/CompletionBurst/CompletionBurst.tsx",
+        "story": "packages/react/src/components/CompletionBurst/CompletionBurst.stories.tsx",
+        "test": "packages/react/src/components/CompletionBurst/CompletionBurst.test.tsx",
+        "exported": true,
+        "codeConnect": {
+          "file": null,
+          "linked": false,
+          "figmaUrl": null,
+          "needsNodeId": false,
+          "status": "missing",
+          "issues": [],
+          "connectedComponents": [],
+          "mappedProps": [],
+          "unmappedProps": []
+        },
+        "props": [
+          "aria-describedby",
+          "aria-invalid",
+          "aria-label",
+          "children",
+          "icon",
+          "id",
+          "role",
+          "tabIndex",
+          "title"
         ],
         "variants": {}
       },
@@ -18551,6 +18602,7 @@
           "externalLabel",
           "featured",
           "featuredLabel",
+          "icon",
           "id",
           "label",
           "labelPlacement",
@@ -18560,7 +18612,9 @@
           "place",
           "resultId",
           "role",
+          "route",
           "selected",
+          "status",
           "tabIndex",
           "title"
         ],
@@ -18740,6 +18794,36 @@
           "title",
           "zoomInLabel",
           "zoomOutLabel"
+        ],
+        "variants": {}
+      },
+      {
+        "name": "MapHeaderScrim",
+        "source": "packages/react/src/components/MapHeaderScrim/MapHeaderScrim.tsx",
+        "story": "packages/react/src/components/MapHeaderScrim/MapHeaderScrim.stories.tsx",
+        "test": "packages/react/src/components/MapHeaderScrim/MapHeaderScrim.test.tsx",
+        "exported": true,
+        "codeConnect": {
+          "file": null,
+          "linked": false,
+          "figmaUrl": null,
+          "needsNodeId": false,
+          "status": "missing",
+          "issues": [],
+          "connectedComponents": [],
+          "mappedProps": [],
+          "unmappedProps": []
+        },
+        "props": [
+          "aria-describedby",
+          "aria-invalid",
+          "aria-label",
+          "children",
+          "height",
+          "id",
+          "role",
+          "tabIndex",
+          "title"
         ],
         "variants": {}
       },
@@ -20230,11 +20314,22 @@
           "aria-describedby",
           "aria-invalid",
           "aria-label",
+          "cancelEditLabel",
           "children",
+          "editingPointId",
           "id",
+          "moveDownLabel",
+          "movedPointLabel",
+          "movePointLabel",
+          "moveUpLabel",
+          "options",
+          "pointLabel",
           "points",
+          "presentation",
+          "query",
           "removePointLabel",
           "role",
+          "statusText",
           "surface",
           "swapLabel",
           "tabIndex",
@@ -20276,6 +20371,26 @@
           "tabIndex",
           "title"
         ],
+        "variants": {}
+      },
+      {
+        "name": "ScannerViewfinder",
+        "source": "packages/react/src/components/ScannerViewfinder/ScannerViewfinder.tsx",
+        "story": "packages/react/src/components/ScannerViewfinder/ScannerViewfinder.stories.tsx",
+        "test": "packages/react/src/components/ScannerViewfinder/ScannerViewfinder.test.tsx",
+        "exported": true,
+        "codeConnect": {
+          "file": null,
+          "linked": false,
+          "figmaUrl": null,
+          "needsNodeId": false,
+          "status": "missing",
+          "issues": [],
+          "connectedComponents": [],
+          "mappedProps": [],
+          "unmappedProps": []
+        },
+        "props": ["action", "detected", "titleLevel"],
         "variants": {}
       },
       {
@@ -20619,6 +20734,41 @@
           "title",
           "tools",
           "variant"
+        ],
+        "variants": {}
+      },
+      {
+        "name": "SignalMeter",
+        "source": "packages/react/src/components/SignalMeter/SignalMeter.tsx",
+        "story": "packages/react/src/components/SignalMeter/SignalMeter.stories.tsx",
+        "test": "packages/react/src/components/SignalMeter/SignalMeter.test.tsx",
+        "exported": true,
+        "codeConnect": {
+          "file": null,
+          "linked": false,
+          "figmaUrl": null,
+          "needsNodeId": false,
+          "status": "missing",
+          "issues": [],
+          "connectedComponents": [],
+          "mappedProps": [],
+          "unmappedProps": []
+        },
+        "props": [
+          "aria-describedby",
+          "aria-invalid",
+          "aria-label",
+          "children",
+          "description",
+          "id",
+          "label",
+          "reading",
+          "role",
+          "tabIndex",
+          "title",
+          "tone",
+          "value",
+          "valueText"
         ],
         "variants": {}
       },
@@ -20970,7 +21120,12 @@
           "status": "linked",
           "issues": [],
           "connectedComponents": ["Table"],
-          "mappedProps": ["defaultSelectedIds", "framed", "selectable"],
+          "mappedProps": [
+            "defaultSelectedIds",
+            "density",
+            "framed",
+            "selectable"
+          ],
           "unmappedProps": []
         },
         "props": [

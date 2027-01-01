@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import * as KozmosReact from "@kozmos-ds/react";
+import { Flag01 } from "@kozmos-ds/icons";
+import { Flag01 as Flag01Vue } from "@kozmos-ds/icons/vue";
 import { h } from "vue";
 import {
   KozmosLocationPin,
+  KozmosLocationPinMove,
   KozmosThemeProvider,
   type KozmosAnalyticsEvent,
 } from "../../src/index";
@@ -48,14 +51,18 @@ const logo = element("img", {
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#C8102E"/><text x="20" y="26" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">HC</text></svg>',
   )}`,
 });
+const flag: Drawn = { react: Flag01, vue: Flag01Vue };
 /** A pin as the stories draw it: the meta's press and open, and its args. */
 const pin = (props: Record<string, unknown>): Drawn => {
-  const { markerContent, ...rest } = props;
+  const { markerContent, icon, ...rest } = props;
   return slotted(
     KozmosReact.LocationPin,
     KozmosLocationPin,
     { onClick: noop, onOpen: noop, ...rest },
-    markerContent ? { markerContent: [logo] } : {},
+    {
+      ...(markerContent ? { markerContent: [logo] } : {}),
+      ...(icon ? { icon: [flag] } : {}),
+    },
   );
 };
 /** React's story's MapStandIn, with a Spot for each pin. */
@@ -139,6 +146,107 @@ describe("KozmosLocationPin draws what React's LocationPin draws", () => {
     expect(vue).toBe(react);
   });
 
+  it("Status: draws what React's story draws", async () => {
+    const { react, vue } = await both(
+      onTheMap([
+        { label: "Beacon 11, skipped", number: 11, status: "neutral" },
+        { label: "Beacon 12, installed", number: 12, status: "success" },
+        {
+          label: "Beacon 13, installed but not saved",
+          number: 13,
+          status: "alert",
+        },
+        { label: "Beacon 14, not heard", number: 14, status: "danger" },
+      ]),
+    );
+    expect(react.match(/data-kind="status"/g)).toHaveLength(4);
+    // Each in its own tone's surface.
+    for (const status of ["neutral", "success", "alert", "danger"])
+      expect(react).toContain(`--semantics-emotion-${status}-surface`);
+    expect(vue).toBe(react);
+  });
+
+  it("StatusSelected: draws what React's story draws", async () => {
+    const { react, vue } = await both(
+      onTheMap([
+        {
+          label: "Beacon 12, installed, selected",
+          number: 12,
+          selected: true,
+          status: "success",
+        },
+        {
+          label: "Beacon 14, not heard, selected",
+          selected: true,
+          status: "danger",
+        },
+        {
+          icon: true,
+          label: "Beacon 15, left for the site team",
+          status: "neutral",
+        },
+        { label: "Beacon 16, skipped", status: "neutral" },
+      ]),
+    );
+    expect(react.match(/data-kind="status"/g)).toHaveLength(2);
+    expect(vue).toBe(react);
+  });
+
+  it("Route: draws what React's story draws", async () => {
+    const { react, vue } = await both(
+      onTheMap([
+        { label: "Start, Door 6", route: "start", externalLabel: "Door 6" },
+        { label: "Stop 1, Florist", route: "stop", externalLabel: "Florist" },
+        {
+          label: "End, Dining Hall",
+          route: "end",
+          externalLabel: "Dining Hall",
+        },
+      ]),
+    );
+    expect(react.match(/data-kind="route"/g)).toHaveLength(3);
+    expect(react).toContain("translate(-50%, calc(-100% + 2.37px))");
+    expect(vue).toBe(react);
+  });
+
+  it("Moved: draws what React's story draws", async () => {
+    const { react, vue } = await both(
+      element("div", { style: { position: "relative" } }, [
+        slotted(KozmosReact.LocationPinMove, KozmosLocationPinMove, {
+          from: { x: 48, y: 104 },
+          to: { x: 208, y: 64 },
+          label: "Beacon 7, its old place",
+        }),
+        element("div", { style: { left: "208px", top: "64px" } }, [
+          pin({
+            label: "Beacon 7, moved, selected",
+            number: 7,
+            selected: true,
+          }),
+        ]),
+      ]),
+    );
+    expect(react).toContain("<line");
+    expect(vue).toBe(react);
+  });
+
+  it.each([
+    ["on the old place still, with no line", { x: 20, y: 20 }],
+    ["up and to the left", { x: -40, y: -9 }],
+  ])("a move %s", async (_name, to) => {
+    const { react, vue } = await both(
+      slotted(KozmosReact.LocationPinMove, KozmosLocationPinMove, {
+        from: { x: 20, y: 20 },
+        to,
+        label: "Old place",
+        class: undefined,
+        "data-beacon": "7",
+      }),
+    );
+    expect(react).toContain('data-beacon="7"');
+    expect(vue).toBe(react);
+  });
+
   it("OnAMap: draws what React's story draws", async () => {
     const { react, vue } = await both(
       onTheMap([
@@ -191,6 +299,40 @@ describe("KozmosLocationPin draws what React's LocationPin draws", () => {
     ["disabled, without an action", { number: 5, disabled: true }],
     ["open alone", { number: 4, onOpen: noop, openHint: "Appuyez sur Entrée" }],
     ["press alone", { number: 4, onClick: noop }],
+    [
+      "a state, over featured",
+      { status: "alert", featured: true, label: "Beacon 13, not saved" },
+    ],
+    [
+      "a state, disabled",
+      { status: "success", disabled: true, onClick: noop, label: "Beacon 17" },
+    ],
+    [
+      "a place, over a state",
+      { status: "success", place: true, label: "Beacon 18" },
+    ],
+    [
+      "a route's point, over a state and featured, with the app's own style",
+      {
+        route: "stop",
+        status: "alert",
+        featured: true,
+        label: "Stop 1, Florist",
+        style: { zIndex: "3" },
+      },
+    ],
+    [
+      "a route's end, disabled",
+      { route: "end", disabled: true, onClick: noop, label: "End, Gate B12" },
+    ],
+    [
+      "a route's point, chosen",
+      { route: "stop", selected: true, label: "Stop 1, Florist" },
+    ],
+    [
+      "a place, over a route's point",
+      { route: "end", place: true, label: "End, Dining Hall" },
+    ],
     ["a place to open", { place: true, onClick: noop, onOpen: noop }],
     // The words stay at the side asked for, physically, in either direction.
     ...(["top", "right", "bottom", "left"] as const).map(
@@ -564,11 +706,40 @@ describe("KozmosLocationPin does what React's LocationPin does", () => {
     );
   });
 
+  it("a state or a route's point with no label warns where Vue's types can't refuse it", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const warned = () =>
+        warn.mock.calls.filter(([text]) => /has no label/.test(String(text)))
+          .length;
+      await mountVue(
+        () =>
+          h(KozmosLocationPin, {
+            label: "Beacon 12, installed",
+            status: "success",
+          }),
+        [],
+      );
+      expect(warned()).toBe(0);
+      await mountVue(() => h(KozmosLocationPin, { status: "success" }), []);
+      expect(warned()).toBe(1);
+      await mountVue(() => h(KozmosLocationPin, { route: "start" }), []);
+      expect(warned()).toBe(2);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
   it(
-    "featured and place pins report their kind",
+    "featured, place, state and route pins report their kind",
     { timeout: STEPS_TIMEOUT },
     async () => {
-      for (const props of [{ featured: true }, { place: true }]) {
+      for (const props of [
+        { featured: true },
+        { place: true },
+        { status: "success" },
+        { route: "stop" },
+      ]) {
         const { react, vue } = await run(
           { label: "Harbour Coffee Co.", ...props },
           { click: true, open: true },

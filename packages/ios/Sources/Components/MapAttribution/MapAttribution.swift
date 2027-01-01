@@ -128,12 +128,7 @@ public struct KozmosMapAttribution: View {
                         ForEach(shownCredits) { credit in
                             Group {
                                 if let url = credit.destination {
-                                    Link(destination: url) {
-                                        creditText(credit.label, linked: true)
-                                    }
-                                    .accessibilityLabel(Text(verbatim: credit.label))
-                                    .accessibilityAddTraits(.isLink)
-                                    .accessibilityRemoveTraits(.isButton)
+                                    link(credit, to: url)
                                 } else {
                                     creditText(credit.label, linked: false)
                                 }
@@ -176,6 +171,16 @@ public struct KozmosMapAttribution: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel(Text(verbatim: label))
         }
+    }
+
+    func link(_ credit: KozmosMapAttributionCredit, to url: URL) -> some View {
+        Link(destination: url) {
+            creditText(credit.label, linked: true)
+        }
+        .modifier(KozmosToldLink())
+        .accessibilityLabel(Text(verbatim: credit.label))
+        .accessibilityAddTraits(.isLink)
+        .accessibilityRemoveTraits(.isButton)
     }
 
     private func creditText(_ label: String, linked: Bool) -> some View {

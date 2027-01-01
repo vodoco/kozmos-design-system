@@ -37,8 +37,14 @@ const COMPONENTS_DIR = path.join(REPO_ROOT, "packages/react/src/components");
 // Pointr Cloud's Dashboard modules (decision 183), one folder each.
 const DASHBOARD_DIR = path.join(REPO_ROOT, "packages/react/src/dashboard");
 
-/** A web component's folder: a Dashboard module's, or Core's. */
+// The charts (decision 277): a package of their own, one file for all, with
+// their stories and docs pages in apps/docs.
+const CHARTS_DIR = path.join(REPO_ROOT, "apps/docs/stories/charts");
+
+/** A web component's folder: a chart's stories, a Dashboard module's, or Core's. */
 function componentDirectory(name) {
+  if (fs.existsSync(path.join(CHARTS_DIR, `${name}.stories.tsx`)))
+    return CHARTS_DIR;
   const dashboard = path.join(DASHBOARD_DIR, name);
   return fs.existsSync(path.join(dashboard, `${name}.tsx`))
     ? dashboard
@@ -61,6 +67,7 @@ export const LANES = {
   "product-sdk": "Product / SDK",
   "platform-form-factor": "Platform / form factor",
   dashboard: "Dashboard",
+  charts: "Charts",
 };
 
 /** PascalCase to kebab-case, keeping acronyms whole: POIDetailPanel → poi-detail-panel. */

@@ -9,6 +9,7 @@ public struct KozmosMapControlsGroup: View {
     private static let glyphSize: CGFloat = KozmosDimensions.primitivesLayoutSizing300
 
     @Environment(\.kozmosAnalytics) private var trackEvent
+    @KozmosGenericClick private var tellClick
 
     /// One box for every mark the location control can draw, so a labelled
     /// control's text does not move when the pointer changes its shape. Scaled
@@ -154,7 +155,7 @@ public struct KozmosMapControlsGroup: View {
                         controlButton(
                             mark: "plus",
                             accessibilityLabel: zoomInLabel,
-                            actionName: "zoom_in",
+                            eventName: "zoom_in",
                             action: onZoomIn
                         )
                     }
@@ -173,7 +174,7 @@ public struct KozmosMapControlsGroup: View {
                         controlButton(
                             mark: "minus",
                             accessibilityLabel: zoomOutLabel,
-                            actionName: "zoom_out",
+                            eventName: "zoom_out",
                             action: onZoomOut
                         )
                     }
@@ -187,7 +188,7 @@ public struct KozmosMapControlsGroup: View {
                 controlButton(
                     mark: "compass-01",
                     accessibilityLabel: compassResetLabel,
-                    actionName: "compass_reset",
+                    eventName: "compass_reset",
                     action: onCompassReset
                 )
                 .rotationEffect(.degrees(compassBearing))
@@ -215,7 +216,7 @@ public struct KozmosMapControlsGroup: View {
                     trackEvent(
                         KozmosAnalyticsEvent(
                             eventName: control.eventName,
-                            component: "MapControlsGroup",
+                            component: "MapControls",
                             properties: control.eventProperties
                         )
                     )
@@ -270,11 +271,12 @@ public struct KozmosMapControlsGroup: View {
     private func controlButton(
         mark: String,
         accessibilityLabel: String,
-        actionName: String,
+        eventName: String,
         action: (() -> Void)?
     ) -> some View {
         Button {
-            trackEvent(KozmosAnalyticsEvent(eventName: actionName, component: "MapControlsGroup"))
+            tellClick("ghost")
+            trackEvent(KozmosAnalyticsEvent(eventName: eventName, component: "MapControls"))
             action?()
         } label: {
             KozmosPartMark(mark, size: Self.glyphSize)

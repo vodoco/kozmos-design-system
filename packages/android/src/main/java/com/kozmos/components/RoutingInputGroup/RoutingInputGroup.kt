@@ -44,7 +44,13 @@ data class KozmosRoutePoint(
     val id: String,
     val value: String,
     val placeholder: String? = null,
-    val label: String? = null
+    val label: String? = null,
+    /**
+     * What is said of the place, where each point is a place in a field of its
+     * own (decision 345): its floor, what a stop adds. Drawn after the point's
+     * name, over the place.
+     */
+    val description: String? = null
 )
 
 /** Localized action names; field identities belong to each route point. */

@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.sp
 import com.kozmos.components.KozmosEmotion
 import com.kozmos.tokens.KozmosThemeTokens
 import com.kozmos.components.icon.KozmosPointrIcons
+import com.kozmos.providers.KozmosAnalyticsEvent
+import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.kozmosTextStyle
 
 enum class KozmosTagVariant {
@@ -132,6 +134,7 @@ fun KozmosTag(
             style = kozmosTextStyle(12.sp, weight = FontWeight.SemiBold)
         )
         if (onRemove != null) {
+            val trackEvent = LocalKozmosAnalytics.current
             // A button TalkBack names in the product's words; it was a
             // fixed "Remove" read as an image. Drawn 16, its target is
             // Compose's minimum touch target, 48 for a finger, without the
@@ -147,7 +150,10 @@ fun KozmosTag(
                     .padding(start = KozmosDimensions.primitivesLayoutSpacing50)
                     .size(KozmosDimensions.primitivesLayoutSizing200)
                     .clip(CircleShape)
-                    .clickable(role = Role.Button) { onRemove() }
+                    .clickable(role = Role.Button) {
+                        trackEvent(KozmosAnalyticsEvent(component = "Tag", eventName = "tag_removed", properties = mapOf("label" to text)))
+                        onRemove()
+                    }
                     .padding(KozmosDimensions.primitivesLayoutSpacing25)
             )
         }

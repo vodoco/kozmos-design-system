@@ -229,12 +229,37 @@ struct KozmosBorderlessButtonStyle<HoverShape: Shape>: ButtonStyle {
     }
 }
 
+#if os(iOS) && !targetEnvironment(macCatalyst)
+/// SwiftUI's borderless style with the pointer's hover it has none of
+/// (GAP-642), put on inside the button, where a disabled one knows it is.
+private struct KozmosSystemBorderlessButtonStyle<HoverShape: Shape>: PrimitiveButtonStyle {
+    let hoverShape: HoverShape
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button(configuration).buttonStyle(.borderless).kozmosPointerHover(hoverShape)
+    }
+}
+#endif
+
+#if os(iOS)
+private struct KozmosPointerHover<HoverShape: Shape>: ViewModifier {
+    let shape: HoverShape
+    @Environment(\.isEnabled) private var isEnabled
+
+    @ViewBuilder func body(content: Content) -> some View {
+        let shaped = content.contentShape(.hoverEffect, shape)
+        // A disabled part has nothing to press, and takes no pointer.
+        if #available(iOS 17.0, *) { shaped.hoverEffect(.automatic, isEnabled: isEnabled) } else { shaped.hoverEffect(.automatic) }
+    }
+}
+#endif
+
 extension View {
     /// The pointer's hover effect in `shape`, where there is a pointer to hover.
     @ViewBuilder
     func kozmosPointerHover<S: Shape>(_ shape: S) -> some View {
         #if os(iOS)
-        contentShape(.hoverEffect, shape).hoverEffect(.automatic)
+        modifier(KozmosPointerHover(shape: shape))
         #else
         self
         #endif
@@ -257,13 +282,14 @@ extension View {
 
     /// A button with no fill and no edge of the style's own: on iOS and
     /// iPadOS SwiftUI's borderless style, which its automatic style drew
-    /// there, so nothing there changes; on macOS and Mac Catalyst
+    /// there, with the pointer's hover it gives nothing of (GAP-642); on
+    /// macOS and Mac Catalyst
     /// `KozmosBorderlessButtonStyle`, which draws the same label with no
     /// bezel round it.
     @ViewBuilder
     func kozmosBorderlessButtonStyle<S: Shape>(hoverShape: S) -> some View {
         #if os(iOS) && !targetEnvironment(macCatalyst)
-        buttonStyle(.borderless)
+        buttonStyle(KozmosSystemBorderlessButtonStyle(hoverShape: hoverShape))
         #else
         buttonStyle(KozmosBorderlessButtonStyle(hoverShape: hoverShape))
         #endif

@@ -9,12 +9,16 @@ import type { ButtonSize } from "./button";
 
 // `min-h-0`: a labelled Button's height is its least, so its label can wrap,
 // and in compact an IconButton's square is smaller than that. The large size
-// draws its icon at 20; its spinner is 16, as in every control.
+// draws its icon at 20; its spinner is 16, as in every control. In compact the
+// stylesheet holds an icon to 16 in the two smaller (decision 340). Its corner is
+// its size's (decision 333): 16 in touch, and 10, 12 and 14 on compact's 28,
+// 32 and 40.
 export function iconButtonSizeClass(size: ButtonSize | null | undefined) {
-  if (size === "sm") return "h-icon-control-sm w-icon-control-sm px-0 min-h-0";
+  if (size === "sm")
+    return "h-icon-control-sm w-icon-control-sm rounded-icon-control-sm px-0 min-h-0";
   if (size === "lg")
-    return "h-icon-control-lg w-icon-control-lg px-0 min-h-0 [&>svg:not(.kozmos-button-loader)]:h-5 [&>svg:not(.kozmos-button-loader)]:w-5";
-  return "h-icon-control w-icon-control px-0 min-h-0";
+    return "h-icon-control-lg w-icon-control-lg rounded-icon-control-lg px-0 min-h-0 [&>svg:not(.kozmos-button-loader)]:h-5 [&>svg:not(.kozmos-button-loader)]:w-5";
+  return "h-icon-control w-icon-control rounded-icon-control px-0 min-h-0";
 }
 
 /**

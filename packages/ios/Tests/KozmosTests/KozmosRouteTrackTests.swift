@@ -73,6 +73,23 @@ final class KozmosRouteTrackTests: XCTestCase {
             XCTAssertEqual(pixels.count(in: ahead, where: DrawnPixels.matches(fill)), 0, "fill \(direction)")
         }
     }
+    /// The gradient starts in the theme's colour and ends in success's, from
+    /// the side the reader starts at. macOS 27 turns a `LinearGradient` round
+    /// in a right-to-left layout, its points too, and iOS 26 does not: the
+    /// track, which turns it itself, had it backwards on a Mac.
+    @MainActor func testTheGradientStartsWhereTheReaderDoes() throws {
+        let theme = try DrawnPixels.resolved(KozmosColors.primitivesColorsTheme600, in: .light)
+        let success = try DrawnPixels.resolved(KozmosColors.primitivesColorsEmotionalSuccess600, in: .light)
+        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+            let pixels = try DrawnPixels.draw(KozmosProgressTrack(activeRange: .init(start: 0, end: 1), value: 1, appearance: .gradient)
+                .frame(width: 300).background(Color.white)
+                .environment(\.layoutDirection, direction).environment(\.colorScheme, .light))
+            let ends = [CGRect(x: 6, y: 3, width: 4, height: 4), CGRect(x: 290, y: 3, width: 4, height: 4)]
+            let (first, last) = direction == .leftToRight ? (ends[0], ends[1]) : (ends[1], ends[0])
+            XCTAssertGreaterThan(pixels.count(in: first, where: DrawnPixels.matches(theme, tolerance: 12)), 10, "start, \(direction)")
+            XCTAssertGreaterThan(pixels.count(in: last, where: DrawnPixels.matches(success, tolerance: 12)), 10, "end, \(direction)")
+        }
+    }
     #if os(iOS)
     @MainActor func testBackgroundKeepsDirectionalCueStationary() async throws {
         for phase in [ScenePhase.inactive, .background] {

@@ -83,6 +83,8 @@ const SYSTEM_DRAWN = new Set([
 
 /** Buttons and menus the rule does not fit, by file and the type they are in: the reason. */
 export const LISTED = {
+  "Components/Button/FillButtonStyle.swift:KozmosSystemBorderlessButtonStyle":
+    "what kozmosBorderlessButtonStyle sets on iOS alone: SwiftUI's borderless style with the pointer's hover it has none of; `#if` leaves it out on macOS and Mac Catalyst, which draw KozmosBorderlessButtonStyle",
   "Components/ColorPicker/ColorPickerValueField.swift:KozmosNumberPadDone":
     "the button over an iPhone's number pad, an item of the keyboard's own bar, which draws it, and compiled for iOS alone; a style set on it cuts its word to \"Do...\"",
   "Components/Menu/Menu.swift:KozmosMenuRows":
@@ -401,7 +403,7 @@ export function check(root) {
         problems.push(
           `${where} sets a .menuStyle of its own, or one on only some platforms, which a Mac draws as AppKit's pull-down: use kozmosMenuTriggerStyle`,
         );
-      else if (b.how === "bezel")
+      else if (b.how === "bezel" && !LISTED[b.key])
         problems.push(
           `${where} is styled with one a Mac draws as AppKit's button: give it a Kozmos style (kozmosBorderlessButtonStyle, which is .borderless on iOS) or .plain`,
         );
@@ -422,7 +424,7 @@ export function check(root) {
   for (const key of Object.keys(LISTED)) {
     if (!listedSeen.has(key))
       problems.push(
-        `${key} is listed but has no unstyled button or menu there: take it off the list`,
+        `${key} is listed but has no button or menu there that needs it: take it off the list`,
       );
   }
   return { problems, passes };

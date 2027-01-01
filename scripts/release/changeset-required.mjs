@@ -32,6 +32,7 @@ const require = createRequire(import.meta.url);
 // (handVersionedNamed below), and every other workspace package is private.
 export const PUBLISHED = {
   "@kozmos-ds/react": "packages/react",
+  "@kozmos-ds/charts": "packages/charts",
   "@kozmos-ds/icons": "packages/icons",
   "@kozmos-ds/product-contracts": "packages/product-contracts",
   "@kozmos-ds/tokens": "packages/tokens",
@@ -198,7 +199,9 @@ export function buildTsconfigs(dir, source) {
     ...source
       .files(dir)
       .filter((file) =>
-        /^vite(\.[\w-]+)?\.config\.[cm]?[jt]s$/.test(file.slice(dir.length + 1)),
+        /^vite(\.[\w-]+)?\.config\.[cm]?[jt]s$/.test(
+          file.slice(dir.length + 1),
+        ),
       )
       .map((file) => source.read(file) ?? ""),
   ];
@@ -222,7 +225,9 @@ export function buildTsconfigs(dir, source) {
 let checkout;
 /** This checkout's tracked files, read once. */
 const thisCheckout = () =>
-  (checkout ??= checkoutSource(fileURLToPath(new URL("../../", import.meta.url))));
+  (checkout ??= checkoutSource(
+    fileURLToPath(new URL("../../", import.meta.url)),
+  ));
 
 /** The published package whose shipped files `file` belongs to, or null. */
 export function shippedPackage(
@@ -469,7 +474,12 @@ export function handVersionedNamed(changesets) {
 }
 
 function git(...args) {
-  return execFileSync("git", args, { encoding: "utf8" });
+  // What git says of a file that isn't there is not for the reader: the caller
+  // knows a new package.json by it.
+  return execFileSync("git", args, {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
 }
 
 function main() {

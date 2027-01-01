@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.kozmos.components.button.kozmosButtonClick
 import com.kozmos.components.surface.kozmosEdgeLine
 import com.kozmos.components.surface.KozmosEdge
 import com.kozmos.components.icon.KozmosIconSize
@@ -146,7 +147,7 @@ fun KozmosMapControlsGroup(
                             icon = KozmosPointrIcons.Plus,
                             contentDescription = zoomInLabel,
                             onClick = {
-                                trackEvent(KozmosAnalyticsEvent(component = "MapControlsGroup", eventName = "zoom_in"))
+                                trackEvent(KozmosAnalyticsEvent(component = "MapControls", eventName = "zoom_in"))
                                 onZoomIn()
                             }
                         )
@@ -156,7 +157,7 @@ fun KozmosMapControlsGroup(
                             icon = KozmosPointrIcons.Minus,
                             contentDescription = zoomOutLabel,
                             onClick = {
-                                trackEvent(KozmosAnalyticsEvent(component = "MapControlsGroup", eventName = "zoom_out"))
+                                trackEvent(KozmosAnalyticsEvent(component = "MapControls", eventName = "zoom_out"))
                                 onZoomOut()
                             },
                             // The line between them is on this one's top, as
@@ -182,7 +183,7 @@ fun KozmosMapControlsGroup(
                     icon = KozmosPointrIcons.Compass01,
                     contentDescription = compassResetLabel,
                     onClick = {
-                        trackEvent(KozmosAnalyticsEvent(component = "MapControlsGroup", eventName = "compass_reset"))
+                        trackEvent(KozmosAnalyticsEvent(component = "MapControls", eventName = "compass_reset"))
                         reset()
                     }
                 )
@@ -198,7 +199,7 @@ fun KozmosMapControlsGroup(
                 onClick = {
                     trackEvent(
                         KozmosAnalyticsEvent(
-                            component = "MapControlsGroup",
+                            component = "MapControls",
                             eventName = "step_free_toggled",
                             properties = mapOf("stepFree" to (!stepFree).toString())
                         )
@@ -219,7 +220,7 @@ fun KozmosMapControlsGroup(
                     onClick = {
                         trackEvent(
                             KozmosAnalyticsEvent(
-                                component = "MapControlsGroup",
+                                component = "MapControls",
                                 eventName = "my_location_triggered"
                             )
                         )
@@ -315,7 +316,7 @@ private fun MapControlIconButton(
     modifier: Modifier = Modifier
 ) {
     IconButton(
-        onClick = onClick,
+        onClick = kozmosButtonClick("ghost", onClick = onClick),
         modifier = modifier
             .size(KozmosDimensions.primitivesLayoutSizing600)
             .semantics { this.contentDescription = contentDescription }

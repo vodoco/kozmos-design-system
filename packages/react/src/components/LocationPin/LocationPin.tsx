@@ -1,17 +1,30 @@
 import React from "react";
+import { Check, CloudOff, SkipForward, SlashCircle01 } from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import { useKozmosAnalytics } from "../../utils/analytics";
 import { DensityScope } from "../../theme/DensityScope";
 import { useDoubleTapGate } from "../../utils/double-tap";
 import {
   LOCATION_PIN_CLASS,
+  LOCATION_PIN_GLYPH_BOX,
   LOCATION_PIN_LABEL_CLASS,
+  LOCATION_PIN_MOVE_LINE_BOX,
   LOCATION_PIN_POINTER,
   LOCATION_PIN_TEARDROP,
   keepSecondTap,
   locationPinDescribedBy,
+  locationPinKind,
+  locationPinMoveLine,
+  locationPinMoveRing,
+  locationPinRouteMark,
   locationPinState,
+  locationPinStatusColors,
+  type LocationPinPoint,
+  type LocationPinRoute,
+  type LocationPinStatus,
 } from "../../recipes/location-pin";
+
+export type { LocationPinPoint, LocationPinRoute, LocationPinStatus };
 
 /**
  * The SDK's map result markers (decision 71, GAP-120). In a product these
@@ -53,11 +66,68 @@ export interface LocationPinProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Read after the label while Enter opens the pin, so a screen-reader user
    *  knows. Default "Press Enter to open details"; pass it translated. */
   openHint?: string;
+  route?: undefined;
+  status?: undefined;
+  icon?: undefined;
 }
 
-type Kind = "result" | "featured" | "place";
+/**
+ * A pin that isn't a search result but a thing with a state, such as a beacon
+ * that is installed or not heard: a disc in the state's tone with a glyph.
+ */
+export interface LocationPinStatusProps extends Omit<
+  LocationPinProps,
+  "label" | "route" | "status" | "icon"
+> {
+  /** The state's tone, drawn as a disc of 28 with a glyph, its centre on the
+   *  point: `success` a check, `alert` a cloud struck through, `danger` a
+   *  struck circle, `neutral` a skip. When `selected` it is the numbered pin,
+   *  with its `number` where it has one. It wins over `featured`. */
+  status: LocationPinStatus;
+  /** The marker's accessible name, which must say its state in words
+   *  ("Beacon 12, installed"): a colour and a glyph say it to nobody who
+   *  can't see them. Required with `status`. */
+  label: string;
+  /** Drawn in place of the tone's glyph, at 16, for a state the four don't
+   *  tell apart. */
+  icon?: React.ReactNode;
+  /** A point of a route, which wins over its state
+   *  (`LocationPinRouteProps`). */
+  route?: LocationPinRoute;
+}
 
-const LocationPin = React.forwardRef<HTMLDivElement, LocationPinProps>(
+/**
+ * A point of a route on the map, in the mark its list of points gives it
+ * (RoutingInputGroup): a ring, a smaller one, or a pin. No letter and no
+ * number: an alphabet isn't Latin everywhere.
+ */
+export interface LocationPinRouteProps extends Omit<
+  LocationPinProps,
+  "label" | "route"
+> {
+  /** Where the route `start`s, a `stop` on its way, or its `end`: a ring of
+   *  20 in the theme's colour, a grey one of 16, each with its centre on the
+   *  point, and a pin of 32 in the theme's colour with its tip on it. When
+   *  `selected` it is the map's chosen pin. It wins over `status` and
+   *  `featured`. */
+  route: LocationPinRoute;
+  /** The marker's accessible name, which must say which point it is and where
+   *  ("Start, Door 6"): a ring says it to nobody who can't see it. Required
+   *  with `route`. */
+  label: string;
+}
+
+const STATUS_GLYPHS = {
+  neutral: SkipForward,
+  success: Check,
+  alert: CloudOff,
+  danger: SlashCircle01,
+};
+
+const LocationPin = React.forwardRef<
+  HTMLDivElement,
+  LocationPinProps | LocationPinStatusProps | LocationPinRouteProps
+>(
   (
     {
       className,
@@ -68,6 +138,9 @@ const LocationPin = React.forwardRef<HTMLDivElement, LocationPinProps>(
       featured = false,
       featuredLabel = "Featured",
       place = false,
+      route,
+      status,
+      icon,
       disabled = false,
       externalLabel,
       labelPlacement = "bottom",
@@ -77,6 +150,7 @@ const LocationPin = React.forwardRef<HTMLDivElement, LocationPinProps>(
       onClick,
       onDoubleClick,
       onKeyDown,
+      style,
       "aria-describedby": describedBy,
       ...props
     },
@@ -97,7 +171,10 @@ const LocationPin = React.forwardRef<HTMLDivElement, LocationPinProps>(
       },
       [ref],
     );
-    const kind: Kind = place ? "place" : featured ? "featured" : "result";
+    const kind = locationPinKind({ place, featured, route, status, selected });
+    const mark =
+      route && kind === "route" && locationPinRouteMark(route, disabled);
+    const StatusGlyph = status && STATUS_GLYPHS[status];
     // What it is and does (recipes/location-pin.ts): a button with an
     // action, Enter opening the current pin, pointers taken only while
     // enabled, and a second tap kept from the map while it opens.
@@ -196,6 +273,7 @@ const LocationPin = React.forwardRef<HTMLDivElement, LocationPinProps>(
           onKeyDown={handleKeyDown}
           role={isInteractive ? "button" : "img"}
           tabIndex={isInteractive && !disabled ? 0 : undefined}
+          style={mark ? { ...mark.pin, ...style } : style}
           {...props}
           aria-describedby={describedByIds}
         >
@@ -215,6 +293,29 @@ const LocationPin = React.forwardRef<HTMLDivElement, LocationPinProps>(
                 width="12"
               >
                 <path d={LOCATION_PIN_POINTER} />
+              </svg>
+            </span>
+          )}
+          {status && StatusGlyph && kind === "status" && (
+            <span aria-hidden="true" className="kozmos-location-pin-body">
+              <span
+                className="kozmos-location-pin-pill"
+                style={locationPinStatusColors(status, disabled)}
+              >
+                <span
+                  className="kozmos-location-pin-logo"
+                  style={LOCATION_PIN_GLYPH_BOX}
+                >
+                  {icon ?? <StatusGlyph />}
+                </span>
+              </span>
+            </span>
+          )}
+          {mark && (
+            <span aria-hidden="true" className="kozmos-location-pin-body">
+              <svg {...mark.svg}>
+                <path {...mark.path} />
+                <circle {...mark.hole} />
               </svg>
             </span>
           )}
@@ -268,4 +369,57 @@ const LocationPin = React.forwardRef<HTMLDivElement, LocationPinProps>(
 );
 LocationPin.displayName = "LocationPin";
 
-export { LocationPin };
+export interface LocationPinMoveProps extends Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  "children"
+> {
+  /** Where it stood: the ring's centre. Both points are pixels from the top
+   *  left of the box the pins stand in, as the map projects them; give them
+   *  again when the map moves. */
+  from: LocationPinPoint;
+  /** Where it is now: the point its pin stands on, where the line ends. */
+  to: LocationPinPoint;
+  /** The ring's name, which says what stood there ("Beacon 7, its old
+   *  place"). The line is not read. */
+  label: string;
+}
+
+/**
+ * Where a thing stood before it was moved, beside its pin: a dashed ring on
+ * the old point and a dashed line from it to the new one. Put it before the
+ * pins, so they are drawn over the line's end.
+ */
+const LocationPinMove = React.forwardRef<HTMLDivElement, LocationPinMoveProps>(
+  ({ from, to, label, style, ...props }, ref) => {
+    const line = locationPinMoveLine(from, to);
+    return (
+      <div
+        ref={ref}
+        aria-label={label}
+        role="img"
+        {...props}
+        style={{ ...locationPinMoveRing(from), ...style }}
+      >
+        {line && (
+          <svg
+            aria-hidden="true"
+            fill="none"
+            height="1"
+            style={LOCATION_PIN_MOVE_LINE_BOX}
+            width="1"
+          >
+            <line
+              {...line}
+              stroke="currentColor"
+              strokeDasharray="4"
+              strokeWidth="2"
+            />
+          </svg>
+        )}
+      </div>
+    );
+  },
+);
+LocationPinMove.displayName = "LocationPinMove";
+
+export { LocationPin, LocationPinMove };

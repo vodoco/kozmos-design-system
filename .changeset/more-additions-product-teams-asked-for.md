@@ -14,6 +14,8 @@ More additions product teams asked for. Each is off until you ask for it:
 - **TreeSelect** is new: a field that picks one item of a tree. It is Select's field, showing the path to the choice ("Healthcare › Clinic"), cut at its start when it is longer than the field. Its list is a Tree, which opens at the choice with its branch open, and the chosen row ends in Select's check, after its `meta`. `data` is Tree's, and `value`, `onValueChange`, `placeholder`, `label`, `error`, `required`, `disabled`, `readOnly` and `name` are the other fields'. Any row can be chosen, or with `leavesOnly` only a row with nothing under it.
 - **Tokens:** `--semantics-motion-easing-in-out`, `cubic-bezier(0.42, 0, 0.58, 1)`, a curve that is the same at both ends, for what grows or fades in place. It is `SemanticsMotionEasingInOut` in TypeScript and `semanticsMotionEasingInOut` in Swift and Kotlin. Nothing that moves today changes its curve.
 
+- **CategoryTile** reports a press to analytics as `category_selected`, with `categoryId`, as SwiftUI's and Compose's do. BrowseCategoriesPanel's tiles do too. An app with no `AnalyticsProvider` sends nothing.
+
 One look changes without being asked for:
 
 - **Tree:** in a `divided` tree with `rowFill="band"`, the selected row now has a mark at its start, 2 wide in the theme's colour. Its fill alone was hard to tell from an open row's (1.13:1 in the light theme). No row moves, and every other tree looks as it did.

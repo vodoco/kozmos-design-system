@@ -5,6 +5,7 @@ Storybook separates reusable APIs from complete tasks:
 - **Foundations:** tokens, typography, icons and theming.
 - **Core:** actions, inputs, layout, feedback, overlays and data display.
 - **SDK:** map controls, search/browse, place details, navigation and assistant compositions.
+- **Charts:** `@kozmos-ds/charts`, a package of its own; its stories are in `apps/docs/stories/charts` and, for Vue, `apps/docs/stories-vue/charts`.
 - **Examples:** end-to-end or contextual product scenarios, with fixture controls clearly identified.
 - **Guides:** platform guidance and retained design-gap references.
 

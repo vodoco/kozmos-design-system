@@ -7,8 +7,13 @@ import android.view.MotionEvent
 import android.view.View
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -19,6 +24,8 @@ import com.kozmos.components.LiveSemantics
 import com.kozmos.components.live
 import com.kozmos.components.semanticsPaparazzi
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
+import com.kozmos.providers.KozmosAnalyticsEvent
+import com.kozmos.providers.LocalKozmosAnalytics
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import org.junit.Assert.assertEquals
@@ -75,6 +82,46 @@ class KozmosToasterTest {
             toast.dismiss(first)
             frames(20) // past the exit
             assertEquals("the third takes its turn", listOf("Two", "Three"), shown())
+        }
+    }
+
+    private val shownEvent = KozmosAnalyticsEvent("Toast", "toast_shown")
+
+    @Test fun eachToastSaysOnceThatItIsShownWithNoneOfItsWords() {
+        val heard = mutableListOf<KozmosAnalyticsEvent>()
+        paparazzi.live(content = { CompositionLocalProvider(LocalKozmosAnalytics provides { heard += it }) { Host(limit = 1) } }) {
+            val first = toast("One", duration = Duration.INFINITE)
+            toast("Two", duration = Duration.INFINITE)
+            frames(20)
+            assertEquals("the one that waits is not shown yet", listOf(shownEvent), heard)
+            toast.dismiss(first)
+            frames(20)
+            assertEquals("its turn, and none for the first closing", listOf(shownEvent, shownEvent), heard)
+        }
+    }
+
+    @Test fun aHandMadeToastAndASnackbarSayItToo() {
+        val heard = mutableListOf<KozmosAnalyticsEvent>()
+        var open by mutableStateOf(false)
+        var words by mutableStateOf("One")
+        val host = SnackbarHostState()
+        paparazzi.live(content = {
+            CompositionLocalProvider(LocalKozmosAnalytics provides { heard += it }) {
+                Host {
+                    if (open) KozmosToast(words)
+                    KozmosToast(host)
+                    LaunchedEffect(open) { if (open) host.showSnackbar("Two") }
+                }
+            }
+        }) {
+            frames(5)
+            assertEquals("nothing is shown yet", emptyList<KozmosAnalyticsEvent>(), heard)
+            open = true
+            frames(20)
+            assertEquals(listOf(shownEvent, shownEvent), heard)
+            words = "Three"
+            frames(5)
+            assertEquals("other words in it are not another toast", 2, heard.size)
         }
     }
 

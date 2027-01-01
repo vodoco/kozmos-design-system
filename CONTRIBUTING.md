@@ -78,7 +78,7 @@ kozmos-design-system/
 │   ├── product-contracts/  # The shapes a product passes the product components
 │   ├── ios/                # SwiftUI components
 │   ├── android/            # Jetpack Compose components
-│   └── vue/                # Vue wrappers around the React components (private)
+│   └── vue/                # Kozmos for Vue 3 (prereleases on npm's `next`)
 ├── apps/
 │   ├── docs/               # Storybook, the component reference
 │   └── site/               # The website

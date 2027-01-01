@@ -4,9 +4,9 @@
 import SwiftUI
 import Kozmos
 
-// The system's sheet, with its drag indicator, at the medium and large
-// detents; a swipe down or its close closes it. Its title is drawn and is its
-// name to VoiceOver; the content under it pads itself.
+// The sheet opens at half the screen and is dragged, or its grip pressed, to
+// all of it; a pull down, a tap outside or its close closes it. Its title is
+// drawn and is its name to VoiceOver; the content under it pads itself.
 struct LocationDetailsSheet: View {
     @State private var isPresented = false
 

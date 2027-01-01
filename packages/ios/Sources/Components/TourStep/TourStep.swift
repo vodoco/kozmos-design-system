@@ -1176,6 +1176,9 @@ private struct KozmosTourStepModifier<Card: View>: ViewModifier {
                     .environment(\.kozmosTourReturnFocus) {
                         focusReturn = KozmosTourFocusReturn(id: returnTo, request: focusReturn.request + 1)
                     }
+                    // Over a hotspot on what it points at, which its dim is under.
+                    .kozmosOverHotspotCover()
+                    .kozmosCoversHotspots(corner: KozmosCorner.card)
                     // React's zoom-in-95 and fade-in, round the card's middle.
                     .scaleEffect(KozmosTourStepLayout.scale(arrival))
                     .opacity(arrival)

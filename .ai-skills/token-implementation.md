@@ -62,7 +62,8 @@ pnpm tokens:build    # pnpm --filter @kozmos-ds/tokens build, which runs node bu
 The light file defines every variable on `:root`, and the dark file redefines them under
 `[data-theme="dark"]`. The density file (decision 82, web only) sets the control sizes: touch on
 `:root` and `[data-kozmos-density="touch"]` (buttons and fields 44, icon buttons 44 and 48), compact
-on `[data-kozmos-density="compact"]` (buttons 32, 40 and 48, icon buttons 28, 32 and 40, fields 40),
+on `[data-kozmos-density="compact"]` (buttons 32, 40 and 48, icon buttons 28, 32 and 40, fields 40;
+a button's corner there is a share of the control role, 10, 12 and 14 on the icon buttons),
 each for everything inside the marked element. `ThemeProvider density` and `DensityScope` set it.
 The variables are named for their collection and path:
 `--primitives-colors-background-0`, `--semantics-radius-container`, `--components-…`. The semantic

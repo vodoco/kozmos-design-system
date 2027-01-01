@@ -3,6 +3,7 @@ import type { Locator } from "@playwright/test";
 import React from "react";
 import {
   RoutePreviewInDirection,
+  RoutePreviewOfTwo,
   RoutePreviewWithOptions,
 } from "./RoutePreviewPanel.fixture";
 
@@ -118,3 +119,40 @@ for (const dir of ["ltr", "rtl"] as const) {
     }
   });
 }
+
+// A phone 393 wide leaves the panel 353, where the second of two was cut at
+// 97 of its 224 with nothing after it (GAP-653). At 402 each is 224, the width
+// the phones hold it to (scripts/component-looks/routes.json).
+for (const width of [353, 380])
+  test(`two ways share the row in a panel ${width} wide, nothing in them cut (GAP-653)`, async ({
+    mount,
+  }) => {
+    const component = await mount(<RoutePreviewOfTwo width={width} />);
+    const list = component.getByRole("list");
+    expect((await optionsIn(list)).whole).toEqual([1, 2]);
+    expect(
+      await list.evaluate((ul) =>
+        [...ul.querySelectorAll("*")]
+          .filter((one) => !one.closest("svg"))
+          .filter((one) => one.scrollWidth > one.clientWidth + 1)
+          .filter((one) => one.clientWidth > 0)
+          .map((one) => one.textContent),
+      ),
+    ).toEqual([]);
+  });
+
+for (const width of [300, 402])
+  test(`two ways in a panel ${width} wide keep a width to read, and scroll`, async ({
+    mount,
+  }) => {
+    const component = await mount(<RoutePreviewOfTwo width={width} />);
+    const list = component.getByRole("list");
+    const ways = await list
+      .getByRole("button")
+      .evaluateAll((all) =>
+        all.map((one) => one.getBoundingClientRect().width),
+      );
+    const own = width === 402 ? 224 : 136;
+    expect(ways).toEqual([own, own]);
+    expect((await optionsIn(list)).whole).toEqual([1]);
+  });

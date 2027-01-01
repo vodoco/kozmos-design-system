@@ -1,0 +1,209 @@
+import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Controls } from "../DocumentationControls";
+import * as MapHeaderScrimStories from "./MapHeaderScrim.stories";
+import { PlatformSnippets } from "../PlatformSnippets";
+
+<Meta of={MapHeaderScrimStories} />
+
+# MapHeaderScrim
+
+What lets the words at the top of a map be read, when the map runs to the screen's edge: a blur of
+the map under them that fades out below. It has no tint, no box and no edge.
+
+<Canvas>
+  <Story of={MapHeaderScrimStories.Default} />
+</Canvas>
+
+<Controls />
+
+## What it draws
+
+The map, blurred by 28 with its saturation at 1.2, 180 tall from the top edge. It is whole for 55%
+of that and fades to nothing at its foot. Words lower than 99 need more: give it a `height`, and it
+keeps its shape.
+
+It takes no press, so the map under it still pans, and a screen reader never meets it.
+
+## Where it goes
+
+After the map and before the words, in a box that is positioned. In AdaptiveMapShell that is `map`,
+after your renderer, with the words in `topBar`.
+
+<Canvas>
+  <Story of={MapHeaderScrimStories.InTheMapShell} />
+</Canvas>
+
+## SwiftUI
+
+A phone's map runs under the status bar, and the header's words start below it. So `height` is
+measured from there, and the blur covers the status bar as well. Put `KozmosMapHeaderScrim` in the
+`ZStack` that holds the map: it stands at its top, whatever the stack aligns.
+
+The blur is the system's ultra-thin material. SwiftUI has no blur that takes a radius, so the 28 and
+the 1.2 above are the system's own there, and it puts in a little tint. The text ink reads at 12:1 or
+better on it.
+
+## What reads on it
+
+A blur evens a map out, but it doesn't choose the map's colours. Measured over a light and a dark map
+with filled pins under the words, each with its own theme:
+
+<div
+  className="kozmos-docs-properties"
+  role="region"
+  aria-label="Contrast on the blur"
+  tabIndex={0}
+>
+<table>
+  <thead>
+    <tr>
+      <th>On the blur</th>
+      <th>Light</th>
+      <th>Dark</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Text's and Heading's own ink</td>
+      <td>12.2:1</td>
+      <td>8.0:1</td>
+    </tr>
+    <tr>
+      <td>Muted text</td>
+      <td>3.5:1</td>
+      <td>3.0:1</td>
+    </tr>
+    <tr>
+      <td>Text in the theme's colour</td>
+      <td>3.6:1</td>
+      <td>2.4:1</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+- **Write in the text ink**, Text's and Heading's own. Muted and theme-coloured words fall short of
+  4.5:1, so don't use them here.
+- **Put an action on a surface of its own**, such as MapControlButton.
+- **Match the map to the theme.** Light words on a light map, or dark ones on a dark map, don't read
+  on a blur at all. The same goes for an aerial photo: put the words on a Surface there.
+
+## Reduced transparency
+
+It becomes a plain fade of surface 0, in the same shape, when the system asks for less transparency,
+when DesignConfigProvider's `accessibility.reduceTransparency` is on or its glass is off, and in a
+browser that can't blur what is behind an element.
+
+<Canvas>
+  <Story of={MapHeaderScrimStories.ReducedTransparency} />
+</Canvas>
+
+<PlatformSnippets
+    react={`
+import { AdaptiveMapShell, Heading, MapHeaderScrim, MapView, Text } from "@kozmos-ds/react";
+export function Example() {
+  return (
+    <AdaptiveMapShell
+      map={
+        <>
+          <MapView variant="fill" mapLabel="North building, Level 1">
+            {/* your map renderer */}
+          </MapView>
+          <MapHeaderScrim />
+        </>
+      }
+      topBar={
+        <>
+          <Text size="sm">North building · Level 1</Text>
+          <Heading level={3}>Installation</Heading>
+        </>
+      }
+    />
+  );
+}
+    `}
+    vue={`
+<script setup>
+import {
+  KozmosAdaptiveMapShell,
+  KozmosHeading,
+  KozmosMapHeaderScrim,
+  KozmosMapView,
+  KozmosText,
+} from "@kozmos-ds/vue"
+</script>
+
+<template>
+  <KozmosAdaptiveMapShell>
+    <template #map>
+      <KozmosMapView variant="fill" map-label="North building, Level 1">
+        <!-- your map renderer -->
+      </KozmosMapView>
+      <KozmosMapHeaderScrim />
+    </template>
+    <template #topBar>
+      <KozmosText size="sm">North building · Level 1</KozmosText>
+      <KozmosHeading :level="3">Installation</KozmosHeading>
+    </template>
+  </KozmosAdaptiveMapShell>
+</template>
+    `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+// The map runs to the screen's edge, and the blur lies between it and the
+// header's words, which are in the text ink.
+struct InstallationMap: View {
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            KozmosMapView(mapLabel: "North building, Level 1") {
+                Color.clear // your map renderer
+            }
+            .ignoresSafeArea()
+            KozmosMapHeaderScrim()
+            VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
+                KozmosText("North building · Level 1", style: .subheadline)
+                KozmosHeading("Installation", level: .h3, rank: .h2)
+            }
+            .padding(KozmosDimensions.primitivesLayoutSpacing200)
+        }
+    }
+}
+`}
+
+    kotlin={`
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
+import com.kozmos.components.adaptivemapshell.KozmosAdaptiveMapShell
+import com.kozmos.components.heading.KozmosHeading
+import com.kozmos.components.heading.KozmosHeadingLevel
+import com.kozmos.components.mapheaderscrim.KozmosMapHeaderScrim
+import com.kozmos.components.mapview.KozmosMapView
+import com.kozmos.components.mapview.KozmosMapViewVariant
+import com.kozmos.components.text.KozmosText
+import com.kozmos.components.text.KozmosTextStyle
+
+// Compose blurs only what it is given, so the map goes inside the scrim, with
+// its pins. Without one, KozmosMapHeaderScrim() over the map is the plain fade.
+// A renderer that draws in a SurfaceView can't be blurred: give it a TextureView.
+@Composable
+fun InstallationMap(renderer: @Composable () -> Unit) {
+    KozmosAdaptiveMapShell(
+        map = {
+            KozmosMapHeaderScrim {
+                KozmosMapView(variant = KozmosMapViewVariant.Fill, mapLabel = "North building, Level 1") {
+                    renderer()
+                }
+            }
+        },
+        topBar = {
+            Column {
+                KozmosText("North building · Level 1", style = KozmosTextStyle.Subheadline)
+                KozmosHeading("Installation", level = KozmosHeadingLevel.H3)
+            }
+        }
+    )
+}
+`}
+/>

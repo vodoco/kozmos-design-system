@@ -402,12 +402,12 @@ describe(
         {
           component: "FileUpload",
           eventName: "files_selected",
-          properties: { count: 2, names: ["plan.pdf", "notes.txt"] },
+          // How many, and never a name: it can be personal (decision 346).
+          properties: { count: 2 },
         },
         {
           component: "FileUpload",
           eventName: "file_removed",
-          properties: { name: "plan.pdf" },
         },
       ]);
       expect(read(drawn.heard.vue.events)).toEqual(

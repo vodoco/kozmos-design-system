@@ -40,9 +40,11 @@ const OWNED_FILE = "packages/icons/src/owned/icons.ts";
  * its name instead, as every native close draws `x-close` (decision 253).
  */
 const PART_EXPORTS = [
+  { component: "BarChart01", part: "a rail item, for Analytics" },
   { component: "Car01", part: "SaveLocationCard, as the saved car's mark" },
   { component: "CheckCircle", part: "FeedbackCard and Alert, when it is done" },
   { component: "Circle", part: "Menu, beside the item chosen of several" },
+  { component: "CloudOff", part: "LocationPin, for a place not kept" },
   { component: "Copy01", part: "CodeBlock and Input, as their copy button" },
   { component: "Cursor02", part: "TourStep, as its instruction's pointer" },
   { component: "DotsHorizontal", part: "Pagination, for the pages left out" },
@@ -69,6 +71,8 @@ const PART_EXPORTS = [
   },
   { component: "Pencil01", part: "Input, as its edit button" },
   { component: "Send01", part: "AIInputBar, as its send button's mark" },
+  { component: "SkipForward", part: "LocationPin, for a place passed over" },
+  { component: "SlashCircle01", part: "LocationPin, for a place gone wrong" },
   { component: "Sliders01", part: "RouteOptionCard, for a custom route" },
   {
     component: "Star01",

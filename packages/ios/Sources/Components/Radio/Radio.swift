@@ -295,7 +295,8 @@ public struct KozmosRadioGroupItem<Media: View>: View {
     /// A tile: the icon over the title, centred. Chosen, the edge turns
     /// theme 600 and 2pt and a check badge shows at the top trailing corner.
     private var tileBody: some View {
-        VStack(spacing: KozmosDimensions.primitivesLayoutSpacing100) {
+        // 4 between them all, as React's (GAP-561).
+        VStack(spacing: KozmosDimensions.primitivesLayoutSpacing50) {
             if let media = media {
                 media
                     .foregroundColor(iconColor)

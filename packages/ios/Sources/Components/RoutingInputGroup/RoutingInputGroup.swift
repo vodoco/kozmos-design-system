@@ -5,12 +5,16 @@ public struct KozmosRoutePoint: Identifiable, Equatable {
     public let value: String
     public let placeholder: String?
     public let label: String?
+    /// Where the place is, drawn after the field's name while the group has
+    /// `onEditPoint`: "Ground floor".
+    public let description: String?
 
-    public init(id: String, value: String, placeholder: String? = nil, label: String? = nil) {
+    public init(id: String, value: String, placeholder: String? = nil, label: String? = nil, description: String? = nil) {
         self.id = id
         self.value = value
         self.placeholder = placeholder
         self.label = label
+        self.description = description
     }
 }
 
@@ -26,10 +30,16 @@ public struct KozmosRoutingInputGroup: View {
     private let swapLabel: String
     private let addPointLabel: String
     private let removePointLabel: (KozmosRoutePoint) -> String
+    private let presentation: KozmosRoutePresentation
+    /// With it each point is a place in a field of its own.
+    private let places: KozmosRoutePlaceEditing?
 
+    /// The points typed in where they stand.
+    ///
     /// `surface` is what the group is made of, as React's `surface` prop: `.solid`
     /// (the default) or `.glass`, for a card over the map. Until 2026-09-22
-    /// SwiftUI drew it solid only.
+    /// SwiftUI drew it solid only. `presentation` `.hosted` draws the points
+    /// alone, in a `KozmosRouteSetupPanel` or a sheet that is the card.
     public init(
         points: [KozmosRoutePoint],
         surface: KozmosSurfaceStyle = .solid,
@@ -39,7 +49,8 @@ public struct KozmosRoutingInputGroup: View {
         onPointChange: @escaping (String, String) -> Void,
         onSwap: (() -> Void)? = nil,
         onAddPoint: (() -> Void)? = nil,
-        onRemovePoint: ((String) -> Void)? = nil
+        onRemovePoint: ((String) -> Void)? = nil,
+        presentation: KozmosRoutePresentation = .standalone
     ) {
         self.points = points
         self.surface = surface
@@ -50,9 +61,108 @@ public struct KozmosRoutingInputGroup: View {
         self.swapLabel = swapLabel
         self.addPointLabel = addPointLabel
         self.removePointLabel = removePointLabel
+        self.presentation = presentation
+        self.places = nil
+    }
+
+    /// Each point a place in a field of its own, as React's with `onEditPoint`
+    /// (decision 345): pressed to change it, moved by its grip. The app holds
+    /// the points, the search and its places; the group asks.
+    ///
+    /// - Parameters:
+    ///   - editingPointId: The point whose place is being looked for. Its field
+    ///     is typed in, and takes the focus as it opens.
+    ///   - query: The words typed in that field: what `onPointChange` gave last.
+    ///   - options: The places offered under the points, as given: the app
+    ///     searches and ranks. `group` is the heading over them, `trailing` what
+    ///     one adds to the way.
+    ///   - statusText: What the search has to say: that it is looking, or found
+    ///     nothing.
+    ///   - pointLabel: A point's name by where it stands, its index and how many
+    ///     there are, which changes as it is moved: "From", "Stop", "To". A
+    ///     point's own `label` comes first.
+    ///   - cancelEditLabel: The search's close: this, then the field's name.
+    ///   - movePointLabel: A grip's name: "Move Coffee".
+    ///   - moveUpLabel: What a press on a grip gives, for who cannot drag, and
+    ///     an action of the row in VoiceOver; `moveDownLabel` is the other.
+    ///   - movedPointLabel: Said once the app has moved a point, with its
+    ///     position from 1 and how many there are: "Coffee moved to 2 of 4".
+    ///   - onEditPoint: A point was pressed: set `editingPointId` to it.
+    ///   - onSelectPlace: A place was chosen for the point: give the point its
+    ///     name, and clear `editingPointId`.
+    ///   - onCancelEdit: The search was given up, or another point pressed.
+    ///     Clear `editingPointId`, and take the point out if it never had a place.
+    ///   - onAddPoint: Add a point before the last, and set `editingPointId` to it.
+    ///   - onMovePoint: With three points or more, each has a grip that moves it:
+    ///     the point, and the index it goes to.
+    public init(
+        points: [KozmosRoutePoint],
+        surface: KozmosSurfaceStyle = .solid,
+        presentation: KozmosRoutePresentation = .standalone,
+        editingPointId: String? = nil,
+        query: String = "",
+        options: [KozmosListboxOption] = [],
+        statusText: String? = nil,
+        pointLabel: @escaping (Int, Int) -> String = { KozmosRoutePointWords.label($0, $1) },
+        swapLabel: String = "Swap route points",
+        addPointLabel: String = "Add a stop",
+        removePointLabel: @escaping (KozmosRoutePoint) -> String = { KozmosRoutePointWords.remove($0) },
+        cancelEditLabel: String = "Cancel",
+        movePointLabel: @escaping (KozmosRoutePoint) -> String = { KozmosRoutePointWords.move($0) },
+        moveUpLabel: String = "Move up",
+        moveDownLabel: String = "Move down",
+        movedPointLabel: @escaping (KozmosRoutePoint, Int, Int) -> String = { KozmosRoutePointWords.moved($0, $1, $2) },
+        onPointChange: @escaping (String, String) -> Void,
+        onEditPoint: @escaping (String) -> Void,
+        onSelectPlace: ((String, KozmosListboxOption) -> Void)? = nil,
+        onCancelEdit: ((String) -> Void)? = nil,
+        onSwap: (() -> Void)? = nil,
+        onAddPoint: (() -> Void)? = nil,
+        onRemovePoint: ((String) -> Void)? = nil,
+        onMovePoint: ((String, Int) -> Void)? = nil
+    ) {
+        self.points = points
+        self.surface = surface
+        self.onPointChange = onPointChange
+        self.onSwap = onSwap
+        self.onAddPoint = onAddPoint
+        self.onRemovePoint = onRemovePoint
+        self.swapLabel = swapLabel
+        self.addPointLabel = addPointLabel
+        self.removePointLabel = removePointLabel
+        self.presentation = presentation
+        self.places = KozmosRoutePlaceEditing(
+            editingPointId: editingPointId, query: query, options: options, statusText: statusText, pointLabel: pointLabel,
+            cancelEditLabel: cancelEditLabel, movePointLabel: movePointLabel, moveUpLabel: moveUpLabel, moveDownLabel: moveDownLabel,
+            movedPointLabel: movedPointLabel, onEditPoint: onEditPoint, onSelectPlace: onSelectPlace, onCancelEdit: onCancelEdit,
+            onMovePoint: onMovePoint
+        )
     }
 
     public var body: some View {
+        if let places {
+            KozmosRoutePointFields(
+                points: points, places: places, swapLabel: swapLabel, addPointLabel: addPointLabel, removePointLabel: removePointLabel,
+                onPointChange: onPointChange, onSwap: onSwap, onAddPoint: onAddPoint, onRemovePoint: onRemovePoint
+            )
+            .modifier(KozmosRoutePanelSurface(presentation: presentation, surface: surface))
+        } else if presentation == .hosted {
+            typed
+        } else {
+            typed
+                // 16 inside the card's line, which is drawn inside its frame.
+                .padding(KozmosCorner.padding)
+                .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous))
+                // The solid surface React's card sits on by default: the background
+                // with the subtle border. It was the background at 90 % under a
+                // near-black hairline at 8 % until 2026-09-22.
+                .kozmosSurface(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous), style: surface)
+                .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
+        }
+    }
+
+    /// The points typed in where they stand.
+    private var typed: some View {
         HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
             KozmosRoutePointsLayout {
                 ForEach(Array(points.enumerated()), id: \.element.id) { index, point in
@@ -116,14 +226,6 @@ public struct KozmosRoutingInputGroup: View {
                 }
             }
         }
-        // 16 inside the card's line, which is drawn inside its frame.
-        .padding(KozmosCorner.padding)
-        .clipShape(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous))
-        // The solid surface React's card sits on by default: the background
-        // with the subtle border. It was the background at 90 % under a
-        // near-black hairline at 8 % until 2026-09-22.
-        .kozmosSurface(RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous), style: surface)
-        .kozmosElevation(KozmosShadows.semanticsElevationOverlay)
     }
 
     /// A point's mark, as React's: a 14 ring for each point but the last, the

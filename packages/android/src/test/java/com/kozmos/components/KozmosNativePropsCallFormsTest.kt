@@ -119,6 +119,7 @@ import com.kozmos.components.tree.KozmosTreeMetaPlacement
 import com.kozmos.components.tree.KozmosTreeRowFill
 import com.kozmos.components.tree.KozmosTreeSectionRow
 import com.kozmos.components.tree.KozmosTreeSelectionMode
+import com.kozmos.components.tree.KozmosTreeStateLabels
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.kozmos.components.tree.KozmosTreeDensity
 import com.kozmos.components.tree.KozmosTreeItem
@@ -180,6 +181,17 @@ import com.kozmos.components.splitbutton.KozmosSplitButton
 import com.kozmos.components.button.KozmosButtonSize
 import com.kozmos.components.stepper.KozmosStepper
 import com.kozmos.components.stepper.KozmosStepperVariant
+import com.kozmos.components.emptystate.KozmosEmptyState
+import com.kozmos.components.emptystate.KozmosEmptyStateSize
+import com.kozmos.components.heading.KozmosHeadingLevel
+import com.kozmos.components.container.KozmosContainerInset
+import com.kozmos.components.pageheader.KozmosPageHeader
+import com.kozmos.components.pageheader.KozmosPageHeaderSize
+import com.kozmos.components.pageheader.KozmosPageHeaderTone
+import com.kozmos.components.descriptionlist.KozmosDescriptionListItem
+import com.kozmos.components.locationpin.KozmosLocationPin
+import com.kozmos.components.locationpin.KozmosLocationPinLabelPlacement
+import com.kozmos.components.locationpin.KozmosLocationPinStatus
 import org.junit.Test
 import kotlin.time.Duration
 
@@ -312,6 +324,21 @@ class KozmosNativePropsCallFormsTest {
         KozmosNavigationItem("Home", badge = { Text("3") }, badgeVariant = KozmosNavigationItemBadgeVariant.Count) { Text("End") }
         KozmosContextMenuArea(menu, {}, header = { Text("Gate A12") }, menuLabel = "Actions for Gate A12") { Text("Map") }
         KozmosContextMenuArea(menu, {}, Modifier, "Show menu", "More options", { Text("Gate A12") }, "Actions for Gate A12") { Text("Map") }
+    }
+
+    /** The pin before a state's form (GAP-240), by position and with a trailing lambda, and that form. */
+    @Composable
+    private fun PinForms() {
+        KozmosLocationPin()
+        KozmosLocationPin(Modifier, "Gate 12", 3, true)
+        KozmosLocationPin(
+            Modifier, "Gate 12", 3, true, false, false, true, "Gate 12", KozmosLocationPinLabelPlacement.Right, {}, {}, "Open details", "Featured"
+        ) { Text("Logo") }
+        KozmosLocationPin(label = "Gate 12", featured = true) { Text("Logo") }
+        // The new one: no state without a label.
+        KozmosLocationPin("Beacon 12, installed", KozmosLocationPinStatus.Success)
+        KozmosLocationPin(status = null, label = "Beacon 12", number = 12)
+        KozmosLocationPin("Beacon 12, for later", KozmosLocationPinStatus.Neutral) { Text("Icon") }
     }
 
     /** The fields before React's options (GAP-424), by position and with a trailing lambda, and with them. */
@@ -631,6 +658,8 @@ class KozmosNativePropsCallFormsTest {
             node, 0, KozmosTreeDensity.Default, false, Dp(0f), KozmosTreeMetaPlacement.Inline, null, null, KozmosTreeDisclosurePosition.Start, false, KozmosTreeRowFill.Inset
         )
         KozmosTreeItem(node, 0, renderMeta = { Text(it.name) })
+        KozmosTree(listOf(node), stateLabels = KozmosTreeStateLabels(expanded = "Geöffnet", collapsed = "Geschlossen"))
+        KozmosTreeItem(node, 0, stateLabels = KozmosTreeStateLabels(showMenu = "Menü anzeigen"))
         KozmosTreeSectionRow("POI", Modifier, 3, 0, KozmosTreeDensity.Default)
         KozmosTreeSectionRow("POI", indent = Dp(12f))
         KozmosToast("Saved", Modifier, "In your places.", "Undo", true, { }, { }, "Close", KozmosToastTone.Success)
@@ -661,9 +690,12 @@ class KozmosNativePropsCallFormsTest {
         KozmosAccordionContent("a", null, Modifier, { })
         KozmosAccordionContent("a", setOf("a")) { }
         val rename = KozmosMenuItem("Rename", "Ctrl R", false, false, emptyList(), false, "open in your browser")
+        KozmosMenuItem("Rename", "Ctrl R", false, false, listOf("Level 1"), false, "open in your browser", true, false)
         KozmosMenuItem("Rename", enabled = false, inset = true)
+        KozmosMenuItem("Level 1", parent = "Move to")
         KozmosMenuContent("Place", listOf(rename), KozmosMenuContentType.Basic)
-        KozmosMenuContent("Place", listOf(rename), labelInset = true)
+        KozmosMenuContent("Place", listOf(rename), KozmosMenuContentType.Submenu, false)
+        KozmosMenuContent("Place", listOf(rename), labelInset = true, backLabel = "Zurück")
         val placeMenu = KozmosMenuContent(items = listOf(rename))
         KozmosContextMenuArea(placeMenu, { }) { }
         KozmosContextMenuArea(placeMenu, { }, Modifier, "Show menu", "More options") { }
@@ -758,5 +790,29 @@ class KozmosNativePropsCallFormsTest {
         KozmosPOIResultList(results, "None", {}, presentationStyle = KozmosPOIResultPresentationStyle.Sdk, onOpen = {}, onHostAction = { _, _ -> })
         KozmosPOIResultList(results, "None", {}, header = { Text("Notice") }, scrollSelectedIntoView = true) { _, _ -> }
         KozmosPOIResultList(listOf(KozmosPOIResultListGroup("a", results)), "None", {}, showMoreLabel = { "$it" }, hideLabel = "Less", onGroupExpandedChange = { _, _ -> })
+    }
+
+    /** The parts before what product teams asked for next (GAP-326, 327, 331), by position and with a trailing lambda, and with it. */
+    @Composable
+    private fun ProductRequestForms() {
+        val slot: @Composable () -> Unit = { Text("Slot") }
+        KozmosEmptyState("None", "Try again", slot, slot, KozmosEmptyStateSize.Compact, Modifier, null, emptyList(), null, KozmosEmotion.Alert)
+        KozmosEmptyState("None", titleLevel = KozmosHeadingLevel.H2)
+        KozmosPageHeader("Settings", Modifier, "Words", KozmosPageHeaderTone.Default, KozmosPageHeaderSize.Lg, KozmosContainerInset.Window, slot, slot) { Text("Save") }
+        KozmosPageHeader("Settings", Modifier, "Words", KozmosPageHeaderTone.Default, KozmosPageHeaderSize.Lg, KozmosContainerInset.Window, slot, slot, { Text("Save") })
+        KozmosPageHeader("Settings") { Text("Save") }
+        KozmosPageHeader("Settings", { Text("Draft") })
+        KozmosPageHeader("Settings", slot, Modifier, "Words", KozmosPageHeaderTone.Default, KozmosPageHeaderSize.Lg, KozmosContainerInset.Window, slot, slot, { Text("Save") })
+        KozmosPageHeader("Settings", { Text("Draft") }) { Text("Save") }
+        KozmosPageHeader("Settings", titleAddon = slot, info = slot) { Text("Save") }
+        KozmosPageHeader("Settings", leading = slot) { Text("Save") }
+        KozmosPageHeader("Settings", leading = slot, titleAddon = slot, info = slot)
+        KozmosDescriptionListItem("Name", "Gate A12")
+        KozmosDescriptionListItem("Name", "Gate A12", Modifier, slot)
+        KozmosDescriptionListItem("Name", "Gate A12") { Text("Copy") }
+        KozmosDescriptionListItem("Featured", true, Modifier, "Oui", "Non", slot)
+        KozmosDescriptionListItem("Tags") { Text("Food") }
+        KozmosDescriptionListItem("Tags", Modifier, null, slot)
+        KozmosDescriptionListItem("Notes", "Long", maxLines = 3, readMoreLabel = "Plus", readLessLabel = "Moins") { Text("Copy") }
     }
 }

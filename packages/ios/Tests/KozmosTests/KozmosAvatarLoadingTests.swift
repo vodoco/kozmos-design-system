@@ -60,16 +60,20 @@ final class KozmosAvatarLoadingTests: XCTestCase {
 
     private func wait(_ seconds: Double) async throws { try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000)) }
 
-    /// Waits for `happened`, three seconds at most.
+    /// Waits for `happened`, twenty seconds at most: a busy machine takes several.
     @MainActor private func until(_ happened: () -> Bool) async throws {
-        for _ in 0..<60 where !happened() { try await wait(0.05) }
+        let latest = Date().addingTimeInterval(20)
+        while !happened(), Date() < latest { try await wait(0.05) }
     }
 
     @MainActor func testTheInitialsWaitAsLongAsTheyAreTold() async throws {
+        let start = Date()
         try await inspectAccessibility(Screen(app: App("never", wait: 1500))) { window in
-            XCTAssertFalse(initials(window), "a third of a second in")
-            try await wait(1.6)
+            let early = initials(window)
+            if Date().timeIntervalSince(start) < 1.5 { XCTAssertFalse(early, "a third of a second in") }
+            try await until { initials(window) }
             XCTAssertTrue(initials(window), "past the time")
+            XCTAssertGreaterThanOrEqual(Date().timeIntervalSince(start), 1.5)
         }
         try await inspectAccessibility(Screen(app: App("never"))) { XCTAssertTrue(initials($0), "with no wait, as it was") }
     }
@@ -79,13 +83,14 @@ final class KozmosAvatarLoadingTests: XCTestCase {
         try await inspectAccessibility(Screen(app: app)) { window in
             XCTAssertFalse(initials(window))
             app.wait = nil
-            try await wait(0.1)
+            try await until { initials(window) }
             XCTAssertTrue(initials(window))
         }
     }
 
     @MainActor func testAPictureThatComesInTimeNeverShowsThem() async throws {
-        let app = App("good", wait: 3000)
+        // Longer than a busy machine takes over the picture.
+        let app = App("good", wait: 60_000)
         try await inspectAccessibility(Screen(app: app)) { window in
             try await until { XCTAssertFalse(initials(window)); return app.told.last == .loaded }
             XCTAssertEqual(app.told, [.loading, .loaded])

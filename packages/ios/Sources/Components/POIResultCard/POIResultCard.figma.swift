@@ -29,7 +29,9 @@ struct KozmosPOIResultCardConnect: FigmaConnect {
     var available: Bool = true
 
     // State reads off the KozmosPOIResultPresentation rather than
-    // parameters, so the axis feeds the object. Host Action is one of
+    // parameters, so the axis feeds the object. Hours Open, Soon and Closed
+    // are the place's `availability` and its label, and Travel Time and Nearby
+    // the result's `travelEstimate` (GAP-381). Host Action is one of
     // `hostActions` (GAP-028), which `onHostAction` runs.
     var body: some View {
         KozmosPOIResultCard(

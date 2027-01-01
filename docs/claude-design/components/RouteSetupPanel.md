@@ -98,7 +98,10 @@ It forwards its ref to `HTMLElement`. Its props are `RouteSetupPanelProps`, whic
 - `description`: `string`, optional.
 - `continueLabel`: `string`, optional, default `"Continue"`.
 - `closeLabel`: `string`, optional, default `"Close route setup"`.
-- `onContinue`: `() => void`, **required**.
+- `onContinue`: `() => void`, optional.
+
+  Left out, there is no Continue: a step that ends by itself, such as choosing a stop.
+
 - `onClose`: `() => void`, **required**.
 
   Remains available while pending; the host cancels requests and restores focus.

@@ -73,9 +73,21 @@ Compose, `label` naming it where no title does. As a fixed drawer's sides are on
 
 A fixed drawer on SwiftUI is a modal, as `KozmosDialog` is: VoiceOver stays in it, and its escape
 gesture closes it, so one drawn with `showsCloseButton: false` still has a way out besides the scrim.
+A `left` or `right` one is 384 wide, or what leaves 48 of the page beside it, at every text size: 312 on
+a phone 360 wide. A press on those 48 closes it, unless it is `dismissible: false`.
 On Compose an open fixed drawer is a window of its own over the whole window, as `KozmosDialog` is:
 TalkBack stays in it, and back, and TalkBack's back gesture, close it; its scrim is a button named
 by `closeLabel`, and its panel a pane named by its title or `label` (GAP-372).
+
+On Compose a fixed drawer at a side is at most 384 wide and always leaves 48 of the page beside it (decision
+334), clear of a cutout or a bar there: on a phone 360 wide it is 312. A press there closes it, unless
+`dismissible = false`. The width is the drawer's own; `modifier` is the box's it is drawn from.
+
+On a phone and a tablet a fixed drawer at a side starts 16 under the status bar, or under an app's own bar
+there, on SwiftUI and Compose (decision 341): the line the tall bottom sheet stops at. The clock stays on the
+page's one colour. The drawer runs to the foot, under the home indicator or the navigation bar, and what it
+holds keeps clear of that. With nothing at the top to keep clear, a phone on its side, it is as tall as the
+screen, as the web's is.
 
 On Compose a drawer moves as `open` changes, by the web's times: in from its edge in 300 ms and out in
 200, its scrim fading, and still under reduced motion (GAP-620). Keep the drawer composed and change
@@ -87,9 +99,22 @@ whichever `side` the drawer is on. `closeLabel` names the close, "Close drawer" 
 platform, as Dialog's does. Drawer's close and Dialog's are one on every platform: Figma's 16
 `x-close` in muted grey, in a 44 target on the web and SwiftUI and a 48 one on Compose, its minimum
 touch target (decisions 251 and 253). The close follows the drawer's corner (decision
-313): 8 from the top and the side, the title level with it, and the drawer's contents 16 in.
+313): 8 from the top and the side, the title level with it, and the drawer's contents 16 in. At
+compact density the close is 32 with a corner of 12, and 12 from both (decision 333).
 
 <Canvas of={DrawerStories.Inline} />
+
+## The page beside it
+
+A fixed left or right drawer is 24rem wide, 384, and never covers the whole page (decision 334): at
+least 48 of the page stays beside it, at every width, density and text size, so a 360 phone gives a
+drawer of 312. A press on that strip closes the drawer, as one anywhere on the page beside it does;
+where the product keeps it open, in `onInteractOutside`, the strip is there and does nothing. Under a
+display's own safe area (`viewport-fit=cover`) the 48 is what can be seen and pressed.
+
+It is a `max-width`, so it holds a `w-*` class or an inline `width` of your own on a narrow window, and
+takes nothing from a wider drawer on a wide one. A `max-w-*` class of your own replaces it. Top and
+bottom drawers, BottomSheet and an inline drawer are as they were.
 
 ## Corners
 
@@ -98,7 +123,8 @@ its corners at the screen's edge square, on logical sides: right to left, a left
 right and rounds its left corners. SwiftUI's drawer drew all four round until 0.17.0 (GAP-252). A
 floating inline side drawer rounds all four on every platform.
 
-A fixed drawer draws its line on that edge alone, on every platform; a floating one is outlined all round.
+A fixed drawer draws its line on that edge alone, on every platform, and along its top too where it starts under
+a phone's status bar; a floating one is outlined all round.
 
 ## Implementation
 

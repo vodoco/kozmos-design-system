@@ -42,7 +42,15 @@ public enum KozmosToastLive: String, CaseIterable, Sendable {
     case assertive
 }
 
+/// One toast, at the foot of the room it is given, while `isPresented` is true.
+/// It closes by its close button, after its time, or by a swipe toward the
+/// inline end: past half its width, or flung. Its time stands still while a
+/// finger or a pointer is on a toast, while one of its buttons has the
+/// keyboard's focus and while the app is not in use, and what is left of it
+/// runs on after (decision 343), as on the web and on Compose.
 public struct KozmosToast: View {
+    private enum Part { case action, close }
+
     @Binding var isPresented: Bool
     let title: String
     let description: String?
@@ -56,8 +64,17 @@ public struct KozmosToast: View {
     let actionAltText: String?
     let actionDisabled: Bool
     let closeDisabled: Bool
+    /// `toast_shown` was sent for the toast that shows.
+    @State private var told = false
+    @State private var timer = KozmosToastTimer()
+    @State private var pause = KozmosToastPause()
+    /// Where a finger has it; nil in its place.
+    @State private var swipe: KozmosToastSwipe?
+    @FocusState private var focus: Part?
+    @KozmosReduceMotion private var reduceMotion
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.kozmosAnalytics) private var trackEvent
 
     public init(isPresented: Binding<Bool>, message: String) {
         self.init(isPresented: isPresented, title: message, autoDismissAfter: 3)
@@ -70,6 +87,8 @@ public struct KozmosToast: View {
         actionTitle: String? = nil,
         showsCloseButton: Bool = true,
         closeLabel: String = "Dismiss notification",
+        /// How many seconds it shows, not counting those its time stands
+        /// still; nil keeps it until it is closed.
         autoDismissAfter: TimeInterval? = 3,
         /// Its tone (GAP-167): a mark at the start in the tone's colour, or
         /// none for `.neutral`, the default. The surface stays the same.
@@ -109,19 +128,67 @@ public struct KozmosToast: View {
     public var body: some View {
         ZStack {
             if isPresented {
-                KozmosToastPlace {
+                KozmosToastPlace(isHeld: pause.paused, stopped: { timer.pause($0) }) {
                     toastSurface
+                        .modifier(KozmosToastTouch(pause: $pause, swiped: { swipe = $0 }, letGo: letGo))
+                        .modifier(KozmosToastShift(gone: swipe?.gone ?? 0))
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                         .onAppear {
                             Self.post(Self.announcement(
                                 title: title, description: description,
                                 actionAltText: actionTitle != nil && onAction != nil ? actionAltText : nil, live: live))
-                            scheduleAutoDismiss()
                         }
                 }
+                .transition(leaving)
                 .zIndex(1)
             }
         }
+        .onAppear { tell(isPresented) }
+        .onChange(of: isPresented) { tell($0) }
+        .onChange(of: autoDismissAfter) { if isPresented { startTime($0) } }
+        .onChange(of: focus) { pause.focused = $0 != nil }
+        .kozmosAppAway { pause.away = $0 }
+    }
+
+    /// React's `toast_shown`, once as each toast appears and with none of its
+    /// words (GAP-648): a page come back to with its toast still on it shows
+    /// no other. Each has the whole of its time, and none of the last one's.
+    private func tell(_ shown: Bool) {
+        if shown, !told {
+            trackEvent(KozmosAnalyticsEvent(eventName: "toast_shown", component: "Toast"))
+            startTime(autoDismissAfter)
+        } else if !shown {
+            timer.stop()
+            pause = KozmosToastPause(away: pause.away)
+            swipe = nil
+        }
+        told = shown
+    }
+
+    private func startTime(_ time: TimeInterval?) {
+        timer.start(time) { withAnimation { isPresented = false } }
+    }
+
+    /// A toast swiped away goes on the way it was going, its own width
+    /// further, as Compose's; any other fades where it is.
+    private var leaving: AnyTransition {
+        let further = reduceMotion ? 0 : swipe?.width ?? 0
+        return .modifier(active: KozmosToastLeaving(gone: 1, further: further), identity: KozmosToastLeaving(gone: 0, further: further))
+    }
+
+    private func letGo(_ leaves: Bool) {
+        guard leaves else { return springBack() }
+        // Once it is drawn where the finger left it, which is where it leaves
+        // from.
+        DispatchQueue.main.async {
+            withAnimation(reduceMotion ? .default : KozmosMotion.standard) { isPresented = false }
+            // An app that keeps it has it back.
+            DispatchQueue.main.async { if isPresented { springBack() } }
+        }
+    }
+
+    private func springBack() {
+        withAnimation(reduceMotion ? nil : KozmosMotion.standard) { swipe = nil }
     }
 
     private var toastSurface: some View {
@@ -166,6 +233,7 @@ public struct KozmosToast: View {
                 }
                 .kozmosBorderlessButtonStyle(hoverShape: Circle())
                 .disabled(closeDisabled)
+                .focused($focus, equals: .close)
                 .accessibilityLabel(Text(verbatim: closeLabel))
                 // Its cross is 16 from what is before it, and its target, 14
                 // past the cross on every side, reaches into the toast's own
@@ -213,8 +281,9 @@ public struct KozmosToast: View {
                 .padding(.vertical, 6)
                 .contentShape(Rectangle())
         }
-        .kozmosBorderlessButtonStyle()
+        .kozmosBorderlessButtonStyle(hoverShape: KozmosReachedShape(reach: EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0)))
         .disabled(actionDisabled)
+        .focused($focus, equals: .action)
         .padding(.vertical, -6)
     }
 
@@ -241,15 +310,5 @@ public struct KozmosToast: View {
             )
         )
         #endif
-    }
-
-    private func scheduleAutoDismiss() {
-        guard let autoDismissAfter else { return }
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + autoDismissAfter) {
-            withAnimation {
-                isPresented = false
-            }
-        }
     }
 }

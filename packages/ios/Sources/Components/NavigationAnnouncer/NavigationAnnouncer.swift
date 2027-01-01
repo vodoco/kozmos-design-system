@@ -26,6 +26,28 @@ public struct KozmosNavigationAnnouncer: View {
                 .accessibilityHidden(!isActive || message.isEmpty)
             #endif
         }
+        .modifier(KozmosTellsAnnouncement(message: isActive ? message : ""))
+    }
+}
+
+/// Tells analytics of each announcement as it is made, once: the same words
+/// are told again only after none, as they are said again.
+private struct KozmosTellsAnnouncement: ViewModifier {
+    let message: String
+    @State private var told = ""
+    @Environment(\.kozmosAnalytics) private var trackEvent
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { tell(message) }
+            .onChange(of: message) { tell($0) }
+    }
+
+    private func tell(_ next: String) {
+        guard next != told else { return }
+        told = next
+        guard !next.isEmpty else { return }
+        trackEvent(KozmosAnalyticsEvent(eventName: "navigation_announced", component: "A11y", properties: ["message": next]))
     }
 }
 

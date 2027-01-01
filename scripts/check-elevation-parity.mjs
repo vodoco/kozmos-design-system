@@ -312,12 +312,14 @@ for (const mode of ["light", "dark"]) {
   // floating button and the map shell by name: the button kept SwiftUI's
   // default black and the shell's panel and sheet two shadows of their own.
   const IOS_ALLOWED = {
-    // The handle's hard ring, which must stay visible on any colour beneath it.
-    "Components/ColorPicker/ColorPicker.swift": 1,
     // The arrow's soft 1px edge in the bevel's colour, React's drop-shadow on
     // .kozmos-tour-step-arrow: an edge, not a step on the scale (the card
     // itself reads Overlay).
     "Components/TourStep/TourStep.swift": 1,
+    // The shade behind a viewfinder's white words, React's text-shadow: it keeps
+    // them readable on a white picture and lifts nothing. The other of its
+    // three has no dot before it.
+    "Components/ScannerViewfinder/ViewfinderChrome.swift": 2,
   };
   // Compose's elevation is Material's: one shadow of the platform's own light,
   // in the platform's own grey. A component casts its role's layers instead,

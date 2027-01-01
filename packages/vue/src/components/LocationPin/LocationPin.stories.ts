@@ -1,6 +1,11 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/vue3";
+import { Flag01 } from "@kozmos-ds/icons/vue";
 import { h, type VNode } from "vue";
-import { KozmosLocationPin, KozmosThemeProvider } from "../../index";
+import {
+  KozmosLocationPin,
+  KozmosLocationPinMove,
+  KozmosThemeProvider,
+} from "../../index";
 
 /**
  * Vue's LocationPin: the stories React's has, with the same names and args,
@@ -12,7 +17,7 @@ import { KozmosLocationPin, KozmosThemeProvider } from "../../index";
  * by hand as React's.
  */
 type Args = Record<string, unknown>;
-const SLOTS = ["markerContent", "children"];
+const SLOTS = ["markerContent", "icon", "children"];
 
 /** A pin's props and slots from its args, as the meta's render splits them. */
 function pin(args: Args, key?: number) {
@@ -189,6 +194,183 @@ export const Place: Story = {
     place: true,
   },
   decorators: [onTheMapDecorator],
+};
+
+/**
+ * Things with a state, not search results: beacons in a building. Each is a
+ * disc in its `status`'s tone, its centre on the point, and its `label` says
+ * the state in words.
+ */
+export const Status: Story = {
+  render: (args) => ({
+    setup: () => () =>
+      onTheMap([
+        { ...args, label: "Beacon 11, skipped", number: 11, status: "neutral" },
+        {
+          ...args,
+          label: "Beacon 12, installed",
+          number: 12,
+          status: "success",
+        },
+        {
+          ...args,
+          label: "Beacon 13, installed but not saved",
+          number: 13,
+          status: "alert",
+        },
+        {
+          ...args,
+          label: "Beacon 14, not heard",
+          number: 14,
+          status: "danger",
+        },
+      ]),
+  }),
+};
+
+/**
+ * Chosen, a thing with a state is the numbered pin, with its number where it
+ * has one, and a dot where it has none. The `icon` slot stands in for the
+ * tone's glyph where one tone has two states.
+ */
+export const StatusSelected: Story = {
+  render: (args) => ({
+    setup: () => () =>
+      onTheMap([
+        {
+          ...args,
+          label: "Beacon 12, installed, selected",
+          number: 12,
+          selected: true,
+          status: "success",
+        },
+        {
+          ...args,
+          label: "Beacon 14, not heard, selected",
+          selected: true,
+          status: "danger",
+        },
+        {
+          ...args,
+          icon: () => h(Flag01),
+          label: "Beacon 15, left for the site team",
+          status: "neutral",
+        },
+        { ...args, label: "Beacon 16, skipped", status: "neutral" },
+      ]),
+  }),
+};
+
+/**
+ * A route's points on the map, in the marks its list of points gives them
+ * (KozmosRoutingInputGroup): a ring where it starts, a small grey ring at each
+ * stop and a pin where it ends. No letter and no number, for an alphabet isn't
+ * Latin everywhere. Each `label` says which point it is and where. The route's
+ * line is the map's own.
+ */
+export const Route: Story = {
+  render: (args) => ({
+    setup: () => () =>
+      h(
+        "div",
+        {
+          style: {
+            position: "relative",
+            width: "288px",
+            height: "168px",
+            borderRadius: "16px",
+            background: "var(--primitives-colors-background-100)",
+          },
+        },
+        [
+          h(
+            "svg",
+            {
+              "aria-hidden": "true",
+              fill: "none",
+              height: "168",
+              stroke: "var(--primitives-colors-theme-500)",
+              "stroke-linecap": "round",
+              "stroke-linejoin": "round",
+              "stroke-width": "6",
+              width: "288",
+            },
+            [h("path", { d: "M32 120H176V64H248" })],
+          ),
+          ...(
+            [
+              [32, 120, "start", "Start, Door 6", "Door 6"],
+              [112, 120, "stop", "Stop 1, Florist", "Florist"],
+              [176, 64, "stop", "Stop 2, Pharmacy", "Pharmacy"],
+              [248, 64, "end", "End, Dining Hall", "Dining Hall"],
+            ] as const
+          ).map(([left, top, route, label, name]) =>
+            h(
+              "div",
+              {
+                style: {
+                  position: "absolute",
+                  left: `${left}px`,
+                  top: `${top}px`,
+                },
+              },
+              [
+                pin({
+                  ...args,
+                  externalLabel: name,
+                  label,
+                  labelPlacement:
+                    route === "stop" && top === 64 ? "top" : "bottom",
+                  route,
+                }),
+              ],
+            ),
+          ),
+        ],
+      ),
+  }),
+};
+
+/**
+ * A thing moved in a new plan, and where it stood: `KozmosLocationPinMove`
+ * draws a dashed ring on the old point and a dashed line to the new one. The
+ * map gives both points in pixels, and again when it moves.
+ */
+export const Moved: Story = {
+  render: (args) => ({
+    setup: () => () =>
+      h(
+        "div",
+        {
+          style: {
+            position: "relative",
+            width: "256px",
+            height: "144px",
+            borderRadius: "16px",
+            background: "var(--primitives-colors-background-100)",
+          },
+        },
+        [
+          h(KozmosLocationPinMove, {
+            from: { x: 48, y: 104 },
+            label: "Beacon 7, its old place",
+            to: { x: 208, y: 64 },
+          }),
+          h(
+            "div",
+            { style: { position: "absolute", left: "208px", top: "64px" } },
+            [
+              pin({
+                ...args,
+                label: "Beacon 7, moved, selected",
+                number: 7,
+                selected: true,
+              }),
+            ],
+          ),
+        ],
+      ),
+  }),
 };
 
 /** A search's results on the map, a featured place among them. */

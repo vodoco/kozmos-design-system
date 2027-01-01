@@ -89,7 +89,7 @@ class KozmosListLooksTest {
         assertEquals("$way: every name whole", listOf(20f, 20f, 20f, 20f), listOf(airport, terminal, level, settings).map { it.height })
     }
 
-    /** A drawer as wide as the web's, its line on the edge that faces the page alone, and 16 between its words. */
+    /** A drawer at a side leaves 48 of a phone's page beside it (decision 334), its line on the edge that faces the page alone, and 16 between its words. */
     @Test fun aDrawerHasOneEdgeAndSixteenBetweenItsWords() {
         for (side in KozmosDrawerSide.values()) eachWay(content = {
             Box(Modifier.height(400.dp)) {
@@ -100,16 +100,19 @@ class KozmosListLooksTest {
         }) { way ->
             val what = "$side, $way"
             val upright = side == KozmosDrawerSide.Left || side == KozmosDrawerSide.Right
-            if (upright) assertEquals("$what: a phone's whole width", 16f, start(words("Layers").let { if (rtl) it.right else it.left }), 1.1f)
+            // The panel's box: across the room, but for the strip a side one leaves, and as tall as its words or the room.
+            val atTheLeft = (side == KozmosDrawerSide.Left) != rtl
+            val left = if (upright && !atTheLeft) room.right - minOf(384f, room.width - 48f) else room.left
+            val right = if (upright && atTheLeft) room.left + minOf(384f, room.width - 48f) else room.right
+            if (upright) assertEquals("$what: its words, from its start", 16f + if (rtl) room.right - right else left - room.left, start(words("Layers").let { if (rtl) it.right else it.left }), 1.1f)
             assertEquals("$what: under the description", 16f, words("Every one").top - words("Nine of").bottom, 0.6f)
-            // The panel's box: as wide as the room, and as tall as its words or the room.
             val top = if (side == KozmosDrawerSide.Bottom) words("Layers").top - 19f else room.top
             val bottom = if (side == KozmosDrawerSide.Top) words("Every one").bottom + 17f else room.bottom
             val line = role("semantics-border-subtle")
             fun lined(x: Float, y: Float) = DrawnPixels.matches(drawing.at(x, y), line, 6)
             val edges = mapOf(
-                "left" to lined(room.left + 0.5f, (top + bottom) / 2),
-                "right" to lined(room.right - 0.5f, (top + bottom) / 2),
+                "left" to lined(left + 0.5f, (top + bottom) / 2),
+                "right" to lined(right - 0.5f, (top + bottom) / 2),
                 "top" to lined(room.center.x, top + 0.5f),
                 "bottom" to lined(room.center.x, bottom - 0.5f)
             )

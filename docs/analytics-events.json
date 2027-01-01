@@ -10,18 +10,18 @@
     "bottom_nav_item_clicked": {
       "components": ["BottomNavigation"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's BottomNavigation sends no bottom_nav_item_clicked; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's BottomNavigation sends no bottom_nav_item_clicked; a follow-up of GAP-234."
+      "swiftui": "sent",
+      "compose": "sent"
     },
     "button_clicked": {
       "components": ["Button"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's Button sends no button_clicked; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's Button sends no button_clicked; a follow-up of GAP-234."
+      "swiftui": "sent",
+      "compose": "sent"
     },
     "category_selected": {
       "components": ["CategoryTile"],
-      "react": "Not sent yet: React's CategoryTile sends no category_selected; a follow-up of GAP-234.",
+      "react": "sent",
       "swiftui": "sent",
       "compose": "sent"
     },
@@ -38,22 +38,46 @@
       "compose": "sent"
     },
     "compass_reset": {
-      "components": ["MapControls", "MapControlsGroup"],
+      "components": ["MapControls"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's MapControls and MapControlsGroup send no compass_reset; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     },
     "date_range_changed": {
       "components": ["Calendar", "DateRangePicker"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's Calendar and DateRangePicker send no date_range_changed; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's Calendar and DateRangePicker send no date_range_changed; a follow-up of GAP-234."
+      "swiftui": "sent",
+      "compose": "sent"
     },
     "date_selected": {
       "components": ["Calendar", "DatePicker"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's Calendar and DatePicker send no date_selected; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's Calendar and DatePicker send no date_selected; a follow-up of GAP-234."
+      "swiftui": "sent",
+      "compose": "sent"
+    },
+    "dialog_closed": {
+      "components": ["Dialog"],
+      "react": "sent",
+      "swiftui": "sent",
+      "compose": "sent"
+    },
+    "dialog_opened": {
+      "components": ["Dialog"],
+      "react": "sent",
+      "swiftui": "Never sent: the app opens it, there is no trigger part.",
+      "compose": "Never sent: the app opens it, there is no trigger part."
+    },
+    "drawer_closed": {
+      "components": ["Drawer"],
+      "react": "sent",
+      "swiftui": "sent",
+      "compose": "sent"
+    },
+    "drawer_opened": {
+      "components": ["Drawer"],
+      "react": "sent",
+      "swiftui": "Never sent: the app opens it, there is no trigger part.",
+      "compose": "Never sent: the app opens it, there is no trigger part."
     },
     "entry_added": {
       "components": ["ChipInput"],
@@ -76,14 +100,14 @@
     "file_removed": {
       "components": ["FileUpload"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's FileUpload sends no file_removed; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's FileUpload sends no file_removed; a follow-up of GAP-234."
+      "swiftui": "sent",
+      "compose": "sent"
     },
     "files_selected": {
       "components": ["FileUpload"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's FileUpload sends no files_selected; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's FileUpload sends no files_selected; a follow-up of GAP-234."
+      "swiftui": "sent",
+      "compose": "sent"
     },
     "floor_selected": {
       "components": ["FloorSelector"],
@@ -100,29 +124,29 @@
     "link_clicked": {
       "components": ["Link"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's Link sends no link_clicked; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's Link sends no link_clicked; a follow-up of GAP-234."
+      "swiftui": "sent",
+      "compose": "sent"
     },
     "location_pin_clicked": {
       "components": ["LocationPin"],
       "react": "sent",
       "swiftui": "sent",
-      "compose": "Not sent yet: Compose's LocationPin sends no location_pin_clicked; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "location_pin_opened": {
       "components": ["LocationPin"],
       "react": "sent",
       "swiftui": "sent",
-      "compose": "Not sent yet: Compose's LocationPin sends no location_pin_opened; a follow-up of GAP-234."
+      "compose": "sent"
     },
     "menu_item_selected": {
       "components": ["ContextMenu", "Menu"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's ContextMenu and Menu send no menu_item_selected; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's ContextMenu and Menu send no menu_item_selected; a follow-up of GAP-234."
+      "swiftui": "sent",
+      "compose": "sent"
     },
     "my_location_triggered": {
-      "components": ["MapControls", "MapControlsGroup"],
+      "components": ["MapControls"],
       "react": "sent",
       "swiftui": "sent",
       "compose": "sent"
@@ -130,20 +154,20 @@
     "navigation_announced": {
       "components": ["A11y"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's A11y sends no navigation_announced; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's A11y sends no navigation_announced; a follow-up of GAP-234."
+      "swiftui": "sent",
+      "compose": "sent"
     },
     "option_removed": {
       "components": ["MultiSelect"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's MultiSelect sends no option_removed; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's MultiSelect sends no option_removed; a follow-up of GAP-234."
+      "swiftui": "sent",
+      "compose": "sent"
     },
     "option_selected": {
-      "components": ["Combobox"],
+      "components": ["Combobox", "MultiSelect", "TreeSelect"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's Combobox sends no option_selected; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's Combobox sends no option_selected; a follow-up of GAP-234."
+      "swiftui": "sent",
+      "compose": "sent"
     },
     "otp_code_completed": {
       "components": ["OTPInput"],
@@ -187,6 +211,12 @@
       "swiftui": "sent",
       "compose": "sent"
     },
+    "point_moved": {
+      "components": ["RoutingInputGroup"],
+      "react": "sent",
+      "swiftui": "sent",
+      "compose": "sent"
+    },
     "point_removed": {
       "components": ["RoutingInputGroup"],
       "react": "sent",
@@ -208,8 +238,8 @@
     "rating_changed": {
       "components": ["Rating"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's Rating sends no rating_changed; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's Rating sends no rating_changed; a follow-up of GAP-234."
+      "swiftui": "sent",
+      "compose": "sent"
     },
     "route_requested": {
       "components": ["SaveLocationCard"],
@@ -238,8 +268,8 @@
     "segmented_control_toggled": {
       "components": ["SegmentedControl"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's SegmentedControl sends no segmented_control_toggled; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's SegmentedControl sends no segmented_control_toggled; a follow-up of GAP-234."
+      "swiftui": "sent",
+      "compose": "sent"
     },
     "select_value_changed": {
       "components": ["Select"],
@@ -250,8 +280,8 @@
     "selection_cleared": {
       "components": ["Combobox", "MultiSelect"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's Combobox and MultiSelect send no selection_cleared; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's Combobox and MultiSelect send no selection_cleared; a follow-up of GAP-234."
+      "swiftui": "sent",
+      "compose": "sent"
     },
     "slider_value_changed": {
       "components": ["Slider"],
@@ -262,17 +292,17 @@
     "split_button_main_clicked": {
       "components": ["SplitButton"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's SplitButton sends no split_button_main_clicked; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's SplitButton sends no split_button_main_clicked; a follow-up of GAP-234."
+      "swiftui": "sent",
+      "compose": "sent"
     },
     "split_button_menu_item_clicked": {
       "components": ["SplitButton"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's SplitButton sends no split_button_menu_item_clicked; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's SplitButton sends no split_button_menu_item_clicked; a follow-up of GAP-234."
+      "swiftui": "sent",
+      "compose": "sent"
     },
     "step_free_toggled": {
-      "components": ["MapControls", "MapControlsGroup"],
+      "components": ["MapControls"],
       "react": "sent",
       "swiftui": "sent",
       "compose": "sent"
@@ -292,20 +322,20 @@
     "tag_removed": {
       "components": ["Tag"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's Tag sends no tag_removed; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's Tag sends no tag_removed; a follow-up of GAP-234."
+      "swiftui": "sent",
+      "compose": "sent"
     },
     "time_selected": {
       "components": ["TimePicker"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's TimePicker sends no time_selected; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's TimePicker sends no time_selected; a follow-up of GAP-234."
+      "swiftui": "sent",
+      "compose": "sent"
     },
     "toast_shown": {
       "components": ["Toast"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's Toast sends no toast_shown; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's Toast sends no toast_shown; a follow-up of GAP-234."
+      "swiftui": "sent",
+      "compose": "sent"
     },
     "toggle_pressed": {
       "components": ["ToggleButton"],
@@ -316,8 +346,8 @@
     "wayfinding_card_closed": {
       "components": ["WayfindingCard"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's WayfindingCard sends no wayfinding_card_closed; a follow-up of GAP-234.",
-      "compose": "Not sent yet: Compose's WayfindingCard sends no wayfinding_card_closed; a follow-up of GAP-234."
+      "swiftui": "sent",
+      "compose": "sent"
     },
     "wayfinding_route_swapped": {
       "components": ["WayfindingInputRow"],
@@ -326,15 +356,15 @@
       "compose": "sent"
     },
     "zoom_in": {
-      "components": ["MapControls", "MapControlsGroup"],
+      "components": ["MapControls"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's MapControls and MapControlsGroup send no zoom_in; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     },
     "zoom_out": {
-      "components": ["MapControls", "MapControlsGroup"],
+      "components": ["MapControls"],
       "react": "sent",
-      "swiftui": "Not sent yet: SwiftUI's MapControls and MapControlsGroup send no zoom_out; a follow-up of GAP-234.",
+      "swiftui": "sent",
       "compose": "sent"
     }
   }

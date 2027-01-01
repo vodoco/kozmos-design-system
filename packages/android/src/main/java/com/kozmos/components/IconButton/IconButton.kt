@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.Dp
 import com.kozmos.components.button.KozmosButtonEmotion
 import com.kozmos.components.button.emotionPrimaryFill
 import com.kozmos.components.button.emotionSecondaryForeground
+import com.kozmos.components.button.kozmosButtonClick
 
 enum class KozmosIconButtonVariant {
     Default,
@@ -129,6 +130,7 @@ fun KozmosIconButton(
     loadingLabel: String = "Loading",
     emotion: KozmosButtonEmotion? = null
 ) {
+    val press = kozmosButtonClick(variant.name.lowercase(), emotion, enabled && !isLoading, onClick)
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val shape = LocalKozmosIconButtonShape.current
     // The count is read with the button's name, as React's "Help, 3".
@@ -197,7 +199,7 @@ fun KozmosIconButton(
     when (variant) {
         KozmosIconButtonVariant.Outline -> {
             OutlinedIconButton(
-                onClick = onClick,
+                onClick = press,
                 modifier = rootModifier,
                 enabled = enabled && !isLoading,
                 interactionSource = source,
@@ -219,7 +221,7 @@ fun KozmosIconButton(
         KozmosIconButtonVariant.Ghost, KozmosIconButtonVariant.Link, KozmosIconButtonVariant.Ai -> {
             // On Kozmos's own surface: Material's is a circle, and takes no shape.
             KozmosClickableSurface(
-                onClick = onClick,
+                onClick = press,
                 modifier = rootModifier,
                 enabled = enabled && !isLoading,
                 shape = shape,
@@ -256,7 +258,7 @@ fun KozmosIconButton(
                 // no ripple over the fill on any Material version, React's
                 // ring for focus, and a quick tap still drawn pressed.
                 KozmosFillSurface(
-                    onClick = onClick,
+                    onClick = press,
                     modifier = rootModifier,
                     enabled = enabled && !isLoading,
                     shape = shape,
@@ -272,7 +274,7 @@ fun KozmosIconButton(
                 // surface so its line is on the 44 square: on the modifier of
                 // Material's button it ran round the 48 touch target.
                 KozmosClickableSurface(
-                    onClick = onClick,
+                    onClick = press,
                     modifier = rootModifier,
                     enabled = enabled && !isLoading,
                     shape = shape,

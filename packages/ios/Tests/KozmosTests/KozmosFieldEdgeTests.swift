@@ -55,6 +55,10 @@ final class KozmosFieldEdgeTests: XCTestCase {
         Field(file: "AIInputBar/AIInputBar.swift") {
             AnyView(KozmosAIInputBar(text: .constant($0), onSubmit: { _ in }, placeholder: $1))
         },
+        Field(file: "RoutingInputGroup/RoutePoints.swift") {
+            AnyView(KozmosRoutingInputGroup(points: [KozmosRoutePoint(id: "stop", value: "", placeholder: $1)], editingPointId: "stop", query: $0,
+                                            onPointChange: { _, _ in }, onEditPoint: { _ in }))
+        },
         Field(file: "WayfindingCard/WayfindingCard.swift") {
             AnyView(KozmosWayfindingInputRow(originValue: .constant($0), destinationValue: .constant($0),
                                           originPlaceholder: $1, destinationPlaceholder: $1, onSwap: {}))
@@ -79,7 +83,9 @@ final class KozmosFieldEdgeTests: XCTestCase {
 
     /// A field added to the package is added here too. OTPInput's cells draw
     /// their own digits. A value of the colour picker's is in the middle of
-    /// its box, which `KozmosColorPickerValueFieldTests` reads.
+    /// its box, which `KozmosColorPickerValueFieldTests` reads. FieldState's
+    /// draws a read-only password's dots alone, whose place
+    /// `KozmosPasswordInputReadOnlyTests` reads, right to left too.
     @MainActor func testEveryTextFieldInThePackageIsReadHere() throws {
         let components = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .appendingPathComponent("../../Sources/Components").standardizedFileURL
@@ -93,7 +99,7 @@ final class KozmosFieldEdgeTests: XCTestCase {
             }
         }
         let read = Set(Self.fields.map(\.file))
-        XCTAssertEqual(files.subtracting(read).sorted(), ["ColorPicker/ColorPickerValueField.swift", "OTPInput/OTPInput.swift"], "text fields whose words' edge no test reads")
+        XCTAssertEqual(files.subtracting(read).sorted(), ["ColorPicker/ColorPickerValueField.swift", "FieldWrapper/FieldState.swift", "OTPInput/OTPInput.swift"], "text fields whose words' edge no test reads")
     }
 
     // MARK: - Reading

@@ -42,6 +42,12 @@ In Vue it also takes a template ref on a component.
 - The control is never moved, and its press is its own: the dot takes no pointer.
 - A virtual element and a rect are marked at their top corner, and have no hover or focus to answer.
 
+In SwiftUI it is a modifier on the control, `.kozmosHotspot(visible:)`, and takes no target: the dot goes
+where the control goes and leaves with it.
+
+In Compose it is a modifier on the control, `Modifier.kozmosHotspot(visible)`, and takes no target: the
+dot goes where the control goes and leaves with it.
+
 ## In a tour
 
 Give the hotspot and the step the same ref. The dot is drawn over the step's dim, and under its card,
@@ -57,6 +63,12 @@ not load one.
 In the theme's portal, at the popovers' order, so a Dialog or a Menu opened after it covers it. In a
 modal (Dialog, Drawer, BottomSheet) it is drawn in the modal's content, as Backdrop is. It is not in
 the server's HTML.
+
+In SwiftUI it is drawn over everything on its screen, and a KozmosDialog, a KozmosDrawer, a sheet or a
+menu covers it. A panel of your own that slides over the control does not: pass `visible: false` then.
+
+In Compose it is drawn over everything in its window, and a Dialog, a Drawer, a BottomSheet or a Menu is
+a window over it. A panel of your own that slides over the control is not: pass `visible = false` then.
 
 ## Accessibility
 
@@ -106,5 +118,73 @@ const open = ref(true)
   </KozmosTourStep>
 </template>
     `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+// The dot is a modifier on the control itself. The step says what to press.
+struct DrawARoom: View {
+    @State private var open = true
+
+    var body: some View {
+        VStack {
+            KozmosButton("Draw a room") { open = false }
+                .kozmosTourTarget("room")
+                .kozmosHotspot(visible: open)
+            Spacer()
+        }
+        .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .kozmosTourStep(open: open, target: "room") {
+            KozmosTourStep(
+                title: "Draw a room",
+                body: "Press each corner of the room, then press the first again.",
+                onNext: { open = false }
+            )
+        }
+    }
+}
+`}
+    kotlin={`
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.kozmos.components.button.KozmosButton
+import com.kozmos.components.hotspot.kozmosHotspot
+import com.kozmos.components.tourstep.KozmosTourStep
+import com.kozmos.components.tourstep.kozmosTourTarget
+import com.kozmos.components.tourstep.rememberKozmosTourTarget
+
+// The dot is a modifier on the control itself. The step says what to press.
+@Composable
+fun DrawARoom() {
+    val room = rememberKozmosTourTarget()
+    var open by remember { mutableStateOf(true) }
+    Box(Modifier.fillMaxSize()) {
+        KozmosButton(
+            onClick = { open = false },
+            modifier = Modifier
+                .padding(16.dp)
+                .kozmosTourTarget(room)
+                .kozmosHotspot(visible = open)
+        ) { Text("Draw a room") }
+        KozmosTourStep(
+            title = "Draw a room",
+            open = open,
+            target = room,
+            body = "Press each corner of the room, then press the first again.",
+            onNext = { open = false }
+        )
+    }
+}
+`}
 
 />

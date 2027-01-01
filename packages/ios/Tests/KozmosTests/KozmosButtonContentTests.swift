@@ -119,6 +119,18 @@ final class KozmosButtonContentTests: XCTestCase {
         XCTAssertEqual(with.largestDifference(from: without), 0)
     }
 
+    /// GAP-399: a named icon is the size the call gives it, and 20 where it
+    /// gives none, as before. The button is that much narrower or wider.
+    @MainActor func testALeadingIconIsTheSizeItIsGiven() async throws {
+        let icon = "navigation-pointer-01"
+        let before = try await paint(KozmosButton("Go", leadingIconName: icon, action: {}))
+        for (size, points) in [(KozmosIconSize.xs, 12.0), (.sm, 16), (.md, 20), (.lg, 24)] {
+            let button = try await paint(KozmosButton("Go", leadingIconName: icon, leadingIconSize: size) {})
+            XCTAssertEqual(button.width - before.width, points - 20, accuracy: 0.5, "\(size)")
+            XCTAssertEqual(button.height, before.height, accuracy: 0.5, "\(size)")
+        }
+    }
+
     @MainActor func testTranslatedIconLabelGrowsWithoutWideningItsContainer() async throws {
         for direction in [LayoutDirection.leftToRight, .rightToLeft] {
             let frame = try await paint(KozmosButton("Wegbeschreibung zu diesem Ziel anzeigen",

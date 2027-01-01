@@ -35,6 +35,10 @@ system has no disabled submenu. What is in a submenu is words alone, and cannot 
 shortcut and its icon; TalkBack says that it is disabled, and a press on it leaves the menu open. `inset = true` starts
 an item's words 32 in, where a ticked item's do, and `KozmosMenuContent(labelInset = true)` the label's.
 
+A submenu, an item's `submenuItems` in a menu of `KozmosMenuContentType.Submenu`, opens in the menu's own place, under a
+row that goes back to the whole menu, as Android's Back does (decision 342). `onItemClick` hears of the item picked in
+it, with the words of the row it is under as its `parent`.
+
 ## A disabled item
 
 A disabled `MenuItem` takes no pointer and the arrow keys pass over it, so no tooltip can say why it is unavailable (decision 123). Either:

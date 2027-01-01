@@ -123,6 +123,7 @@ public struct KozmosMapControlButton<Icon: View>: View {
     /// False under a `.disabled` set round the control: drawn as
     /// `isDisabled` is.
     @Environment(\.isEnabled) private var isEnabled
+    @KozmosGenericClick private var tellClick
 
     @StateObject private var reveal = KozmosRevealOnChange()
 
@@ -305,7 +306,10 @@ public struct KozmosMapControlButton<Icon: View>: View {
         let shown = shownPresentation
         let shape = surfaceShape
 
-        Button(action: action) {
+        Button {
+            tellClick(emphasis == .filled && pressed == true ? "default" : "ghost")
+            action()
+        } label: {
             KozmosButtonInteractionReader { isPressed, isFocused in
                 let surface = surfaceColor(isPressed: isPressed, isFocused: isFocused)
                 // As wide as its mark and its words, in either presentation,

@@ -392,7 +392,8 @@ private val options = listOf(
     }) { Option(it) }
 )
 
-@Composable private fun Preview(state: String) = Phone {
+/** From side to side of the phone, as the panel is in its sheet: two ways share the row of a narrower one (GAP-653). */
+@Composable private fun Preview(state: String) = Phone(width = 402, window = 402) {
     val status = when (state) {
         "waiting" -> KozmosRouteReadiness.Calculating
         "failed" -> KozmosRouteReadiness.Error

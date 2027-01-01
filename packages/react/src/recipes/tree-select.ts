@@ -33,7 +33,9 @@ export const TREE_SELECT_ROOM_STYLE = {
 } as const;
 /**
  * The path's box: one line, cut at its end, which is the path's start, as the
- * box runs against the interface's direction and the path in it does not.
+ * box runs against the interface's direction and the path in it does not. Each
+ * name is a `bdi` of its own: names in letters that run the other way would
+ * otherwise join into one run, with the choice at the end that is cut.
  */
 export const TREE_SELECT_PATH_CLASS = "truncate";
 export const treeSelectPathDir = (dir: "ltr" | "rtl") =>

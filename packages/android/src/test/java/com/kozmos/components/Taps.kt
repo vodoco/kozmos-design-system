@@ -27,14 +27,15 @@ enum class Press { Finger, Pointer }
 
 /**
  * One press, down and up, at [at] in the view's pixels. [landed] is when the
- * finger came down, which a busy app is told later than it happened.
+ * finger came down, which a busy app is told later than it happened. [on] is
+ * the view it lands on: a window over the page's own, as [dialogWindows] finds it.
  */
-suspend fun LiveSemantics.press(at: Offset, how: Press, landed: Long = SystemClock.uptimeMillis()) {
+suspend fun LiveSemantics.press(at: Offset, how: Press, landed: Long = SystemClock.uptimeMillis(), on: View = view) {
     // Drawn in software from here on: on layoutlib's hardware renderer a
     // Material ripple takes the renderer down once a press lands ("The
     // Android framework has encountered a fatal error").
-    view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
-    (view.parent as? View)?.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+    on.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+    (on.parent as? View)?.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
     val down = landed
     for ((action, time) in listOf(MotionEvent.ACTION_DOWN to down, MotionEvent.ACTION_UP to down + 50)) {
         val event = when (how) {
@@ -46,7 +47,7 @@ suspend fun LiveSemantics.press(at: Offset, how: Press, landed: Long = SystemClo
                 0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0
             )
         }
-        view.dispatchTouchEvent(event)
+        on.dispatchTouchEvent(event)
         event.recycle()
         frames(2)
     }

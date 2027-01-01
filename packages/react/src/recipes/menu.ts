@@ -8,13 +8,13 @@
  * (`recipes.framework-free.test.ts`).
  */
 
-import type { ButtonVariant } from "./button";
+import type { ButtonSize, ButtonVariant } from "./button";
 import { POPPED_LIST_CLASS } from "./popped-list";
 
 export const menuContentClass = `z-50 min-w-32 overflow-hidden rounded-control border bg-popover p-3 ${POPPED_LIST_CLASS}`;
 
 export const menuSubTriggerClass =
-  "kozmos-menu-row flex cursor-default select-none items-center rounded-marker px-2 py-1.5 text-sm outline-none focus:bg-accent data-[state=open]:bg-accent data-[disabled]:pointer-events-none data-[disabled]:text-disabled-foreground";
+  "kozmos-menu-row flex cursor-default select-none items-center rounded-marker px-2 py-1.5 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:text-disabled-foreground";
 
 export const menuItemClass =
   "kozmos-menu-row relative flex cursor-default select-none items-center rounded-marker px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:text-disabled-foreground";
@@ -117,20 +117,34 @@ export function openContextMenuAt(item: HTMLElement) {
 }
 
 /** SplitButton's box, its two halves and an item's icon (GAP-168). */
-export const SPLIT_BUTTON_CLASS = "inline-flex rounded-control";
+export const SPLIT_BUTTON_CLASS = "inline-flex";
+/** Its corner is its halves', which each take their size's (decision 333). */
+const splitButtonCornerClass = (size: ButtonSize | null | undefined) =>
+  size === "lg"
+    ? "rounded-control"
+    : size === "sm"
+      ? "rounded-control-sm"
+      : size === "icon"
+        ? "rounded-icon-control"
+        : "rounded-control-md";
 /**
- * The box's classes for a variant. Ghost and link have no fill and no edge,
+ * The box's classes for a variant and a size. Ghost and link have no fill and no edge,
  * so the line between their halves stood alone on the page: a thin pale edge
  * goes round the pair (decision 327). The other variants have a fill, a glass
  * or an edge of their own; the assistant's colours go round the pair too, not
  * round each half (GAP-532).
  */
-export const splitButtonClass = (variant: ButtonVariant | null | undefined) =>
-  variant === "ghost" || variant === "link"
-    ? `${SPLIT_BUTTON_CLASS} kozmos-split-button-edge`
+export const splitButtonClass = (
+  variant: ButtonVariant | null | undefined,
+  size: ButtonSize | null | undefined,
+) => {
+  const box = `${SPLIT_BUTTON_CLASS} ${splitButtonCornerClass(size)}`;
+  return variant === "ghost" || variant === "link"
+    ? `${box} kozmos-split-button-edge`
     : variant === "ai"
-      ? `${SPLIT_BUTTON_CLASS} kozmos-split-button-ai`
-      : SPLIT_BUTTON_CLASS;
+      ? `${box} kozmos-split-button-ai`
+      : box;
+};
 /**
  * The main half. The line between the halves is its inline-end edge, on the
  * fill in the words' own colour at .32, so it shows on every variant, in

@@ -40,14 +40,66 @@ and 4, `md` 96 and 8 (the default), `lg` 128 and 12, the layout spacing tokens 6
 emotion's text colour, so `themed` is theme 600, the bar's own fill. Every tone reads 4.8:1
 or more on the track in light and 5.18:1 or more in dark:
 
-| Tone | Light, on the track | Dark, on the track |
-| --- | --- | --- |
-| `themed` | 4.91:1 | 5.18:1 |
-| `neutral` | 4.80:1 | 6.51:1 |
-| `success` | 5.59:1 | 14.83:1 |
-| `informative` | 5.43:1 | 11.34:1 |
-| `alert` | 5.89:1 | 15.40:1 |
-| `danger` | 5.47:1 | 6.76:1 |
+<div
+  className="kozmos-docs-properties"
+  role="region"
+  aria-label="Contrast of the tones"
+  tabIndex={0}
+>
+<table>
+  <thead>
+    <tr>
+      <th>Tone</th>
+      <th>Light, on the track</th>
+      <th>Dark, on the track</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>
+        <code>themed</code>
+      </td>
+      <td>4.91:1</td>
+      <td>5.18:1</td>
+    </tr>
+    <tr>
+      <td>
+        <code>neutral</code>
+      </td>
+      <td>4.80:1</td>
+      <td>6.51:1</td>
+    </tr>
+    <tr>
+      <td>
+        <code>success</code>
+      </td>
+      <td>5.59:1</td>
+      <td>14.83:1</td>
+    </tr>
+    <tr>
+      <td>
+        <code>informative</code>
+      </td>
+      <td>5.43:1</td>
+      <td>11.34:1</td>
+    </tr>
+    <tr>
+      <td>
+        <code>alert</code>
+      </td>
+      <td>5.89:1</td>
+      <td>15.40:1</td>
+    </tr>
+    <tr>
+      <td>
+        <code>danger</code>
+      </td>
+      <td>5.47:1</td>
+      <td>6.76:1</td>
+    </tr>
+  </tbody>
+</table>
+</div>
 
 `label` is what the ring shows: "11 Levels Added in total", or a percentage.
 `labelPlacement="center"`, the default, lays it out inside the square the hole holds;

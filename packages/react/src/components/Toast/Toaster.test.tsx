@@ -7,7 +7,9 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { AnalyticsProvider, type AnalyticsEvent } from "../../utils/analytics";
 import { ThemeProvider } from "../ThemeProvider/ThemeProvider";
 import { Dialog, DialogContent, DialogTitle } from "../Dialog/Dialog";
 import { Toaster, toast } from "./Toaster";
@@ -43,6 +45,93 @@ function Page({ children }: { children?: React.ReactNode }) {
     </ThemeProvider>
   );
 }
+
+describe("toast_shown", () => {
+  // Radix tells of a toast closing, never of one appearing, so until
+  // 2026-12-31 the event the table marks sent was sent for no toast.
+  const recorded = () => {
+    const events: AnalyticsEvent[] = [];
+    const wrap = (children: React.ReactNode) => (
+      <StrictMode>
+        <AnalyticsProvider
+          batchDelayMs={0}
+          onDispatch={(batch) => events.push(...batch)}
+        >
+          {children}
+        </AnalyticsProvider>
+      </StrictMode>
+    );
+    return { events, wrap };
+  };
+  const told = (events: AnalyticsEvent[]) =>
+    events.map(({ component, eventName, properties }) => ({
+      component,
+      eventName,
+      properties,
+    }));
+  const SHOWN = {
+    component: "Toast",
+    eventName: "toast_shown",
+    properties: undefined,
+  };
+
+  it("is sent once for each toast that appears, with none of its words", async () => {
+    const { events, wrap } = recorded();
+    const { rerender } = render(wrap(<Page />));
+    expect(told(events)).toEqual([]);
+    const id = show("Saved", { duration: Infinity });
+    await waitFor(() => expect(told(events)).toEqual([SHOWN]));
+    // Drawn again, and closed, it has not appeared again.
+    rerender(wrap(<Page />));
+    act(() => toast.dismiss(id));
+    await waitFor(() => expect(toasts()).toHaveLength(0));
+    show("Could not save", { tone: "critical", duration: Infinity });
+    await waitFor(() => expect(told(events)).toEqual([SHOWN, SHOWN]));
+    expect(JSON.stringify(events)).not.toMatch(/save/i);
+  });
+
+  it("waits for a toast the queue holds back", async () => {
+    const { events, wrap } = recorded();
+    render(
+      wrap(
+        <ThemeProvider theme="light">
+          <Toaster limit={1} />
+        </ThemeProvider>,
+      ),
+    );
+    const first = show("Saved", { duration: Infinity });
+    show("Published", { duration: Infinity });
+    await waitFor(() => expect(told(events)).toEqual([SHOWN]));
+    act(() => toast.dismiss(first));
+    await screen.findByText("Published");
+    await waitFor(() => expect(told(events)).toEqual([SHOWN, SHOWN]));
+  });
+
+  it("is sent each time a hand-made toast opens, and never as it closes", async () => {
+    const { events, wrap } = recorded();
+    const onOpenChange = vi.fn();
+    const page = (open: boolean) =>
+      wrap(
+        <ToastProvider>
+          <Toast open={open} onOpenChange={onOpenChange} duration={Infinity}>
+            <ToastTitle>Saved</ToastTitle>
+          </Toast>
+          <ToastViewport />
+        </ToastProvider>,
+      );
+    const { rerender } = render(page(false));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(told(events)).toEqual([]);
+    rerender(page(true));
+    await waitFor(() => expect(told(events)).toEqual([SHOWN]));
+    rerender(page(false));
+    rerender(page(true));
+    await waitFor(() => expect(told(events)).toEqual([SHOWN, SHOWN]));
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+});
 
 describe("toast() and Toaster", () => {
   it("draws a toast from a call, in the provider's portal, with its words", async () => {

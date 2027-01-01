@@ -12,6 +12,16 @@ enum KozmosPartMotion {
         reduceMotion ? nil : standard.animation(duration: opening ? 0.3 : 0.2)
     }
 
+    /// A bottom sheet is a drawer at the foot, and fades where a drawer comes at
+    /// once: it covers the app's bars.
+    static func bottomSheet(opening: Bool, reduceMotion: Bool) -> Animation {
+        reduceMotion ? ease.animation(duration: bottomSheetLeaves) : standard.animation(duration: opening ? bottomSheetArrives : bottomSheetLeaves)
+    }
+
+    /// How long one takes to come and to go, its scrim with it.
+    static let bottomSheetArrives: TimeInterval = 0.3
+    static let bottomSheetLeaves: TimeInterval = 0.2
+
     static func dialog(reduceMotion: Bool) -> Animation? {
         reduceMotion ? nil : ease.animation(duration: 0.3)
     }

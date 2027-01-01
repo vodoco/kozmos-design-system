@@ -57,12 +57,47 @@ A composed tree has three parts:
 - **The groups:** an expanded parent's children go in a `<div role="group">`
   right after its row, at `depth` one more.
 
-| Row prop   | What it gives the row                                    |
-| ---------- | -------------------------------------------------------- |
-| `depth`    | The indent, and `aria-level`, one more (0 is level 1)    |
-| `expanded` | `aria-expanded`, on `TreeParentItemRow` only             |
-| `selected` | `aria-selected`, and the selected fill                   |
-| `disabled` | `aria-disabled`, and the row in the disabled grey         |
+<div
+  className="kozmos-docs-properties"
+  role="region"
+  aria-label="What a row takes"
+  tabIndex={0}
+>
+<table>
+  <thead>
+    <tr>
+      <th>Row prop</th>
+      <th>What it gives the row</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>
+        <code>depth</code>
+      </td>
+      <td>The indent, and <code>aria-level</code>, one more (0 is level 1)</td>
+    </tr>
+    <tr>
+      <td>
+        <code>expanded</code>
+      </td>
+      <td><code>aria-expanded</code>, on <code>TreeParentItemRow</code> only</td>
+    </tr>
+    <tr>
+      <td>
+        <code>selected</code>
+      </td>
+      <td><code>aria-selected</code>, and the selected fill</td>
+    </tr>
+    <tr>
+      <td>
+        <code>disabled</code>
+      </td>
+      <td><code>aria-disabled</code>, and the row in the disabled grey</td>
+    </tr>
+  </tbody>
+</table>
+</div>
 
 ```tsx
 <Tree ariaLabel="Map content">
@@ -192,7 +227,8 @@ Pointr Cloud's Map Content tree holds thousands of items under a level, in secti
 - **Meta below the name:** `metaPlacement="below"` (on Tree, or a row of its own) draws a row's `meta` on a line under
   its name, so the name keeps the row's width: 'Bean & Leaf Café' whole, with 'Changes awaiting publish' under it
   (GAP-107). `"inline"`, the default, keeps the meta after the name. The line stands 4 under the name at every density,
-  so a Tag there does not touch it. Compose's stand so too.
+  so a Tag there does not touch it. Compose's stand so too. In SwiftUI, at the accessibility text sizes, a `meta` with
+  no room beside its name goes under it on its own.
 
 <Canvas>
   <Story of={TreeStories.SectionsAndRanges} />
@@ -486,6 +522,15 @@ as an item of its own: a tap, Space and Return open and close it. VoiceOver hear
 Collapsed" after its name and TalkBack "Not checked, Disabled, Collapsed", and both can still open it. VoiceOver does not
 say it is dimmed, as the web's is: on iOS a dimmed row takes no double tap, and this one opens at it.
 
+SwiftUI has no state of its own for an open or a mixed row, so VoiceOver hears it in words, English by default. Give
+the app's own with `stateLabels: KozmosTreeStateLabels(checked:unchecked:mixed:checkDisabled:expanded:collapsed:expand:collapse:)`;
+`expand` and `collapse` name a checkable parent's action.
+
+Compose takes the same `stateLabels`, on `KozmosTree`, `KozmosTreeItem` and `KozmosTreeSelect`, with `selected` too, which
+TalkBack hears as "Selected, Expanded" on a parent, and `showMenu`, the name of the long press that opens a row's
+`contextMenu`. Given, every row says them. Without them a parent says its own in English,
+"Not checked, Collapsed", and any other row what Android says of a checkbox, in the phone's language.
+
 <Canvas>
   <Story of={TreeStories.CheckDisabled} />
 </Canvas>
@@ -625,10 +670,38 @@ the hover fill at full strength and hover is half of it (decision 173), as with 
 inside the band. `rowFill="inset"`, the default, keeps the pill with the control's corners inside the row, for a
 navigation tree. Rows composed as children take it from the Tree, and `TreeItemRow` takes `rowFill` of its own.
 
-| `rowFill`           | Selected and hover                                         | For                         |
-| ------------------- | ---------------------------------------------------------- | --------------------------- |
-| `"inset"` (default) | A pill with the control's corners, inside the row's inset  | A navigation tree           |
-| `"band"`            | A band with no corners, the tree's full width and `bleed`  | A list of records, Map Content |
+<div
+  className="kozmos-docs-properties"
+  role="region"
+  aria-label="Band rows"
+  tabIndex={0}
+>
+<table>
+  <thead>
+    <tr>
+      <th>
+        <code>rowFill</code>
+      </th>
+      <th>Selected and hover</th>
+      <th>For</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>"inset"</code> (default)</td>
+      <td>A pill with the control's corners, inside the row's inset</td>
+      <td>A navigation tree</td>
+    </tr>
+    <tr>
+      <td>
+        <code>"band"</code>
+      </td>
+      <td>A band with no corners, the tree's full width and <code>bleed</code></td>
+      <td>A list of records, Map Content</td>
+    </tr>
+  </tbody>
+</table>
+</div>
 
 SwiftUI's `KozmosTree(rowFill: .band)` and Compose's `KozmosTree(rowFill = KozmosTreeRowFill.Band)` draw the same, and
 their default is the same inset pill on the control radius (16), inside the bleed. Until 0.17.0 Compose drew a selected
@@ -638,7 +711,7 @@ row square and across the bleed; it now draws React's pill unless asked for the 
 With `divided`, an open row stands on a surface of its own, and the selected fill is only 1.13:1 against it in light and
 1.49:1 in dark. So a divided tree's selected band also has a mark at its start (GAP-329): NavigationItem's bar on a rail, 2
 wide and the row's height, in the theme's colour, 5.57:1 against an open row in light and 5.72:1 in dark. The fill stays
-what it is everywhere else (decision 173). Only React and Vue draw the mark so far.
+what it is everywhere else (decision 173). Every platform draws the mark.
 
 <Canvas>
   <Story of={TreeStories.BandRows} />

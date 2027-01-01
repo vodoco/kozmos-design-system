@@ -90,6 +90,7 @@ import com.kozmos.tokens.kozmosTextStyle
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonEmotion
 import com.kozmos.components.button.KozmosButtonVariant
+import com.kozmos.components.button.KozmosWithoutGenericClick
 import com.kozmos.components.surface.KozmosCorner
 import com.kozmos.components.surface.kozmosDrawnHeight
 import com.kozmos.components.surface.kozmosInsideEdge
@@ -961,15 +962,17 @@ private fun KozmosPOIResultActionButton(
     showsNavigationIcon: Boolean,
     onClick: () -> Unit
 ) {
-    KozmosButton(
-        onClick = onClick,
-        modifier = Modifier.kozmosDrawnHeight(),
-        enabled = enabled,
-        variant = if (entry.primary) KozmosButtonVariant.Default else KozmosButtonVariant.Outline,
-        emotion = if (entry.primary) KozmosButtonEmotion.Themed else KozmosButtonEmotion.Neutral,
-    ) {
-        if (showsNavigationIcon) KozmosIcon("navigation-pointer-01")
-        Text(text = entry.label)
+    KozmosWithoutGenericClick {
+        KozmosButton(
+            onClick = onClick,
+            modifier = Modifier.kozmosDrawnHeight(),
+            enabled = enabled,
+            variant = if (entry.primary) KozmosButtonVariant.Default else KozmosButtonVariant.Outline,
+            emotion = if (entry.primary) KozmosButtonEmotion.Themed else KozmosButtonEmotion.Neutral,
+        ) {
+            if (showsNavigationIcon) KozmosIcon("navigation-pointer-01")
+            Text(text = entry.label)
+        }
     }
 }
 
@@ -985,16 +988,18 @@ private fun KozmosPOIResultHostActionButton(
     enabled: Boolean,
     onClick: () -> Unit
 ) {
-    KozmosButton(
-        onClick = onClick,
-        modifier = Modifier.kozmosDrawnHeight(),
-        enabled = enabled,
-        variant = KozmosButtonVariant.Outline,
-        emotion = KozmosButtonEmotion.Neutral,
-    ) {
-        val iconName = entry.iconName
-        if (iconName != null && knownIconVector(iconName) != null) KozmosIcon(iconName)
-        Text(text = entry.label)
+    KozmosWithoutGenericClick {
+        KozmosButton(
+            onClick = onClick,
+            modifier = Modifier.kozmosDrawnHeight(),
+            enabled = enabled,
+            variant = KozmosButtonVariant.Outline,
+            emotion = KozmosButtonEmotion.Neutral,
+        ) {
+            val iconName = entry.iconName
+            if (iconName != null && knownIconVector(iconName) != null) KozmosIcon(iconName)
+            Text(text = entry.label)
+        }
     }
 }
 

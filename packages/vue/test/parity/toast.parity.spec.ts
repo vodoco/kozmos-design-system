@@ -525,6 +525,20 @@ describe(
       await press(button("Undo")!);
       await settle();
       expect(read(events.vue)).toEqual(read(events.react));
+      // Each toast once, and none of its words.
+      expect(
+        events.vue.map(({ component, eventName, properties }) => ({
+          component,
+          eventName,
+          properties,
+        })),
+      ).toEqual(
+        OPEN.items.map(() => ({
+          component: "Toast",
+          eventName: "toast_shown",
+          properties: undefined,
+        })),
+      );
     });
   },
 );

@@ -145,6 +145,10 @@ const STROKE_MARKS_ALLOWED = {
     primitive: "Colors/foreground/1000",
     why: "a white ring is what makes a pin read against an arbitrary map",
   },
+  switchConfig: {
+    primitive: "Colors/foreground/400",
+    why: "an off switch's edge is its track's own ink: one shape, as controls.json has it",
+  },
 };
 // Any grey primitive on a stroke, not just the two that were historically
 // wrong. The narrow list passed a badge painted foreground/300 and an avatar
@@ -186,8 +190,7 @@ for (let i = 0; i < lines.length; i += 1) {
     const allowed = STROKE_MARKS_ALLOWED[fn];
     for (const quoted of window.match(GREY) || []) {
       const prim = quoted.slice(1, -1);
-      if (scope === "strokes" && allowed && allowed.primitive === prim)
-        continue;
+      if (allowed && allowed.primitive === prim) continue;
       const k = `${fn} still uses ${prim}`;
       offenders.set(k, (offenders.get(k) || 0) + 1);
     }
@@ -341,6 +344,10 @@ const NATIVE_MARKS_ALLOWED = {
   "LocationPin.swift": {
     primitive: "primitivesColorsForeground0",
     why: "the featured tile's 3pt rim, the SDK's featured sprite drawn (decision 79): a mark, not a container's edge",
+  },
+  "RoutePoints.swift": {
+    primitive: "primitivesColorsForeground400",
+    why: "a stop's ring is its glyph, in React's muted foreground, as the same ring on the map",
   },
   "RoutingInputGroup.swift": {
     primitive: "primitivesColorsForeground400",

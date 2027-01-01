@@ -231,7 +231,8 @@
    land on a field in WebKit; only these rules do. Measured by
    scripts/check-field-styles.mjs in all three engines. */
 @kozmos-owned {
-  /* OTPInput: each cell a 44 square at any density, the digit centred. */
+  /* OTPInput: each cell a square as tall as a field is at the density, 44
+     and 40 in compact (GAP-146), the digit centred. */
   .kozmos-input.kozmos-otp-cell {
     @apply h-field w-field shrink-0 p-0 text-center text-lg;
   }

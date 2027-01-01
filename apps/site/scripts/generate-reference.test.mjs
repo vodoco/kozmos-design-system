@@ -253,6 +253,18 @@ test("the generator reads the repository's components as they are", () => {
   assert.equal(byName.get("AICompanionPanel").platforms.compose, "implemented");
   // A Dashboard module is a web part: no native, by design (decision 88).
   assert.equal(byName.get("KeyValueList").platforms.swiftui, "not-expected");
+  // A chart: a package of its own on the web, its docs in apps/docs.
+  assert.equal(byName.get("BarChart").lane, "charts");
+  assert.equal(byName.get("BarChart").storybook, "/docs/charts-barchart--docs");
+  assert.match(byName.get("BarChart").description, /^Amounts side by side/);
+  assert.deepEqual(byName.get("LineChart").platforms, {
+    react: "implemented",
+    swiftui: "implemented",
+    compose: "implemented",
+    figma: "not-yet",
+  });
+  // Their folder on the phones is no part of its own.
+  assert.equal(byName.has("Charts"), false);
   // A provider: no Figma component set, by design.
   assert.equal(byName.get("ThemeProvider").platforms.figma, "not-expected");
   // No docs page: its first story instead.

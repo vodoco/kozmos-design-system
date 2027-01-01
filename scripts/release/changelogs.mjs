@@ -16,6 +16,7 @@ export const NPM_PACKAGES = [
   "tokens",
   "icons",
   "product-contracts",
+  "charts",
   "vue",
 ];
 export const NATIVE_PACKAGES = ["ios", "android"];
@@ -47,6 +48,8 @@ export function changelogProblems(packages, plan = { packages: [] }) {
     )
       continue;
     const newest = headings(pkg.changelog)[0];
+    // A package waiting for its first release is at 0.0.0 and has no section.
+    if (pkg.version === "0.0.0" && newest === undefined) continue;
     if (newest !== pkg.version)
       problems.push(
         `packages/${name}/CHANGELOG.md: the newest heading is ${newest === undefined ? "missing" : `"${newest}"`}, but the package is at ${pkg.version}`,

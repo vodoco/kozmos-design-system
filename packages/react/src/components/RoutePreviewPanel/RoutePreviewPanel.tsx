@@ -25,12 +25,13 @@ import {
   ROUTE_PREVIEW_DESTINATION_CLASS,
   ROUTE_PREVIEW_FOOTER_CLASS,
   ROUTE_PREVIEW_HEADER_CLASS,
-  ROUTE_PREVIEW_OPTION_CARD_CLASS,
   ROUTE_PREVIEW_OPTION_CLASS,
   ROUTE_PREVIEW_OPTIONS_CLASS,
   keepRouteOptionsInSight,
   routePreviewChoice,
   routePreviewIsAlert,
+  routePreviewOptionCardClass,
+  routePreviewOptionsColumns,
 } from "../../recipes/route-preview-panel";
 
 export interface RoutePreviewPanelProps extends React.HTMLAttributes<HTMLElement> {
@@ -124,14 +125,18 @@ const RoutePreviewPanel = React.forwardRef<HTMLElement, RoutePreviewPanelProps>(
             </div>
             {showsStatus ? null : (
               <div aria-label={optionsLabel} role="group">
-                <ul className={ROUTE_PREVIEW_OPTIONS_CLASS} ref={list}>
+                <ul
+                  className={ROUTE_PREVIEW_OPTIONS_CLASS}
+                  {...routePreviewOptionsColumns(options.length)}
+                  ref={list}
+                >
                   {options.map((option, index) => (
                     <li
                       className={ROUTE_PREVIEW_OPTION_CLASS}
                       key={validIds ? option.id : index}
                     >
                       <RouteOptionCard
-                        className={ROUTE_PREVIEW_OPTION_CARD_CLASS}
+                        className={routePreviewOptionCardClass(options.length)}
                         disabled={!ready}
                         onSelect={onOptionSelect}
                         option={option}

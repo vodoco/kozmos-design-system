@@ -234,26 +234,7 @@ final class KozmosControlDescriptionAccessibilityTests: XCTestCase {
     /// The description VoiceOver reads after the name: high-importance
     /// custom content named "Description".
     @MainActor private func description(of element: NSObject) -> String? {
-        customContent(of: element).first { $0.label == "Description" && $0.importance == .high }?.value
-    }
-
-    /// The element's custom content however it offers it: the protocol, the
-    /// property by name, or iOS 17's block, which SwiftUI's elements use.
-    @MainActor private func customContent(of element: NSObject) -> [AXCustomContent] {
-        if let provider = element as? AXCustomContentProvider, let content = provider.accessibilityCustomContent {
-            return content
-        }
-        if element.responds(to: NSSelectorFromString("accessibilityCustomContent")),
-           let content = element.value(forKey: "accessibilityCustomContent") as? [AXCustomContent] {
-            return content
-        }
-        if element.responds(to: NSSelectorFromString("accessibilityCustomContentBlock")),
-           let block = element.value(forKey: "accessibilityCustomContentBlock") {
-            typealias Block = @convention(block) () -> NSArray?
-            let call = unsafeBitCast(block as AnyObject, to: Block.self)
-            return (call() as? [AXCustomContent]) ?? []
-        }
-        return []
+        accessibilityCustomContent(of: element).first { $0.label == "Description" && $0.importance == .high }?.value
     }
 
     @MainActor private func labels(_ window: UIWindow) -> [String] {

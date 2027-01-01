@@ -60,6 +60,8 @@ import com.kozmos.components.surface.kozmosCornerTitle
 import com.kozmos.components.surface.kozmosDrawnHeight
 import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.components.surface.kozmosShadow
+import com.kozmos.providers.KozmosAnalyticsEvent
+import com.kozmos.providers.LocalKozmosAnalytics
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosShadowRole
 import com.kozmos.tokens.KozmosThemeTokens
@@ -202,7 +204,7 @@ fun KozmosDialog(
     content: @Composable () -> Unit
 ) {
     Dialog(
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = dialogClosedBy(onDismissRequest),
         properties = kozmosDialogProperties(dismissible)
     ) {
         KozmosDialogScrim()
@@ -287,13 +289,14 @@ fun KozmosDialog(
     size: KozmosDialogSize = KozmosDialogSize.Default,
     media: KozmosDialogMedia? = null
 ) {
+    val dismiss = dialogClosedBy(onDismissRequest)
     Dialog(
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = dismiss,
         properties = kozmosDialogProperties(content.dismissible)
     ) {
         KozmosDialogScrim()
         KozmosDialogPanel(
-            onDismissRequest = onDismissRequest,
+            onDismissRequest = dismiss,
             content = content,
             modifier = modifier,
             onPrimaryAction = onPrimaryAction,
@@ -301,6 +304,19 @@ fun KozmosDialog(
             size = size,
             media = media
         )
+    }
+}
+
+/**
+ * What the visitor's own closing does: it is counted, then the app is asked,
+ * as on the web. A dialog the app takes away is not counted (GAP-648).
+ */
+@Composable
+private fun dialogClosedBy(onDismissRequest: () -> Unit): () -> Unit {
+    val trackEvent = LocalKozmosAnalytics.current
+    return {
+        trackEvent(KozmosAnalyticsEvent(component = "Dialog", eventName = "dialog_closed"))
+        onDismissRequest()
     }
 }
 

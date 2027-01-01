@@ -349,7 +349,7 @@ export const COLOR_PICKER_INPUT_CLASS =
 export const COLOR_PICKER_INPUT_ROOM_CLASS =
   "min-w-0 uppercase tabular-nums pl-12 pr-12";
 export const COLOR_PICKER_TOGGLE_CLASS =
-  "kozmos-color-picker-toggle inline-flex h-9 w-9 items-center justify-center rounded-control text-muted-foreground ring-offset-background transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:text-disabled-foreground";
+  "kozmos-color-picker-toggle inline-flex h-9 w-9 items-center justify-center rounded-icon-control text-muted-foreground ring-offset-background transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:text-disabled-foreground";
 export const COLOR_PICKER_TOGGLE_ICON_CLASS = "h-4 w-4";
 export const COLOR_PICKER_PANEL_CLASS =
   "w-full min-w-0 space-y-3 rounded-control border bg-popover p-3 text-popover-foreground shadow-overlay";
