@@ -64,7 +64,8 @@ export const KozmosSignalMeter = defineComponent({
             ? h(
                 KozmosTag,
                 { "aria-hidden": "true", emotion: tone, variant: "secondary" },
-                () => reading,
+                // "−58 dBm" runs its own way, whatever the page's.
+                () => h("bdi", reading),
               )
             : null,
           h(KozmosProgressBar, {

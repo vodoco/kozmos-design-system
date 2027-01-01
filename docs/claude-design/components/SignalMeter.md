@@ -6,7 +6,7 @@ How strongly a thing is heard now, such as a beacon while a person walks towards
 
 - **Import:** `import { SignalMeter } from "@kozmos-ds/react";`
 - **Group:** Core
-- **Platforms:** React; not linked to Figma yet.
+- **Platforms:** React, SwiftUI and Compose; not linked to Figma yet.
 - **Storybook:** <https://vodoco.github.io/kozmos-design-system/storybook/?path=/docs/core-feedback-signalmeter--docs>
 
 ## Example

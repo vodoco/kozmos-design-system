@@ -50,6 +50,14 @@ middle, and the new hint is read out. The part does nothing more: your app close
 Leave the viewfinder out until your app has permission. When it is refused, or there is no camera, show
 an EmptyState with the way on without one: a dark square says nothing.
 
+## SwiftUI
+
+Give the camera's picture as `feed`, such as an `AVCaptureVideoPreviewLayer` of yours in a
+`UIViewRepresentable`, with the `resizeAspectFill` gravity. Show the part in a `fullScreenCover`: it
+runs under the status bar and the home indicator, and what it draws over the picture stands clear of
+both. The status bar keeps the app's own look, so hide it with `statusBarHidden()` if its words are
+black over the dark picture. A new hint is an announcement, said after what VoiceOver is saying.
+
 ## Accessibility
 
 - Every word is yours. `closeLabel` names the close button; `frameLabel` names the square for a screen
@@ -118,5 +126,66 @@ defineEmits(["close", "enter"])
   </div>
 </template>
     `}
+    swift={`
+import SwiftUI
+import Kozmos
 
+// The camera is the app's: it asks for it, starts it, stops it and reads the
+// code. CameraPicture is its preview layer, filling its frame.
+struct CodeScanner<CameraPicture: View>: View {
+    let picture: CameraPicture
+    // Your scanner has read a code.
+    let read: Bool
+    let onClose: () -> Void
+    let onEnter: () -> Void
+
+    var body: some View {
+        KozmosScannerViewfinder(
+            title: "Scan a code",
+            closeLabel: "Close the scanner",
+            hint: read ? "Code found." : "Point the camera at the code on the wall.",
+            detected: read,
+            onClose: onClose
+        ) {
+            picture
+        } action: {
+            KozmosButton("Enter a code instead", variant: .link, action: onEnter)
+        }
+    }
+}
+`}
+
+    kotlin={`
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import com.kozmos.components.button.KozmosButton
+import com.kozmos.components.button.KozmosButtonVariant
+import com.kozmos.components.scannerviewfinder.KozmosScannerViewfinder
+
+// The camera is yours: you ask for it, start it and stop it. Its picture is
+// such as CameraX's PreviewView in an AndroidView, filling the room it is given.
+@Composable
+fun ScanACode(
+    camera: @Composable () -> Unit,
+    // Your scanner has read a code.
+    read: Boolean,
+    onClose: () -> Unit,
+    onEnter: () -> Unit
+) {
+    KozmosScannerViewfinder(
+        title = "Scan a code",
+        closeLabel = "Close the scanner",
+        onClose = onClose,
+        hint = if (read) "Code found." else "Point the camera at the code on the wall.",
+        detected = read,
+        action = {
+            KozmosButton(onClick = onEnter, variant = KozmosButtonVariant.Link) {
+                Text("Enter a code instead")
+            }
+        }
+    ) {
+        camera()
+    }
+}
+`}
 />

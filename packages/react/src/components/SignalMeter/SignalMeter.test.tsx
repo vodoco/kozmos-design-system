@@ -29,6 +29,8 @@ describe("SignalMeter", () => {
     for (const part of meter().children)
       expect(part).toHaveAttribute("aria-hidden", "true");
     expect(meter()).toHaveTextContent("−58 dBmStrong · about 2 m away");
+    // Right to left it would be "dBm 58−" without a direction of its own.
+    expect(meter().querySelector("bdi")).toHaveTextContent("−58 dBm");
   });
 
   it("reads its line of words when it is given none of its own, then its reading", () => {
