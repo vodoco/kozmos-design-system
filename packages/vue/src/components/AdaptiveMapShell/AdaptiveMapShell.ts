@@ -835,6 +835,8 @@ export const KozmosAdaptiveMapShell = defineComponent({
                       {
                         ref: panelContent,
                         ...attributes(layout.panelContent),
+                        "aria-label":
+                          layout.panelContent.role && props.panelLabel,
                       },
                       [panel.box()],
                     ),

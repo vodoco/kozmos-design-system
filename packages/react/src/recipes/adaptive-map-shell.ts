@@ -97,6 +97,8 @@ export interface MapShellMeasures {
   attributionFullHeight: number;
   attributionCreditsHeight: number;
   panelContentHeight: number;
+  /** Whether the panel's content overflows with nothing in it to Tab to. */
+  panelReads: boolean;
   panelHeaderHeight: number;
   panelBorderHeight: number;
   panelHeight: number;
@@ -129,6 +131,7 @@ export const UNMEASURED_MAP_SHELL: MapShellMeasures = {
   attributionFullHeight: 0,
   attributionCreditsHeight: 0,
   panelContentHeight: 0,
+  panelReads: false,
   panelHeaderHeight: 0,
   panelBorderHeight: 0,
   panelHeight: 0,
@@ -534,6 +537,12 @@ export function observeMapShell(
       attributionCreditsHeight,
       controlsHeight: fullHeight(controls),
       panelContentHeight: measurePanelContent(panelContent, fillRoots, panel),
+      panelReads:
+        !!panelContent &&
+        panelContent.scrollHeight > panelContent.clientHeight &&
+        !panelContent.querySelector(
+          'a[href], button, input, select, textarea, [tabindex="0"]',
+        ),
       panelHeaderHeight: panelHeader?.offsetHeight ?? 0,
       panelBorderHeight: panelStyle
         ? px(panelStyle.borderTopWidth) + px(panelStyle.borderBottomWidth)
@@ -781,7 +790,7 @@ export function resolveMapShell(input: MapShellInput) {
     peekBottom: measured.peekBottom,
     headerBottom: measured.headerBottom,
     // A fifth of a tablet is more than a phone's sheet needs at rest.
-    hugs: sheetStand === "centre",
+    hugs: sheetStand === "centre" && detents.includes("content"),
   };
   const ordered = orderPanelDetents(detents, sheetHeight, measures);
   const activeDetent: PanelDetent =
@@ -1557,6 +1566,10 @@ export function resolveMapShell(input: MapShellInput) {
       // beside the map the thin Kozmos one (decision 75).
       "data-kozmos-scrollbar": scrollbarFor(layout.presentation),
       "data-holds-actions": holdsActions ? "" : undefined,
+      // Words alone, a route's steps, have nothing for a keyboard to stop at:
+      // the box they scroll in is a stop then (GAP-100).
+      ...(scrollEnabled &&
+        measured.panelReads && { role: "group", tabIndex: 0 }),
       className: cn(
         "min-h-0 overscroll-contain",
         // A fitted sheet measures intrinsic content. Growing its scroller to

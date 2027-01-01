@@ -679,7 +679,11 @@ const AdaptiveMapShell = React.forwardRef<
                     </MapShellPanelContext.Provider>
                   </div>
                 )}
-                <div ref={panelContent} {...shell.panelContent}>
+                <div
+                  ref={panelContent}
+                  {...shell.panelContent}
+                  aria-label={shell.panelContent.role && panelLabel}
+                >
                   <MapShellPanelContext.Provider value={true}>
                     <MapShellPanelFillContext.Provider value={claimPanelFill}>
                       {panel}

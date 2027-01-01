@@ -121,6 +121,31 @@ test("a summary in the panel draws no card of its own (GAP-654), and End is 8 fr
   expect(sheet.right - end.right - EDGE).toBeCloseTo(8, 0);
 });
 
+test("the steps are a stop for a keyboard where they scroll, and only there", async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize({ width: 1300, height: 1000 });
+  const shell = await mount(
+    <WalkedRoute width={1280} height={600} opens={false} />,
+  );
+  const panel = panelOf(shell);
+  const steps = panel.getByRole("group", { name: "Directions" });
+  await panel.getByRole("button", { name: "End" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(steps).toBeFocused();
+  await page.keyboard.press("End");
+  await expect(panel.getByText("Walk past shop 14")).toBeInViewport();
+  await shell.update(<WalkedRoute width={1280} height={980} opens={false} />);
+  await expect(steps).toHaveCount(0);
+  // A phone on its side: the sheet put down scrolls nothing.
+  await shell.update(<WalkedRoute width={874} height={402} />);
+  await expect(steps).toHaveCount(0);
+  await panel.getByRole("slider").focus();
+  await page.keyboard.press("End");
+  await expect(steps).toHaveCount(1);
+});
+
 for (const detents of [undefined, ["collapsed", "content"]] as const) {
   test(`a tablet's fitted sheet is as tall as what it holds, as that grows and shrinks, ${detents ? "with detents of its own" : "by panelSizing"}`, async ({
     mount,
