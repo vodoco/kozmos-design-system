@@ -813,7 +813,8 @@ for (const theme of ["light", "dark"]) {
       );
 
       // 5. The composition on the shell: the card in the top slot, the panel
-      //    with the summary, beside a wide map and a sheet on a phone; stepping moves the rail and the current step.
+      //    with the summary, a sheet on a phone; on a desktop the turn is the panel's top, with nothing to
+      //    open, and the steps are under the summary (decision 338). Stepping moves the rail and the current step.
       await finish(
         await open("examples-navigation--directions"),
         "directions",
@@ -830,8 +831,19 @@ for (const theme of ["light", "dark"]) {
             Number(after) > Number(before),
             `the rail did not advance: ${before} → ${after}`,
           );
-          await pressInstruction(card.getByRole("button").first());
-          const current = page
+          const desktop = viewport.width >= 1024;
+          if (desktop)
+            assert.equal(
+              await card.getByRole("button").count(),
+              0,
+              "the turn has something to press, and the steps are in view",
+            );
+          else await pressInstruction(card.getByRole("button").first());
+          const current = (
+            desktop
+              ? page.getByRole("complementary", { name: "Directions" })
+              : card
+          )
             .getByRole("region", { name: "Itinerary" })
             .locator('[aria-current="step"]');
           assert.equal(await current.count(), 1);
@@ -857,18 +869,32 @@ for (const theme of ["light", "dark"]) {
           // Beside the map where the shell has room, 16 from its edges, as a
           // place's details are; the map's width under it is a phone's.
           const shellBox = await box(page.locator("[data-map-status]"));
-          const beside = viewport.width >= 720;
           assert.deepEqual(
             [
               Math.round(sheetBox.x - shellBox.x),
               Math.round(sheetBox.width),
-              beside
+              desktop
                 ? Math.round(sheetBox.y - shellBox.y)
                 : Math.round(shellBox.bottom - sheetBox.bottom),
             ],
-            beside ? [16, 416, 16] : [0, viewport.width, 0],
+            desktop ? [16, 416, 16] : [0, viewport.width, 0],
             "the summary's panel is not where the shell's room puts it",
           );
+          assert.ok(
+            await sheet.evaluate((node) =>
+              node.classList.contains("kozmos-surface-glass"),
+            ),
+            "the sheet is not on the glass surface",
+          );
+          if (desktop) {
+            const turnBox = await box(card);
+            assert.deepEqual(
+              [turnBox.x, turnBox.y, turnBox.right].map(Math.round),
+              [sheetBox.x, sheetBox.y, sheetBox.right].map(Math.round),
+              "the turn is not the panel's top",
+            );
+            return;
+          }
           const contentHeight = await sheet
             .locator("> div")
             .first()
@@ -880,12 +906,6 @@ for (const theme of ["light", "dark"]) {
           assert.ok(
             sheetBox.height < viewport.height * 0.5,
             `the fitted sheet takes ${sheetBox.height} of ${viewport.height}`,
-          );
-          assert.ok(
-            await sheet.evaluate((node) =>
-              node.classList.contains("kozmos-surface-glass"),
-            ),
-            "the sheet is not on the glass surface",
           );
         },
       );
