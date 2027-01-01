@@ -11,6 +11,7 @@ import {
   createRouteMove,
   focusRoutePoint,
   ROUTE_POINT_ACTION_ICON_CLASS,
+  ROUTE_POINT_ACTIONS_CLASS,
   ROUTE_POINT_CLASS,
   ROUTE_POINT_FIELD_CLASS,
   ROUTE_POINT_GRIP,
@@ -259,6 +260,8 @@ export const RoutePointFields = React.forwardRef<
     ) => {
       const placeholder = routePointPlaceholder(point, index, count);
       const settled = count > 2 && !editing;
+      const removable =
+        settled && routingPointIsStop(index, count) && onRemovePoint;
       const movable = settled && onMovePoint;
       return (
         <div className={ROUTE_POINT_FIELD_CLASS}>
@@ -278,77 +281,80 @@ export const RoutePointFields = React.forwardRef<
               {point.value || placeholder}
             </span>
           </button>
-          {settled && routingPointIsStop(index, count) && onRemovePoint && (
-            <WithoutGenericClick>
-              <IconButton
-                type="button"
-                emotion="neutral"
-                className={cn(!movable && ROUTE_POINT_LAST_ACTION_CLASS)}
-                aria-label={removePointLabel(point)}
-                onClick={() => {
-                  trackEvent("RoutingInputGroup", "point_removed", {
-                    pointId: point.id,
-                  });
-                  back.current = { id: point.id, index };
-                  onRemovePoint(point.id);
-                }}
-              >
-                <XClose className={ROUTE_POINT_ACTION_ICON_CLASS} />
-              </IconButton>
-            </WithoutGenericClick>
-          )}
-          {movable && (
-            <Menu
-              open={menu === point.id}
-              onOpenChange={(open) => setMenu(open ? point.id : null)}
-            >
-              <WithoutGenericClick>
-                <MenuTrigger
-                  asChild
-                  onPointerDown={handle.pointerDown}
-                  onKeyDown={handle.keyDown}
-                >
+          {(removable || movable) && (
+            <div className={ROUTE_POINT_ACTIONS_CLASS}>
+              {removable && (
+                <WithoutGenericClick>
                   <IconButton
                     type="button"
                     emotion="neutral"
-                    className={ROUTE_POINT_HANDLE_CLASS}
-                    style={ROUTE_POINT_HANDLE_STYLE}
-                    aria-label={movePointLabel(point)}
-                    onPointerMove={handle.pointerMove}
-                    onPointerUp={handle.pointerUp}
-                    onPointerCancel={handle.pointerLost}
-                    onLostPointerCapture={handle.pointerLost}
-                    onClick={handle.click}
+                    aria-label={removePointLabel(point)}
+                    onClick={() => {
+                      trackEvent("RoutingInputGroup", "point_removed", {
+                        pointId: point.id,
+                      });
+                      back.current = { id: point.id, index };
+                      onRemovePoint(point.id);
+                    }}
                   >
-                    <svg
-                      aria-hidden="true"
-                      viewBox="0 0 16 16"
-                      className={ROUTE_POINT_GRIP_CLASS}
-                      fill="none"
-                      stroke="currentColor"
-                      strokeLinecap="round"
-                      strokeWidth="2.5"
-                    >
-                      <path d={ROUTE_POINT_GRIP} />
-                    </svg>
+                    <XClose className={ROUTE_POINT_ACTION_ICON_CLASS} />
                   </IconButton>
-                </MenuTrigger>
-              </WithoutGenericClick>
-              <MenuContent align="end">
-                <MenuItem
-                  disabled={index === 0}
-                  onSelect={() => moves.move(index, index - 1)}
+                </WithoutGenericClick>
+              )}
+              {movable && (
+                <Menu
+                  open={menu === point.id}
+                  onOpenChange={(open) => setMenu(open ? point.id : null)}
                 >
-                  {moveUpLabel}
-                </MenuItem>
-                <MenuItem
-                  disabled={index === count - 1}
-                  onSelect={() => moves.move(index, index + 1)}
-                >
-                  {moveDownLabel}
-                </MenuItem>
-              </MenuContent>
-            </Menu>
+                  <WithoutGenericClick>
+                    <MenuTrigger
+                      asChild
+                      onPointerDown={handle.pointerDown}
+                      onKeyDown={handle.keyDown}
+                    >
+                      <IconButton
+                        type="button"
+                        emotion="neutral"
+                        className={ROUTE_POINT_HANDLE_CLASS}
+                        style={ROUTE_POINT_HANDLE_STYLE}
+                        aria-label={movePointLabel(point)}
+                        onPointerMove={handle.pointerMove}
+                        onPointerUp={handle.pointerUp}
+                        onPointerCancel={handle.pointerLost}
+                        onLostPointerCapture={handle.pointerLost}
+                        onClick={handle.click}
+                      >
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 16 16"
+                          className={ROUTE_POINT_GRIP_CLASS}
+                          fill="none"
+                          stroke="currentColor"
+                          strokeLinecap="round"
+                          strokeWidth="2.5"
+                        >
+                          <path d={ROUTE_POINT_GRIP} />
+                        </svg>
+                      </IconButton>
+                    </MenuTrigger>
+                  </WithoutGenericClick>
+                  <MenuContent align="end">
+                    <MenuItem
+                      disabled={index === 0}
+                      onSelect={() => moves.move(index, index - 1)}
+                    >
+                      {moveUpLabel}
+                    </MenuItem>
+                    <MenuItem
+                      disabled={index === count - 1}
+                      onSelect={() => moves.move(index, index + 1)}
+                    >
+                      {moveDownLabel}
+                    </MenuItem>
+                  </MenuContent>
+                </Menu>
+              )}
+            </div>
           )}
         </div>
       );

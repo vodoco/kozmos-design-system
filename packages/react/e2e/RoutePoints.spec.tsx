@@ -82,6 +82,21 @@ test("a handle dragged lifts its point and moves it where it is let go", async (
   await expect(page.getByText("Coffee moved to 3 of 4")).toBeAttached();
 });
 
+test("a handle taken by the mouse has the focus with no ring, until a key is pressed", async ({
+  mount,
+  page,
+}) => {
+  await mount(<RoutePointsFixture stops={STOPS} />);
+  await carry(page, "Coffee", 10);
+  await expect(handle(page, "Coffee")).toBeFocused();
+  const ringed = () =>
+    handle(page, "Coffee").evaluate((one) => one.matches(":focus-visible"));
+  expect(await ringed()).toBe(false);
+  await page.mouse.up();
+  await page.keyboard.press("ArrowDown");
+  expect(await ringed()).toBe(true);
+});
+
 test("an end is moved past every stop, and no further than the list", async ({
   mount,
   page,
@@ -285,6 +300,21 @@ for (const [name, props] of [
       expect(drawn.room).toBeGreaterThanOrEqual(6);
       for (const off of drawn.off) expect(off).toBeLessThanOrEqual(0.5);
     });
+
+test("large text leaves a stop's two buttons side by side", async ({
+  mount,
+  page,
+}) => {
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  await mount(<RoutePointsFixture stops={["coffee"]} />);
+  const tops = await page
+    .getByRole("button", { name: /^(Move|Remove) Coffee$/ })
+    .evaluateAll((both) => both.map((one) => one.getBoundingClientRect().top));
+  expect(tops).toHaveLength(2);
+  expect(tops[0]).toBe(tops[1]);
+});
 
 test("the line, the marks and a lifted row are drawn in forced colours", async ({
   mount,

@@ -76,7 +76,9 @@ export const ROUTE_POINT_INPUT_STYLE = { fontSize: "1rem" } as const;
 /** A button at a field's end: what takes the point out, moves it or gives up the search. */
 export const ROUTE_POINT_ACTION_ICON_CLASS = "h-[18px] w-[18px]";
 export const ROUTE_POINT_LAST_ACTION_CLASS = "me-1";
-export const ROUTE_POINT_HANDLE_CLASS = "me-1 touch-none select-none";
+/** A stop's buttons, on one line beside its words or under them. */
+export const ROUTE_POINT_ACTIONS_CLASS = "me-1 flex shrink-0";
+export const ROUTE_POINT_HANDLE_CLASS = "touch-none select-none";
 export const ROUTE_POINT_HANDLE_STYLE = { cursor: "grab" } as const;
 /** The handle's six dots: no length each, drawn by their round ends. */
 export const ROUTE_POINT_GRIP =
@@ -215,6 +217,9 @@ interface HandleKey {
   preventDefault: () => void;
 }
 
+/** The focus a press gives: its ring waits for a key, as on any button pressed. */
+const BY_POINTER = { preventScroll: true, focusVisible: false };
+
 /**
  * Moves a point by its handle. Framework-free: the group gives it the
  * handles' events, and it tells where a point goes once it is there.
@@ -278,7 +283,7 @@ export function createRouteMove(
       event.preventDefault();
       const handle = event.currentTarget as HTMLElement;
       const { list, rows, from } = rowOf(handle);
-      handle.focus({ preventScroll: true });
+      handle.focus(BY_POINTER);
       handle.setPointerCapture?.(event.pointerId);
       held = {
         handle,

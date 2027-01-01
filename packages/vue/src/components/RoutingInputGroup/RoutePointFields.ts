@@ -23,6 +23,7 @@ import {
   listboxOptionId,
   orderByGroup,
   ROUTE_POINT_ACTION_ICON_CLASS,
+  ROUTE_POINT_ACTIONS_CLASS,
   ROUTE_POINT_CLASS,
   ROUTE_POINT_FIELD_CLASS,
   ROUTE_POINT_GRIP,
@@ -391,6 +392,8 @@ export const RoutePointFields = defineComponent({
       const count = group.points.length;
       const placeholder = routePointPlaceholder(point, index, count);
       const settled = count > 2 && editedAt() < 0;
+      const removable =
+        settled && routingPointIsStop(index, count) && can.remove;
       const movable = settled && can.move;
       return h("div", { class: ROUTE_POINT_FIELD_CLASS }, [
         h(
@@ -418,30 +421,33 @@ export const RoutePointFields = defineComponent({
             ),
           ],
         ),
-        settled && routingPointIsStop(index, count) && can.remove
-          ? ownEvent(() =>
-              h(
-                KozmosIconButton,
-                {
-                  type: "button",
-                  emotion: "neutral",
-                  class: movable ? undefined : ROUTE_POINT_LAST_ACTION_CLASS,
-                  "aria-label": (
-                    group.removePointLabel ?? routePointRemoveLabel
-                  )(point),
-                  onClick: () => {
-                    trackEvent("RoutingInputGroup", "point_removed", {
-                      pointId: point.id,
-                    });
-                    back = { id: point.id, index };
-                    props.ask("removePoint", point.id);
-                  },
-                },
-                () => [cross()],
-              ),
-            )
+        removable || movable
+          ? h("div", { class: ROUTE_POINT_ACTIONS_CLASS }, [
+              removable
+                ? ownEvent(() =>
+                    h(
+                      KozmosIconButton,
+                      {
+                        type: "button",
+                        emotion: "neutral",
+                        "aria-label": (
+                          group.removePointLabel ?? routePointRemoveLabel
+                        )(point),
+                        onClick: () => {
+                          trackEvent("RoutingInputGroup", "point_removed", {
+                            pointId: point.id,
+                          });
+                          back = { id: point.id, index };
+                          props.ask("removePoint", point.id);
+                        },
+                      },
+                      () => [cross()],
+                    ),
+                  )
+                : null,
+              movable ? drawHandle(point, index, count) : null,
+            ])
           : null,
-        movable ? drawHandle(point, index, count) : null,
       ]);
     };
 

@@ -26,7 +26,11 @@ const ARABIC: Record<string, string> = {
 };
 const ARABIC_WORDS = {
   pointLabel: (index: number, count: number) =>
-    index === 0 ? "من" : index === count - 1 ? "إلى" : `محطة ${index}`,
+    index === 0
+      ? "من"
+      : index === count - 1
+        ? "إلى"
+        : `محطة ${index.toLocaleString("ar-EG")}`,
   addPointLabel: "إضافة محطة",
   swapLabel: "تبديل النقاط",
   cancelEditLabel: "إلغاء",
