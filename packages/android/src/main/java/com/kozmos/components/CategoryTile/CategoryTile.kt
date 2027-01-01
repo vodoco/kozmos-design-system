@@ -28,7 +28,10 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import com.kozmos.components.counter.KozmosCounterDefaultHeight
 import com.kozmos.components.counter.KozmosCounterTone
 import com.kozmos.components.counter.KozmosInkedFill
@@ -80,8 +83,15 @@ fun KozmosCategoryTile(
             )
             onSelect(category.id)
         },
+        // A name takes the tile's whole width, and 3 past it at each side,
+        // before it breaks; the grid's gap of 8 is between two names.
         modifier = modifier
             .fillMaxWidth()
+            .layout { measurable, constraints ->
+                val past = LabelPastTile.roundToPx()
+                val placeable = measurable.measure(constraints.offset(horizontal = 2 * past))
+                layout(constraints.constrainWidth(placeable.width - 2 * past), placeable.height) { placeable.place(-past, 0) }
+            }
             .semantics {
                 // The count joins the name, as React's hidden span and the
                 // floor selector's levels do. Not the state description: in
@@ -97,7 +107,7 @@ fun KozmosCategoryTile(
         color = androidx.compose.ui.graphics.Color.Transparent
     ) {
         Column(
-            modifier = Modifier.padding(KozmosDimensions.primitivesLayoutSpacing50),
+            modifier = Modifier.padding(vertical = KozmosDimensions.primitivesLayoutSpacing50),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing75)
         ) {
@@ -174,6 +184,8 @@ fun KozmosCategoryTile(
         }
     }
 }
+
+private val LabelPastTile = 3.dp
 
 /**
  * Three lines for a category name in Han, kana or Hangul, which break between

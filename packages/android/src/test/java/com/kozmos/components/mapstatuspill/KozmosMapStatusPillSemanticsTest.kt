@@ -1,7 +1,10 @@
 package com.kozmos.components.mapstatuspill
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.unit.Density
 import com.kozmos.components.ReadNode
 import com.kozmos.components.ReadSemantics
 import com.kozmos.components.readSemantics
@@ -93,5 +96,21 @@ class KozmosMapStatusPillSemanticsTest {
             "level then look for the red sofas by the window"
         val tree = read { KozmosMapStatusPill(text = words, tone = KozmosMapStatusPillTone.Info) }
         assertEquals(listOf(words), tree.region().texts)
+    }
+
+    /**
+     * As wide as its words up to 416, the widest side panel, as the web's: a
+     * notice broke at 256 here on a tablet's map with the room for one line.
+     */
+    @Test
+    fun aNoticeIsOneLineUpTo416() {
+        val long = "Precise position was not found. Walk to an open area and try again."
+        for ((words, lines) in listOf("Precise position was not found. Walk to an open area" to 1, "$long $long" to 2)) {
+            // One pixel to the dp, so the phone it is drawn on has the room.
+            val tree = read { CompositionLocalProvider(LocalDensity provides Density(1f)) { KozmosMapStatusPill(text = words) } }
+            val pill = tree.region().bounds
+            assertEquals("$words: on $pill", lines, tree.unmerged.single { it.textLines != null }.textLines!!.size)
+            assertTrue("$words: $pill", if (lines == 1) pill.width in 257f..416f else pill.width in 340f..416f)
+        }
     }
 }

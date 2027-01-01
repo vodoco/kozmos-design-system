@@ -158,8 +158,8 @@ internal fun toneIcon(tone: KozmosMapStatusPillTone): (@Composable () -> Unit)? 
         }
     }
 
-/** A map control's longest, as a labelled `KozmosMapControlButton`'s. */
-private val MapStatusPillMaxWidth = 256.dp
+/** The widest side panel's width (416), so a notice is one line wherever the map has the room. */
+private val MapStatusPillMaxWidth = 416.dp
 
 /**
  * The mark, 20 square, to sit with the 12/15 words (GAP-338; it was the
@@ -224,8 +224,9 @@ private fun KozmosLogLongStatus(text: String) {
  * It wears the map controls' surface (decision 40): the page's own, opaque,
  * the Control corner, no edge in either theme (decision 47) and the map
  * controls' elevation, at least 48 tall, 12 at the sides and 8 above and
- * below, a 20 mark 8 from the words. The words are 12 on a 15 line (GAP-338), in foreground/300, and wrap at a map
- * control's longest, 256, to three lines at most, the last ending in "…".
+ * below, a 20 mark 8 from the words. The words are 12 on a 15 line
+ * (GAP-338), in foreground/300, and wrap at 416, the widest side panel, or at
+ * the room it is given, to three lines at most, the last ending in "…".
  *
  * [icon] replaces the tone's own mark — "No Bluetooth" passes
  * `KozmosIcon(name = "bluetooth-off")`, and "Walking improves accuracy"

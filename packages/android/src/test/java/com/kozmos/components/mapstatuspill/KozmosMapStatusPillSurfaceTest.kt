@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -271,16 +272,16 @@ class KozmosMapStatusPillSurfaceTest {
     }
 
     /**
-     * As wide as its words up to a map control's longest, 256dp, then it
-     * wraps and grows taller. Two lines fit the 48, as the SDK's two-line
-     * states do; a third grows the pill.
+     * With less room than its 416 (`KozmosMapStatusPillSemanticsTest` has
+     * that) it wraps at the room and grows taller. Two lines fit the 48, as
+     * the SDK's two-line states do; a third grows the pill.
      */
     @Test
-    fun aLongerStatusWrapsAtTheMapControlsLongestAndGrowsTaller() {
+    fun aLongerStatusWrapsAtTheRoomItHasAndGrowsTaller() {
         val words = "Failed to Calculate Precise Position. Walk to an open area, away from walls and pillars, and try again."
-        val board = onTheMap(words) { KozmosMapStatusPill(text = words, tone = KozmosMapStatusPillTone.Danger) }
+        val board = onTheMap(words) { Box(Modifier.width(256.dp)) { KozmosMapStatusPill(text = words, tone = KozmosMapStatusPillTone.Danger) } }
         val width = board.dp(board.pill.width)
-        assertTrue("the pill is ${width}dp wide, past a map control's longest", width <= 256f + 0.5f)
+        assertTrue("the pill is ${width}dp wide, past the room it has", width <= 256f + 0.5f)
         assertTrue("the pill wrapped at ${width}dp, short of its 256", width > 200f)
         assertTrue("the pill is ${board.dp(board.pill.height)}dp tall: its words did not wrap onto a third line",
             board.dp(board.pill.height) > 48f + 4f)
