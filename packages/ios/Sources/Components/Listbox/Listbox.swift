@@ -263,10 +263,12 @@ public struct KozmosListbox: View {
                         .accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing25) {
+                    // Three lines, and the trailing words stay at the
+                    // row's end (decision 352).
                     Text(option.label)
                         .kozmosFont(.small)
                         .foregroundColor(words(option))
-                        .kozmosLines()
+                        .kozmosLines(3)
 
                     if let description = option.description, !description.isEmpty {
                         // Muted; on a disabled option, the disabled
