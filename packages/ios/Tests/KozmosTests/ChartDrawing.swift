@@ -26,7 +26,7 @@ struct ChartDrawing {
     private static func draw<V: View>(_ page: V) throws -> DrawnPixels {
         #if os(iOS)
         let host = UIHostingController(rootView: page)
-        host.safeAreaRegions = []
+        if #available(iOS 16.4, *) { host.safeAreaRegions = [] }
         let size = host.sizeThatFits(in: CGSize(width: 2000, height: 2000)), window = UIWindow(frame: CGRect(origin: .zero, size: size))
         window.rootViewController = host
         window.isHidden = false

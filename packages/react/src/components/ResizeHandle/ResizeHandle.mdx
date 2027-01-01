@@ -46,6 +46,12 @@ was. Hide the panel's contents at 0, so that Tab does not reach what cannot be s
 The handle is a separator with a value, by the ARIA window splitter pattern, so a screen reader says its name and the
 panel's width. Name it for its panel with `label`, "Resize the assistant", and point `aria-controls` at the panel.
 
+<div
+  className="kozmos-docs-properties"
+  role="region"
+  aria-label="Keyboard"
+  tabIndex={0}
+>
 <table>
   <thead>
     <tr>
@@ -68,6 +74,7 @@ panel's width. Name it for its panel with `label`, "Resize the assistant", and p
     </tr>
   </tbody>
 </table>
+</div>
 
 ## On touch
 

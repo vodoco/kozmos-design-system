@@ -39,6 +39,12 @@ the row, so a screen reader hears each tour's status with its name.
 The same mark is the one step status for Pointr Cloud's publish steps and MapScale's processing (GAP-357, decision
 244). Six values:
 
+<div
+  className="kozmos-docs-properties"
+  role="region"
+  aria-label="Step status"
+  tabIndex={0}
+>
 <table>
   <thead>
     <tr>
@@ -101,6 +107,7 @@ The same mark is the one step status for Pointr Cloud's publish steps and MapSca
     </tr>
   </tbody>
 </table>
+</div>
 
 Only the mark is coloured: each step's name stays in ink, and a running step's name is semibold. A status word may
 trail the row, in `trailing` as muted text; draw it with `aria-hidden="true"`, because the mark already says its
@@ -231,6 +238,12 @@ fun TourChecklist() {
 no frame and no row height, and reads as the text around it, 14 on 20 in that text's colour, wherever it stands: a
 message, a dialog, a page.
 
+<div
+  className="kozmos-docs-properties"
+  role="region"
+  aria-label="Lists of words"
+  tabIndex={0}
+>
 <table>
   <thead>
     <tr>
@@ -263,6 +276,7 @@ message, a dialog, a page.
     </tr>
   </tbody>
 </table>
+</div>
 
 - **Never type the number.** The numbers are the list's own: they stand dot under dot to 99, a wrapped line hangs under
   its words, and right to left they stand on the right.
