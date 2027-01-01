@@ -10,7 +10,11 @@ import type {
   RouteReadiness,
 } from "@kozmos-ds/product-contracts";
 import { EMOTION_FILLED_CLASSES } from "./emotion";
-import { alignToStripStart, watchStripDirection } from "./strip-start";
+import {
+  alignToStripStart,
+  watchStripDirection,
+  watchStripWidth,
+} from "./strip-start";
 
 /**
  * The panel, before a caller's classes. Its fill is `kozmos-route-preview`'s:
@@ -94,8 +98,9 @@ export function routePreviewChoice(
  * browser leaves one that shows in part where it is. A press focuses its
  * option too, and is left alone, so that its card stays under it.
  *
- * And a list turned round starts again from its new start, as Chromium and
- * Firefox leave it; WebKit snapped it to its far end.
+ * A list turned round starts again from its new start, as Chromium and
+ * Firefox leave it; WebKit snapped it to its far end. And one whose width
+ * changes, as a phone's does turned on its side, keeps the option at its start.
  */
 export function keepRouteOptionsInSight(list: HTMLElement) {
   const reveal = ({ target }: FocusEvent) => {
@@ -112,9 +117,11 @@ export function keepRouteOptionsInSight(list: HTMLElement) {
   const unwatchDirection = watchStripDirection(list, () => {
     list.scrollLeft = 0;
   });
+  const unwatchWidth = watchStripWidth(list);
   return () => {
     list.removeEventListener("focusin", reveal);
     unwatchDirection();
+    unwatchWidth();
   };
 }
 
