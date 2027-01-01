@@ -122,9 +122,10 @@ export function cardTitleDrawnSize(
 
 /** The title's classes after its size. */
 export const CARD_TITLE_CLASS =
-  "kozmos-card-title font-semibold leading-none tracking-tight";
+  "kozmos-own-spacing font-semibold leading-none tracking-tight";
 
-export const CARD_DESCRIPTION_CLASS = "m-0 text-sm text-muted-foreground";
+export const CARD_DESCRIPTION_CLASS =
+  "kozmos-own-spacing text-sm text-muted-foreground";
 
 /** CardFooter's own classes, before its padding. */
 export const CARD_FOOTER_CLASS = "flex items-center";

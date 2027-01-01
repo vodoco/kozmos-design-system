@@ -40,7 +40,7 @@ export function toastTone(tone: ToastToneName | undefined) {
  * The list takes no press itself, so what shows round a toast still does.
  */
 export const TOAST_VIEWPORT_CLASS =
-  "pointer-events-none fixed bottom-0 end-0 z-toast m-0 flex max-h-screen w-full list-none flex-col justify-end gap-2 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:max-w-[420px]";
+  "kozmos-own-spacing pointer-events-none fixed bottom-0 end-0 z-toast flex max-h-screen w-full flex-col justify-end gap-2 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:max-w-[420px]";
 
 // The same room at both ends, 24 from the toast's edge with its line of 1 in
 // it, as Figma's and the phones', and with a close the room for it, its cross

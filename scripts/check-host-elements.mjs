@@ -92,16 +92,32 @@ function underAPage() {
   page.textContent = `${SPACED} { margin: ${MARGIN.join(" ")} }
     ${LISTS} { padding: ${PADDING.join(" ")}; list-style: ${MARK} }`;
   document.head.prepend(page);
+  const took = elements
+    .map((entry) => ({
+      tag: entry.element.localName,
+      class: entry.element.getAttribute("class") ?? "",
+      text: entry.element.textContent ?? "",
+      what: read(entry),
+    }))
+    .filter(({ what }) => what.length);
+
+  // A class a caller gives a part comes after Kozmos's sheets and wins there.
+  // The left side alone: a part may have more of its own above and below.
+  const callers = document.createElement("style");
+  callers.textContent = ".a-callers-own { margin: 61px }";
+  document.head.append(callers);
+  // One hidden by `sr-only` has that class's margin, as it should.
+  const given = [
+    ...document.querySelectorAll("[data-kozmos-root] .kozmos-own-spacing"),
+  ].filter((element) => getComputedStyle(element).marginLeft === "0px");
+  for (const element of given) element.classList.add("a-callers-own");
   return {
     count: elements.length,
-    took: elements
-      .map((entry) => ({
-        tag: entry.element.localName,
-        class: entry.element.getAttribute("class") ?? "",
-        text: entry.element.textContent ?? "",
-        what: read(entry),
-      }))
-      .filter(({ what }) => what.length),
+    took,
+    given: given.length,
+    lost: given
+      .filter((element) => getComputedStyle(element).marginLeft !== "61px")
+      .map(({ localName }) => `<${localName}>`),
   };
 }
 
@@ -118,6 +134,7 @@ const failures = [];
 const moved = new Map();
 let read = 0;
 let own = 0;
+let callers = 0;
 const waiting = [...stories];
 const browser = await launch();
 try {
@@ -127,8 +144,13 @@ try {
       for (let story = waiting.pop(); story; story = waiting.pop())
         try {
           await openStory(page, base, story.id);
-          const { count, took } = await page.evaluate(underAPage);
+          const { count, took, given, lost } = await page.evaluate(underAPage);
           read += count;
+          callers += given;
+          if (lost.length)
+            failures.push(
+              `${story.id}: a caller's own class gives ${lost.join(", ")} no margin`,
+            );
           if (!took.length) continue;
           const markup = storyMarkup(
             path.resolve("apps/docs", story.importPath),
@@ -167,14 +189,16 @@ for (const [what, parts] of [...moved].sort(([a], [b]) => a.localeCompare(b)))
 // where none did, the page's rules reached nothing.
 if (!failures.length && !own)
   failures.push("the page's rules reached no story's own element either");
+if (!failures.length && !callers)
+  failures.push("no story draws a part a caller's class gives a margin");
 if (failures.length) {
   for (const failure of failures) console.error(`FAIL ${failure}`);
   console.error(
-    `Under a page's element rules (${framework}): ${failures.length} failure(s) over ${stories.length} stories. Give what the part draws its own margin: \`m-0\` in its class, with \`list-none p-0\` on a list.`,
+    `Under a page's element rules (${framework}): ${failures.length} failure(s) over ${stories.length} stories. Give what the part draws its own margin: \`kozmos-own-spacing\` in its class where a caller may give it one too, else \`m-0\`, with \`list-none p-0\` on a list.`,
   );
   process.exit(1);
 }
 console.log(
-  `PASS ${read - own} paragraphs, headings and lists that parts draw, in ${stories.length} ${framework} stories, keep their margins, padding and marks under a page's element rules; ${own} the stories write themselves take the page's`,
+  `PASS ${read - own} paragraphs, headings and lists that parts draw, in ${stories.length} ${framework} stories, keep their margins, padding and marks under a page's element rules; ${own} the stories write themselves take the page's, and a caller's class gives each of ${callers} a margin of its own`,
 );
 process.exit(0);
