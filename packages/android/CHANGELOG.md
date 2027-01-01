@@ -9,6 +9,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosRoutePreviewPanel` and `KozmosRouteOptionCard` are marked "Not in the SDK yet"** (decision 357). Use them only when they are
   asked for by name: directions go from From and To (`KozmosRouteSetupPanel`) straight to the route (`KozmosRouteSummary`), and
   step-free is a button on the map (`KozmosMapControlsGroup`). Their names and behaviour are as they were.
+- **What `KozmosRouteSetupPanel` says stands right under its title,** 4 below it, as one block beside the close. `description` was
+  under the close's row, 24 below the title. It now wraps before the close, and a panel with one is 20 shorter.
 - **`KozmosMapInfoPanel`'s close is black in the pale edge**, as a place's and the assistant's are, its cross at 20. It was a blue cross at
   24 with no edge. It stands where it did, and its `button_clicked` says `outline` and `neutral`.
 - **A long name in a list takes up to three lines** (decision 352, GAP-669) in `KozmosListbox`, `KozmosCombobox`, `KozmosMultiSelect` and a

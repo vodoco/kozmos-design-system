@@ -533,7 +533,10 @@ const WHERE: Record<string, (state: string) => Where> = {
   }),
   "RouteSetupPanel description": () => ({
     words: "p",
-    measures: { start: [`${setup} | inner-start`, "words p | start"] },
+    measures: {
+      start: [`${setup} | inner-start`, "words p | start"],
+      over: ["h2 | bottom", "p | top"],
+    },
   }),
   "RouteSetupPanel close": () => ({
     box: "header button",

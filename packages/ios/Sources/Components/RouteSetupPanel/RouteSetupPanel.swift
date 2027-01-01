@@ -38,17 +38,23 @@ public struct KozmosRouteSetupPanel<Content: View>: View {
             // level with the title (decision 313). At the top of the map
             // shell's panel it is in that one's, beside the grip (decision 316).
             KozmosCornerRow(isCard: presentation == .standalone, beside: .title) {
-                Text(title).kozmosFont(.title, weight: .semibold).accessibilityAddTraits(.isHeader)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .kozmosCornerRowTitle()
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                // What it says stands under its title, one block beside the close.
+                VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
+                    Text(title).kozmosFont(.title, weight: .semibold).accessibilityAddTraits(.isHeader)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .kozmosCornerRowTitle()
+                    if let description, !description.isEmpty {
+                        Text(description).kozmosFont(.small).kozmosMutedText()
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             } buttons: {
                 // Pointr's x-close at 20, as the web's (decision 253).
                 KozmosIconButton(closeMarkSize: 20, variant: .outline, action: onClose)
                     .forPlace()
                     .accessibilityLabel(closeLabel)
             }
-            if let description, !description.isEmpty { Text(description).kozmosFont(.small).kozmosMutedText() }
             content
             if let onContinue {
                 KozmosButton(continueLabel, isDisabled: !ready || pending, fillsWidth: true) {

@@ -50,12 +50,15 @@ fun KozmosRouteSetupPanel(
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing200)) {
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(KozmosCorner.Before)) {
                 val titleStyle = MaterialTheme.typography.titleLarge
-                Text(title, modifier = Modifier.weight(1f).then(if (corner) Modifier.kozmosCornerTitle(titleStyle) else Modifier).semantics { heading() },
-                    style = titleStyle, fontWeight = FontWeight.SemiBold, color = KozmosInk.Default)
+                // What it says stands under its title, one block beside Close.
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing50)) {
+                    Text(title, modifier = (if (corner) Modifier.kozmosCornerTitle(titleStyle) else Modifier).semantics { heading() },
+                        style = titleStyle, fontWeight = FontWeight.SemiBold, color = KozmosInk.Default)
+                    if (!description.isNullOrEmpty()) Text(description, style = MaterialTheme.typography.bodyMedium, color = kozmosMutedForeground())
+                }
                 // As a place's card's: black in the subtle edge (decision 303), its x-close 20.
                 KozmosPlaceIconButton(KozmosPointrIcons.XClose, closeLabel, onClose, if (corner) Modifier.kozmosCornerEnd() else Modifier)
             }
-            if (!description.isNullOrEmpty()) Text(description, style = MaterialTheme.typography.bodyMedium, color = kozmosMutedForeground())
             content()
             if (onContinue != null) KozmosButton(onClick = { if (ready && !pending) onContinue() }, enabled = ready && !pending,
                 modifier = Modifier.fillMaxWidth().then(if (alone) Modifier.kozmosDrawnHeight() else Modifier)) { Text(continueLabel) }

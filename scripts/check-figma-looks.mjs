@@ -2791,6 +2791,9 @@ const ROUTE_PARTS = {
   },
   "RouteSetupPanel description": {
     rest: setup("Incomplete|Ready|Pending", {
+      skip: {
+        over: "the library draws it under the close until its next Update",
+      },
       words: ["Panel Description"],
       measures: inCard(["Panel Description"]),
     }),

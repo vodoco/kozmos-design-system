@@ -27,6 +27,8 @@ export const routeSetupHeaderClass = (standalone: boolean): string =>
     standalone && "kozmos-corner-row",
     "kozmos-place-actions flex min-w-0 items-start justify-between gap-3",
   );
+/** The title and what it says under it: one block, beside Close. */
+export const ROUTE_SETUP_TITLES_CLASS = "flex min-w-0 flex-1 flex-col gap-1";
 export const routeSetupTitleClass = (standalone: boolean): string =>
   cn(
     standalone && "kozmos-corner-title",

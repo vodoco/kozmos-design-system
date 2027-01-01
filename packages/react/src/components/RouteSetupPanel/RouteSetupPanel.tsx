@@ -11,6 +11,7 @@ import {
   ROUTE_SETUP_CLOSE_VARIANT,
   ROUTE_SETUP_CONTINUE_CLASS,
   ROUTE_SETUP_DESCRIPTION_CLASS,
+  ROUTE_SETUP_TITLES_CLASS,
   routeSetupHeaderClass,
   routeSetupActionsClass,
   routeSetupPanelClass,
@@ -71,9 +72,14 @@ export const RouteSetupPanel = React.forwardRef<
           className={cn(routeSetupPanelClass(standalone, surface), className)}
         >
           <header className={routeSetupHeaderClass(standalone)}>
-            <h2 id={titleId} className={routeSetupTitleClass(standalone)}>
-              {title}
-            </h2>
+            <div className={ROUTE_SETUP_TITLES_CLASS}>
+              <h2 id={titleId} className={routeSetupTitleClass(standalone)}>
+                {title}
+              </h2>
+              {description && (
+                <p className={ROUTE_SETUP_DESCRIPTION_CLASS}>{description}</p>
+              )}
+            </div>
             <IconButton
               type="button"
               className={ROUTE_SETUP_CLOSE_CLASS}
@@ -85,9 +91,6 @@ export const RouteSetupPanel = React.forwardRef<
               <XClose aria-hidden="true" size={ROUTE_SETUP_CLOSE_ICON_SIZE} />
             </IconButton>
           </header>
-          {description && (
-            <p className={ROUTE_SETUP_DESCRIPTION_CLASS}>{description}</p>
-          )}
           {children}
           {onContinue && (
             <div className={routeSetupActionsClass(standalone)}>

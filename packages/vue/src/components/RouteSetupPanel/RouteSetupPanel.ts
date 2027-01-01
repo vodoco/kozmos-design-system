@@ -16,6 +16,7 @@ import {
   ROUTE_SETUP_CLOSE_VARIANT,
   ROUTE_SETUP_CONTINUE_CLASS,
   ROUTE_SETUP_DESCRIPTION_CLASS,
+  ROUTE_SETUP_TITLES_CLASS,
   routeSetupActionsClass,
   routeSetupHeaderClass,
   routeSetupPanelClass,
@@ -100,11 +101,20 @@ export const KozmosRouteSetupPanel = defineComponent({
           },
           [
             h("header", { class: routeSetupHeaderClass(standalone) }, [
-              h(
-                "h2",
-                { id: titleId, class: routeSetupTitleClass(standalone) },
-                props.title,
-              ),
+              h("div", { class: ROUTE_SETUP_TITLES_CLASS }, [
+                h(
+                  "h2",
+                  { id: titleId, class: routeSetupTitleClass(standalone) },
+                  props.title,
+                ),
+                props.description
+                  ? h(
+                      "p",
+                      { class: ROUTE_SETUP_DESCRIPTION_CLASS },
+                      props.description,
+                    )
+                  : null,
+              ]),
               h(
                 KozmosIconButton,
                 {
@@ -123,13 +133,6 @@ export const KozmosRouteSetupPanel = defineComponent({
                 ],
               ),
             ]),
-            props.description
-              ? h(
-                  "p",
-                  { class: ROUTE_SETUP_DESCRIPTION_CLASS },
-                  props.description,
-                )
-              : null,
             slots.default?.(),
             listensForContinue()
               ? h("div", held ? { class: held } : null, [
