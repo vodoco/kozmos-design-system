@@ -36,12 +36,12 @@ token was declined, so this is not a gap to close.
 | Components scanned                        | 140    |
 | Declaring at least one React variant axis | 78     |
 | Variations that are compositional only    | 62     |
-| Components with variant gaps — iOS        | 8/78   |
-| Components with variant gaps — Android    | 9/78   |
+| Components with variant gaps — iOS        | 9/78   |
+| Components with variant gaps — Android    | 10/78  |
 | Components with variant gaps — Figma      | 27/78  |
 | Components with variant gaps — Vue        | 0/78   |
-| Components absent entirely — iOS          | 6/140  |
-| Components absent entirely — Android      | 6/140  |
+| Components absent entirely — iOS          | 1/140  |
+| Components absent entirely — Android      | 1/140  |
 | Components absent entirely — Figma        | 9/140  |
 | Components absent entirely — Vue          | 0/140  |
 
@@ -120,7 +120,9 @@ RouteProgressRail
 RouteSetupPanel
   - figma missing axes -> surface (solid, glass)
 RoutingInputGroup
-  - figma missing axes -> surface (solid, glass)
+  - ios missing axes -> presentation (hosted, standalone)
+  - android missing axes -> presentation (hosted, standalone)
+  - figma missing axes -> surface (solid, glass); presentation (hosted, standalone)
 SaveLocationCard
   - figma missing axes -> surface (solid, glass)
 Search
@@ -205,13 +207,13 @@ The design-system contract here is the **spacing token**, not the container.
 
 <!-- generated:absent -->
 
-### iOS — 6 of 140
+### iOS — 1 of 140
 
-CameraViewfinder, CompletionBurst, MapHeaderScrim, ResizeHandle, ScannerViewfinder, SignalMeter.
+ResizeHandle.
 
-### Android — 6 of 140
+### Android — 1 of 140
 
-CameraViewfinder, CompletionBurst, MapHeaderScrim, ResizeHandle, ScannerViewfinder, SignalMeter.
+ResizeHandle.
 
 ### Figma — 9 of 140
 

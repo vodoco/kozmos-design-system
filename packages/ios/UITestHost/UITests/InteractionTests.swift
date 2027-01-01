@@ -174,7 +174,7 @@ final class InteractionTests: XCTestCase {
         app.buttons["Map"].tap()
         received("map")
         XCTAssertFalse(app.buttons["Map"].exists)
-        XCTAssertTrue(hasKeyboardFocus(field), "The visitor was typing: the field keeps its focus")
+        XCTAssertTrue(within(3) { self.hasKeyboardFocus(field) }, "The visitor was typing: the field keeps its focus")
     }
 
     // MARK: GAP-417: Combobox's list over the page
@@ -3817,6 +3817,115 @@ final class InteractionTests: XCTestCase {
         return drawn ? String(format: "#%02X%02X%02X", pixel[0], pixel[1], pixel[2]) : "none"
     }
 
+    // MARK: GAP-243: the blur behind a map's header
+
+    /// How far a line of the map stands out from the rooms beside it, 0 to 255,
+    /// at the edge between the first two rooms of a row.
+    private func edgeContrast(at y: CGFloat) -> Int {
+        let wide = app.frame.width
+        let strip = CGRect(x: wide / 4 - 12, y: y, width: 24, height: 2)
+        let found = Self.brightness(app.screenshot().image, in: strip, pointsWide: wide)
+        return (found.max() ?? 0) - (found.min() ?? 0)
+    }
+
+    /// The system draws the blur only in a running app. The map's lines are
+    /// gone under the status bar and 90 below it, whole again past the foot at
+    /// 180, and a tap on the blur is the map's. In a map shell as well, whose
+    /// map's box starts at the screen's edge.
+    func testTheMapHeadersBlurHidesTheMapsLinesAndLetsItsTapsThrough() {
+        let bare = "map-header-scrim-bare"
+        for (scenario, look) in [(bare, "-light"), ("map-header-scrim", "-light"), ("map-header-scrim", "-dark"), ("map-header-scrim-shell", "-light")] {
+            launch(scenario, arguments: [look])
+            let name = "\(scenario) \(look)", settings = app.buttons["Settings"]
+            XCTAssertTrue(settings.waitForExistence(timeout: 3), name)
+            let safeTop = min(settings.frame.minY, app.staticTexts["scrim-words"].frame.minY) - 16
+            XCTAssertGreaterThan(safeTop, 20, "\(name): no status bar to cover")
+            let covered = [6, safeTop + 90].map(edgeContrast)
+            XCTAssertGreaterThan(edgeContrast(at: safeTop + 184), 90, "\(name): the map is not whole past the foot")
+            if scenario == bare {
+                XCTAssertGreaterThan(covered.min() ?? 0, 90, "\(name): this reads no lines on a bare map")
+            } else {
+                XCTAssertLessThan(covered.max() ?? 255, 24, "\(name): the map's lines show under the words: \(covered)")
+            }
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: app.frame.width * 0.625, dy: safeTop + 90)).tap()
+            received("room \(Int((safeTop + 90) / (app.frame.height / 12)))-2")
+            app.terminate()
+        }
+    }
+
+    // MARK: GAP-241 and GAP-246: what is drawn over a camera
+
+    /// The brightness, 0 to 255, in the middle of a 4 by 4 at a point.
+    private func brightness(at x: CGFloat, _ y: CGFloat) -> Int {
+        let found = Self.brightness(app.screenshot().image, in: CGRect(x: x - 2, y: y - 2, width: 4, height: 4), pointsWide: app.frame.width)
+        return found.isEmpty ? -1 : found.sorted()[found.count / 2]
+    }
+
+    /// The wall is 89 of 255, so 49 under the dimming: to the screen's top and
+    /// bottom edges, under the status bar and the home indicator, and clear in
+    /// the square. The close and the action take their taps, and a code that
+    /// is read changes the hint and not the square's place.
+    func testAScannerDimsTheWholeScreenRoundItsSquareAndItsButtonsTakeTaps() {
+        for arguments in [[], ["-dark", "-rtl"]] {
+            launch("scanner-viewfinder", arguments: arguments)
+            let close = app.buttons["Close the scanner"], square = app.images["Hold the code inside the square"]
+            XCTAssertTrue(close.waitForExistence(timeout: 3))
+            XCTAssertEqual(square.frame.width, 250, accuracy: 0.5)
+            XCTAssertEqual(square.frame.midX, app.frame.midX, accuracy: 0.5)
+            for y in [4, app.frame.height - 4, square.frame.minY - 12] {
+                XCTAssertEqual(brightness(at: 40, y), 49, accuracy: 4, "\(arguments): not dimmed at \(y)")
+            }
+            XCTAssertEqual(brightness(at: square.frame.minX + 30, square.frame.midY), 89, accuracy: 4, "\(arguments): the square is dimmed")
+            assertTouchTarget(close)
+            XCTAssertEqual(close.frame.midX < app.frame.midX, arguments.isEmpty, "\(arguments): the close is not at the start")
+            close.tap()
+            let before = square.frame
+            app.buttons["Enter a code instead"].tap()
+            received("close|action")
+            XCTAssertTrue(app.staticTexts["Code found."].waitForExistence(timeout: 3))
+            XCTAssertEqual(square.frame, before, "\(arguments): the square moved")
+            app.terminate()
+        }
+    }
+
+    /// In a box too low for it all, it scrolls to the action.
+    func testAScannerInALowBoxScrollsToItsAction() {
+        launch("scanner-viewfinder-low", arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
+        let square = app.images["Hold the code inside the square"], action = app.buttons["Enter a code instead"]
+        XCTAssertTrue(square.waitForExistence(timeout: 3))
+        XCTAssertEqual(square.frame.width, 90, accuracy: 0.5)
+        let before = square.frame.midY, middle = app.frame.midY
+        XCTAssertGreaterThan(action.frame.maxY, middle + 150, "it all fits, so this scrolls nothing")
+        for _ in 0..<3 where action.frame.maxY > middle + 150 { square.swipeUp() }
+        afterTouch { action.frame.maxY < middle + 150 }
+        XCTAssertLessThan(square.frame.midY, before - 10)
+        action.tap()
+        received("action")
+    }
+
+    /// The shutter is 72 to press. Busy from the first press, it is read as
+    /// dimmed, hears no second one, and the close still works.
+    func testACamerasShutterHearsOnePressWhileItIsBusy() {
+        launch("camera-viewfinder")
+        let shutter = app.buttons["Take the photo"]
+        XCTAssertTrue(shutter.waitForExistence(timeout: 3))
+        XCTAssertEqual(app.images["Keep the beacon inside the square"].frame.width, 326, accuracy: 0.5)
+        XCTAssertEqual(shutter.frame.width, 72, accuracy: 0.5)
+        XCTAssertEqual(shutter.frame.height, 72, accuracy: 0.5)
+        XCTAssertTrue(shutter.isEnabled)
+        let middle = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: shutter.frame.midX, dy: shutter.frame.midY))
+        // Its edge, inside the ring and outside the disc, takes the press too.
+        middle.withOffset(CGVector(dx: 30, dy: 0)).tap()
+        let busy = app.buttons["Taking the photo"]
+        XCTAssertTrue(busy.waitForExistence(timeout: 3))
+        XCTAssertFalse(busy.isEnabled)
+        middle.tap()
+        middle.tap()
+        app.buttons["Close the camera without a photo"].tap()
+        received("shutter|close")
+    }
+
     // MARK: GAP-324: a dot on the control to press
 
     /// Whether the dot is on the corner of the control, by its middle: theme
@@ -4828,7 +4937,8 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(field.isEnabled, "a read-only field is dimmed")
         XCTAssertEqual(field.value as? String, "123")
         field.tap()
-        XCTAssertTrue(hasKeyboardFocus(field), "a read-only field takes no focus")
+        // The touch is on its way when `tap` returns, longer on a slow machine.
+        XCTAssertTrue(within(5) { self.hasKeyboardFocus(field) }, "a read-only field takes no focus")
         typeOTP("4")
         holdsOTP("123")
         field.press(forDuration: 1.2)

@@ -72,14 +72,85 @@ It forwards its ref to `HTMLDivElement`. Its props are `RoutingInputGroupProps`,
 
   What the card sits on: solid by default, glass where the product asks for it.
 
+- `presentation`: `"hosted" | "standalone"`, optional, default `"standalone"`.
+
+  "standalone" draws the card; "hosted" draws the points alone, in a RouteSetupPanel or a sheet that is the card.
+
 - `points`: `RoutePoint[]`, **required**.
 - `onPointChange`: `(id: string, value: string) => void`, **required**.
+
+  What is typed in a point's field. With `onEditPoint` it is the search's words, which the host keeps in `query`.
+
+- `onEditPoint`: `(id: string) => void`, optional.
+
+  With it each point is a place in a field of its own, and a press on the
+  field asks to change the place: set `editingPointId` to the point's id.
+  Without it each point is typed in where it stands.
+
+- `editingPointId`: `string | null`, optional, default `null`.
+
+  The point whose place is being looked for. Its field is typed in, and takes the focus as it opens.
+
+- `query`: `string`, optional, default `""`.
+
+  The words typed in that field.
+
+- `options`: `ComboboxOption[]`, optional.
+
+  The places offered under the points, as given: the host searches and ranks. `group` is the heading over them, `trailing` what one adds to the way.
+
+- `onSelectPlace`: `(id: string, place: ComboboxOption) => void`, optional.
+
+  A place was chosen for the point: give the point its name, and clear `editingPointId`.
+
+- `onCancelEdit`: `(id: string) => void`, optional.
+
+  The search was given up, or another point pressed. Clear `editingPointId`, and take the point out if it never had a place.
+
+- `statusText`: `string`, optional.
+
+  What the search has to say: that it is looking, or found nothing.
+
 - `onSwap`: `() => void`, optional.
 - `onAddPoint`: `() => void`, optional.
+
+  Add a point before the last one. With `onEditPoint`, set `editingPointId` to it too.
+
 - `onRemovePoint`: `(id: string) => void`, optional.
+- `onMovePoint`: `(id: string, index: number) => void`, optional.
+
+  With three points or more, each has a handle that moves it: the point, and the index it goes to. Needs `onEditPoint`.
+
+- `pointLabel`: `(index: number, count: number) => string`, optional.
+
+  A point's name by where it stands, which changes as it is moved: "From", "Stop", "To". A point's own `label` comes first. Needs `onEditPoint`.
+
 - `swapLabel`: `string`, optional, default `"Swap route points"`.
-- `addPointLabel`: `string`, optional, default `"Add route point"`.
-- `removePointLabel`: `(point: RoutePoint) => string`, optional, default `routingRemoveLabel`.
+- `addPointLabel`: `string`, optional.
+
+  "Add route point" by default, and "Add a stop" with `onEditPoint`, where it is drawn.
+
+- `removePointLabel`: `(point: RoutePoint) => string`, optional.
+
+  "Remove" and the point's label, hint or value by default; with `onEditPoint`, and its place.
+
+- `cancelEditLabel`: `string`, optional, default `"Cancel"`.
+
+  The search's close: this, then the field's name.
+
+- `movePointLabel`: `(point: RoutePoint) => string`, optional.
+
+  A handle's name: "Move Coffee" by default.
+
+- `moveUpLabel`: `string`, optional, default `"Move up"`.
+
+  What a press on a handle gives, for who cannot drag.
+
+- `moveDownLabel`: `string`, optional, default `"Move down"`.
+- `movedPointLabel`: `(point: RoutePoint, position: number, count: number) => string`, optional.
+
+  Said once a point has moved: "Coffee moved to 2 of 4" by default.
+
 - `children`: `ReactNode`, optional.
 
 It also takes the attributes React's DOM types give it (`className`, `style`, `id`, `aria-*`, the event handlers among them).
@@ -106,9 +177,63 @@ From `@kozmos-ds/react`.
 ```ts
 interface RoutePoint {
   id: string;
+  /** The words in its field: what was typed, or with `onEditPoint` the place's name. */
   value: string;
   placeholder?: string;
   /** Localized field identity, independent of the editable value or hint. */
   label?: string;
+  /** Where the place is, drawn after the field's name while the group has `onEditPoint`: "Ground floor". */
+  description?: string;
+}
+```
+
+### ComboboxOption
+
+From `@kozmos-ds/react`.
+
+```ts
+interface ComboboxOption {
+  description?: string;
+  disabled?: boolean;
+  /**
+   * The group the option is listed under (GAP-192). Options with no group
+   * come first, unlabelled; then the groups, in the order they first appear,
+   * each under its group's label, a `role="group"` named by it. The arrow
+   * keys move through the options as they are drawn and never stop on a
+   * label. While the list is filtered, a group's label stays as long as any
+   * of its options matches. The name is trimmed, and a blank one is no group.
+   * Combobox, Listbox and MultiSelect all take it.
+   */
+  group?: string;
+  label: string;
+  /**
+   * A leading Avatar, drawn before the label (decision 215, GAP-282): a
+   * logo or a photo by its `src`, or its `initials` when it has none or it
+   * does not load (by default the label's first letters). It is decoration:
+   * the label stays the option's accessible name. Combobox, Listbox and
+   * MultiSelect all take it.
+   */
+  media?: ComboboxOptionMedia;
+  /**
+   * What the option shows at its end, before the check (GAP-260): a
+   * property's type, a count. Muted, and read after the label and the
+   * description. Combobox, Listbox and MultiSelect all take it.
+   */
+  trailing?: React.ReactNode;
+  value: string;
+}
+```
+
+### ComboboxOptionMedia
+
+From `@kozmos-ds/react`.
+
+```ts
+/** An option's leading Avatar (decision 215): its image, or its initials. */
+interface ComboboxOptionMedia {
+  /** The image: a client's logo, a person's photo. */
+  src?: string;
+  /** Drawn when there is no image, or until it loads; the label's first letters by default. */
+  initials?: string;
 }
 ```

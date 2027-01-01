@@ -75,6 +75,12 @@ export const EXCEPTIONS = [
     times: 2,
     why: "the number in the pin's own art, which does not grow",
   },
+  {
+    file: "Components/LocationPin/LocationPin.swift",
+    code: ".font(.system(size: Metrics.numberSize))",
+    times: 1,
+    why: "a caller's SF Symbol, sized as a font is",
+  },
 ];
 
 const STYLES =

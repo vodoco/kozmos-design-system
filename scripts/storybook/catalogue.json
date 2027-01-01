@@ -1246,7 +1246,8 @@
         "MapConfirmation",
         "InvalidMapPoint",
         "Standalone",
-        "LongLabels"
+        "LongLabels",
+        "Stops"
       ]
     },
     {
@@ -1276,7 +1277,13 @@
       "id": "map-routinginputgroup",
       "title": "SDK/Navigation/RoutingInputGroup",
       "component": "RoutingInputGroup",
-      "exports": ["Default", "WithStop"]
+      "exports": [
+        "Default",
+        "WithStop",
+        "TwoPlaces",
+        "ChoosingAStop",
+        "PlacesWithStops"
+      ]
     },
     {
       "file": "packages/react/src/components/SaveLocationCard/SaveLocationCard.stories.tsx",

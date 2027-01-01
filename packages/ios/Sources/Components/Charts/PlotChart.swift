@@ -155,6 +155,7 @@ struct PlotChart: View {
     @ChartGrown private var grown
     @Environment(\.locale) private var appLocale
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.displayScale) private var displayScale
 
     init(model: PlotModel, words: Words, reading: ChartReading = ChartReading()) {
         self.model = model
@@ -194,7 +195,7 @@ struct PlotChart: View {
         let summary = words.summary ?? ChartWords.summary(data, series, format)
         let step = reading.shown(of: data.count)
         return VStack(alignment: .leading, spacing: 0) {
-            PlotFrame(model: model, grown: grown, step: step, places: placed) {
+            PlotFrame(model: model, grown: grown, step: step, scale: displayScale, places: placed) {
                 pieces(format, inks: inks, step: step, shape: shape, isNamed: isNamed)
             }
             .modifier(ChartReader(
@@ -224,6 +225,17 @@ struct PlotChart: View {
         let any = model.plot(width: 1, height: model.height(grown: grown))
         if step != nil, model.kind != .line {
             RoundedRectangle(cornerRadius: 8 * grown).fill(KozmosColors.semanticsHoverFill).layoutValue(key: PlotPiece.self, value: .band)
+        }
+        if !model.lies {
+            // A line is in two where a bar's number stands on it.
+            ForEach(any.ticks.indices, id: \.self) { at in
+                ForEach(0..<2, id: \.self) { run in
+                    Rectangle()
+                        .fill(KozmosColors.semanticsBorderSubtle)
+                        .opacity(any.ticks[at].value == 0 ? 1 : 0.6)
+                        .layoutValue(key: PlotPiece.self, value: .line(at, run))
+                }
+            }
         }
         PlotMarks(model: model, step: step, inks: inks).layoutValue(key: PlotPiece.self, value: .plot)
         ForEach(any.ticks.indices, id: \.self) { at in
@@ -281,7 +293,7 @@ struct PlotRoom {
 
 /// What a view in the frame is.
 enum PlotPiece: LayoutValueKey, Equatable {
-    case band, plot, tick(Int), name(Int), total(Int), ring, tip
+    case band, line(Int, Int), plot, tick(Int), name(Int), total(Int), ring, tip
 
     static let defaultValue = PlotPiece.plot
 }
@@ -295,6 +307,8 @@ struct PlotFrame: Layout {
     let grown: CGFloat
     /// The step being read.
     let step: Int?
+    /// A pixel's share of a point.
+    let scale: CGFloat
     let places: PlotPlaces
 
     /// Rows too low for a line of words show no numbers.
@@ -371,6 +385,14 @@ struct PlotFrame: Layout {
             let widths = model.data.indices.map { Double(words.names[$0]?.width ?? 0) }
             for name in chartPlacedNames(widths: widths, centres: plot.centres, length: box.width, before: box.minX) { shown[name.step] = name.centre }
         }
+        // One bar's number stands in the plot, and the lines stop beside it.
+        let number = model.lies ? nil : plot.totals.first.flatMap { total in
+            words.totals[0].map { size in
+                chartStandingNumber(
+                    centre: total.centre, end: total.end, under: total.under, size: size, length: box.width, gap: 4 * grown, before: box.minX
+                )
+            }
+        }
         for view in subviews {
             /// Puts it at a corner from the start and the top.
             func put(_ x: CGFloat, _ y: CGFloat, _ size: CGSize) {
@@ -387,6 +409,11 @@ struct PlotFrame: Layout {
                 } else {
                     put(box.minX + centre - plot.band / 2, box.minY, CGSize(width: plot.band, height: box.height))
                 }
+            case let .line(at, run):
+                let runs = chartLineRuns(at: plot.ticks[at].at, length: box.width, number: number, clear: 4 * grown)
+                guard run < runs.count else { put(-1e5, 0, .zero); break }
+                let (start, end) = (runs[run].lowerBound, runs[run].upperBound)
+                put(box.minX + start, box.minY + chartHair(at: plot.ticks[at].at, scale: scale), CGSize(width: end - start, height: 1))
             case let .tick(at):
                 let size = words.ticks[at] ?? .zero
                 put(box.minX - 8 * grown - size.width, box.minY + plot.ticks[at].at - size.height / 2, size)
@@ -407,9 +434,8 @@ struct PlotFrame: Layout {
                 if model.lies {
                     let end = box.minX + total.end
                     put(total.under ? end - 6 - size.width : end + 6, total.centre - size.height / 2, size)
-                } else {
-                    let top = box.minY + total.end + (total.under ? 4 * grown : -4 * grown - size.height)
-                    put(box.minX + total.centre - size.width / 2, top, size)
+                } else if let number {
+                    put(box.minX + number.minX, box.minY + number.minY, size)
                 }
             case .tip:
                 guard let step else { break }
@@ -445,8 +471,12 @@ struct PlotFrame: Layout {
     }
 }
 
-/// The plot's marks, in the room the frame gives them: its lines, its bars or
-/// its series's lines, and what the step being read adds. It is drawn left to
+/// Where a line 1 wide starts for a pixel to hold it, so none is two of half its
+/// colour.
+private func chartHair(at place: Double, scale: CGFloat) -> CGFloat { ((place - 0.5) * scale).rounded() / scale }
+
+/// The plot's marks, in the room the frame gives them: its bars or its series's
+/// lines, and what the step being read adds. It is drawn left to
 /// right and turned over right to left.
 private struct PlotMarks: View {
     let model: PlotModel
@@ -459,18 +489,12 @@ private struct PlotMarks: View {
         GeometryReader { room in
             let plot = model.plot(width: room.size.width, height: room.size.height)
             ZStack(alignment: .topLeading) {
-                if !model.lies {
-                    ForEach(plot.ticks.indices, id: \.self) { at in
-                        hair(across: true, at: plot.ticks[at].at, KozmosColors.semanticsBorderSubtle)
-                            .opacity(plot.ticks[at].value == 0 ? 1 : 0.6)
-                    }
-                }
                 if let step, model.kind == .line {
-                    hair(across: false, at: plot.centres[step], KozmosColors.primitivesColorsForeground500)
+                    hair(at: plot.centres[step], KozmosColors.primitivesColorsForeground500)
                 }
                 PlotDrawing(marks: plot.marks, size: room.size)
                 // The line bars stand on lies over their square ends.
-                if model.lies { hair(across: false, at: plot.baseline, KozmosColors.semanticsBorderSubtle) }
+                if model.lies { hair(at: plot.baseline, KozmosColors.semanticsBorderSubtle) }
                 if let step { dots(plot, step) }
             }
         }
@@ -478,13 +502,8 @@ private struct PlotMarks: View {
         .scaleEffect(x: layoutDirection == .rightToLeft ? -1 : 1, y: 1)
     }
 
-    /// A line 1 wide that a pixel can hold, so none is two of half its colour.
-    private func hair(across: Bool, at place: Double, _ colour: Color) -> some View {
-        let start = ((place - 0.5) * displayScale).rounded() / displayScale
-        return Rectangle()
-            .fill(colour)
-            .frame(width: across ? nil : 1, height: across ? 1 : nil)
-            .offset(x: across ? 0 : start, y: across ? start : 0)
+    private func hair(at place: Double, _ colour: Color) -> some View {
+        Rectangle().fill(colour).frame(width: 1).offset(x: chartHair(at: place, scale: displayScale))
     }
 
     @ViewBuilder

@@ -135,7 +135,7 @@ public struct KozmosAIMessageList<Content: View>: View {
                     value: KozmosThreadReport(window: geometry.size.height, width: geometry.size.width))
             })
             .modifier(KozmosThreadFollower(
-                followLatest: followLatest, seen: seen, jump: $jump, leaving: handToThread
+                followLatest: followLatest, seen: seen, scroller: scroller, jump: $jump, leaving: handToThread
             ) { move, report in
                 // At once, in the update that laid the turns out (GAP-522).
                 if let distance = move.distance(in: report), scroller.move(by: distance) { return }
@@ -276,6 +276,16 @@ struct KozmosThreadReport: Equatable {
     var geometry: KozmosThreadGeometry? {
         guard let top, let bottom, let window else { return nil }
         return KozmosThreadGeometry(scrolled: -top, content: bottom - top, window: window, width: width ?? 0)
+    }
+
+    /// The same turns with the reader `distance` further down.
+    func scrolled(by distance: CGFloat) -> KozmosThreadReport {
+        var report = self
+        report.top = top.map { $0 - distance }
+        report.bottom = bottom.map { $0 - distance }
+        report.sent = sent.mapValues { $0 - distance }
+        report.turns = turns.mapValues { KozmosTurnPlace(top: $0.top - distance, bottom: $0.bottom - distance) }
+        return report
     }
 }
 
@@ -656,13 +666,15 @@ final class KozmosThreadSeen {
 private struct KozmosThreadFollower: ViewModifier {
     let followLatest: Bool
     let seen: KozmosThreadSeen
+    let scroller: KozmosThreadScroller
     @Binding var jump: KozmosThreadJump
     let leaving: () -> Void
     let move: (KozmosThreadMove, KozmosThreadReport) -> Void
 
     func body(content: Content) -> some View {
         content
-            .onPreferenceChange(KozmosThreadGeometryKey.self) { report in
+            .onPreferenceChange(KozmosThreadGeometryKey.self) { laidOut in
+                let report = scroller.caughtUp(laidOut)
                 seen.report = report
                 act(seen.following.next(report, following: followLatest), report)
             }

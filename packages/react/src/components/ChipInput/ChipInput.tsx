@@ -141,8 +141,9 @@ export const ChipInput = React.forwardRef<HTMLDivElement, ChipInputProps>(
       );
       if (added.length > 0) {
         commit(next);
-        for (const entry of added)
-          trackEvent("ChipInput", "entry_added", { value: entry });
+        // One event an entry, never what was typed: it can be an address
+        // (decision 348).
+        added.forEach(() => trackEvent("ChipInput", "entry_added"));
       }
       setText(text);
       if (duplicate !== null) say(duplicateLabel(duplicate));
@@ -153,7 +154,7 @@ export const ChipInput = React.forwardRef<HTMLDivElement, ChipInputProps>(
       if (locked) return;
       commit(entries.filter((current) => current !== entry));
       say(removedLabel(entry));
-      trackEvent("ChipInput", "entry_removed", { value: entry });
+      trackEvent("ChipInput", "entry_removed");
     };
 
     return (

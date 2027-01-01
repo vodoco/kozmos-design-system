@@ -275,6 +275,40 @@ test("a part of the same file is read, and its names are its own", () => {
   );
 });
 
+test("a part of a file beside it is read there, and one of another directory is not", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kozmos-density-beside-"));
+  try {
+    const main = (from) =>
+      `${part(
+        "return props.on ? <Fields /> : " + scope("<div />") + ";",
+        `import { RouteFields as Fields } from "${from}";`,
+      )}`;
+    const beside = (root, imports = IMPORT) =>
+      `${imports}\nexport const RouteFields = () => { const root = ${root}; return root; };`;
+    const file = path.join(dir, "Part.tsx");
+    const check = (from = "./RouteFields") =>
+      checkComponent(main(from), "Part", file);
+    const write = (text) =>
+      fs.writeFileSync(path.join(dir, "RouteFields.tsx"), text);
+
+    write(beside(scope("<section />")));
+    assert.deepEqual(check(), []);
+    write(beside("<section />"));
+    assert.match(check()[0], /^returns <section> at line 2$/);
+    write(beside(scope("<section />", 'density="compact" asChild')));
+    assert.match(check()[0], /density "compact"/);
+    // The DensityScope is the one that file imports, not this one's.
+    write(beside(scope("<section />"), ""));
+    assert.match(check()[0], /^returns <DensityScope> at line 2$/);
+
+    write(beside(scope("<section />")));
+    assert.match(check("../Other/RouteFields")[0], /^returns <Fields>/);
+    assert.match(check("./Missing")[0], /^returns <Fields>/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("a DensityScope is the one imported, and nothing on it can override it", () => {
   // A local stand-in of the same name is not Kozmos's: it is read as any
   // part of the file is, and it holds no root.

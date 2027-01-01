@@ -8,9 +8,14 @@
 import { cn } from "../utils";
 import { surfaceClass, type SurfaceVariant } from "./surface";
 
-/** The card on its surface, before a caller's classes. */
-export const routingInputGroupClass = (surface?: SurfaceVariant): string =>
-  `flex items-start gap-3 w-full ${surfaceClass(surface)} p-4 rounded-panel shadow-overlay transition-all duration-300`;
+/** The card on its surface, before a caller's classes; hosted, the panel it stands in is the card. */
+export const routingInputGroupClass = (
+  surface?: SurfaceVariant,
+  hosted = false,
+): string =>
+  hosted
+    ? "flex items-start gap-3 w-full"
+    : `flex items-start gap-3 w-full ${surfaceClass(surface)} p-4 rounded-panel shadow-overlay transition-all duration-300`;
 
 /** The points: each a row of its mark, its field and its remove. */
 export const ROUTING_FIELDS_CLASS = "min-w-0 flex flex-col gap-3 grow";

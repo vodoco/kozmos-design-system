@@ -153,6 +153,28 @@ class KozmosChartReckoningTest {
         }
     }
 
+    @Test fun aBarsNumberStandsWhereTheWebsDoes() {
+        val rows = chartFixture.rows("numbers")
+        for (row in rows) {
+            val placed = standingNumber(
+                row.number("centre"), row.number("end"), row["under"] == true, row.number("width"), row.number("height"), row.number("length"),
+                before = row.number("before")
+            )
+            same("numbers", row["placed"], mapOf("centre" to placed.centre, "top" to placed.top, "width" to placed.width, "height" to placed.height))
+        }
+        assertEquals(6, rows.size)
+    }
+
+    @Test fun aGridlineStopsBesideANumberAsTheWebsDoes() {
+        val rows = chartFixture.rows("lines")
+        for (row in rows) {
+            val number = StandingNumber(row.number("centre"), row.number("top"), row.number("width"), row.number("height"))
+            val runs = lineRuns(row.number("at"), row.number("length"), number)
+            same("lines", row["runs"], runs.map { mapOf("start" to it.start, "end" to it.endInclusive) })
+        }
+        assertEquals(6, rows.size)
+    }
+
     @Test fun theArrowsGoWhereTheWebsDo() {
         val rows = chartFixture.rows("keys")
         for (row in rows) {

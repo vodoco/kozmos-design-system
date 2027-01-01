@@ -18,21 +18,23 @@ import {
   type FormatValue,
 } from "../core";
 import {
+  boxOf,
   donutChart,
   mapLegend,
   partUnder,
   plotChart,
   scrollTable,
   stepUnder,
+  widthsOf,
   type DonutSize,
   type PlotModel,
 } from "../draw";
 import type { MapChart } from "../map";
 import {
   useLocale,
-  useNameWidths,
   usePart,
   useReader,
+  useSizes,
   useWidth,
 } from "./composables";
 import { toVue } from "./render";
@@ -109,6 +111,7 @@ function usePlot(
   );
   const numbers = usePart();
   const names = usePart();
+  const total = usePart();
   const reader = useReader(() => ({
     count: drawn.value.count,
     along: drawn.value.along,
@@ -116,9 +119,10 @@ function usePlot(
   }));
   const width = useWidth(reader.element);
   const numbersWidth = useWidth(numbers.element);
-  const nameWidths = useNameWidths(names.element, () =>
+  const nameWidths = useSizes(names.element, widthsOf, () =>
     props.data.map(({ label }) => label).join("\n"),
   );
+  const totalSize = useSizes(total.element, boxOf);
   const drawn = computed(() =>
     plotChart({
       ...own(),
@@ -136,6 +140,7 @@ function usePlot(
       width: width.value,
       nameWidths: nameWidths.value,
       numbersWidth: numbersWidth.value,
+      totalSize: totalSize.value,
       at: reader.step.value,
       open: reader.open.value,
     }),
@@ -144,6 +149,7 @@ function usePlot(
     control: reader.control,
     numbers: { ref: numbers.tie },
     names: { ref: names.tie },
+    total: { ref: total.tie },
     table,
   };
   return () =>

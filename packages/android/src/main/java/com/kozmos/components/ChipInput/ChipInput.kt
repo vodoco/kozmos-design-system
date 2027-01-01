@@ -119,8 +119,8 @@ object KozmosChipInputEdit {
  * product's words: [addedLabel], [removedLabel], and [duplicateLabel] for
  * an entry typed again, which is not added and whose text stays. Each is
  * sent to [LocalKozmosAnalytics] as React's are: `entry_added` for each
- * entry added and `entry_removed` for each entry removed, each with its
- * `value`.
+ * entry added and `entry_removed` for each entry removed, never with what
+ * was typed (decision 348).
  */
 @Composable
 fun KozmosChipInput(
@@ -209,21 +209,21 @@ fun KozmosChipInput(
             result.added.isNotEmpty() -> say(result.added.joinToString(", ") { addedLabel(it) })
         }
         // React's entry_added: one per entry added, never for one already in the field.
-        result.added.forEach { entry ->
-            trackEvent(KozmosAnalyticsEvent(component = "ChipInput", eventName = "entry_added", properties = mapOf("value" to entry)))
+        repeat(result.added.size) {
+            trackEvent(KozmosAnalyticsEvent(component = "ChipInput", eventName = "entry_added"))
         }
     }
 
     /** React's entry_removed, for an entry removed by Backspace or its chip's remove. */
-    fun trackRemoved(entry: String) {
-        trackEvent(KozmosAnalyticsEvent(component = "ChipInput", eventName = "entry_removed", properties = mapOf("value" to entry)))
+    fun trackRemoved() {
+        trackEvent(KozmosAnalyticsEvent(component = "ChipInput", eventName = "entry_removed"))
     }
 
     fun remove(entry: String) {
         if (locked) return
         onValuesChange(values.filterNot { it == entry })
         say(removedLabel(entry))
-        trackRemoved(entry)
+        trackRemoved()
     }
 
     fun removeLast(): Boolean {
@@ -232,7 +232,7 @@ fun KozmosChipInput(
         val last = values.last()
         onValuesChange(next)
         say(removedLabel(last))
-        trackRemoved(last)
+        trackRemoved()
         return true
     }
 

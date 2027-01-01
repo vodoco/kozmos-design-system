@@ -40,3 +40,50 @@ export function placedNames(
   }
   return centres.length ? [placed(0)] : [];
 }
+
+/** A bar's number where it stands: its middle, its top, and its own size. */
+export interface StandingNumber {
+  centre: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Where a standing bar's number goes: `gap` off the bar's end, over its middle.
+ * As with a name under the axis, one at an end is moved in until it is inside.
+ */
+export function standingNumber(
+  { centre, end, under }: { centre: number; end: number; under: boolean },
+  { width, height }: { width: number; height: number },
+  length: number,
+  { gap = 4, before = 0 }: { gap?: number; before?: number } = {},
+): StandingNumber {
+  const half = Math.min(width, length + before) / 2;
+  return {
+    centre: Math.max(half - before, Math.min(length - half, centre)),
+    top: under ? end + gap : end - gap - height,
+    width,
+    height,
+  };
+}
+
+/**
+ * The runs a gridline is drawn in, from the plot's start: one, or what is left
+ * of it `clear` of a bar's number it would go through.
+ */
+export function lineRuns(
+  at: number,
+  length: number,
+  number: StandingNumber | undefined,
+  clear = 4,
+): (readonly [number, number])[] {
+  if (!number || at <= number.top || at >= number.top + number.height)
+    return [[0, length]];
+  const reach = number.width / 2 + clear;
+  const runs = [
+    [0, number.centre - reach],
+    [number.centre + reach, length],
+  ] as const;
+  return runs.filter(([start, end]) => end > start);
+}

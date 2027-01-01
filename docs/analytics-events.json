@@ -38,7 +38,7 @@
       "compose": "sent"
     },
     "compass_reset": {
-      "components": ["MapControls", "MapControlsGroup"],
+      "components": ["MapControls"],
       "react": "sent",
       "swiftui": "sent",
       "compose": "sent"
@@ -146,7 +146,7 @@
       "compose": "sent"
     },
     "my_location_triggered": {
-      "components": ["MapControls", "MapControlsGroup"],
+      "components": ["MapControls"],
       "react": "sent",
       "swiftui": "sent",
       "compose": "sent"
@@ -210,6 +210,12 @@
       "react": "sent",
       "swiftui": "sent",
       "compose": "sent"
+    },
+    "point_moved": {
+      "components": ["RoutingInputGroup"],
+      "react": "sent",
+      "swiftui": "SwiftUI's RoutingInputGroup has no handle yet (GAP-653): its points are typed in place.",
+      "compose": "Compose's RoutingInputGroup has no handle yet (GAP-653): its points are typed in place."
     },
     "point_removed": {
       "components": ["RoutingInputGroup"],
@@ -296,7 +302,7 @@
       "compose": "sent"
     },
     "step_free_toggled": {
-      "components": ["MapControls", "MapControlsGroup"],
+      "components": ["MapControls"],
       "react": "sent",
       "swiftui": "sent",
       "compose": "sent"
@@ -350,13 +356,13 @@
       "compose": "sent"
     },
     "zoom_in": {
-      "components": ["MapControls", "MapControlsGroup"],
+      "components": ["MapControls"],
       "react": "sent",
       "swiftui": "sent",
       "compose": "sent"
     },
     "zoom_out": {
-      "components": ["MapControls", "MapControlsGroup"],
+      "components": ["MapControls"],
       "react": "sent",
       "swiftui": "sent",
       "compose": "sent"

@@ -6,11 +6,19 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **`KozmosChipInput`'s events no longer carry what was typed** (decision 348). `entry_added` and `entry_removed` are still sent,
+  one for each entry, without the entry in `value`, which is often an e-mail address. `values` tells your app as before.
+  `KozmosSearchBar`'s `search_initiated` still carries the words searched for, in `query`: drop it in your tracker if you may not
+  keep them.
+- **`KozmosMapControlsGroup` sends its events as `MapControls`** (GAP-661), as the web does. They were sent as
+  `MapControlsGroup`: change any report that counts by that name.
+
 - **Charts** (GAP-038), as `@kozmos-ds/charts` draws them for the web: `KozmosBarChart`, `KozmosLineChart` and
   `KozmosDonutChart`, in the same colours, sizes and words.
   - A chart takes its `data` as `KozmosChartPoint`s, one a step, and its `series` as `KozmosChartSeries`; a donut takes
     `KozmosDonutPart`s, six at most (`KozmosDonutPart.foldSmall` folds the rest). Bars stand or lie (`direction`), as the
     parts of one bar or beside one another (`layout`); a line breaks where nothing was measured, and `area` fills under it.
+  - A standing bar's number keeps clear of the gridlines: a line stops 4 before it and goes on 4 after it (GAP-666).
   - A series keeps its colour by its place in the list. One with a `tone` takes that state's colour, and always its sign and
     its name, so no state is told by colour alone.
   - A finger, a pointer, or from iOS 17 the arrows, read one step at a time; Escape ends it. A drag that goes up or down
@@ -23,6 +31,32 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   as MapLibre's own takes them, `fillColor` for `fill-color` and a `UIColor` for a colour. A map's layer cannot follow the
   colour scheme, so its colours are given for one, `KozmosMapChartColours(in: colorScheme)`: reckon the chart again when it
   changes.
+  ||||||| base
+- **Parts for an app that installs and finds things**, such as beacons. All are new, or off until you pass them.
+  - **`KozmosLocationPin(label:status:)`** (GAP-240) is a marker that isn't a search result: a disc of 28 in the tone of
+    its state, `.success`, `.alert`, `.danger` or `.neutral`, with a glyph of its own, or your `icon`, and its centre on
+    the point. This form doesn't compile without a `label`, which must say the state: "Beacon 12, installed". Chosen, it
+    is the numbered pin.
+  - **`KozmosLocationPinMove(from:to:label:)`** (GAP-249) shows where a thing stood before it was moved: a dashed ring on
+    its old point and a dashed line to the new one. Put it before the pins, in the canvas they stand in.
+  - **`KozmosSignalMeter`** (GAP-242) is how strongly a thing is heard now, 0 to 100: a reading in a Tag, a bar in its
+    tone and a line of words. VoiceOver reads it as one sentence, when a person comes to it. For a task that gets done,
+    `KozmosProgress` stays.
+  - **`KozmosMapHeaderScrim`** (GAP-243) is a blur behind the words at the top of a map, which fades out below them. Put
+    it after the map, in the same `ZStack` or in `KozmosAdaptiveMapShell`'s `map`. It is 180 tall from the status bar
+    down, which it covers as well, and takes no touch. Write on it in the text ink.
+  - **`KozmosCompletionBurst`** (GAP-244) is the moment a long piece of work is done: a mark in the success colours, with
+    a tick or your `icon`, and sparks that fly out from it once. It is still where motion is reduced. VoiceOver never
+    meets it: say what is done in your own words.
+  - **`KozmosScannerViewfinder`** (GAP-241) is what is drawn over a camera while a person scans a code: the picture dimmed
+    but for a clear square of 250, a close button and a title, and a card with a hint and one action. Your app opens the
+    camera, gives its picture as `feed`, reads the code and passes `detected`. It runs to the screen's edges. At the
+    largest text the square grows smaller first, then it all scrolls.
+  - **`KozmosCameraViewfinder`** (GAP-246) is the same over a camera that takes a photo: a clear square of 326 and, under
+    the card, a shutter of 72 with your words under it. Your app takes the picture when `onShutter` is called and passes
+    `busy` until it has it: an arc turns on the shutter, which keeps its focus and hears no second press.
+- **Progress's bar moves to a new value** (GAP-668), in 150 ms, as the web's does and as the ring already did. It
+  jumped there. Under Reduce Motion it is there at once.
 - **The assistant says what it is doing** (GAP-619). `KozmosAIMessage(status: .streaming, activity: "Looking through this
 building")`, new: until the reply's first word is here the bubble holds those words, with a light in the assistant's
   colours passing over them from the reading side. They are plain and still under Reduce Motion, and from the first word
@@ -87,8 +121,8 @@ building")`, new: until the reply's first word is here the bubble holds those wo
     `KozmosDateRangePicker` send their calendar's and then their own, so a day chosen there is two events, as on the web: count by the
     component. `KozmosTimePicker` sends `time_selected` as `09:30`. A day or a time chosen again that the field has already is no
     change of the field's.
-  - `KozmosFileUpload` sends `files_selected` with the `count`, and `file_removed`. Unlike React's, neither carries a file's name, which
-    can be personal: take it from `onFilesChange` or `onFileRemoved` where you need it.
+  - `KozmosFileUpload` sends `files_selected` with the `count`, and `file_removed`. Neither carries a file's name, which can be
+    personal: take it from `onFilesChange` or `onFileRemoved` where you need it.
   - `KozmosMenu` and `kozmosContextMenu` send `menu_item_selected`, not for a ticked row or one that opens a submenu.
     `KozmosSplitButton` sends `split_button_main_clicked`, and for an item its menu's event and then `split_button_menu_item_clicked`
     with the `label`.
@@ -196,7 +230,8 @@ building")`, new: until the reply's first word is here the bubble holds those wo
   each turn an id of its own in your `ForEach`, not its place in the list, for the thread to know it by.
 - **Fixed: a reader's scroll in one step is never undone by the thread** (GAP-522). A scroll made as a streaming reply
   grew, as VoiceOver's three-finger scroll is, could be taken back to the end by a follow asked for just before it. The
-  thread scrolls at once now, in the update that draws the growth.
+  thread scrolls at once now, in the update that draws the growth. A scroll made in the very instant of the growth stays
+  where the reader put it too; it was moved down by the line that came.
 - **A tap in the rounded corners of a lit target's hole is the dim's** (GAP-383). `KozmosBackdrop` and `KozmosTourStep`
   let a tap between the hole's rounded corners and its box through to what is under the dim, unreported. It is outside
   now, as on the web: `onTap` or `onInteractOutside` hears it, and what is under the dim does not.

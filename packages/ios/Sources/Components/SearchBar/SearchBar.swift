@@ -12,7 +12,8 @@ import SwiftUI
 /// (decision 265, GAP-469): the row has no label to mark. `maxLength` takes
 /// at most that many characters, as the browser's `maxlength` (GAP-471).
 /// `submitLabel` is the keyboard's action key, React's `enterKeyHint`:
-/// search, as a `type="search"` field's (GAP-473). The keyboard's type,
+/// search, as a `type="search"` field's (GAP-473), and a press of it sends
+/// `search_initiated` with the visitor's words as `query`. The keyboard's type,
 /// capitals and autofill reach the field from the caller's
 /// `.keyboardType`, `.textInputAutocapitalization` and `.textContentType`.
 public struct KozmosSearchBar<Trailing: View>: View {

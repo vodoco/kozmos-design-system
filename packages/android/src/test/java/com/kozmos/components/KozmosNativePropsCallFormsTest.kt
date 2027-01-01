@@ -189,6 +189,9 @@ import com.kozmos.components.pageheader.KozmosPageHeader
 import com.kozmos.components.pageheader.KozmosPageHeaderSize
 import com.kozmos.components.pageheader.KozmosPageHeaderTone
 import com.kozmos.components.descriptionlist.KozmosDescriptionListItem
+import com.kozmos.components.locationpin.KozmosLocationPin
+import com.kozmos.components.locationpin.KozmosLocationPinLabelPlacement
+import com.kozmos.components.locationpin.KozmosLocationPinStatus
 import org.junit.Test
 import kotlin.time.Duration
 
@@ -321,6 +324,21 @@ class KozmosNativePropsCallFormsTest {
         KozmosNavigationItem("Home", badge = { Text("3") }, badgeVariant = KozmosNavigationItemBadgeVariant.Count) { Text("End") }
         KozmosContextMenuArea(menu, {}, header = { Text("Gate A12") }, menuLabel = "Actions for Gate A12") { Text("Map") }
         KozmosContextMenuArea(menu, {}, Modifier, "Show menu", "More options", { Text("Gate A12") }, "Actions for Gate A12") { Text("Map") }
+    }
+
+    /** The pin before a state's form (GAP-240), by position and with a trailing lambda, and that form. */
+    @Composable
+    private fun PinForms() {
+        KozmosLocationPin()
+        KozmosLocationPin(Modifier, "Gate 12", 3, true)
+        KozmosLocationPin(
+            Modifier, "Gate 12", 3, true, false, false, true, "Gate 12", KozmosLocationPinLabelPlacement.Right, {}, {}, "Open details", "Featured"
+        ) { Text("Logo") }
+        KozmosLocationPin(label = "Gate 12", featured = true) { Text("Logo") }
+        // The new one: no state without a label.
+        KozmosLocationPin("Beacon 12, installed", KozmosLocationPinStatus.Success)
+        KozmosLocationPin(status = null, label = "Beacon 12", number = 12)
+        KozmosLocationPin("Beacon 12, for later", KozmosLocationPinStatus.Neutral) { Text("Icon") }
     }
 
     /** The fields before React's options (GAP-424), by position and with a trailing lambda, and with them. */

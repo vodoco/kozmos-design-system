@@ -132,7 +132,8 @@ export function scrollOptionIntoView(option: Element | null | undefined) {
 
 /**
  * The first option that can be chosen, from `currentIndex` on in
- * `direction`, wrapping; -1 when none can.
+ * `direction`, wrapping; -1 when none can. From none, -1, it is the first
+ * going down and the last going up.
  */
 export function nextEnabledIndex(
   options: { disabled?: boolean }[],
@@ -140,10 +141,10 @@ export function nextEnabledIndex(
   direction: 1 | -1,
 ) {
   if (options.length === 0) return -1;
+  const from = direction < 0 ? Math.max(0, currentIndex) : currentIndex;
 
   for (let offset = 1; offset <= options.length; offset += 1) {
-    const index =
-      (currentIndex + direction * offset + options.length) % options.length;
+    const index = (from + direction * offset + options.length) % options.length;
     if (!options[index]?.disabled) return index;
   }
 

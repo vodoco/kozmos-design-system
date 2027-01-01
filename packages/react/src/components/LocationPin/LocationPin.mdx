@@ -112,8 +112,16 @@ struct ResultPin: View {
 }
 `}
     kotlin={`
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.round
 import com.kozmos.components.locationpin.KozmosLocationPin
+import com.kozmos.components.locationpin.KozmosLocationPinMove
+import com.kozmos.components.locationpin.KozmosLocationPinStatus
+import com.kozmos.components.locationpin.kozmosLocationPinAt
 
 // A result's marker, numbered as its card's tab and filled when the result is
 // selected; a second tap opens its details. Only results on the level in view
@@ -133,6 +141,39 @@ fun ResultPin(
         onClick = onSelect,
         onOpen = onOpen
     )
+}
+
+// A thing with a state, such as a beacon: its label says the state in words.
+// Chosen, it is the numbered pin.
+@Composable
+fun BeaconPin(
+    number: Int,
+    isInstalled: Boolean,
+    isSelected: Boolean,
+    onSelect: () -> Unit
+) {
+    KozmosLocationPin(
+        label = if (isInstalled) "Beacon $number, installed" else "Beacon $number, skipped",
+        status = if (isInstalled) KozmosLocationPinStatus.Success else KozmosLocationPinStatus.Neutral,
+        number = number,
+        selected = isSelected,
+        onClick = onSelect
+    )
+}
+
+// Where it stood before a new plan moved it: put the move before the pins.
+// Both points are pixels from the map's top left, as the map projects them.
+@Composable
+fun MovedBeacon(old: Offset, now: Offset) {
+    Box(Modifier.fillMaxSize()) {
+        KozmosLocationPinMove(from = old, to = now, label = "Beacon 7, its old place")
+        KozmosLocationPin(
+            label = "Beacon 7, moved",
+            number = 7,
+            selected = true,
+            modifier = Modifier.kozmosLocationPinAt { now.round() }
+        )
+    }
 }
 `}
 
@@ -191,8 +232,8 @@ glyph of its own, drawn at 16:
 </Canvas>
 
 - **Say the state in `label`** ("Beacon 12, installed"). A tone and a glyph say it to nobody who can't see
-  them, so `label` is required with `status`: React's types refuse a pin without one, and Vue's part warns
-  while you develop.
+  them, so `label` is required with `status`: React's types and the phones' calls refuse a pin without
+  one, and Vue's part warns while you develop.
 - **`icon`** is drawn in place of the tone's glyph, at 16 whatever its own size, where one tone has two
   states: a flag for one left to someone else, beside a skip.
 - **Chosen,** with `selected`, it is the numbered pin, with its `number` where it has one and a dot where it
@@ -228,6 +269,34 @@ dashed line to its new one, where its pin stands.
 - **Put it before the pins,** so the pin is drawn over the line's end. It takes no press: a pan that starts on
   it is the map's.
 - **It is not mirrored** right to left, as the map is not.
+
+<PlatformSnippets
+    swift={`
+import SwiftUI
+import Kozmos
+
+// A beacon that was moved: where it stood, drawn under its pin, and the pin,
+// whose label says its state in words. Your map projects both points.
+struct MovedBeacon: View {
+    let old: CGPoint
+    let now: CGPoint
+    let onOpen: () -> Void
+
+    var body: some View {
+        ZStack {
+            KozmosLocationPinMove(from: old, to: now, label: "Beacon 7, its old place")
+            KozmosLocationPin(
+                label: "Beacon 7, installed in a new place",
+                status: .success,
+                onOpen: onOpen
+            )
+            .kozmosLocationPinAt(now)
+        }
+    }
+}
+`}
+
+/>
 
 ## Its name
 

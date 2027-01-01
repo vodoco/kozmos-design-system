@@ -33,7 +33,8 @@ beacons installed. For a save or a small step, use a Toast.
 
 ## When it plays
 
-Once, when it is drawn. It never loops. Give it a new `key` to play it again.
+Once, when it is drawn. It never loops. Give it a new `key` to play it again, or in SwiftUI a new
+`id(_:)`.
 
 <Canvas>
   <Story of={CompletionBurstStories.PlayedAgain} />
@@ -74,5 +75,48 @@ import { KozmosCompletionBurst, KozmosHeading, KozmosStack, KozmosText } from "@
   </KozmosStack>
 </template>
     `}
+    swift={`
+import SwiftUI
+import Kozmos
 
+// VoiceOver never meets the burst: the heading says what is done.
+struct AllInstalled: View {
+    var body: some View {
+        VStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
+            KozmosCompletionBurst()
+            KozmosHeading("All 24 beacons installed", level: .h3, rank: .h1)
+            KozmosText("Every planned beacon is installed and saved.")
+        }
+        .multilineTextAlignment(.center)
+    }
+}
+`}
+
+    kotlin={`
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.kozmos.components.completionburst.KozmosCompletionBurst
+import com.kozmos.components.heading.KozmosHeading
+import com.kozmos.components.heading.KozmosHeadingLevel
+import com.kozmos.components.text.KozmosText
+
+// Put the burst in a key(…) { } and give that another key to play it again.
+@Composable
+fun AllInstalled() {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        KozmosCompletionBurst()
+        KozmosHeading("All 24 beacons installed", level = KozmosHeadingLevel.H3)
+        KozmosText("Every planned beacon is installed and saved.")
+    }
+}
+`}
 />

@@ -3,8 +3,10 @@ import {
   DOT_REACH,
   inkName,
   linePlot,
+  lineRuns,
   placedNames,
   seriesInks,
+  standingNumber,
   stepTotal,
   stepValues,
   stepWords,
@@ -16,6 +18,7 @@ import {
   type Plot,
   type PlotTotal,
   type SeriesInk,
+  type StandingNumber,
 } from "../core";
 import {
   control,
@@ -52,6 +55,8 @@ export interface PlotModel extends FrameModel {
   nameWidths: readonly number[];
   /** The width of the axis's numbers. */
   numbersWidth: number;
+  /** A standing bar's number, its width and height. Empty until it is measured. */
+  totalSize: readonly number[];
   /** The step being read, and whether it is. */
   at: number;
   open: boolean;
@@ -118,6 +123,15 @@ export function plotChart(model: PlotModel): Drawn {
   const centre = plot.centres[at];
   const totals = bars?.totals ?? [];
   const under = rows && totals.some((total) => total.under);
+  // One bar's number stands in the plot, a quarter of its line off the bar.
+  const [wide, tall] = model.totalSize;
+  const number =
+    totals.length && tall && !rows
+      ? standingNumber(totals[0], { width: wide, height: tall }, model.width, {
+          gap: tall / 4,
+          before: model.numbersWidth,
+        })
+      : undefined;
   const sizer: Element = {
     tag: "span",
     class: "kozmos-chart-room",
@@ -153,10 +167,17 @@ export function plotChart(model: PlotModel): Drawn {
           }
         : undefined,
       model.width > 0
-        ? marks(model, plot, line?.points, height, reading ? at : undefined)
+        ? marks(
+            model,
+            plot,
+            line?.points,
+            height,
+            number,
+            reading ? at : undefined,
+          )
         : undefined,
       ...(model.width > 0
-        ? totals.map((total) => totalNumber(total, rows, model))
+        ? totals.map((total) => totalNumber(total, rows, model, number?.centre))
         : []),
       reading && !rows ? tip(model, plot, inks, at, height, parts) : undefined,
     ],
@@ -237,21 +258,14 @@ function marks(
     | readonly (readonly (readonly [number, number] | null)[])[]
     | undefined,
   height: number,
+  number: StandingNumber | undefined,
   read: number | undefined,
 ): Element {
   const rows = kind === "along";
-  const line = (at: number, zero: boolean): Element => ({
+  const line = (attrs: Element["attrs"]): Element => ({
     tag: "line",
     class: "kozmos-chart-gridline",
-    attrs: rows
-      ? { x1: at, x2: at, y1: 0, y2: height }
-      : {
-          x1: 0,
-          x2: width,
-          y1: at,
-          y2: at,
-          "data-zero": zero ? "" : undefined,
-        },
+    attrs,
   });
   const inks = seriesInks(series);
   const across = read === undefined ? 0 : plot.centres[read];
@@ -260,7 +274,20 @@ function marks(
     class: "kozmos-chart-marks",
     attrs: { width, height, "aria-hidden": "true", focusable: "false" },
     children: [
-      ...(rows ? [] : plot.ticks.map(({ value, at }) => line(at, value === 0))),
+      ...(rows
+        ? []
+        : plot.ticks.flatMap(({ value, at }) =>
+            lineRuns(at, width, number, number && number.height / 4).map(
+              ([x1, x2]) =>
+                line({
+                  x1,
+                  x2,
+                  y1: at,
+                  y2: at,
+                  "data-zero": value ? undefined : "",
+                }),
+            ),
+          )),
       kind === "line" && read !== undefined
         ? {
             tag: "line",
@@ -276,7 +303,9 @@ function marks(
         }),
       ),
       // The line bars stand on lies over their square ends.
-      rows ? line(plot.baseline, true) : undefined,
+      rows
+        ? line({ x1: plot.baseline, x2: plot.baseline, y1: 0, y2: height })
+        : undefined,
       ...(kind === "line" && read !== undefined && points
         ? points.flatMap((run, one): Element[] => {
             const point = run[read];
@@ -306,11 +335,13 @@ function totalNumber(
   { value, centre, end, under }: PlotTotal,
   rows: boolean,
   { width, format }: PlotModel,
+  middle = centre,
 ): Element {
   return {
     // Placed in the page's direction, and written in its own.
     tag: "span",
     class: "kozmos-chart-total",
+    part: rows ? undefined : "total",
     attrs: { "aria-hidden": "true", "data-under": under ? "" : undefined },
     style: rows
       ? {
@@ -319,7 +350,7 @@ function totalNumber(
             ? { "inset-inline-end": px(width - end + NUMBER_GAP) }
             : { "inset-inline-start": px(end + NUMBER_GAP) }),
         }
-      : { "inset-inline-start": px(centre), top: px(end) },
+      : { "inset-inline-start": px(middle), top: px(end) },
     children: [amount(written(value, format))],
   };
 }

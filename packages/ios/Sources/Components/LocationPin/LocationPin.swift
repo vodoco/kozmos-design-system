@@ -8,10 +8,53 @@ public enum KozmosLocationPinLabelPlacement: String, CaseIterable, Sendable {
     case left
 }
 
+/// What a marker that isn't a search result says of its place (decision 280,
+/// GAP-240), such as a beacon's. Its label says it in words.
+public enum KozmosLocationPinStatus: String, CaseIterable, Sendable {
+    /// Passed over: a skip.
+    case neutral
+    /// Done, and good: a check.
+    case success
+    /// Done and not kept yet, such as installed but not saved: a cloud struck
+    /// through.
+    case alert
+    /// Something is wrong with it: a struck circle.
+    case danger
+
+    private var emotion: KozmosEmotion {
+        switch self {
+        case .neutral: return .neutral
+        case .success: return .success
+        case .alert: return .alert
+        case .danger: return .danger
+        }
+    }
+
+    var surface: Color { emotion.surface }
+
+    /// The emotion's text on its surface, or the surface's own ink where the
+    /// text is too pale on it, as the web's.
+    var ink: Color {
+        switch self {
+        case .success, .danger: return emotion.text
+        case .neutral, .alert: return emotion.onSurface
+        }
+    }
+
+    func glyph(size: CGFloat) -> KozmosPartMark {
+        switch self {
+        case .neutral: return KozmosPartMark(part: "SkipForward", size: size)
+        case .success: return KozmosPartMark("check", size: size)
+        case .alert: return KozmosPartMark(part: "CloudOff", size: size)
+        case .danger: return KozmosPartMark(part: "SlashCircle01", size: size)
+        }
+    }
+}
+
 /// A map marker for a result or a place: the SDK's map result markers
-/// (decisions 79–81, GAP-120).
+/// (decisions 79–81, GAP-120), and a thing with a state.
 ///
-/// It draws one of three markers:
+/// It draws one of four markers:
 ///
 /// - **Result**, the default: a 32pt pill, at least 32 wide, with the result's
 ///   `number` 8 in from each side, or an 8pt dot with no number, and a 12 × 7
@@ -27,9 +70,14 @@ public enum KozmosLocationPinLabelPlacement: String, CaseIterable, Sendable {
 ///   teardrop (emotional success 800) with a background/0 disc, over a 6pt dot
 ///   6 below. It is the only marker shown, and it wins over `featured` and
 ///   `number`; `selected` changes nothing.
+/// - **Status** (`status`): a thing with a state, such as a beacon that is
+///   installed or not heard — a disc of 28 in the state's tone with a glyph of
+///   16, in a ring of 2 of surface/0, its centre the point. `selected`, it is
+///   the numbered pin, with a dot where it has no number. `place` wins over it.
 ///
-/// Each casts the md shadow (`semanticsElevationFloating`) from its body —
-/// the pill and its pointer, the tile, the teardrop — and never from its dot.
+/// Each but the disc casts the md shadow (`semanticsElevationFloating`) from
+/// its body — the pill and its pointer, the tile, the teardrop — and never
+/// from its dot.
 ///
 /// **Production markers come from the map style.** In a product the map
 /// draws these markers itself, from the map style's sprite sheet, and a
@@ -37,7 +85,8 @@ public enum KozmosLocationPinLabelPlacement: String, CaseIterable, Sendable {
 /// generates. Kozmos draws the same markers for prototypes and boards.
 ///
 /// **Placing it.** The marker's anchor, the point it marks, is the pointer's
-/// tip on a result and the dot's centre on a featured tile or a place. The
+/// tip on a result, the dot's centre on a featured tile or a place, and a
+/// state's disc's own centre. The
 /// marker lays itself out with that anchor at the centre of its frame
 /// (`KozmosLocationPin.anchor`), so an annotation view that centres its
 /// content on a coordinate needs no offset. In a map canvas of your own, place
@@ -65,8 +114,8 @@ public enum KozmosLocationPinLabelPlacement: String, CaseIterable, Sendable {
 /// action, VoiceOver hears it as a dimmed button.
 public struct KozmosLocationPin: View {
     /// The point of the marker's frame that its anchor — the pointer's tip,
-    /// or the dot's centre — sits on: the centre. `.kozmosLocationPinAt(point)`
-    /// puts the anchor on `point`.
+    /// or the dot's or the disc's centre — sits on: the centre.
+    /// `.kozmosLocationPinAt(point)` puts the anchor on `point`.
     public static let anchor: UnitPoint = .center
 
     private let label: String?
@@ -86,6 +135,10 @@ public struct KozmosLocationPin: View {
     /// rim's inner corners. A word or a template image takes foreground/0.
     /// Ignored on a result and a place.
     private let markerContent: AnyView?
+    /// The state of a thing that isn't a result, and what is drawn in place of
+    /// its tone's glyph.
+    private let status: KozmosLocationPinStatus?
+    private let icon: AnyView?
     /// Opens the place's details: the second of two quick taps on the marker
     /// (decision 71), and VoiceOver's `openLabel` action.
     let onOpen: (() -> Void)?
@@ -141,20 +194,98 @@ public struct KozmosLocationPin: View {
         self.onSelect = onSelect
         self.featuredLabel = featuredLabel
         self.markerContent = markerContent
+        self.status = nil
+        self.icon = nil
         self.onOpen = onOpen
         self.openLabel = openLabel
     }
 
-    /// Which of the three markers is drawn. A place wins over featured, and
-    /// featured over a number.
+    /// A thing with a state, in place of a result: `status` is drawn as a disc
+    /// in its tone. A tone and a glyph say nothing to somebody who can't see
+    /// them, so this form doesn't compile without a `label`.
+    ///
+    /// - Parameters:
+    ///   - label: What VoiceOver calls the marker, which must say its state in
+    ///     words: "Beacon 12, installed". Never drawn.
+    ///   - status: The state's tone and its glyph.
+    ///   - number: Drawn while it is `selected`, when it is the numbered pin.
+    ///   - place: Draws the place's green pin, over `status`.
+    ///
+    /// The rest are as on any pin.
+    public init(
+        label: String,
+        status: KozmosLocationPinStatus,
+        number: Int? = nil,
+        externalLabel: String? = nil,
+        labelPlacement: KozmosLocationPinLabelPlacement = .bottom,
+        selected: Bool = false,
+        place: Bool = false,
+        isDisabled: Bool = false,
+        onSelect: (() -> Void)? = nil,
+        onOpen: (() -> Void)? = nil,
+        openLabel: String = "Open details"
+    ) {
+        self.init(label: label, status: status, drawing: nil, number: number, externalLabel: externalLabel,
+                  labelPlacement: labelPlacement, selected: selected, place: place, isDisabled: isDisabled,
+                  onSelect: onSelect, onOpen: onOpen, openLabel: openLabel)
+    }
+
+    /// A thing with a state the four glyphs don't tell apart: `icon` is drawn
+    /// in place of the tone's, at 16 and in its ink. Give it a `KozmosIcon`, or
+    /// an image that is resizable.
+    public init<Icon: View>(
+        label: String,
+        status: KozmosLocationPinStatus,
+        number: Int? = nil,
+        externalLabel: String? = nil,
+        labelPlacement: KozmosLocationPinLabelPlacement = .bottom,
+        selected: Bool = false,
+        place: Bool = false,
+        isDisabled: Bool = false,
+        onSelect: (() -> Void)? = nil,
+        onOpen: (() -> Void)? = nil,
+        openLabel: String = "Open details",
+        @ViewBuilder icon: () -> Icon
+    ) {
+        self.init(label: label, status: status, drawing: AnyView(icon()), number: number, externalLabel: externalLabel,
+                  labelPlacement: labelPlacement, selected: selected, place: place, isDisabled: isDisabled,
+                  onSelect: onSelect, onOpen: onOpen, openLabel: openLabel)
+    }
+
+    private init(
+        label: String, status: KozmosLocationPinStatus, drawing icon: AnyView?, number: Int?, externalLabel: String?,
+        labelPlacement: KozmosLocationPinLabelPlacement, selected: Bool, place: Bool, isDisabled: Bool,
+        onSelect: (() -> Void)?, onOpen: (() -> Void)?, openLabel: String
+    ) {
+        self.label = label
+        self.number = number
+        self.externalLabel = externalLabel
+        self.labelPlacement = labelPlacement
+        self.selected = selected
+        self.featured = false
+        self.place = place
+        self.isDisabled = isDisabled
+        self.onSelect = onSelect
+        self.featuredLabel = ""
+        self.markerContent = nil
+        self.status = status
+        self.icon = icon
+        self.onOpen = onOpen
+        self.openLabel = openLabel
+    }
+
+    /// Which of the four markers is drawn. A place wins over the rest, and a
+    /// state, until it is chosen, over a number.
     enum Kind: Equatable {
         case result
         case featured
         case place
+        case status
     }
 
     var kind: Kind {
         if place { return .place }
+        if status != nil { return selected ? .result : .status }
         return featured ? .featured : .result
     }
 
@@ -164,7 +295,7 @@ public struct KozmosLocationPin: View {
     /// its label alone.
     var accessibilityDescription: String {
         switch kind {
-        case .result, .place:
+        case .result, .place, .status:
             return label ?? ""
         case .featured:
             return [label, featuredLabel].compactMap { $0 }.joined(separator: ", ")
@@ -253,6 +384,7 @@ public struct KozmosLocationPin: View {
         case .result: resultMarker
         case .featured: featuredMarker
         case .place: placeMarker
+        case .status: statusMarker
         }
     }
 
@@ -357,6 +489,30 @@ public struct KozmosLocationPin: View {
         .frame(width: Metrics.placeCircle, alignment: .top)
     }
 
+    /// The result's pill with no pointer, in the state's colours: its 2 border
+    /// is the ring. Disabled, it keeps its glyph and is in the greys.
+    private var statusMarker: some View {
+        let status = status ?? .neutral
+        let ink = isDisabled ? KozmosDisabledLook.ink : status.ink
+        let fill = isDisabled ? KozmosColors.primitivesColorsBackground0 : status.surface
+        return Group {
+            if let icon {
+                icon.scaledToFit()
+            } else {
+                status.glyph(size: Metrics.glyph)
+            }
+        }
+        .font(.system(size: Metrics.numberSize))
+        .foregroundColor(ink)
+        .environment(\.kozmosIconHostInk, ink)
+        .environment(\.kozmosIconHostSize, Metrics.glyph)
+        .frame(width: Metrics.glyph, height: Metrics.glyph)
+        .frame(width: Metrics.pillHeight, height: Metrics.pillHeight)
+        // Under half the ring, so none of it shows outside.
+        .background(Circle().inset(by: Metrics.pillBorder / 2).fill(fill))
+        .overlay(Circle().strokeBorder(line(KozmosColors.semanticsSurface0), lineWidth: Metrics.pillBorder))
+    }
+
     // MARK: The label
 
     /// `externalLabel` beside the drawing, 4 from it: below the dot or the
@@ -439,6 +595,8 @@ extension KozmosLocationPin {
         static let pointerTop: CGFloat = 31
         static let numberSize: CGFloat = 14
         static let resultDot: CGFloat = 8
+        /// A state's glyph, whatever size the icon it is given has.
+        static let glyph: CGFloat = 16
 
         static func tile(selected: Bool) -> CGFloat { selected ? 52 : 44 }
         static let tileRadius: CGFloat = 16
@@ -460,11 +618,13 @@ extension KozmosLocationPin {
     struct Plan: Equatable {
         /// The drawing's height, its dot included.
         let height: CGFloat
-        /// The body's height: the pill and its pointer, the tile, the teardrop.
+        /// The body's height: the pill and its pointer, the tile, the
+        /// teardrop, the disc.
         let bodyHeight: CGFloat
-        /// The anchor's depth: the pointer's tip, or the dot's centre.
+        /// The anchor's depth: the pointer's tip, or the dot's or the disc's
+        /// centre.
         let anchor: CGFloat
-        /// The middle of the pill, the tile or the circle, which a label
+        /// The middle of the pill, the tile, the circle or the disc, which a label
         /// beside the marker is level with.
         let shapeMiddle: CGFloat
 
@@ -486,6 +646,11 @@ extension KozmosLocationPin {
                 height = Metrics.placeCircle + Metrics.placeDotGap + Metrics.anchorDot
                 anchor = Metrics.placeCircle + Metrics.placeDotGap + Metrics.anchorDot / 2
                 shapeMiddle = Metrics.placeCircle / 2
+            case .status:
+                bodyHeight = Metrics.pillHeight
+                height = bodyHeight
+                anchor = bodyHeight / 2
+                shapeMiddle = anchor
             }
         }
 

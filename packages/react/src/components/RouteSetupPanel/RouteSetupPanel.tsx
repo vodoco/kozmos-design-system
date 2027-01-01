@@ -26,7 +26,8 @@ export interface RouteSetupPanelProps extends React.HTMLAttributes<HTMLElement> 
   description?: string;
   continueLabel?: string;
   closeLabel?: string;
-  onContinue: () => void;
+  /** Left out, there is no Continue: a step that ends by itself, such as choosing a stop. */
+  onContinue?: () => void;
   /** Remains available while pending; the host cancels requests and restores focus. */
   onClose: () => void;
   children: React.ReactNode;
@@ -88,19 +89,21 @@ export const RouteSetupPanel = React.forwardRef<
             <p className={ROUTE_SETUP_DESCRIPTION_CLASS}>{description}</p>
           )}
           {children}
-          <div className={routeSetupActionsClass(standalone)}>
-            <Button
-              type="button"
-              className={ROUTE_SETUP_CONTINUE_CLASS}
-              disabled={!ready || pending}
-              aria-busy={pending || undefined}
-              onClick={() => {
-                if (ready && !pending) onContinue();
-              }}
-            >
-              {continueLabel}
-            </Button>
-          </div>
+          {onContinue && (
+            <div className={routeSetupActionsClass(standalone)}>
+              <Button
+                type="button"
+                className={ROUTE_SETUP_CONTINUE_CLASS}
+                disabled={!ready || pending}
+                aria-busy={pending || undefined}
+                onClick={() => {
+                  if (ready && !pending) onContinue();
+                }}
+              >
+                {continueLabel}
+              </Button>
+            </div>
+          )}
         </section>
       </DensityScope>
     );
