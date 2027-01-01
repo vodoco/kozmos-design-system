@@ -5,8 +5,9 @@ import XCTest
 
 /// Where an overlay stands on a phone, with its clock and home indicator: a
 /// drawer's words are clear of both while its surface reaches the screen's
-/// edge, one from the top or the foot is as tall as what it holds, and a
-/// sheet is one surface from top to bottom, what it holds at its top.
+/// edge, but for a side one's top, 16 under the clock (decision 341); one from
+/// the top or the foot is as tall as what it holds, and a sheet is one surface
+/// from top to bottom, what it holds at its top.
 final class KozmosOverlayRoomTests: XCTestCase {
     private static let screen = CGSize(width: 402, height: 874)
     private typealias Match = (UInt8, UInt8, UInt8) -> Bool
@@ -40,14 +41,14 @@ final class KozmosOverlayRoomTests: XCTestCase {
                 try XCTUnwrap(drawn.boundingBox(in: whole, where: words), "\(side): no title"), window.safeAreaInsets)
     }
 
-    /// The surface runs under the clock and past the home indicator; the
-    /// title does not. Read inside the surface's 1 edge.
+    /// The surface starts 16 under the clock, inside its line, and runs past
+    /// the home indicator; the title is under its top.
     @MainActor func testASideDrawersTitleIsClearOfTheClock() async throws {
         for side in [KozmosDrawerSide.left, .right] {
             let (surface, words, safe) = try await drawer(side)
-            XCTAssertLessThan(surface.minY, 2, "\(side)")
+            XCTAssertEqual(surface.minY, safe.top + 17, accuracy: 0.7, "\(side)")
             XCTAssertGreaterThan(surface.maxY, Self.screen.height - 2, "\(side)")
-            XCTAssertGreaterThan(words.minY, safe.top + 20, "\(side): the title is under the clock")
+            XCTAssertGreaterThan(words.minY, surface.minY + 12, "\(side): the title is on its top")
         }
     }
 
