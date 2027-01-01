@@ -2504,9 +2504,6 @@ export const VUE_STORIES = {
     interaction: "guidance-phone",
   },
   "vue-examples-navigation-guidance--on-a-desktop": {
-    interaction: "guidance-phone",
-  },
-  "vue-examples-navigation-guidance--on-a-desktop-not-located": {
     interaction: "guidance-not-located",
   },
   "vue-examples-navigation-guidance--phone-german": {

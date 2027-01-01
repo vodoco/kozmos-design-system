@@ -52,21 +52,17 @@ const LARGE_BUTTON = "h-auto min-h-11 max-w-full whitespace-normal";
  * phone on its side (decision 336) and on a desktop (decision 338) they are in
  * the panel, under the summary: pulled up with the sheet on the phone, which
  * is what pressing the turn does there, and always in view on the desktop,
- * where the turn is the panel's top and has nothing to open.
+ * which draws no turn (decision 351).
  */
 function useRouteSteps(initiallyOpen = false) {
   const open = ref(initiallyOpen);
-  const screen = ref<"upright" | "on its side" | "desktop">("upright");
-  const inPanel = computed(() => screen.value !== "upright");
+  const inPanel = ref(false);
   return {
     open,
     /** The turn's own props. */
     turn: () => ({
       expanded: open.value && !inPanel.value,
-      onToggle:
-        screen.value === "desktop"
-          ? undefined
-          : () => (open.value = !open.value),
+      onToggle: () => (open.value = !open.value),
     }),
     /** The shell's own props. */
     shell: () => ({
@@ -74,12 +70,9 @@ function useRouteSteps(initiallyOpen = false) {
         screen: kind,
         mapBounds,
       }: AdaptiveMapLayoutSnapshot) =>
-        (screen.value =
-          kind === "phone" && mapBounds.width > mapBounds.height
-            ? "on its side"
-            : kind === "desktop"
-              ? kind
-              : "upright"),
+        (inPanel.value =
+          kind === "desktop" ||
+          (kind === "phone" && mapBounds.width > mapBounds.height)),
       ...(inPanel.value
         ? {
             panelDetents: ["collapsed", "large"] as const,
@@ -108,7 +101,8 @@ function useRouteSteps(initiallyOpen = false) {
 
 /**
  * The navigation screen. The buttons below the map simulate the product's
- * updates and are explicitly not navigation UI.
+ * updates and are explicitly not navigation UI. It is a walk, so it is a
+ * tablet's width at most: a desktop has none (decision 351).
  */
 const NavigationExample = defineComponent({
   name: "NavigationExample",
@@ -195,6 +189,7 @@ const NavigationExample = defineComponent({
         KozmosAdaptiveMapShell,
         {
           class: "h-[720px]",
+          style: { maxWidth: "834px" },
           mapLabel: "Example map",
           panelLabel: "Directions",
           panelSurface: "glass",
@@ -278,8 +273,8 @@ const NavigationExample = defineComponent({
 /**
  * The navigation screen, on a 390 phone unless told, in the visitor's
  * language: the card in the shell's top slot, grown to the whole instruction,
- * over the summary in the sheet at the map's foot, or at the top of a desktop's
- * panel.
+ * over the summary in the sheet at the map's foot. On a desktop there is no
+ * live position and no card: the steps are in the panel, under the summary.
  */
 const PhoneNavigation = defineComponent({
   name: "PhoneNavigation",
@@ -310,6 +305,13 @@ const PhoneNavigation = defineComponent({
         originLabel: labels.from,
         destinationLabel: labels.to,
         label: labels.itinerary,
+        // A route that is read can be asked for again, from or to another place.
+        ...(props.located
+          ? {}
+          : {
+              onEditOrigin: () => undefined,
+              onEditDestination: () => undefined,
+            }),
       });
     const card = () =>
       h(
@@ -328,7 +330,7 @@ const PhoneNavigation = defineComponent({
       );
     const rail = () =>
       h(KozmosRouteProgressRail, {
-        // With no live position, the whole route and nobody on it.
+        // With no live position, a route nobody has started.
         ...(props.located
           ? {
               progress: phone.travelledMetres / routeMetres,
@@ -337,14 +339,10 @@ const PhoneNavigation = defineComponent({
                 end: legMetres.end / routeMetres,
               },
               activeWaypointId: step.id,
+              motion: "directional" as const,
+              appearance: "gradient" as const,
             }
-          : {
-              progress: 0,
-              activeLeg: { start: 0, end: 1 },
-              positionMode: "static" as const,
-            }),
-        motion: "directional",
-        appearance: "gradient",
+          : { progress: 0 }),
         waypoints: [
           {
             id: step.id,
@@ -359,7 +357,7 @@ const PhoneNavigation = defineComponent({
             label: phone.destination,
           },
         ],
-        type: step.type,
+        type: props.located ? step.type : "walking",
         label: props.located ? phone.progress : labels.panel,
       });
     const summary = () =>
@@ -380,11 +378,13 @@ const PhoneNavigation = defineComponent({
         },
         { progress: () => [rail()] },
       );
-    // While navigating the bottom-start corner is step-free alone, and the
-    // end the floors (decision 233's screen).
-    const corners = {
+    const status = {
       status: () =>
         h(KozmosMapStatusPill, { tone: "info" }, () => props.notice),
+    };
+    // While a route is shown the bottom-start corner is step-free alone, and
+    // the end the floors (decision 233's screen).
+    const corners = {
       controlsBottomStart: () =>
         h(
           KozmosMapControlButton,
@@ -414,7 +414,8 @@ const PhoneNavigation = defineComponent({
             ...layout.shell(),
           },
           {
-            ...(props.notice ? corners : {}),
+            ...(props.notice ? status : {}),
+            ...(props.notice || !props.located ? corners : {}),
             map: () => h("div", { class: "h-full w-full bg-muted/40" }),
             ...(props.located ? { topBar: card } : {}),
             ...layout.slots(summary, itinerary),
@@ -493,19 +494,11 @@ export const OnATabletUpright: Story = {
 };
 
 /**
- * And on a desktop (decision 338): the turn, the summary and the steps in one
- * panel, where the steps scroll and the rest stays.
+ * And on a desktop (decisions 338 and 351): no live position, so no turn to say
+ * and no walk to end. The destination and its close stay, and the steps scroll
+ * under them, with a Change for where the route starts and ends.
  */
 export const OnADesktop: Story = {
-  name: "Desktop: the whole route in one panel",
-  render: () => phone({ route: english, notice, width: 1280, height: 720 }),
-};
-
-/**
- * A desktop that does not know where it is: there is no turn to say and no walk
- * to end, so the panel starts with the destination and its close.
- */
-export const OnADesktopNotLocated: Story = {
   name: "Desktop: no live position",
   render: () =>
     phone({ route: english, located: false, width: 1280, height: 720 }),

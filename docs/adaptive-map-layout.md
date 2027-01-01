@@ -77,22 +77,27 @@ export function MapHost({
 
 `screen` is the kind of screen the shell is on, `"phone"`, `"tablet"` or `"desktop"` (`MapScreen` in
 `@kozmos-ds/product-contracts`), so that everything on a map chooses what it holds by one rule. It is
-read from the shell's own box, never the window's, before any safe area or keyboard is taken off it:
+read from the shell's own box, never the window's, before any safe area or keyboard is taken off it, and
+from whether the screen's main pointer is a finger, `(hover: none) and (pointer: coarse)`, which tells a
+tablet on its side from a desktop as wide (decision 337). The shell hears that change, and a browser that
+cannot say has a mouse:
 
 1. `phone`: under 600 wide, or under 480 tall and under 1024 wide. The second is a phone on its side.
-2. `tablet`: any other box under 1024 wide.
-3. `desktop`: from 1024 wide, however short. A short map across a page is not a phone's, so it keeps
-   its written credits.
+2. `tablet`: any other box under 1024 wide, and under 1600 wide with a finger.
+3. `desktop`: from 1024 wide with a mouse, however short, and from 1600 wide with either. A short map
+   across a page is not a phone's, so it keeps its written credits.
 
-| The shell's box | `screen`  | `presentation` with a panel | Where the panel stands               | What it is              |
-| --------------- | --------- | --------------------------- | ------------------------------------ | ----------------------- |
-| 390 × 844       | `phone`   | `bottom`                    | a sheet as wide as the map           | a phone                 |
-| 466 × 678       | `phone`   | `bottom`                    | the same                             | a folding phone, closed |
-| 874 × 402       | `phone`   | `bottom`                    | a sheet 353 wide, 48 in at the start | a phone on its side     |
-| 951 × 669       | `tablet`  | `bottom`                    | a sheet 402 wide, in the middle      | a folding phone, open   |
-| 669 × 951       | `tablet`  | `bottom`                    | the same                             | the same, upright       |
-| 834 × 1210      | `tablet`  | `bottom`                    | the same                             | a tablet, upright       |
-| 1210 × 834      | `desktop` | `side`                      | beside the map, 416 at most          | the same, on its side   |
+| The shell's box    | `screen`  | `presentation` with a panel | Where the panel stands               | What it is                |
+| ------------------ | --------- | --------------------------- | ------------------------------------ | ------------------------- |
+| 390 × 844          | `phone`   | `bottom`                    | a sheet as wide as the map           | a phone                   |
+| 466 × 678          | `phone`   | `bottom`                    | the same                             | a folding phone, closed   |
+| 874 × 402          | `phone`   | `bottom`                    | a sheet 353 wide, 48 in at the start | a phone on its side       |
+| 951 × 669          | `tablet`  | `bottom`                    | a sheet 402 wide, in the middle      | a folding phone, open     |
+| 669 × 951          | `tablet`  | `bottom`                    | the same                             | the same, upright         |
+| 834 × 1210         | `tablet`  | `bottom`                    | the same                             | a tablet, upright         |
+| 1210 × 834, finger | `tablet`  | `bottom`                    | the same                             | the same, on its side     |
+| 1210 × 834, mouse  | `desktop` | `side`                      | beside the map, 416 at most          | a small desktop           |
+| 1200 × 400, mouse  | `desktop` | `side`                      | beside the map, 416 at most          | a short map across a page |
 
 `screen` says what a map holds, and `presentation` where its panel stands. A phone's map, upright or
 on its side, holds no language switcher, no written credits under the logo, no Exit building, and no
@@ -112,9 +117,11 @@ width. Browse, a place's details, a route's setup, its preview and the summary w
 panel's place, so none of them asks for `"bottom"` itself.
 
 A ManoeuvreCard in `topBar` stands with the route: across the top of an upright phone, above the sheet and
-as wide on a phone on its side, in the middle of a tablet, and joined to the top of a desktop's panel,
-whose content scrolls under it. On a phone on its side a sheet pulled up covers the turn, which is then
-hidden and hands a keyboard's focus to the sheet's grip. Any other top bar stays across the map.
+as wide on a phone on its side, and in the middle of a tablet. On a phone on its side a sheet pulled up
+covers the turn, which is then hidden and hands a keyboard's focus to the sheet's grip. A desktop draws no
+turn (decision 351): its panel lists every step, so give RouteSummary its steps there, because they are the
+directions. A ManoeuvreCard in `topBar` is then hidden, out of the accessibility tree, and no part of the
+insets. Any other top bar stays across the map.
 These are implementation thresholds, not names for device models or universal native breakpoints.
 The host can request `"side"` or `"bottom"` explicitly.
 

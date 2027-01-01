@@ -705,7 +705,7 @@ describe("the detent the app holds", () => {
   );
 });
 
-describe("the turn, on each screen (decisions 336, 337 and 338)", () => {
+describe("the turn, on each screen (decisions 336, 337 and 351)", () => {
   const turn: Shell = {
     props: {
       panelLabel: "Directions",
@@ -768,7 +768,7 @@ describe("the turn, on each screen (decisions 336, 337 and 338)", () => {
   );
 
   it(
-    "is in the middle of a tablet, and the top of a desktop's panel",
+    "is in the middle of a tablet, and not drawn on a desktop",
     { timeout: STEPS_TIMEOUT },
     async () => {
       const on = (width: number, height: number) => () => {
@@ -777,26 +777,22 @@ describe("the turn, on each screen (decisions 336, 337 and 338)", () => {
       };
       const { react, vue } = await shellBoth(
         turn,
-        [on(834, 1210), on(1440, 860)],
+        [on(834, 1210), on(1440, 860), on(834, 1210)],
         {
           reset: () => void Object.assign(size, { width: 390, height: 844 }),
           see: () => [
-            bar().style.left,
-            bar().style.width,
-            bar().style.zIndex,
+            bar().hidden,
+            ...(bar().hidden ? [] : [bar().style.left, bar().style.width]),
             panel().style.left,
             panel().style.width,
-            $("[data-kozmos-panel-top]")?.hasAttribute(
-              "data-kozmos-panel-header",
-            ) ?? null,
           ],
         },
       );
       expect(react.seen).toEqual([
-        ["16px", "358px", "", "0px", "390px", true],
-        ["216px", "402px", "", "216px", "402px", true],
-        // No box of the panel's own has its corners: the turn does.
-        ["16px", "416px", "41", "16px", "416px", null],
+        [false, "16px", "358px", "0px", "390px"],
+        [false, "216px", "402px", "216px", "402px"],
+        [true, "16px", "416px"],
+        [false, "216px", "402px", "216px", "402px"],
       ]);
       expect(vue).toEqual(react);
     },

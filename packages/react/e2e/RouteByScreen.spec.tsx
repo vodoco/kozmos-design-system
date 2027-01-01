@@ -99,36 +99,145 @@ for (const dir of ["ltr", "rtl"] as const) {
     }
   });
 
-  test(`a desktop: the turn, the summary and the steps in one panel (decision 338), ${dir}`, async ({
+  test(`a desktop: no turn, and the steps in the panel under the summary (decisions 338 and 351), ${dir}`, async ({
     mount,
     page,
   }) => {
     await page.setViewportSize({ width: 1300, height: 640 });
     const shell = await mount(
-      <WalkedRoute width={1280} height={600} dir={dir} opens={false} />,
+      <WalkedRoute width={1280} height={600} dir={dir} corners />,
     );
-    const [card, panel] = [turnOf(shell), panelOf(shell)];
-    const [turn, whole, end] = [
-      await box(card),
+    const panel = panelOf(shell);
+    const close = panel.getByRole("button", { name: "Close directions" });
+    await expect(close).toBeVisible();
+    // Given to the shell, and neither drawn nor in the accessibility tree.
+    await expect(shell.locator(".kozmos-manoeuvre-card")).toHaveCount(1);
+    await expect(shell.locator(".kozmos-manoeuvre-card")).toBeHidden();
+    await expect(turnOf(shell)).toHaveCount(0);
+    await expect(shell.getByText("Turn right")).toBeHidden();
+    const [map, whole, at] = [
+      await box(page.locator("[data-map-screen]")),
       await box(panel),
-      await box(panel.getByRole("button", { name: "End" })),
+      await box(close),
     ];
-    expect([turn.left, turn.top, turn.right]).toEqual([
-      whole.left,
-      whole.top,
-      whole.right,
-    ]);
-    await expect(card.getByRole("button")).toHaveCount(0);
-    expect(end.top - turn.bottom - EDGE).toBeCloseTo(16, 0);
+    expect(whole.top - map.top).toBeCloseTo(16, 0);
+    expect(
+      dir === "ltr" ? whole.left - map.left : map.right - whole.right,
+    ).toBeCloseTo(16, 0);
+    // The close is 8 from the panel's own corner: nothing is over it.
+    expect(at.top - whole.top - EDGE).toBeCloseTo(8, 0);
+    expect(
+      await page
+        .locator("[data-map-screen]")
+        .evaluate((node) =>
+          getComputedStyle(node).getPropertyValue("--kozmos-map-inset-top"),
+        ),
+    ).toBe("0px");
     // The steps scroll under the summary, which stays.
     await panel.getByText("Walk past shop 14").scrollIntoViewIfNeeded();
     await expect(panel.getByText("Walk past shop 14")).toBeInViewport();
-    expect((await box(panel.getByRole("button", { name: "End" }))).top).toBe(
-      end.top,
+    expect((await box(close)).top).toBe(at.top);
+  });
+
+  test(`a desktop's information: over the map's end at its full height, and the route, step-free and the logo where they were, ${dir}`, async ({
+    mount,
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 860 });
+    const shell = await mount(
+      <WalkedRoute width={1440} height={860} dir={dir} corners />,
     );
-    expect((await box(card)).top).toBe(turn.top);
+    const [map, location] = [
+      page.locator("[data-map-screen]"),
+      shell.getByRole("button", { name: "Location" }),
+    ];
+    const stay = [
+      panelOf(shell),
+      shell.getByRole("button", { name: "Step-free" }),
+      page.locator("[data-kozmos-attribution]").getByRole("img"),
+    ];
+    const [whole, under, ...before] = await Promise.all(
+      [map, location, ...stay].map(box),
+    );
+    await shell.getByRole("button", { name: "Information" }).click();
+    const information = page.getByRole("dialog", { name: "About this map" });
+    await expect(information).toBeVisible();
+    await expect
+      .poll(async () => {
+        const at = await box(information);
+        return dir === "ltr" ? whole.right - at.right : at.left - whole.left;
+      })
+      .toBeCloseTo(0, 0);
+    const over = await box(information);
+    expect([over.top, over.bottom]).toEqual([whole.top, whole.bottom]);
+    // The buttons at that end are under it, and nothing else is.
+    expect(over.left).toBeLessThanOrEqual(under.left);
+    expect(over.right).toBeGreaterThanOrEqual(under.right);
+    expect(await Promise.all([map, ...stay].map(box))).toEqual([
+      whole,
+      ...before,
+    ]);
+    for (const at of before)
+      expect(at.right <= over.left || at.left >= over.right).toBe(true);
   });
 }
+
+test.describe("where the main pointer is a finger", () => {
+  test.use({ hasTouch: true });
+  for (const dir of ["ltr", "rtl"] as const)
+    test(`a tablet on its side, 1210 by 834: the turn over the sheet, both in the middle (decision 337), ${dir}`, async ({
+      mount,
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1240, height: 860 });
+      const shell = await mount(
+        <WalkedRoute width={1210} height={834} dir={dir} corners />,
+      );
+      const root = page.locator("[data-map-screen]");
+      await expect(root).toHaveAttribute("data-map-screen", "tablet");
+      const map = await box(root);
+      const [turn, sheet] = [
+        await box(turnOf(shell)),
+        await box(panelOf(shell)),
+      ];
+      for (const at of [turn, sheet]) {
+        expect(at.width).toBeCloseTo(402, 0);
+        expect(at.left + at.right).toBeCloseTo(map.left + map.right, 0);
+      }
+      expect(turn.top - map.top).toBeCloseTo(16, 0);
+      expect(sheet.bottom).toBeCloseTo(map.bottom, 0);
+      expect(turn.bottom).toBeLessThan(sheet.top);
+    });
+
+  test("1600 wide is a desktop all the same", async ({ mount, page }) => {
+    await page.setViewportSize({ width: 1620, height: 920 });
+    const shell = await mount(<WalkedRoute width={1600} height={900} />);
+    await expect(page.locator("[data-map-screen]")).toHaveAttribute(
+      "data-map-screen",
+      "desktop",
+    );
+    await expect(turnOf(shell)).toHaveCount(0);
+    expect((await box(panelOf(shell))).width).toBeCloseTo(416, 0);
+  });
+});
+
+for (const [width, height] of [
+  [1210, 834],
+  [1200, 400],
+] as const)
+  test(`${width} by ${height} with a mouse is a desktop: the panel at its side`, async ({
+    mount,
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1240, height: 860 });
+    const shell = await mount(<WalkedRoute width={width} height={height} />);
+    const root = page.locator("[data-map-screen]");
+    await expect(root).toHaveAttribute("data-map-screen", "desktop");
+    const [map, panel] = [await box(root), await box(panelOf(shell))];
+    expect(panel.width).toBeCloseTo(416, 0);
+    expect(panel.left - map.left).toBeCloseTo(16, 0);
+    await expect(turnOf(shell)).toHaveCount(0);
+  });
 
 test("a summary in the panel draws no card of its own (GAP-654), and End is 8 from the sheet's corner", async ({
   mount,
@@ -162,17 +271,15 @@ test("the steps are a stop for a keyboard where they scroll, and only there", as
   page,
 }) => {
   await page.setViewportSize({ width: 1300, height: 1000 });
-  const shell = await mount(
-    <WalkedRoute width={1280} height={600} opens={false} />,
-  );
+  const shell = await mount(<WalkedRoute width={1280} height={600} />);
   const panel = panelOf(shell);
   const steps = panel.getByRole("group", { name: "Directions" });
-  await panel.getByRole("button", { name: "End" }).focus();
+  await panel.getByRole("button", { name: "Close directions" }).focus();
   await page.keyboard.press("Tab");
   await expect(steps).toBeFocused();
   await page.keyboard.press("End");
   await expect(panel.getByText("Walk past shop 14")).toBeInViewport();
-  await shell.update(<WalkedRoute width={1280} height={980} opens={false} />);
+  await shell.update(<WalkedRoute width={1280} height={980} />);
   await expect(steps).toHaveCount(0);
   // A phone on its side: the sheet put down scrolls nothing.
   await shell.update(<WalkedRoute width={874} height={402} />);

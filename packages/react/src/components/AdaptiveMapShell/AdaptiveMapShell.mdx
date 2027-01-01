@@ -11,7 +11,7 @@ Map-engine-neutral layout driven by its **container**, not the browser viewport.
 Give the shell a definite height (or a bounded parent for its default `height: 100%`).
 The old 448px minimum has been removed so a short landscape host can constrain it.
 
-Auto presentation gives the panel its place by the screen (decisions 336, 337 and 338), and the same
+Auto presentation gives the panel its place by the screen (decisions 336, 337, 338 and 351), and the same
 place to everything it holds: browse, a place's details, a route's setup, its preview and the summary
 while walking.
 
@@ -40,9 +40,9 @@ while walking.
       <td>at the top, in the middle, as wide</td>
     </tr>
     <tr>
-      <td>a desktop, from 1024</td>
+      <td>a desktop</td>
       <td>a side panel, 42% of the region's width and 416 at most, where it is 720×160</td>
-      <td>the panel's own top, joined to it</td>
+      <td>nowhere: the panel has every step</td>
     </tr>
   </tbody>
 </table>
@@ -50,6 +50,13 @@ while walking.
 Every sheet stands on the shell's foot with its grip, and the map keeps the rest of the screen: the map
 itself never changes size. On a phone on its side a sheet pulled up takes the turn's place, and the turn
 comes back as it goes down. Any other `topBar`, a notice for one, stays across the map.
+
+**On a desktop, give RouteSummary its steps: they are the directions there.** Put the `Itinerary` under it in
+the panel (RouteSummary in `panelHeader`, so that it stays while the steps scroll) and mark no step current:
+a desktop has no live position, so the route is read and not walked. The shell never draws a ManoeuvreCard on
+a desktop, so an app that passes one to every screen needs no case of its own: it is not seen, not read out
+and takes no room. A top bar that holds a ManoeuvreCard and something else goes as a whole, so give a notice
+its own `topBar` there.
 
 Override with `panelPresentation`; a bottom sheet rests at one of its `panelDetents` — collapsed (a fifth of the shell, or
 the content's peek anchor, marked with `panelPeekAnchorProps`), medium (54 %) and large
@@ -218,18 +225,23 @@ your own parts choose by one rule what the map holds:
     </tr>
     <tr>
       <td><code>"tablet"</code></td>
-      <td>any other under 1024 wide</td>
-      <td>834 × 1210, and a folding phone open, 951 × 669</td>
+      <td>
+        any other under 1024 wide; and under 1600 where the main pointer is a finger: a tablet on its side
+      </td>
+      <td>834 × 1210, a folding phone open, 951 × 669, and 1210 × 834 with a finger</td>
     </tr>
     <tr>
       <td><code>"desktop"</code></td>
-      <td>from 1024 wide</td>
-      <td>1210 × 834, and a short map across a page, 1200 × 400</td>
+      <td>from 1024 wide with a mouse, and from 1600 with either</td>
+      <td>1210 × 834 with a mouse, and a short map across a page, 1200 × 400</td>
     </tr>
   </tbody>
 </table>
 
-It is the shell's box, not the window's: a map in a column of a wide page can be a phone's. The same
+It is the shell's box, not the window's: a map in a column of a wide page can be a phone's. A tablet on
+its side is as wide as a small desktop, so there the shell asks the browser too:
+`(hover: none) and (pointer: coarse)` is a screen whose main pointer is a finger. It answers again when a
+mouse or a trackpad is joined to a tablet or taken away, and a browser that cannot say is read as a mouse's. The same
 value is on the shell's element as `data-map-screen`, for a stylesheet of yours. Decide what the map
 holds by `screen` alone: a tablet has a sheet as a phone does, and room at both sides of it for what a
 phone's map leaves out.
@@ -244,8 +256,8 @@ the Information button that opens the credits has to be on the map there too.
 <Canvas of={Stories.OnATabletUpright} />
 <Canvas of={Stories.OnATabletOnItsSide} />
 
-[Examples / Navigation](?path=/story/examples-navigation-guidance--on-a-phone-on-its-side) has a route
-on each: the turn, the summary and the steps.
+[Examples / Navigation](?path=/story/examples-navigation--on-a-phone-on-its-side) has a route
+on each: the turn, the summary and the steps, and on a desktop the summary and the steps alone.
 
 ### What a phone's map holds
 

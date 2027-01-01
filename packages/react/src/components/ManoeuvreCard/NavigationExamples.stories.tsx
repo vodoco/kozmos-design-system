@@ -31,21 +31,17 @@ import {
  * phone on its side (decision 336) and on a desktop (decision 338) they are in
  * the panel, under the summary: pulled up with the sheet on the phone, which
  * is what pressing the turn does there, and always in view on the desktop,
- * where the turn is the panel's top and has nothing to open.
+ * which draws no turn (decision 351).
  */
 function useRouteSteps(initiallyOpen = false) {
   const [open, setOpen] = React.useState(initiallyOpen);
-  const [screen, setScreen] = React.useState<
-    "upright" | "on its side" | "desktop"
-  >("upright");
-  const inPanel = screen !== "upright";
+  const [inPanel, setInPanel] = React.useState(false);
   return {
     setOpen,
     /** The turn's own props. */
     turn: {
       expanded: open && !inPanel,
-      onToggle:
-        screen === "desktop" ? undefined : () => setOpen((value) => !value),
+      onToggle: () => setOpen((value) => !value),
     },
     /** The shell's, from the summary and the steps. */
     shell: (
@@ -56,12 +52,9 @@ function useRouteSteps(initiallyOpen = false) {
         screen: kind,
         mapBounds,
       }: AdaptiveMapLayoutSnapshot) =>
-        setScreen(
-          kind === "phone" && mapBounds.width > mapBounds.height
-            ? "on its side"
-            : kind === "desktop"
-              ? kind
-              : "upright",
+        setInPanel(
+          kind === "desktop" ||
+            (kind === "phone" && mapBounds.width > mapBounds.height),
         ),
       ...(inPanel
         ? {
@@ -87,7 +80,8 @@ function useRouteSteps(initiallyOpen = false) {
 /**
  * The navigation screen: the manoeuvre card in the shell's top slot and the
  * summary in its panel, whose surface is the shell's. The buttons below the
- * map simulate host updates and are explicitly not navigation UI.
+ * map simulate host updates and are explicitly not navigation UI. It is a walk,
+ * so it is a tablet's width at most: a desktop has none (decision 351).
  */
 function NavigationExample() {
   const [index, setIndex] = React.useState(0);
@@ -129,6 +123,7 @@ function NavigationExample() {
     <>
       <AdaptiveMapShell
         className="h-[720px]"
+        style={{ maxWidth: 834 }}
         mapLabel="Example map"
         map={<div className="h-full w-full bg-muted/40" />}
         panelLabel="Directions"
@@ -238,8 +233,8 @@ function NavigationExample() {
 /**
  * The navigation screen, on a 390 phone unless told, in the visitor's
  * language: the card in the shell's top slot, grown to the whole instruction,
- * over the summary in the sheet at the map's foot, or at the top of a desktop's
- * panel.
+ * over the summary in the sheet at the map's foot. On a desktop there is no
+ * live position and no card: the steps are in the panel, under the summary.
  */
 function PhoneNavigation({
   route: phone,
@@ -273,17 +268,26 @@ function PhoneNavigation({
       originLabel={labels.from}
       destinationLabel={labels.to}
       label={labels.itinerary}
+      // A route that is read can be asked for again, from or to another place.
+      {...(located
+        ? {}
+        : {
+            onEditOrigin: () => undefined,
+            onEditDestination: () => undefined,
+          })}
     />
   );
   return (
     <div lang={phone.lang}>
       <AdaptiveMapShell
         style={{ width, height, maxWidth: "100%" }}
-        {...(notice
+        {...(notice && {
+          status: <MapStatusPill tone="info">{notice}</MapStatusPill>,
+        })}
+        {...(notice || !located
           ? {
-              // While navigating the bottom-start corner is step-free alone,
-              // and the end the floors (decision 233's screen).
-              status: <MapStatusPill tone="info">{notice}</MapStatusPill>,
+              // While a route is shown the bottom-start corner is step-free
+              // alone, and the end the floors (decision 233's screen).
               controlsBottomStart: (
                 <MapControlButton
                   icon={<Accessibility className="h-5 w-5" />}
@@ -336,7 +340,7 @@ function PhoneNavigation({
               : { onClose: () => undefined })}
             progress={
               <RouteProgressRail
-                // With no live position, the whole route and nobody on it.
+                // With no live position, a route nobody has started.
                 {...(located
                   ? {
                       progress: phone.travelledMetres / phone.routeMetres,
@@ -345,14 +349,10 @@ function PhoneNavigation({
                         end: phone.legMetres.end / phone.routeMetres,
                       },
                       activeWaypointId: step.id,
+                      motion: "directional",
+                      appearance: "gradient",
                     }
-                  : {
-                      progress: 0,
-                      activeLeg: { start: 0, end: 1 },
-                      positionMode: "static",
-                    })}
-                motion="directional"
-                appearance="gradient"
+                  : { progress: 0 })}
                 waypoints={[
                   {
                     id: step.id,
@@ -367,7 +367,7 @@ function PhoneNavigation({
                     label: phone.destination,
                   },
                 ]}
-                type={step.type}
+                type={located ? step.type : "walking"}
                 label={located ? phone.progress : labels.panel}
               />
             }
@@ -385,21 +385,17 @@ const meta = {
   component: NavigationExample,
   parameters: { layout: "fullscreen" },
   play: async ({ canvasElement }) => {
-    // The shell owns the first 16px, under the turn where it is the panel's
-    // top. A consumer's former p-4 wrapper must not double it; measure the real
-    // composition, not a class name.
+    // The shell owns the first 16px. A consumer's former p-4 wrapper must not
+    // double it; measure the real composition, not a class name.
     await waitFor(() => {
       const panel = canvasElement.querySelector("aside");
       const summary = canvasElement.querySelector("[data-navigation-summary]");
       expect(panel).not.toBeNull();
       expect(summary).not.toBeNull();
-      const top = panel!.getBoundingClientRect().top + panel!.clientTop;
-      const turn = canvasElement
-        .querySelector(".kozmos-manoeuvre-card")
-        ?.getBoundingClientRect();
       const gap =
         summary!.getBoundingClientRect().top -
-        (turn && turn.top < top + 1 && turn.bottom > top ? turn.bottom : top);
+        panel!.getBoundingClientRect().top -
+        panel!.clientTop;
       expect(Math.abs(gap - 16)).toBeLessThanOrEqual(1);
     });
   },
@@ -474,26 +470,11 @@ export const OnATabletUpright: Story = {
 };
 
 /**
- * And on a desktop (decision 338): the turn, the summary and the steps in one
- * panel, where the steps scroll and the rest stays.
+ * And on a desktop (decisions 338 and 351): no live position, so no turn to say
+ * and no walk to end. The destination and its close stay, and the steps scroll
+ * under them, with a Change for where the route starts and ends.
  */
 export const OnADesktop: Story = {
-  name: "Desktop: the whole route in one panel",
-  render: () => (
-    <PhoneNavigation
-      route={english}
-      notice={notice}
-      width={1280}
-      height={720}
-    />
-  ),
-};
-
-/**
- * A desktop that does not know where it is: there is no turn to say and no walk
- * to end, so the panel starts with the destination and its close.
- */
-export const OnADesktopNotLocated: Story = {
   name: "Desktop: no live position",
   render: () => (
     <PhoneNavigation

@@ -110,7 +110,8 @@ export interface AdaptiveMapShellProps extends React.HTMLAttributes<HTMLDivEleme
   topControlsLabel?: string;
   /**
    * Across the top of the map, for guidance (`ManoeuvreCard`) or the app banner
-   * (`ClientAppBanner`). Not for a search or a chosen category: those are the
+   * (`ClientAppBanner`). A desktop draws no ManoeuvreCard: give its panel the
+   * route's steps (decision 351). Not for a search or a chosen category: those are the
    * first thing in the panel, `panelHeader`, in a side panel (decision 297) and
    * in a phone's sheet (decision 298).
    */
@@ -143,8 +144,8 @@ export interface AdaptiveMapShellProps extends React.HTMLAttributes<HTMLDivEleme
   /**
    * The side a side panel stands at: the start, where Pointr's web SDK opens
    * its search, results and place details — the left in English, the right in
-   * a right-to-left page — or the end. A bottom sheet spans the map either
-   * way.
+   * a right-to-left page — or the end. Of the sheets it moves the one on a
+   * phone on its side alone.
    */
   panelPlacement?: "start" | "end";
   panelPresentation?: MapPanelPresentation;

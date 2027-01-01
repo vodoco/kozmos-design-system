@@ -85,9 +85,8 @@
      setup, a route's summary. The corner is the panel's, so its button follows
      it where the part stands at the very top of the map shell's panel (decision
      316): first in the box the shell marks (data-kozmos-panel-top), its header
-     or else its content, and neither under a turn. The grip is drawn over
-     the part there and takes no room, and the button is beside it, 8 from the
-     panel's top and its side. Anywhere else the button keeps to the contents'
+     or else its content. The grip is drawn over the part there and takes no
+     room, and the button is beside it, 8 from the panel's top and its side. Anywhere else the button keeps to the contents'
      16. A place's card draws its own 16, so in a sheet of the product's own the
      corner is the card's. --kozmos-corner-sheet is 1 where the rule holds. */
   .kozmos-corner-sheet:not(.kozmos-poi-detail),

@@ -9972,11 +9972,9 @@ const INTERACTIONS = {
   /**
    * A guidance screen, in the visitor's language (SDK S7): the card, a notice
    * over the map, the corners and the sheet stand clear of one another as they
-   * are drawn (GAP-338), but for a desktop's card, which is the panel's own
-   * top (decision 338). Then the card, as manoeuvre-card where it opens into
+   * are drawn (GAP-338). Then the card, as manoeuvre-card where it opens into
    * the steps; on a phone on its side it pulls the sheet up over itself
-   * (decision 336), and on a desktop it has nothing to press. Then End, a stop
-   * pressed and hovered.
+   * (decision 336). Then End, a stop pressed and hovered.
    */
   async "guidance-phone"(page) {
     // As drawn, before a press scrolls anything into view. What the shell has
@@ -10002,33 +10000,22 @@ const INTERACTIONS = {
             top,
             right,
             bottom,
-            turn: el.matches(".kozmos-manoeuvre-card"),
-            panel: el.matches("aside"),
           };
         })
         .filter((box) => box.right > box.left && box.bottom > box.top),
     );
-    const shape = await controls(page, "[data-map-screen]").evaluate((el) =>
-      el.dataset.mapScreen === "desktop"
-        ? "desktop"
-        : el.dataset.mapScreen === "phone" && el.clientWidth > el.clientHeight
-          ? "on its side"
-          : "upright",
+    const onItsSide = await controls(page, "[data-map-screen]").evaluate(
+      (el) =>
+        el.dataset.mapScreen === "phone" && el.clientWidth > el.clientHeight,
     );
-    const joined = (a, b) =>
-      shape === "desktop" &&
-      (a.turn || b.turn) &&
-      (a.panel || b.panel) &&
-      ["left", "top", "right"].every((edge) => Math.abs(a[edge] - b[edge]) < 1);
     assert(
-      parts.length >= (shape === "on its side" ? 1 : 2),
+      parts.length >= (onItsSide ? 1 : 2),
       "the screen draws a card and a sheet",
     );
     for (const [index, a] of parts.entries())
       for (const b of parts.slice(index + 1))
         assert(
-          joined(a, b) ||
-            a.right <= b.left + 0.5 ||
+          a.right <= b.left + 0.5 ||
             b.right <= a.left + 0.5 ||
             a.bottom <= b.top + 0.5 ||
             b.bottom <= a.top + 0.5,
@@ -10036,16 +10023,8 @@ const INTERACTIONS = {
         );
     const did = [];
     const card = controls(page, ".kozmos-manoeuvre-card");
-    if (shape === "upright")
-      did.push(await INTERACTIONS["manoeuvre-card"](page));
-    else if (shape === "desktop") {
-      assert.equal(
-        await card.locator("button").count(),
-        0,
-        "the turn is words",
-      );
-      did.push("the turn has nothing to press");
-    } else {
+    if (!onItsSide) did.push(await INTERACTIONS["manoeuvre-card"](page));
+    else {
       const grip = controls(page, "aside [role=slider]");
       const has = (control) =>
         control.evaluate((el) => el === document.activeElement);
@@ -10090,15 +10069,24 @@ const INTERACTIONS = {
   },
 
   /**
-   * The navigation screen with no live position (decision 338): no turn and
-   * nothing in its place, so the panel starts 16 down with the destination,
-   * whose close, 8 from the panel's top and its side, is pressed and hovered.
+   * The navigation screen with no live position, a desktop's (decisions 338 and
+   * 351): no turn and nothing in its place, so the panel starts 16 down with the
+   * destination, whose close, 8 from the panel's top and its side, is pressed
+   * and hovered. Every step is under it, and none is the current one. From and
+   * To each have a Change, and step-free keeps its corner.
    */
   async "guidance-not-located"(page) {
     assert.equal(
       await controls(page, ".kozmos-manoeuvre-card").count(),
       0,
       "there is no turn",
+    );
+    const steps = controls(page, "aside [role=region] li");
+    assert((await steps.count()) > 1, "the steps are in the panel");
+    assert.equal(
+      await controls(page, "aside [aria-current]").count(),
+      0,
+      "and none is the current one",
     );
     const close = controls(page, "[data-navigation-summary] h2 ~ button");
     const at = await close.evaluate((el) => {
@@ -10121,8 +10109,19 @@ const INTERACTIONS = {
         Math.abs(at.name - 16) <= 1,
       `the panel starts with the destination, its close in the corner (${JSON.stringify(at)})`,
     );
-    await tabTo(page, close, "the close");
-    return `${await pressButton(page, close, { tabbed: true })} pressed and hovered, ${at.over} from the panel's top and ${at.side} from its side`;
+    const did = [];
+    const changes = controls(page, "aside [role=region] li button");
+    assert.equal(await changes.count(), 2, "From and To have a Change each");
+    for (const [name, button] of [
+      ["the close", close],
+      ["From's Change", changes.first()],
+      ["To's Change", changes.last()],
+      ["step-free", controls(page, "button[aria-label^='Step-free']")],
+    ]) {
+      await tabTo(page, button, name);
+      did.push(await pressButton(page, button, { tabbed: true }));
+    }
+    return `${did.join(", ")} pressed and hovered; the close is ${at.over} from the panel's top and ${at.side} from its side`;
   },
 
   /**

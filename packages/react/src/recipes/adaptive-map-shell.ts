@@ -449,8 +449,6 @@ const position = (rect: MapLayoutRect) =>
     height: rect.height,
   }) as const;
 
-/** The panel's two top corners, for what is drawn over them. */
-const PANEL_CORNERS = `${"calc(var(--semantics-radius-panel) * 1px) ".repeat(2)}0 0`;
 /** Space below the panel's content, as above it (GAP-085). */
 const PANEL_END_INSET = 16;
 /** A corner keeps to its side of its row and takes presses from the map. */
@@ -724,7 +722,6 @@ export function resolveMapShell(input: MapShellInput) {
     keyboardInset,
     dragHeight,
     panelFills,
-    topBar: hasTopBar,
     controls: hasControls,
     controlsBottomStart: hasBottomStart,
     controlsBottomEnd: hasBottomEnd,
@@ -744,6 +741,8 @@ export function resolveMapShell(input: MapShellInput) {
     measured.height,
     measured.finger,
   );
+  // A desktop draws no turn: its panel has every step (decision 351).
+  const hasTopBar = input.topBar && !(screen === "desktop" && measured.barTurn);
   // The device's safe areas (CSS env()) are the chrome's: the map runs
   // under them, as the prototype's does. What the host supplies — a
   // keyboard — is an exclusion the map and the panel both keep out of.
@@ -958,11 +957,9 @@ export function resolveMapShell(input: MapShellInput) {
   const chromeWidth = Math.max(0, available.width - 2 * gap);
   const chromeHeight = Math.max(0, available.height - 2 * gap);
   // The turn (a ManoeuvreCard in the top bar) goes with what the panel says of
-  // the route: first in a side panel, over the sheet on a phone on its side,
-  // and a phone's width on a tablet. Any other bar is across the map.
+  // the route: over the sheet on a phone on its side, and a phone's width on a
+  // tablet. Any other bar is across the map.
   const turn = hasTopBar && measured.barTurn;
-  const turnInPanel =
-    turn && sidePanelCap !== undefined && layout.panelBounds !== null;
   const across = stand && resolveSheetAcross(stand, layout.mapBounds, onRight);
   const turnOverSheet = turn && stand === "column";
   const moving = dragHeight !== null || input.settling;
@@ -991,7 +988,7 @@ export function resolveMapShell(input: MapShellInput) {
       : overSheet;
   barBounds.height = hasTopBar ? Math.min(measured.barHeight, barRoom) : 0;
   // Under the top bar: the top corners, then the legacy controls.
-  const barAcross = hasTopBar && !turnInPanel && !turnOverSheet;
+  const barAcross = hasTopBar && !turnOverSheet;
   const belowBar = barBounds.y + (barAcross ? barBounds.height + gap : 0);
   // A sheet in the middle of a tablet leaves both sides of the map: the corners
   // and the controls stand there as if there were no sheet, while the widest of
@@ -1178,13 +1175,6 @@ export function resolveMapShell(input: MapShellInput) {
       };
     }
   }
-  // The turn is the top of a side panel, whose surface and corners run behind
-  // it, and the panel's own content starts under it.
-  if (turnInPanel)
-    Object.assign(barBounds, layout.panelBounds, {
-      height: Math.min(measured.barHeight, sidePanelCap!),
-    });
-  const turnHeight = turnInPanel ? barBounds.height : 0;
   /** The side of the map the panel takes, or its foot under a sheet across it. */
   const panelEdge =
     isSheet && stand !== "column" ? "bottom" : onRight ? "right" : "left";
@@ -1222,8 +1212,7 @@ export function resolveMapShell(input: MapShellInput) {
         edge:
           kind === "attribution"
             ? "bottom"
-            : (kind === "top-bar" &&
-                  !(turnInPanel || (turnOverSheet && layout.panelBounds))) ||
+            : (kind === "top-bar" && !(turnOverSheet && layout.panelBounds)) ||
                 bounds === topBounds
               ? "top"
               : kind === "controls"
@@ -1273,7 +1262,7 @@ export function resolveMapShell(input: MapShellInput) {
   // is for what says where the route goes, nor in a panel they would fill.
   const panelRoom = isSheet
     ? (layout.panelBounds?.height ?? 0)
-    : (sidePanelCap ?? 0) - turnHeight;
+    : (sidePanelCap ?? 0);
   const holdsActions =
     !panelFills &&
     !(isSheet && activeDetent === "collapsed") &&
@@ -1298,7 +1287,6 @@ export function resolveMapShell(input: MapShellInput) {
       drawsHandle,
       panelFills,
       activeDetent === "content",
-      turnHeight,
       chrome.left,
       chrome.right,
       chrome.bottom,
@@ -1373,19 +1361,13 @@ export function resolveMapShell(input: MapShellInput) {
     // it: until then the shadows in it are whole (GAP-334,
     // .kozmos-map-shell-room).
     topBar: {
-      hidden: unavailable,
+      hidden: unavailable || !hasTopBar,
       className: "kozmos-map-shell-room absolute z-30",
       style: {
         left: barBounds.x,
         top: barBounds.y,
         width: barBounds.width,
-        maxHeight: turnInPanel ? sidePanelCap : barRoom,
-        // Over the panel it is the top of, and with its corners; its shadow
-        // falls on what is under it alone.
-        ...(turnInPanel && {
-          zIndex: "41",
-          clipPath: `inset(0 0 -2rem round ${PANEL_CORNERS})`,
-        }),
+        maxHeight: barRoom,
         visibility: turnCovered ? "hidden" : undefined,
       },
     },
@@ -1510,10 +1492,6 @@ export function resolveMapShell(input: MapShellInput) {
           : panelFills
             ? { height: sidePanelCap }
             : { height: "auto", maxHeight: sidePanelCap }),
-        ...(turnInPanel && {
-          paddingTop: turnHeight,
-          boxSizing: "border-box" as const,
-        }),
       },
       className: cn(
         surfaceClass(input.panelSurface),
@@ -1547,7 +1525,7 @@ export function resolveMapShell(input: MapShellInput) {
     panelHeader: {
       className: cn("flex-none pb-4", !drawsHandle && "pt-4"),
       "data-kozmos-panel-header": "",
-      "data-kozmos-panel-top": turnInPanel ? undefined : "",
+      "data-kozmos-panel-top": "",
       style: {
         paddingLeft: stand === "edge" ? chrome.left : undefined,
         paddingRight: stand === "edge" ? chrome.right : undefined,
@@ -1569,8 +1547,8 @@ export function resolveMapShell(input: MapShellInput) {
       // is otherwise only clipping.
       "data-kozmos-scroller": "",
       // The box a button in the panel's own corner is in (owned CSS, decision
-      // 316), unless the turn has the corners.
-      "data-kozmos-panel-top": hasPanelHeader || turnInPanel ? undefined : "",
+      // 316).
+      "data-kozmos-panel-top": hasPanelHeader ? undefined : "",
       // A sheet draws no lasting scrollbar, as a phone shows none at rest;
       // beside the map the thin Kozmos one (decision 75).
       "data-kozmos-scrollbar": scrollbarFor(layout.presentation),

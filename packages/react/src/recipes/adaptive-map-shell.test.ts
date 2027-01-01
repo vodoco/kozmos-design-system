@@ -221,32 +221,31 @@ describe("a sheet fitted to its content", () => {
   });
 });
 
-describe("the map shell on a desktop (decision 338)", () => {
-  it("makes the turn the top of the panel", () => {
-    const shell = on(1440, 860);
-    expect(panel(shell)).toMatchObject({
+describe("the map shell on a desktop (decisions 338 and 351)", () => {
+  it("draws no turn: its panel has every step", () => {
+    for (const input of [{}, { panel: false }, { panelHeader: true }]) {
+      const shell = on(1440, 860, input);
+      expect(shell.topBar.hidden).toBe(true);
+      const { occlusions } = JSON.parse(shell.snapshot);
+      expect(
+        occlusions.map(({ kind }: { kind: string }) => kind),
+      ).not.toContain("top-bar");
+      // All of it is where it is with no top bar.
+      const none = on(1440, 860, { ...input, topBar: false });
+      expect(JSON.stringify({ ...shell, topBar: null })).toBe(
+        JSON.stringify({ ...none, topBar: null }),
+      );
+    }
+    expect(panel(on(1440, 860))).toMatchObject({
       left: 16,
       top: 16,
       width: 416,
-      paddingTop: 92,
-      boxSizing: "border-box",
     });
-    expect(shell.topBar.style).toMatchObject({ left: 16, top: 16, width: 416 });
-    expect(shell.topBar.style.zIndex).toBe("41");
-    expect(shell.topBar.style.clipPath).toContain("--semantics-radius-panel");
-    // Nothing is over the map: its corners start at the top.
-    expect(shell.topControls.style.top).toBe(16);
-    expect(shell.insets).toMatchObject({ top: 0, left: 432 });
   });
   it("keeps any other top bar over the map", () => {
     const shell = on(1440, 860, { measured: { barTurn: false } });
+    expect(shell.topBar.hidden).toBe(false);
     expect(shell.topBar.style).toMatchObject({ left: 600, width: 672 });
-    expect(shell.topBar.style.zIndex).toBeUndefined();
-    expect(panel(shell).paddingTop).toBeUndefined();
-  });
-  it("keeps the turn over the map with no panel to head", () => {
-    const shell = on(1440, 860, { panel: false });
-    expect(shell.topBar.style).toMatchObject({ left: 384, width: 672 });
   });
 });
 
@@ -267,6 +266,7 @@ describe("a tablet on its side (decision 337)", () => {
     ]) {
       expect(shell.screen).toBe("desktop");
       expect(panel(shell)).toMatchObject({ left: 16, width: 416 });
+      expect(shell.topBar.hidden).toBe(true);
     }
   });
 });

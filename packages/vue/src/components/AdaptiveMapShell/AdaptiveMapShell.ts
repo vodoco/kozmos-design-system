@@ -278,8 +278,9 @@ export const KozmosAdaptiveMapShell = defineComponent({
     controlsTopStart?: () => VNode[];
     controlsTopEnd?: () => VNode[];
     /**
-     * Across the top of the map, for guidance or the app banner. Not for a
-     * search or a chosen category: those are the first thing in the panel, its
+     * Across the top of the map, for guidance or the app banner. A desktop
+     * draws no ManoeuvreCard: give its panel the route's steps (decision 351).
+     * Not for a search or a chosen category: those are the first thing in the panel, its
      * `panelHeader`, beside the map and in a phone's sheet (decision 298).
      */
     topBar?: () => VNode[];
