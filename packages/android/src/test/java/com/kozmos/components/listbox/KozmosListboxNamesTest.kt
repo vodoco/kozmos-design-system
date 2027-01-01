@@ -23,7 +23,7 @@ internal val LONG_NAMES = listOf(
     "International departures",
     "Electroencephalography clinic",
     "Passport control for international departures on the upper level"
-).mapIndexed { index, name -> KozmosListboxOption(name, name, trailing = "+${index + 2} min") }
+).mapIndexed { index, name -> KozmosListboxOption(name, name, trailing = "+${2 * (index + 1)} min") }
 
 /**
  * A name in a list goes on under itself for up to three lines and then ends in "…", with the detail at the row's end
