@@ -45,10 +45,7 @@ Where a press can mean one of several things, two map features one over the othe
 a Combobox of them, or a Select where they are few. The items act on the one chosen. The header stands above the items
 and outside the menu they make, where a field may stand. In Vue it is the `header` slot.
 
-<Canvas
-  of={ContextMenuStories.WithHeader}
-  story={{ inline: false, height: "400px" }}
-/>
+<Canvas of={ContextMenuStories.WithHeader} />
 
 - **Focus**: the header takes it as the menu opens, with its list shut and its text selected, so typing filters at once.
   Down goes to the first item, and Up from the first item goes back; Tab and Shift+Tab do the same. Alt+Down, a press or

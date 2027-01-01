@@ -98,6 +98,13 @@ try {
           ),
       );
       await page.evaluate(() => document.fonts.ready);
+      // One in a frame is drawn later than the page, and its focus is the page's.
+      await page.waitForFunction(() =>
+        [...document.querySelectorAll(".sbdocs-preview iframe")].every(
+          (frame) =>
+            frame.contentDocument?.body?.classList.contains("sb-show-main"),
+        ),
+      );
       // An example that covers the page, scrolls it or takes its focus as it
       // opens is drawn in a frame of its own.
       assert.deepEqual(
