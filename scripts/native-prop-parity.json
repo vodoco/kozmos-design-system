@@ -253,10 +253,6 @@
         "why": "what is drawn over a camera while a person takes a photo: React and Vue build it first, and the phones' is to come",
         "row": "GAP-246"
       },
-      "CompletionBurst": {
-        "why": "the moment a long piece of work is done, a mark and its sparks: React and Vue build it first, and the phones' is to come",
-        "row": "GAP-244"
-      },
       "ContextMenuPortal": "Radix's portal, which renders its content into another DOM node (`container`); a native presents its own window or overlay",
       "DensityScope": "decision 82: density is the web's alone, and SwiftUI and Compose stay touch; DensityScope sets it for one region",
       "DialogClose": "React's closer, Radix's wrapper round the caller's own control: KozmosDialog closes from `onDismissRequest` (the caller stops composing it), which the caller's own control sets (its built-in close is `showCloseButton`)",
