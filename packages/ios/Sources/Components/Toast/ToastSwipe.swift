@@ -173,8 +173,7 @@ private struct KozmosToastFinger: UIViewRepresentable {
 
         func gestureRecognizerShouldBegin(_ recogniser: UIGestureRecognizer) -> Bool {
             guard recogniser === pan else { return true }
-            let moved = pan.translation(in: pan.view)
-            return KozmosToastSwipe.begins(CGSize(width: moved.x, height: moved.y), end: finger.end)
+            return KozmosToastSwipe.begins(pan.gone(in: pan.view), end: finger.end)
         }
 
         func gestureRecognizer(_ recogniser: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
