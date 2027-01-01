@@ -208,6 +208,10 @@ interface HandlePointer {
   pointerId: number;
   preventDefault: () => void;
 }
+interface HandlePress {
+  currentTarget: EventTarget | null;
+  detail: number;
+}
 interface HandleKey {
   altKey: boolean;
   ctrlKey: boolean;
@@ -220,6 +224,22 @@ interface HandleKey {
 /** The focus a press gives: its ring waits for a key, as on any button pressed. */
 const BY_POINTER = { preventScroll: true, focusVisible: false };
 
+/** Hears when a press or the focus goes out of a point's Move up and Move down. */
+export function onLeaveRouteSteps(
+  { ownerDocument }: HTMLElement,
+  leave: () => void,
+): () => void {
+  const heard = ({ target }: Event) => {
+    if (!(target as Element).closest?.("[data-steps]")) leave();
+  };
+  ownerDocument.addEventListener("pointerdown", heard, true);
+  ownerDocument.addEventListener("focusin", heard);
+  return () => {
+    ownerDocument.removeEventListener("pointerdown", heard, true);
+    ownerDocument.removeEventListener("focusin", heard);
+  };
+}
+
 /**
  * Moves a point by its handle. Framework-free: the group gives it the
  * handles' events, and it tells where a point goes once it is there.
@@ -228,13 +248,14 @@ const BY_POINTER = { preventScroll: true, focusVisible: false };
  *   passes making room. Let go, it is moved; Escape, or the browser taking
  *   the pointer, puts it back.
  * - ArrowUp and ArrowDown move it one place.
- * - A press that is no drag opens the handle's menu (`menu`), which moves it
- *   without one: a finger that cannot drag, and a screen reader.
+ * - A press that is no drag asks for its steps (`steps`): Move up and Move
+ *   down stand where its buttons stood, for a finger that cannot drag and for
+ *   a screen reader, until something else is pressed or focused.
  */
 export function createRouteMove(
   read: () => {
     move: (from: number, to: number) => void;
-    menu: (index: number) => void;
+    steps: (index: number | null) => void;
   },
 ) {
   let held:
@@ -254,6 +275,8 @@ export function createRouteMove(
   // Whether the press under way, or the one just ended, became a drag: the
   // click that ends a drag opens nothing.
   let dragged = false;
+  // Whether a key asked last: the focus then shows its ring.
+  let byKey = false;
 
   const rowOf = (handle: EventTarget | null) => {
     const row = (handle as Element).closest<HTMLElement>("[data-point]")!;
@@ -278,8 +301,7 @@ export function createRouteMove(
   return {
     pointerDown(event: HandlePointer) {
       if (held || event.button !== 0) return;
-      dragged = false;
-      // The menu's own press would open it before a drag can start.
+      dragged = byKey = false;
       event.preventDefault();
       const handle = event.currentTarget as HTMLElement;
       const { list, rows, from } = rowOf(handle);
@@ -349,13 +371,38 @@ export function createRouteMove(
     pointerUp: () => put(true),
     /** The browser took the pointer: nothing is moved. */
     pointerLost: () => put(false),
-    click(event: { currentTarget: EventTarget | null; detail: number }) {
-      if (event.detail === 0 || !dragged)
-        read().menu(rowOf(event.currentTarget).from);
+    click(event: HandlePress) {
+      byKey = event.detail === 0;
+      if (byKey || !dragged) read().steps(rowOf(event.currentTarget).from);
       dragged = false;
+    },
+    /** Move up (-1) or Move down (1) was pressed. */
+    step(event: HandlePress, by: 1 | -1) {
+      byKey = event.detail === 0;
+      const { from } = rowOf(event.currentTarget);
+      read().move(from, from + by);
+    },
+    /** Escape in the steps gives the point its own buttons again. */
+    stepsKeyDown(event: HandleKey) {
+      if (event.key !== "Escape") return;
+      byKey = true;
+      event.preventDefault();
+      read().steps(null);
+    },
+    /**
+     * Gives what moves a point the focus its row lost as it was drawn again:
+     * the step pressed (`by`) while there is one that way, or what there is.
+     */
+    refocus(list: HTMLElement, index: number, by?: number) {
+      if (!routeFocusLost(list)) return;
+      const row = list.children[index];
+      const of = (which: string) =>
+        row?.querySelector<HTMLElement>(`[data-moves${which}]`);
+      (of(`="${by}"`) ?? of(""))?.focus(byKey ? undefined : BY_POINTER);
     },
     keyDown(event: HandleKey) {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
+      byKey = true;
       if (event.key === "Escape" && held && dragged) put(false);
       else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
         const { from, rows } = rowOf(event.currentTarget);

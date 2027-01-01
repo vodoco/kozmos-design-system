@@ -118,7 +118,7 @@ export const KozmosRoutingInputGroup = defineComponent({
       type: Function as PropType<(point: KozmosRoutePoint) => string>,
       default: undefined,
     },
-    /** A handle's menu, for who cannot drag. */
+    /** What a press on a handle gives, for who cannot drag. */
     moveUpLabel: { type: String, default: "Move up" },
     moveDownLabel: { type: String, default: "Move down" },
     /** Said once a point has moved: "Coffee moved to 2 of 4" by default. */

@@ -270,20 +270,45 @@ describe("RoutingInputGroup with each point a place (decision 345)", () => {
     asked.mockClear();
     await userEvent.keyboard("{ArrowDown}");
     expect(asked).not.toHaveBeenCalled();
-    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Move up" })).toBeNull();
   });
 
-  it("moves a point from its handle's menu, without a drag", async () => {
+  it("moves a point step by step after a press on its handle, without a drag", async () => {
     const asked = vi.fn();
-    render(<App start={heldRoute("coffee")} asked={asked} />);
-    await userEvent.click(button("Move Door 6"));
-    expect(screen.getByRole("menuitem", { name: "Move up" })).toHaveAttribute(
-      "aria-disabled",
-      "true",
+    render(<App start={heldRoute("coffee", "library")} asked={asked} />);
+    await userEvent.click(button("Move Coffee"));
+    expect(screen.getByRole("group", { name: "Move Coffee" })).toContainElement(
+      button("Move up"),
     );
-    await userEvent.click(screen.getByRole("menuitem", { name: "Move down" }));
-    expect(asked).toHaveBeenLastCalledWith("move", "from", 1);
-    expect(order()[0]).toBe("From, Coffee, Ground floor");
+    expect(button("Move up")).toHaveFocus();
+    expect(screen.queryByRole("button", { name: "Remove Coffee" })).toBeNull();
+    await userEvent.click(button("Move down"));
+    expect(asked).toHaveBeenLastCalledWith("move", "stop-1", 2);
+    expect(button("Move down")).toHaveFocus();
+    await userEvent.click(button("Move down"));
+    expect(asked).toHaveBeenLastCalledWith("move", "stop-1", 3);
+    // It is the last: there is one way left to go, and the focus is on it.
+    expect(screen.queryByRole("button", { name: "Move down" })).toBeNull();
+    expect(button("Move up")).toHaveFocus();
+    expect(screen.getByText("Coffee moved to 4 of 4")).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    expect(button("Move Coffee")).toHaveFocus();
+    expect(screen.queryByRole("button", { name: "Move up" })).toBeNull();
+  });
+
+  it("gives a point its buttons again once something else is pressed or focused", async () => {
+    render(<App start={heldRoute("coffee")} />);
+    await userEvent.click(button("Move Coffee"));
+    await userEvent.click(button("Move Door 6"));
+    expect(button("Remove Coffee")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Move up" })).toBeNull();
+    expect(button("Move down")).toHaveFocus();
+    await userEvent.tab();
+    expect(button("Stop, Coffee, Ground floor")).toHaveFocus();
+    expect(button("Move Door 6")).toBeInTheDocument();
+    await userEvent.click(button("Move Door 6"));
+    await userEvent.click(document.body);
+    expect(button("Move Door 6")).toBeInTheDocument();
   });
 
   it("says nothing of an order the app did not take", async () => {

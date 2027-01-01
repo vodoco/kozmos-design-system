@@ -11,6 +11,9 @@ test.use({ viewport: { width: 402, height: 780 } });
 const STOPS = ["coffee", "library"];
 const handle = (page: Page, place: string) =>
   page.getByRole("button", { name: `Move ${place}`, exact: true });
+/** Move up and Move down, in the place of a point's buttons. */
+const steps = (page: Page) =>
+  page.getByRole("button", { name: /^Move (up|down)$/ });
 /** The places from the start to the end, as the fields are named. */
 const order = (page: Page) =>
   page
@@ -77,8 +80,8 @@ test("a handle dragged lifts its point and moves it where it is let go", async (
   expect(moves).toEqual([["stop-1", 2]]);
   expect(await rowStyles(page)).toEqual(Array(4).fill(AT_REST));
   await expect(handle(page, "Coffee")).toBeFocused();
-  // The click that ends a drag opens no menu.
-  await expect(page.getByRole("menu")).toHaveCount(0);
+  // The click that ends a drag is no press on the handle.
+  await expect(steps(page)).toHaveCount(0);
   await expect(page.getByText("Coffee moved to 3 of 4")).toBeAttached();
 });
 
@@ -128,19 +131,52 @@ test("Escape puts a lifted point back, and a short drag moves nothing", async ({
   await carry(page, "Coffee", 20);
   await page.mouse.up();
   expect(moves).toEqual([]);
-  await expect(page.getByRole("menu")).toHaveCount(0);
+  await expect(steps(page)).toHaveCount(0);
 });
 
-test("a press on the handle opens its menu, which moves the point", async ({
+test("a press on the handle gives Move up and Move down, which stay while they are pressed", async ({
   mount,
   page,
 }) => {
   await mount(<RoutePointsFixture stops={STOPS} />);
+  const rows = () =>
+    page
+      .getByRole("listitem")
+      .evaluateAll((all) => all.map((row) => row.getBoundingClientRect().top));
+  const before = await rows();
   await handle(page, "Library").click();
-  await page.getByRole("menuitem", { name: "Move up" }).click();
+  await expect(steps(page)).toHaveCount(2);
+  const up = page.getByRole("button", { name: "Move up" });
+  await expect(up).toBeFocused();
+  expect(await up.evaluate((one) => one.matches(":focus-visible"))).toBe(false);
+  await up.click();
   await expect
     .poll(() => order(page))
     .toEqual(["Door 6", "Library", "Coffee", "Dining Hall"]);
+  await expect(up).toBeFocused();
+  await up.click();
+  await expect
+    .poll(() => order(page))
+    .toEqual(["Library", "Door 6", "Coffee", "Dining Hall"]);
+  const down = page.getByRole("button", { name: "Move down" });
+  await expect(up).toHaveCount(0);
+  await expect(down).toBeFocused();
+  // They take the room of the buttons they stand for.
+  expect(await rows()).toEqual(before);
+  await page.getByRole("heading", { name: "Directions" }).click();
+  await expect(steps(page)).toHaveCount(0);
+  await handle(page, "Library").focus();
+  await page.keyboard.press("Enter");
+  await expect(down).toBeFocused();
+  expect(await down.evaluate((one) => one.matches(":focus-visible"))).toBe(
+    true,
+  );
+  await page.keyboard.press("Enter");
+  await expect
+    .poll(() => order(page))
+    .toEqual(["Door 6", "Library", "Coffee", "Dining Hall"]);
+  await expect(down).toBeFocused();
+  await page.keyboard.press("Escape");
   await expect(handle(page, "Library")).toBeFocused();
 });
 
@@ -162,7 +198,7 @@ test("with less motion the rows do not glide", async ({ mount, page }) => {
 test.describe("with a finger", () => {
   test.use({ hasTouch: true, isMobile: true });
 
-  test("a handle is dragged without moving the page, and a tap opens its menu", async ({
+  test("a handle is dragged without moving the page, and a tap gives its steps", async ({
     mount,
     page,
     browserName,
@@ -188,7 +224,11 @@ test.describe("with a finger", () => {
       .toEqual(["Door 6", "Library", "Coffee", "Dining Hall"]);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     await handle(page, "Library").tap();
-    await expect(page.getByRole("menuitem")).toHaveCount(2);
+    await expect(steps(page)).toHaveCount(2);
+    await page.getByRole("button", { name: "Move down" }).tap();
+    await expect
+      .poll(() => order(page))
+      .toEqual(["Door 6", "Coffee", "Library", "Dining Hall"]);
   });
 });
 

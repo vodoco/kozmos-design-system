@@ -4271,7 +4271,7 @@
       "platform": ["ios", "android"],
       "kind": "gap",
       "row": "GAP-653",
-      "why": "A handle's menu, which each native's group has not (GAP-653, decision 345)."
+      "why": "What a press on a handle gives, which each native's group has not (GAP-653, decision 345)."
     },
     {
       "part": "RoutingInputGroup",
@@ -4295,7 +4295,7 @@
       "platform": ["ios", "android"],
       "kind": "gap",
       "row": "GAP-653",
-      "why": "A handle's menu, which each native's group has not (GAP-653, decision 345)."
+      "why": "What a press on a handle gives, which each native's group has not (GAP-653, decision 345)."
     },
     {
       "part": "RoutingInputGroup",

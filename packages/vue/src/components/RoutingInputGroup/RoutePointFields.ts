@@ -10,6 +10,8 @@ import {
   type VNode,
 } from "vue";
 import {
+  ArrowDown,
+  ArrowUp,
   MarkerPin01,
   Plus,
   SwitchVertical01,
@@ -21,6 +23,7 @@ import {
   focusRoutePoint,
   impliedLive,
   listboxOptionId,
+  onLeaveRouteSteps,
   orderByGroup,
   ROUTE_POINT_ACTION_ICON_CLASS,
   ROUTE_POINT_ACTIONS_CLASS,
@@ -70,12 +73,6 @@ import { KozmosIconButton } from "../IconButton/IconButton";
 import { KozmosListbox } from "../Listbox/Listbox";
 import { useInputModality } from "../Listbox/options";
 import type { KozmosComboboxOption } from "../Listbox/types";
-import {
-  KozmosMenu,
-  KozmosMenuContent,
-  KozmosMenuItem,
-  KozmosMenuTrigger,
-} from "../Menu/Menu";
 import { elementOf } from "../Menu/menuParts";
 import { KozmosWithoutGenericClick } from "../shared/layers";
 import type { KozmosSurfaceVariant } from "../Surface/types";
@@ -173,8 +170,43 @@ export const RoutePointFields = defineComponent({
     // What the focus goes back to, once the app has drawn what it was asked.
     let back: { id: string; index: number } | null = null;
     // Said once the app has moved the point, not when it is asked to.
-    let moved: { id: string; to: number } | null = null;
+    let moved: { id: string; to: number; by: number } | null = null;
     const said = ref("");
+    // The point whose handle was pressed: Move up and Move down stand in its
+    // buttons' place.
+    const stepped = ref<string | null>(null);
+    const move = (from: number, to: number) => {
+      const { id } = props.group.points[from];
+      trackEvent("RoutingInputGroup", "point_moved", { pointId: id });
+      moved = { id, to, by: to - from };
+      props.ask("movePoint", id, to);
+    };
+    const handle = createRouteMove(() => ({
+      move,
+      steps: (index) => {
+        stepped.value =
+          index === null ? null : (props.group.points[index]?.id ?? null);
+      },
+    }));
+    watch(
+      stepped,
+      (now, before, onCleanup) => {
+        const rows = list.value;
+        if (!rows) return;
+        handle.refocus(
+          rows,
+          props.group.points.findIndex((point) => point.id === (now ?? before)),
+        );
+        if (now !== null)
+          onCleanup(
+            onLeaveRouteSteps(rows, () => {
+              stepped.value = null;
+            }),
+          );
+      },
+      { flush: "post" },
+    );
+
     watch(
       [
         () => props.group.editingPointId,
@@ -193,10 +225,7 @@ export const RoutePointFields = defineComponent({
             points.length,
           );
           // A row that is moved loses the focus it held.
-          if (rows && routeFocusLost(rows))
-            rows.children[went.to]
-              ?.querySelector<HTMLElement>('[aria-haspopup="menu"]')
-              ?.focus();
+          if (rows) handle.refocus(rows, went.to, went.by);
         }
         const edited = editedAt();
         const opened = edited >= 0 && before !== editing;
@@ -211,20 +240,6 @@ export const RoutePointFields = defineComponent({
       },
       { flush: "post" },
     );
-
-    const menu = ref<string | null>(null);
-    const move = (from: number, to: number) => {
-      const { id } = props.group.points[from];
-      trackEvent("RoutingInputGroup", "point_moved", { pointId: id });
-      moved = { id, to };
-      props.ask("movePoint", id, to);
-    };
-    const handle = createRouteMove(() => ({
-      move,
-      menu: (index) => {
-        menu.value = props.group.points[index]?.id ?? null;
-      },
-    }));
 
     const cancel = () => {
       const { points } = props.group;
@@ -245,6 +260,8 @@ export const RoutePointFields = defineComponent({
     /** A button that reports its own event, never a generic click. */
     const ownEvent = (button: () => VNode) =>
       h(KozmosWithoutGenericClick, null, () => [button()]);
+    const moveLabel = (point: KozmosRoutePoint) =>
+      (props.group.movePointLabel ?? routePointMoveLabel)(point);
     const cross = () => h(XClose, { class: ROUTE_POINT_ACTION_ICON_CLASS });
 
     const drawTyped = (point: KozmosRoutePoint, label: string) => {
@@ -310,78 +327,57 @@ export const RoutePointFields = defineComponent({
       ]);
     };
 
-    const drawHandle = (
-      point: KozmosRoutePoint,
-      index: number,
-      count: number,
-    ) => {
-      const { group } = props;
-      const item = (label: string, to: number) =>
+    const drawHandle = (point: KozmosRoutePoint) =>
+      ownEvent(() =>
         h(
-          KozmosMenuItem,
-          { disabled: to < 0 || to >= count, onSelect: () => move(index, to) },
-          () => label,
-        );
-      return h(
-        KozmosMenu,
-        {
-          open: menu.value === point.id,
-          "onUpdate:open": (open: boolean) => {
-            menu.value = open ? point.id : null;
+          KozmosIconButton,
+          {
+            type: "button",
+            emotion: "neutral",
+            class: ROUTE_POINT_HANDLE_CLASS,
+            style: ROUTE_POINT_HANDLE_STYLE,
+            "aria-label": moveLabel(point),
+            "data-moves": "",
+            onPointerdown: handle.pointerDown,
+            onKeydown: handle.keyDown,
+            onPointermove: handle.pointerMove,
+            onPointerup: handle.pointerUp,
+            onPointercancel: handle.pointerLost,
+            onLostpointercapture: handle.pointerLost,
+            onClick: handle.click,
           },
-        },
-        () => [
-          ownEvent(() =>
+          () => [
             h(
-              KozmosMenuTrigger,
+              "svg",
               {
-                asChild: true,
-                onPointerdown: handle.pointerDown,
-                onKeydown: handle.keyDown,
+                "aria-hidden": "true",
+                viewBox: "0 0 16 16",
+                class: ROUTE_POINT_GRIP_CLASS,
+                fill: "none",
+                stroke: "currentColor",
+                "stroke-linecap": "round",
+                "stroke-width": "2.5",
               },
-              () => [
-                h(
-                  KozmosIconButton,
-                  {
-                    type: "button",
-                    emotion: "neutral",
-                    class: ROUTE_POINT_HANDLE_CLASS,
-                    style: ROUTE_POINT_HANDLE_STYLE,
-                    "aria-label": (group.movePointLabel ?? routePointMoveLabel)(
-                      point,
-                    ),
-                    onPointermove: handle.pointerMove,
-                    onPointerup: handle.pointerUp,
-                    onPointercancel: handle.pointerLost,
-                    onLostpointercapture: handle.pointerLost,
-                    onClick: handle.click,
-                  },
-                  () => [
-                    h(
-                      "svg",
-                      {
-                        "aria-hidden": "true",
-                        viewBox: "0 0 16 16",
-                        class: ROUTE_POINT_GRIP_CLASS,
-                        fill: "none",
-                        stroke: "currentColor",
-                        "stroke-linecap": "round",
-                        "stroke-width": "2.5",
-                      },
-                      [h("path", { d: ROUTE_POINT_GRIP })],
-                    ),
-                  ],
-                ),
-              ],
+              [h("path", { d: ROUTE_POINT_GRIP })],
             ),
-          ),
-          h(KozmosMenuContent, { align: "end" }, () => [
-            item(group.moveUpLabel, index - 1),
-            item(group.moveDownLabel, index + 1),
-          ]),
-        ],
+          ],
+        ),
       );
-    };
+
+    const drawStep = (by: 1 | -1, label: string, arrow: typeof ArrowUp) =>
+      ownEvent(() =>
+        h(
+          KozmosIconButton,
+          {
+            type: "button",
+            emotion: "neutral",
+            "aria-label": label,
+            "data-moves": by,
+            onClick: (event: MouseEvent) => handle.step(event, by),
+          },
+          () => [h(arrow, { class: ROUTE_POINT_ACTION_ICON_CLASS })],
+        ),
+      );
 
     const drawChosen = (
       point: KozmosRoutePoint,
@@ -395,6 +391,7 @@ export const RoutePointFields = defineComponent({
       const removable =
         settled && routingPointIsStop(index, count) && can.remove;
       const movable = settled && can.move;
+      const stepping = movable && stepped.value === point.id;
       return h("div", { class: ROUTE_POINT_FIELD_CLASS }, [
         h(
           "button",
@@ -421,33 +418,51 @@ export const RoutePointFields = defineComponent({
             ),
           ],
         ),
-        removable || movable
-          ? h("div", { class: ROUTE_POINT_ACTIONS_CLASS }, [
-              removable
-                ? ownEvent(() =>
-                    h(
-                      KozmosIconButton,
-                      {
-                        type: "button",
-                        emotion: "neutral",
-                        "aria-label": (
-                          group.removePointLabel ?? routePointRemoveLabel
-                        )(point),
-                        onClick: () => {
-                          trackEvent("RoutingInputGroup", "point_removed", {
-                            pointId: point.id,
-                          });
-                          back = { id: point.id, index };
-                          props.ask("removePoint", point.id);
+        stepping
+          ? h(
+              "div",
+              {
+                key: "steps",
+                role: "group",
+                "aria-label": moveLabel(point),
+                "data-steps": "",
+                class: ROUTE_POINT_ACTIONS_CLASS,
+                onKeydown: handle.stepsKeyDown,
+              },
+              [
+                index > 0 ? drawStep(-1, group.moveUpLabel, ArrowUp) : null,
+                index < count - 1
+                  ? drawStep(1, group.moveDownLabel, ArrowDown)
+                  : null,
+              ],
+            )
+          : removable || movable
+            ? h("div", { key: "actions", class: ROUTE_POINT_ACTIONS_CLASS }, [
+                removable
+                  ? ownEvent(() =>
+                      h(
+                        KozmosIconButton,
+                        {
+                          type: "button",
+                          emotion: "neutral",
+                          "aria-label": (
+                            group.removePointLabel ?? routePointRemoveLabel
+                          )(point),
+                          onClick: () => {
+                            trackEvent("RoutingInputGroup", "point_removed", {
+                              pointId: point.id,
+                            });
+                            back = { id: point.id, index };
+                            props.ask("removePoint", point.id);
+                          },
                         },
-                      },
-                      () => [cross()],
-                    ),
-                  )
-                : null,
-              movable ? drawHandle(point, index, count) : null,
-            ])
-          : null,
+                        () => [cross()],
+                      ),
+                    )
+                  : null,
+                movable ? drawHandle(point) : null,
+              ])
+            : null,
       ]);
     };
 

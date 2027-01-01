@@ -279,7 +279,7 @@ describe(
       ]);
     });
 
-    it("a point is moved by its handle's arrows and its menu, then taken out", async () => {
+    it("a point is moved by its handle's arrows and its steps, then taken out", async () => {
       const { heard, events, drawn, last } = await run(
         heldRoute("coffee", "library"),
         [
@@ -289,7 +289,8 @@ describe(
           () => key(active(), "ArrowDown"),
           () => key(active(), "ArrowUp"),
           () => press(button("Move Door 6")!),
-          () => press(byRole("menuitem")[1]),
+          () => press(button("Move down")!),
+          () => key(active(), "Escape"),
           () => press(button("Remove Coffee")!),
           () => press(button("Remove Door 6")!),
           () => press(button("Swap route points")!),
@@ -307,10 +308,7 @@ describe(
       expect(drawn.join()).toContain("Coffee moved to 4 of 4");
       expect(drawn.join()).toContain("Door 6 moved to 2 of 4");
       expect(events.map(({ eventName }) => eventName)).toEqual([
-        ...Array<string>(3).fill("point_moved"),
-        // The menu says an item of its own was chosen, as in any part.
-        "menu_item_selected",
-        "point_moved",
+        ...Array<string>(4).fill("point_moved"),
         "point_removed",
         "point_removed",
         "points_swapped",

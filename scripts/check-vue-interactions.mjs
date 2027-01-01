@@ -3704,7 +3704,7 @@ const INTERACTIONS = {
   /**
    * A route with stops (RoutingInputGroup, decision 345): a handle dragged
    * moves its point where it is let go, the arrows on it move the point and
-   * keep the focus, and a press opens its menu, which moves it too.
+   * keep the focus, and a press gives Move up and Move down, which move it too.
    */
   async "routing-move"(page) {
     const handle = (place) =>
@@ -3732,9 +3732,9 @@ const INTERACTIONS = {
         "a drag moves the point where it is let go",
       );
       assert.equal(
-        await page.getByRole("menu").count(),
+        await page.getByRole("button", { name: "Move down" }).count(),
         0,
-        "and opens no menu",
+        "and is no press on its handle",
       );
       await handle("Coffee").focus();
       await page.keyboard.press("ArrowUp");
@@ -3759,10 +3759,10 @@ const INTERACTIONS = {
     );
     await press(handle("Coffee"));
     await settle(page);
-    await press(page.getByRole("menuitem", { name: "Move down" }));
+    await press(page.getByRole("button", { name: "Move down" }));
     await settle(page);
-    assert.deepEqual(await order(), start, "its menu moves it down");
-    return `${dragged ? `dragged by ${PHONE ? "a finger" : "the mouse"}, ` : ""}moved by ArrowUp with the focus kept and its place said, and by its menu`;
+    assert.deepEqual(await order(), start, "Move down moves it down");
+    return `${dragged ? `dragged by ${PHONE ? "a finger" : "the mouse"}, ` : ""}moved by ArrowUp with the focus kept and its place said, and by Move down`;
   },
 
   /**

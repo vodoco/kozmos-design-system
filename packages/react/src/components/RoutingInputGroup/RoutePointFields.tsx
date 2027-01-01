@@ -1,5 +1,12 @@
 import React from "react";
-import { MarkerPin01, Plus, SwitchVertical01, XClose } from "@kozmos-ds/icons";
+import {
+  ArrowDown,
+  ArrowUp,
+  MarkerPin01,
+  Plus,
+  SwitchVertical01,
+  XClose,
+} from "@kozmos-ds/icons";
 import { cn } from "../../utils";
 import { DensityScope } from "../../theme/DensityScope";
 import { useKozmosAnalytics } from "../../utils/analytics";
@@ -10,6 +17,7 @@ import { orderByGroup } from "../../recipes/option";
 import {
   createRouteMove,
   focusRoutePoint,
+  onLeaveRouteSteps,
   ROUTE_POINT_ACTION_ICON_CLASS,
   ROUTE_POINT_ACTIONS_CLASS,
   ROUTE_POINT_CLASS,
@@ -54,7 +62,6 @@ import { routingPointIsStop } from "../../recipes/routing-input-group";
 import { Button } from "../Button";
 import { IconButton } from "../IconButton";
 import { Listbox, listboxOptionId } from "../Listbox/Listbox";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "../Menu/Menu";
 import type { RoutingInputGroupProps } from "./RoutingInputGroup";
 
 // useLayoutEffect warns on a server, where there is no focus to give.
@@ -166,31 +173,52 @@ export const RoutePointFields = React.forwardRef<
     }, [editingPointId, order]);
 
     // Said once the app has moved the point, not when it is asked to.
-    const moved = React.useRef<{ id: string; to: number } | null>(null);
-    const [said, setSaid] = React.useState("");
-    React.useEffect(() => {
-      const was = moved.current;
-      const { movedPointLabel, points } = now.current;
-      moved.current = null;
-      if (was && points[was.to]?.id === was.id)
-        setSaid(movedPointLabel(points[was.to], was.to + 1, points.length));
-    }, [order]);
-
-    const [menu, setMenu] = React.useState<string | null>(null);
+    const moved = React.useRef<{
+      id: string;
+      to: number;
+      by: number;
+    } | null>(null);
+    // The point whose handle was pressed: Move up and Move down stand in its
+    // buttons' place.
+    const [stepped, setStepped] = React.useState<string | null>(null);
     const moves = {
       move: (from: number, to: number) => {
         const { id } = points[from];
         trackEvent("RoutingInputGroup", "point_moved", { pointId: id });
-        moved.current = { id, to };
+        moved.current = { id, to, by: to - from };
         onMovePoint?.(id, to);
       },
-      menu: (index: number) => setMenu(points[index]?.id ?? null),
+      steps: (index: number | null) =>
+        setStepped(index === null ? null : (points[index]?.id ?? null)),
     };
     const latest = React.useRef(moves);
     latest.current = moves;
     const [handle] = React.useState(() =>
       createRouteMove(() => latest.current),
     );
+    const drawnSteps = React.useRef(stepped);
+    useLayoutEffect(() => {
+      const rows = list.current;
+      const id = stepped ?? drawnSteps.current;
+      drawnSteps.current = stepped;
+      if (!rows || id === null) return;
+      handle.refocus(
+        rows,
+        now.current.points.findIndex((point) => point.id === id),
+      );
+      if (stepped !== null)
+        return onLeaveRouteSteps(rows, () => setStepped(null));
+    }, [handle, stepped]);
+
+    const [said, setSaid] = React.useState("");
+    React.useEffect(() => {
+      const was = moved.current;
+      const { movedPointLabel, points } = now.current;
+      moved.current = null;
+      if (!was || points[was.to]?.id !== was.id) return;
+      setSaid(movedPointLabel(points[was.to], was.to + 1, points.length));
+      if (list.current) handle.refocus(list.current, was.to, was.by);
+    }, [handle, order]);
 
     const cancel = () => {
       if (!editing) return;
@@ -253,6 +281,24 @@ export const RoutePointFields = React.forwardRef<
       </div>
     );
 
+    const step = (
+      by: 1 | -1,
+      label: string | undefined,
+      Arrow: typeof ArrowUp,
+    ) => (
+      <WithoutGenericClick>
+        <IconButton
+          type="button"
+          emotion="neutral"
+          aria-label={label}
+          data-moves={by}
+          onClick={(event) => handle.step(event, by)}
+        >
+          <Arrow className={ROUTE_POINT_ACTION_ICON_CLASS} />
+        </IconButton>
+      </WithoutGenericClick>
+    );
+
     const chosen = (
       point: (typeof points)[number],
       index: number,
@@ -263,6 +309,7 @@ export const RoutePointFields = React.forwardRef<
       const removable =
         settled && routingPointIsStop(index, count) && onRemovePoint;
       const movable = settled && onMovePoint;
+      const stepping = movable && stepped === point.id;
       return (
         <div className={ROUTE_POINT_FIELD_CLASS}>
           <button
@@ -281,80 +328,72 @@ export const RoutePointFields = React.forwardRef<
               {point.value || placeholder}
             </span>
           </button>
-          {(removable || movable) && (
-            <div className={ROUTE_POINT_ACTIONS_CLASS}>
-              {removable && (
-                <WithoutGenericClick>
-                  <IconButton
-                    type="button"
-                    emotion="neutral"
-                    aria-label={removePointLabel(point)}
-                    onClick={() => {
-                      trackEvent("RoutingInputGroup", "point_removed", {
-                        pointId: point.id,
-                      });
-                      back.current = { id: point.id, index };
-                      onRemovePoint(point.id);
-                    }}
-                  >
-                    <XClose className={ROUTE_POINT_ACTION_ICON_CLASS} />
-                  </IconButton>
-                </WithoutGenericClick>
-              )}
-              {movable && (
-                <Menu
-                  open={menu === point.id}
-                  onOpenChange={(open) => setMenu(open ? point.id : null)}
-                >
+          {stepping ? (
+            <div
+              key="steps"
+              role="group"
+              aria-label={movePointLabel(point)}
+              data-steps=""
+              className={ROUTE_POINT_ACTIONS_CLASS}
+              onKeyDown={handle.stepsKeyDown}
+            >
+              {index > 0 && step(-1, moveUpLabel, ArrowUp)}
+              {index < count - 1 && step(1, moveDownLabel, ArrowDown)}
+            </div>
+          ) : (
+            (removable || movable) && (
+              <div className={ROUTE_POINT_ACTIONS_CLASS}>
+                {removable && (
                   <WithoutGenericClick>
-                    <MenuTrigger
-                      asChild
+                    <IconButton
+                      type="button"
+                      emotion="neutral"
+                      aria-label={removePointLabel(point)}
+                      onClick={() => {
+                        trackEvent("RoutingInputGroup", "point_removed", {
+                          pointId: point.id,
+                        });
+                        back.current = { id: point.id, index };
+                        onRemovePoint(point.id);
+                      }}
+                    >
+                      <XClose className={ROUTE_POINT_ACTION_ICON_CLASS} />
+                    </IconButton>
+                  </WithoutGenericClick>
+                )}
+                {movable && (
+                  <WithoutGenericClick>
+                    <IconButton
+                      type="button"
+                      emotion="neutral"
+                      className={ROUTE_POINT_HANDLE_CLASS}
+                      style={ROUTE_POINT_HANDLE_STYLE}
+                      aria-label={movePointLabel(point)}
+                      data-moves=""
                       onPointerDown={handle.pointerDown}
                       onKeyDown={handle.keyDown}
+                      onPointerMove={handle.pointerMove}
+                      onPointerUp={handle.pointerUp}
+                      onPointerCancel={handle.pointerLost}
+                      onLostPointerCapture={handle.pointerLost}
+                      onClick={handle.click}
                     >
-                      <IconButton
-                        type="button"
-                        emotion="neutral"
-                        className={ROUTE_POINT_HANDLE_CLASS}
-                        style={ROUTE_POINT_HANDLE_STYLE}
-                        aria-label={movePointLabel(point)}
-                        onPointerMove={handle.pointerMove}
-                        onPointerUp={handle.pointerUp}
-                        onPointerCancel={handle.pointerLost}
-                        onLostPointerCapture={handle.pointerLost}
-                        onClick={handle.click}
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 16 16"
+                        className={ROUTE_POINT_GRIP_CLASS}
+                        fill="none"
+                        stroke="currentColor"
+                        strokeLinecap="round"
+                        strokeWidth="2.5"
                       >
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 16 16"
-                          className={ROUTE_POINT_GRIP_CLASS}
-                          fill="none"
-                          stroke="currentColor"
-                          strokeLinecap="round"
-                          strokeWidth="2.5"
-                        >
-                          <path d={ROUTE_POINT_GRIP} />
-                        </svg>
-                      </IconButton>
-                    </MenuTrigger>
+                        <path d={ROUTE_POINT_GRIP} />
+                      </svg>
+                    </IconButton>
                   </WithoutGenericClick>
-                  <MenuContent align="end">
-                    <MenuItem
-                      disabled={index === 0}
-                      onSelect={() => moves.move(index, index - 1)}
-                    >
-                      {moveUpLabel}
-                    </MenuItem>
-                    <MenuItem
-                      disabled={index === count - 1}
-                      onSelect={() => moves.move(index, index + 1)}
-                    >
-                      {moveDownLabel}
-                    </MenuItem>
-                  </MenuContent>
-                </Menu>
-              )}
-            </div>
+                )}
+              </div>
+            )
           )}
         </div>
       );

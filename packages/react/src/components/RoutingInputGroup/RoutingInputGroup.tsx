@@ -90,7 +90,7 @@ export interface RoutingInputGroupProps extends React.HTMLAttributes<HTMLDivElem
   cancelEditLabel?: string;
   /** A handle's name: "Move Coffee" by default. */
   movePointLabel?: (point: RoutePoint) => string;
-  /** A handle's menu, for who cannot drag. */
+  /** What a press on a handle gives, for who cannot drag. */
   moveUpLabel?: string;
   moveDownLabel?: string;
   /** Said once a point has moved: "Coffee moved to 2 of 4" by default. */
