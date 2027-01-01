@@ -229,6 +229,34 @@ dashed line to its new one, where its pin stands.
   it is the map's.
 - **It is not mirrored** right to left, as the map is not.
 
+<PlatformSnippets
+    swift={`
+import SwiftUI
+import Kozmos
+
+// A beacon that was moved: where it stood, drawn under its pin, and the pin,
+// whose label says its state in words. Your map projects both points.
+struct MovedBeacon: View {
+    let old: CGPoint
+    let now: CGPoint
+    let onOpen: () -> Void
+
+    var body: some View {
+        ZStack {
+            KozmosLocationPinMove(from: old, to: now, label: "Beacon 7, its old place")
+            KozmosLocationPin(
+                label: "Beacon 7, installed in a new place",
+                status: .success,
+                onOpen: onOpen
+            )
+            .kozmosLocationPinAt(now)
+        }
+    }
+}
+`}
+
+/>
+
 ## Its name
 
 With `externalLabel` the marker's name is drawn beside it, under it unless `labelPlacement` says

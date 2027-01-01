@@ -11,6 +11,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     its state, `.success`, `.alert`, `.danger` or `.neutral`, with a glyph of its own, or your `icon`, and its centre on
     the point. This form doesn't compile without a `label`, which must say the state: "Beacon 12, installed". Chosen, it
     is the numbered pin.
+  - **`KozmosLocationPinMove(from:to:label:)`** (GAP-249) shows where a thing stood before it was moved: a dashed ring on
+    its old point and a dashed line to the new one. Put it before the pins, in the canvas they stand in.
 - **The assistant says what it is doing** (GAP-619). `KozmosAIMessage(status: .streaming, activity: "Looking through this
 building")`, new: until the reply's first word is here the bubble holds those words, with a light in the assistant's
   colours passing over them from the reading side. They are plain and still under Reduce Motion, and from the first word
