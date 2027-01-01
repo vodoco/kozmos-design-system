@@ -40,12 +40,10 @@ import { KozmosDensityScope } from "../DensityScope/DensityScope";
 import { useListens } from "../FieldWrapper/fieldModel";
 import { KozmosInput } from "../Input/Input";
 import { KozmosWithoutGenericClick } from "../shared/layers";
+import type { KozmosComboboxOption } from "../Listbox/types";
 import type { KozmosSurfaceVariant } from "../Surface/types";
+import { RoutePointFields, type RoutePointAsks } from "./RoutePointFields";
 import type { KozmosRoutePoint } from "./types";
-
-/** The shared recipe's words, under the prop's own type. */
-const removeLabelDefault: (point: KozmosRoutePoint) => string =
-  routingRemoveLabel;
 
 /**
  * Vue's counterpart of React's RoutingInputGroup: a route's `points` as
@@ -62,6 +60,14 @@ const removeLabelDefault: (point: KozmosRoutePoint) => string =
  * `add-point`, as React's draws each for its callback. Each is reported
  * first, as `point_removed` with the point's id, `points_swapped` and
  * `point_added`. Attributes land on the card.
+ *
+ * While something listens for `edit-point`, each point is a place in a field
+ * of its own (decision 345): a press on it emits `edit-point`, and the
+ * product sets `editing-point-id`. That point is then typed in, `query` its
+ * words, over the `options` the product found: `select-place` is the one
+ * chosen, `cancel-edit` the search given up. With three points or more each
+ * has a handle while something listens for `move-point`, which is given the
+ * point and the index it goes to; it is reported as `point_moved`.
  */
 export const KozmosRoutingInputGroup = defineComponent({
   name: "KozmosRoutingInputGroup",
@@ -72,18 +78,68 @@ export const KozmosRoutingInputGroup = defineComponent({
       type: String as PropType<KozmosSurfaceVariant>,
       default: "solid",
     },
+    /** "standalone" draws the card; "hosted" draws the points alone, in a KozmosRouteSetupPanel or a sheet that is the card. */
+    presentation: {
+      type: String as PropType<"hosted" | "standalone">,
+      default: "standalone",
+    },
     points: { type: Array as PropType<KozmosRoutePoint[]>, required: true },
+    /** The point whose place is being looked for. Its field is typed in, and takes the focus as it opens. */
+    editingPointId: {
+      type: [String, null] as PropType<string | null>,
+      default: null,
+    },
+    /** The words typed in that field. */
+    query: { type: String, default: "" },
+    /** The places offered under the points, as given: the host searches and ranks. `group` is the heading over them, `trailing` what one adds to the way. */
+    options: {
+      type: Array as PropType<KozmosComboboxOption[]>,
+      default: undefined,
+    },
+    /** What the search has to say: that it is looking, or found nothing. */
+    statusText: { type: String, default: undefined },
+    /** A point's name by where it stands, which changes as it is moved: "From", "Stop", "To". A point's own `label` comes first. */
+    pointLabel: {
+      type: Function as PropType<(index: number, count: number) => string>,
+      default: undefined,
+    },
     /** The buttons' accessible names. */
     swapLabel: { type: String, default: "Swap route points" },
-    addPointLabel: { type: String, default: "Add route point" },
+    /** "Add route point" by default, and "Add a stop" while something listens for `edit-point`, where it is drawn. */
+    addPointLabel: { type: String, default: undefined },
     removePointLabel: {
       type: Function as PropType<(point: KozmosRoutePoint) => string>,
-      default: removeLabelDefault,
+      default: undefined,
+    },
+    /** The search's close: this, then the field's name. */
+    cancelEditLabel: { type: String, default: "Cancel" },
+    /** A handle's name: "Move Coffee" by default. */
+    movePointLabel: {
+      type: Function as PropType<(point: KozmosRoutePoint) => string>,
+      default: undefined,
+    },
+    /** A handle's menu, for who cannot drag. */
+    moveUpLabel: { type: String, default: "Move up" },
+    moveDownLabel: { type: String, default: "Move down" },
+    /** Said once a point has moved: "Coffee moved to 2 of 4" by default. */
+    movedPointLabel: {
+      type: Function as PropType<
+        (point: KozmosRoutePoint, position: number, count: number) => string
+      >,
+      default: undefined,
     },
   },
   emits: {
     /** React's onPointChange: a point's id, and the text typed in its field. */
     pointChange: (_id: string, _value: string) => true,
+    /** React's onEditPoint: listened for, each point is a place, and a press on its field asks to change it. */
+    editPoint: (_id: string) => true,
+    /** React's onSelectPlace: a place was chosen for the point. */
+    selectPlace: (_id: string, _place: KozmosComboboxOption) => true,
+    /** React's onCancelEdit: the search was given up, or another point pressed. */
+    cancelEdit: (_id: string) => true,
+    /** React's onMovePoint: listened for, three points or more each have a handle. */
+    movePoint: (_id: string, _index: number) => true,
     /** React's onSwap: listened for, two points have a swap button. */
     swap: () => true,
     /** React's onAddPoint: listened for, the card has an add button. */
@@ -100,6 +156,13 @@ export const KozmosRoutingInputGroup = defineComponent({
     const listensForSwap = useListens("onSwap");
     const listensForAdd = useListens("onAddPoint");
     const listensForRemove = useListens("onRemovePoint");
+    const listensForEdit = useListens("onEditPoint");
+    const listensForCancel = useListens("onCancelEdit");
+    const listensForMove = useListens("onMovePoint");
+    const ask = emit as unknown as <Name extends keyof RoutePointAsks>(
+      name: Name,
+      ...words: RoutePointAsks[Name]
+    ) => void;
 
     const swap = () => {
       trackEvent("RoutingInputGroup", "points_swapped", {});
@@ -136,6 +199,19 @@ export const KozmosRoutingInputGroup = defineComponent({
       ]);
 
     return () => {
+      if (listensForEdit())
+        return h(RoutePointFields, {
+          ...attrs,
+          group: props,
+          can: {
+            add: listensForAdd(),
+            cancel: listensForCancel(),
+            move: listensForMove(),
+            remove: listensForRemove(),
+            swap: listensForSwap(),
+          },
+          ask,
+        });
       const { class: className, ...rest } = attrs;
       const { points } = props;
       const count = points.length;
@@ -144,7 +220,10 @@ export const KozmosRoutingInputGroup = defineComponent({
           "div",
           {
             class: cn(
-              routingInputGroupClass(props.surface),
+              routingInputGroupClass(
+                props.surface,
+                props.presentation === "hosted",
+              ),
               normalizeClass(className),
             ),
             ...rest,
@@ -181,7 +260,7 @@ export const KozmosRoutingInputGroup = defineComponent({
                   routingPointIsStop(index, count) && listensForRemove()
                     ? action(
                         XClose,
-                        props.removePointLabel(point),
+                        (props.removePointLabel ?? routingRemoveLabel)(point),
                         ROUTING_REMOVE_CLASS,
                         () => remove(point.id),
                       )
@@ -194,7 +273,12 @@ export const KozmosRoutingInputGroup = defineComponent({
                 ? action(ArrowDownUp, props.swapLabel, ROUTING_SWAP_CLASS, swap)
                 : null,
               listensForAdd()
-                ? action(Plus, props.addPointLabel, routingAddClass(count), add)
+                ? action(
+                    Plus,
+                    props.addPointLabel ?? "Add route point",
+                    routingAddClass(count),
+                    add,
+                  )
                 : null,
             ]),
           ],

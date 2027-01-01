@@ -33,42 +33,90 @@ import {
 import { useKozmosAnalytics } from "../../utils/analytics";
 import { WithoutGenericClick } from "../../utils/generic-click";
 import { DensityScope } from "../../theme/DensityScope";
+import type { ComboboxOption } from "../Combobox";
+import { RoutePointFields, type RoutePointFieldsOwn } from "./RoutePointFields";
 
 export interface RoutePoint {
   id: string;
+  /** The words in its field: what was typed, or with `onEditPoint` the place's name. */
   value: string;
   placeholder?: string;
   /** Localized field identity, independent of the editable value or hint. */
   label?: string;
+  /** Where the place is, drawn after the field's name while the group has `onEditPoint`: "Ground floor". */
+  description?: string;
 }
 
 export interface RoutingInputGroupProps extends React.HTMLAttributes<HTMLDivElement> {
   /** What the card sits on: solid by default, glass where the product asks for it. */
   surface?: SurfaceVariant;
+  /** "standalone" draws the card; "hosted" draws the points alone, in a RouteSetupPanel or a sheet that is the card. */
+  presentation?: "hosted" | "standalone";
   points: RoutePoint[];
+  /** What is typed in a point's field. With `onEditPoint` it is the search's words, which the host keeps in `query`. */
   onPointChange: (id: string, value: string) => void;
+  /**
+   * With it each point is a place in a field of its own, and a press on the
+   * field asks to change the place: set `editingPointId` to the point's id.
+   * Without it each point is typed in where it stands.
+   */
+  onEditPoint?: (id: string) => void;
+  /** The point whose place is being looked for. Its field is typed in, and takes the focus as it opens. */
+  editingPointId?: string | null;
+  /** The words typed in that field. */
+  query?: string;
+  /** The places offered under the points, as given: the host searches and ranks. `group` is the heading over them, `trailing` what one adds to the way. */
+  options?: ComboboxOption[];
+  /** A place was chosen for the point: give the point its name, and clear `editingPointId`. */
+  onSelectPlace?: (id: string, place: ComboboxOption) => void;
+  /** The search was given up, or another point pressed. Clear `editingPointId`, and take the point out if it never had a place. */
+  onCancelEdit?: (id: string) => void;
+  /** What the search has to say: that it is looking, or found nothing. */
+  statusText?: string;
   onSwap?: () => void;
+  /** Add a point before the last one. With `onEditPoint`, set `editingPointId` to it too. */
   onAddPoint?: () => void;
   onRemovePoint?: (id: string) => void;
+  /** With three points or more, each has a handle that moves it: the point, and the index it goes to. Needs `onEditPoint`. */
+  onMovePoint?: (id: string, index: number) => void;
+  /** A point's name by where it stands, which changes as it is moved: "From", "Stop", "To". A point's own `label` comes first. Needs `onEditPoint`. */
+  pointLabel?: (index: number, count: number) => string;
   swapLabel?: string;
+  /** "Add route point" by default, and "Add a stop" with `onEditPoint`, where it is drawn. */
   addPointLabel?: string;
+  /** "Remove" and the point's label, hint or value by default; with `onEditPoint`, and its place. */
   removePointLabel?: (point: RoutePoint) => string;
+  /** The search's close: this, then the field's name. */
+  cancelEditLabel?: string;
+  /** A handle's name: "Move Coffee" by default. */
+  movePointLabel?: (point: RoutePoint) => string;
+  /** A handle's menu, for who cannot drag. */
+  moveUpLabel?: string;
+  moveDownLabel?: string;
+  /** Said once a point has moved: "Coffee moved to 2 of 4" by default. */
+  movedPointLabel?: (
+    point: RoutePoint,
+    position: number,
+    count: number,
+  ) => string;
 }
 
-const RoutingInputGroup = React.forwardRef<
+/** The points typed in where they stand, as the group draws them without `onEditPoint`. */
+const TypedPoints = React.forwardRef<
   HTMLDivElement,
-  RoutingInputGroupProps
+  Omit<RoutingInputGroupProps, RoutePointFieldsOwn>
 >(
   (
     {
       className,
-      surface = "solid",
+      surface,
+      presentation,
       points,
       onPointChange,
       onSwap,
       onAddPoint,
       onRemovePoint,
-      swapLabel = "Swap route points",
+      swapLabel,
       addPointLabel = "Add route point",
       removePointLabel = routingRemoveLabel,
       ...props
@@ -97,7 +145,10 @@ const RoutingInputGroup = React.forwardRef<
       <DensityScope density="touch" asChild>
         <div
           ref={ref}
-          className={cn(routingInputGroupClass(surface), className)}
+          className={cn(
+            routingInputGroupClass(surface, presentation === "hosted"),
+            className,
+          )}
           {...props}
         >
           <div className={ROUTING_FIELDS_CLASS}>
@@ -180,6 +231,60 @@ const RoutingInputGroup = React.forwardRef<
           </div>
         </div>
       </DensityScope>
+    );
+  },
+);
+
+TypedPoints.displayName = "TypedPoints";
+
+const RoutingInputGroup = React.forwardRef<
+  HTMLDivElement,
+  RoutingInputGroupProps
+>(
+  (
+    {
+      surface = "solid",
+      presentation = "standalone",
+      onEditPoint,
+      editingPointId = null,
+      query = "",
+      options,
+      onSelectPlace,
+      onCancelEdit,
+      statusText,
+      onMovePoint,
+      pointLabel,
+      swapLabel = "Swap route points",
+      cancelEditLabel = "Cancel",
+      movePointLabel,
+      moveUpLabel = "Move up",
+      moveDownLabel = "Move down",
+      movedPointLabel,
+      ...props
+    },
+    ref,
+  ) => {
+    const shared = { ...props, ref, surface, presentation, swapLabel };
+    return onEditPoint ? (
+      <RoutePointFields
+        {...shared}
+        onEditPoint={onEditPoint}
+        editingPointId={editingPointId}
+        query={query}
+        options={options}
+        onSelectPlace={onSelectPlace}
+        onCancelEdit={onCancelEdit}
+        statusText={statusText}
+        onMovePoint={onMovePoint}
+        pointLabel={pointLabel}
+        cancelEditLabel={cancelEditLabel}
+        movePointLabel={movePointLabel}
+        moveUpLabel={moveUpLabel}
+        moveDownLabel={moveDownLabel}
+        movedPointLabel={movedPointLabel}
+      />
+    ) : (
+      <TypedPoints {...shared} />
     );
   },
 );

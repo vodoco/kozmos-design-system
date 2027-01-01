@@ -3,6 +3,12 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { fn } from "@storybook/test";
 import { RouteSetupPanel } from "./RouteSetupPanel";
 import { RouteLocationField } from "../RouteLocationField";
+import { RoutingInputGroup } from "../RoutingInputGroup";
+import {
+  heldRoute,
+  placesFor,
+  routeActions,
+} from "../RoutingInputGroup/RoutingInputGroup.fixtures";
 import { Button } from "../Button";
 import type { ComboboxOption } from "../Combobox";
 
@@ -121,5 +127,53 @@ export const LongLabels: Story = {
     continueLabel: "Continue to available route choices",
     closeLabel: "Cancel choosing a route",
     children: "No starting point has been confirmed yet.",
+  },
+};
+
+/** The points of a route, with stops: the group is hosted, as the panel is the card. */
+export const Stops: Story = {
+  args: {
+    title: "Directions",
+    continueLabel: "Show route",
+    closeLabel: "Close directions",
+  },
+  render: function Stops({ title, onContinue, ...args }) {
+    const [route, setRoute] = React.useState(() => heldRoute());
+    const places = placesFor(route);
+    const edited = route.points.find((point) => point.id === route.editing);
+    const isNew = edited && !edited.value;
+    return (
+      <RouteSetupPanel
+        {...args}
+        title={isNew ? "Add a stop" : title}
+        ready={route.points.every((point) => point.value)}
+        onContinue={edited ? undefined : onContinue}
+      >
+        <RoutingInputGroup
+          presentation="hosted"
+          points={route.points}
+          onEditPoint={(id) => setRoute((now) => routeActions.edit(now, id))}
+          editingPointId={route.editing}
+          query={route.query}
+          onPointChange={(_, words) =>
+            setRoute((now) => routeActions.type(now, words))
+          }
+          options={places}
+          statusText={places.length ? undefined : "No place has that name."}
+          onSelectPlace={(id, place) =>
+            setRoute((now) => routeActions.choose(now, id, place.value))
+          }
+          onCancelEdit={(id) => setRoute((now) => routeActions.cancel(now, id))}
+          onSwap={() => setRoute(routeActions.swap)}
+          onAddPoint={() => setRoute(routeActions.add)}
+          onRemovePoint={(id) =>
+            setRoute((now) => routeActions.remove(now, id))
+          }
+          onMovePoint={(id, index) =>
+            setRoute((now) => routeActions.move(now, id, index))
+          }
+        />
+      </RouteSetupPanel>
+    );
   },
 };

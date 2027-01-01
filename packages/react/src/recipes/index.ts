@@ -123,6 +123,7 @@ export * from "./reduced-motion";
 export * from "./resize-handle";
 export * from "./route-location-field";
 export * from "./route-option-card";
+export * from "./route-points";
 export * from "./route-preview-panel";
 export * from "./route-progress-rail";
 export * from "./route-setup-panel";
