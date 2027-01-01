@@ -31,9 +31,10 @@ import {
  * phone on its side (decision 336) and on a desktop (decision 338) they are in
  * the panel, under the summary: pulled up with the sheet on the phone, which
  * is what pressing the turn does there, and always in view on the desktop,
- * which draws no turn (decision 351).
+ * which draws no turn (decision 351). A route with no live position has no
+ * turn to hold them, so its steps are in the panel on every screen.
  */
-function useRouteSteps(initiallyOpen = false) {
+function useRouteSteps(initiallyOpen = false, hasTurn = true) {
   const [open, setOpen] = React.useState(initiallyOpen);
   const [inPanel, setInPanel] = React.useState(false);
   return {
@@ -53,7 +54,8 @@ function useRouteSteps(initiallyOpen = false) {
         mapBounds,
       }: AdaptiveMapLayoutSnapshot) =>
         setInPanel(
-          kind === "desktop" ||
+          !hasTurn ||
+            kind === "desktop" ||
             (kind === "phone" && mapBounds.width > mapBounds.height),
         ),
       ...(inPanel
@@ -254,7 +256,7 @@ function PhoneNavigation({
   width?: number;
   height?: number;
 }) {
-  const layout = useRouteSteps(initiallyExpanded);
+  const layout = useRouteSteps(initiallyExpanded, located);
   const step = phone.steps[phone.current];
   const { labels } = phone;
   const itinerary = (

@@ -52,9 +52,10 @@ const LARGE_BUTTON = "h-auto min-h-11 max-w-full whitespace-normal";
  * phone on its side (decision 336) and on a desktop (decision 338) they are in
  * the panel, under the summary: pulled up with the sheet on the phone, which
  * is what pressing the turn does there, and always in view on the desktop,
- * which draws no turn (decision 351).
+ * which draws no turn (decision 351). A route with no live position has no
+ * turn to hold them, so its steps are in the panel on every screen.
  */
-function useRouteSteps(initiallyOpen = false) {
+function useRouteSteps(initiallyOpen = false, hasTurn = true) {
   const open = ref(initiallyOpen);
   const inPanel = ref(false);
   return {
@@ -71,6 +72,7 @@ function useRouteSteps(initiallyOpen = false) {
         mapBounds,
       }: AdaptiveMapLayoutSnapshot) =>
         (inPanel.value =
+          !hasTurn ||
           kind === "desktop" ||
           (kind === "phone" && mapBounds.width > mapBounds.height)),
       ...(inPanel.value
@@ -290,7 +292,7 @@ const PhoneNavigation = defineComponent({
     height: { type: Number, default: 844 },
   },
   setup(props) {
-    const layout = useRouteSteps(props.initiallyExpanded);
+    const layout = useRouteSteps(props.initiallyExpanded, props.located);
     const phone = props.route;
     const { labels, legMetres, routeMetres } = phone;
     const step = phone.steps[phone.current];

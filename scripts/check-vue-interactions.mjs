@@ -10102,10 +10102,17 @@ const INTERACTIONS = {
     assert.equal(await changes.count(), 2, "From and To have a Change each");
     for (const [name, button] of [
       ["the close", close],
+      ["step-free", controls(page, "button[aria-label^='Step-free']")],
       ["From's Change", changes.first()],
       ["To's Change", changes.last()],
-      ["step-free", controls(page, "button[aria-label^='Step-free']")],
     ]) {
+      // On a phone's width the steps are in the sheet, which is pulled up.
+      const grip = controls(page, "aside [role=slider]");
+      if (name === "From's Change" && (await grip.count())) {
+        await grip.focus();
+        await page.keyboard.press("End");
+        await settle(page);
+      }
       await tabTo(page, button, name);
       did.push(await pressButton(page, button, { tabbed: true }));
     }
