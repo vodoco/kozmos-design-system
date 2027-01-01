@@ -179,7 +179,10 @@ const MAX_BUTTON_GZIP_KB = 2;
 // Seven parts for an installer's app (a pin's status and its old place, SignalMeter,
 // MapHeaderScrim, CompletionBurst and two viewfinders, decision 344, #756): 147.94 KB, which
 // is 147.39 on a Mac. 2.58 over #755's 145.36, so 148.44.
-const MAX_TOTAL_GZIP_KB = 148.44;
+// A route's points as places, with stops (RoutingInputGroup, decision 345): 151.51 KB, which
+// is 150.96 on a Mac and 0.55. 3.57 over #756's 147.94, so 152.01. Its code alone: the group
+// is 23.28 KB with its dependencies, from 15.75.
+const MAX_TOTAL_GZIP_KB = 152.01;
 // Olcay approved 30.5 KB on 2026-10-02 for the SDK result presentation.
 // The candidate measured 30.12 KB CSS gzip; a lossless selector simplification
 // saved only 14 bytes. JavaScript total/per-export/Button limits stay unchanged.
@@ -283,7 +286,9 @@ const MIN_ESM_MODULES = 50;
 // The same in Vue (#755): 180.32 KB in CI's job, 3.23 over #754's 177.09, so 180.82.
 // The seven parts in Vue (#756): 183.27 KB, which is 182.79 on a Mac. 2.95 over #755's
 // 180.32, so 183.77.
-const MAX_VUE_GZIP_KB = 183.77;
+// A route's points as places, with stops, in Vue (decision 345): 187.17 KB, which is 186.69
+// on a Mac and 0.48. 3.90 over #756's 183.27, so 187.67.
+const MAX_VUE_GZIP_KB = 187.67;
 // KozmosButton alone, the canary for Vue's per-module output, as Button is
 // React's (MAX_BUTTON_GZIP_KB). While Vue's ES build was one file, with no
 // sideEffects declared and its top-level calls unmarked, every export alone

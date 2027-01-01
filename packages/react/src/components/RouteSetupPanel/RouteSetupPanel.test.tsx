@@ -46,4 +46,16 @@ describe("RouteSetupPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Weiter" }));
     expect(onContinue).toHaveBeenCalledTimes(1);
   });
+  it("has no Continue for a step that ends by itself", () => {
+    render(
+      <RouteSetupPanel ready title="Add a stop" onClose={() => {}}>
+        <p>Stop field</p>
+      </RouteSetupPanel>,
+    );
+    expect(
+      screen
+        .getAllByRole("button")
+        .map((one) => one.getAttribute("aria-label")),
+    ).toEqual(["Close route setup"]);
+  });
 });

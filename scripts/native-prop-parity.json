@@ -4251,11 +4251,131 @@
     },
     {
       "part": "RoutingInputGroup",
+      "prop": "cancelEditLabel",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-653",
+      "why": "The search's close, for a point looked for in its own field: each native's points are typed in place (GAP-653, decision 345)."
+    },
+    {
+      "part": "RoutingInputGroup",
+      "prop": "editingPointId",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-653",
+      "why": "Each native's points are typed in place, so none is being looked for (GAP-653, decision 345)."
+    },
+    {
+      "part": "RoutingInputGroup",
+      "prop": "moveDownLabel",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-653",
+      "why": "What a press on a handle gives, which each native's group has not (GAP-653, decision 345)."
+    },
+    {
+      "part": "RoutingInputGroup",
+      "prop": "movedPointLabel",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-653",
+      "why": "What is said of a point moved, which each native's group cannot do (GAP-653, decision 345)."
+    },
+    {
+      "part": "RoutingInputGroup",
+      "prop": "movePointLabel",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-653",
+      "why": "A handle's name, which each native's group has not (GAP-653, decision 345)."
+    },
+    {
+      "part": "RoutingInputGroup",
+      "prop": "moveUpLabel",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-653",
+      "why": "What a press on a handle gives, which each native's group has not (GAP-653, decision 345)."
+    },
+    {
+      "part": "RoutingInputGroup",
+      "prop": "onCancelEdit",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-653",
+      "why": "The search given up, for a point looked for in its own field: each native's points are typed in place (GAP-653, decision 345)."
+    },
+    {
+      "part": "RoutingInputGroup",
+      "prop": "onEditPoint",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-653",
+      "why": "Turns each point into a place in a field of its own, on the web first: each native's points are typed in place (GAP-653, decision 345)."
+    },
+    {
+      "part": "RoutingInputGroup",
+      "prop": "onMovePoint",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-653",
+      "why": "A handle that moves a point, on the web first (GAP-653, decision 345)."
+    },
+    {
+      "part": "RoutingInputGroup",
+      "prop": "onSelectPlace",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-653",
+      "why": "A place chosen from the group's own suggestions, on the web first (GAP-653, decision 345)."
+    },
+    {
+      "part": "RoutingInputGroup",
+      "prop": "options",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-653",
+      "why": "The places offered under the points, on the web first (GAP-653, decision 345)."
+    },
+    {
+      "part": "RoutingInputGroup",
+      "prop": "pointLabel",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-653",
+      "why": "A point's name by where it stands, as it changes when it is moved: each native's points do not move, and take a label each (GAP-653, decision 345)."
+    },
+    {
+      "part": "RoutingInputGroup",
+      "prop": "presentation",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-653",
+      "why": "The points alone, in a panel that is the card, on the web first: each native's group is always a card (GAP-653, decision 345)."
+    },
+    {
+      "part": "RoutingInputGroup",
+      "prop": "query",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-653",
+      "why": "The words of the group's own search, on the web first (GAP-653, decision 345)."
+    },
+    {
+      "part": "RoutingInputGroup",
       "prop": "removePointLabel",
       "platform": "android",
       "kind": "idiom",
       "alias": "labels",
       "why": "Compose's `labels`, a KozmosRoutingInputLabels, holds `removePoint` with the group's other words."
+    },
+    {
+      "part": "RoutingInputGroup",
+      "prop": "statusText",
+      "platform": ["ios", "android"],
+      "kind": "gap",
+      "row": "GAP-653",
+      "why": "What the group's own search has to say, on the web first (GAP-653, decision 345)."
     },
     {
       "part": "RoutingInputGroup",
