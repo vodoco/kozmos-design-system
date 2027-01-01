@@ -157,9 +157,22 @@ describe("the map shell on a tablet (decision 337)", () => {
     const edges = { left: 16, width: 834 - 32 };
     expect(shell.topControls.style).toMatchObject({ ...edges, top: 16 });
     expect(shell.bottomControls.style).toMatchObject({ ...edges, bottom: 16 });
-    expect(shell.attribution.style).toMatchObject({ ...edges, bottom: 16 });
     // The status above the sheet, the whole row its own.
     expect(shell.status.style).toMatchObject({ ...edges, bottom: 250 + 16 });
+  });
+  it("rests the logo on the sheet, as an upright phone does", () => {
+    for (const [width, height] of [
+      [390, 844],
+      [834, 1210],
+    ] as const)
+      expect(on(width, height).attribution.style.bottom).toBe(250 + 16);
+    expect(on(834, 1210, { panel: false }).attribution.style.bottom).toBe(16);
+  });
+  it("leaves the logo its room over the tallest sheet", () => {
+    const shell = on(834, 1210, { panelDetents: ["large"], detent: "large" });
+    const { top, height } = panel(shell) as { top: number; height: number };
+    expect(top).toBeGreaterThanOrEqual(16 + 92 + 16 + 24 + 16);
+    expect(shell.attribution.style.bottom).toBe(height + 16);
   });
   it("stands them over the sheet and under the turn when one is too wide", () => {
     const shell = on(669, 951, { measured: { bottomEndWidth: 120 } });

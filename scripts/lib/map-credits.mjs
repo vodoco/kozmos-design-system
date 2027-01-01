@@ -1,8 +1,8 @@
 /**
  * The map's logo and credits, held by their drawn boxes (decision 296): they
- * keep one place, centred 16 above the map's bottom or the edge of a sheet as
- * wide as the map, whatever else is drawn. A sheet in part of the map, a
- * tablet's or a phone's on its side, stands over what it reaches of them. The
+ * keep one place, centred 16 above the map's bottom or the edge of a sheet
+ * across the map or in its middle, whatever else is drawn. A sheet at one side,
+ * a phone's on its side, stands over what it reaches of them. The
  * controls keep theirs too, as if there were no logo, and where the two meet
  * the control is on top and takes the press. The logo is clear of the credits,
  * both are clear of the panel and of the words a story's stand-in map draws,
@@ -107,11 +107,12 @@ const readCredits = (GAP) => {
   const panelBox =
     panel && shown(panel) ? box(panel.getBoundingClientRect()) : null;
   const isSheet = panelBox && shell.dataset.panelPresentation === "bottom";
-  const across =
-    isSheet && panelBox.right - panelBox.left > map.right - map.left - 3;
-  const sheet = across ? panelBox : null;
-  /** The sheet in part of the map, which may cover them. */
-  const partSheet = isSheet && !across ? panelBox : null;
+  const centred =
+    isSheet &&
+    Math.abs(panelBox.left + panelBox.right - map.left - map.right) <= 2;
+  const sheet = centred ? panelBox : null;
+  /** The sheet at one side of the map, which may cover them. */
+  const sideSheet = isSheet && !centred ? panelBox : null;
   const edge = sheet ? sheet.top : map.bottom;
   const controls = [
     ...shell.querySelectorAll("button, input, a[href], [role=slider]"),
@@ -128,10 +129,11 @@ const readCredits = (GAP) => {
   if (corners && shown(corners) && corners.querySelector("button")) {
     const bottom = corners.getBoundingClientRect().bottom;
     const above = round(edge - bottom);
-    // With no room for them beside it, they stand above such a sheet.
+    // Beside a tablet's sheet with room for them, they stand at the map's foot.
+    const beside = sheet && sheet.left - map.left > GAP;
     if (
       Math.abs(above - GAP) > 1 &&
-      !(partSheet && Math.abs(partSheet.top - bottom - GAP) <= 1)
+      !(beside && Math.abs(map.bottom - bottom - GAP) <= 1)
     )
       problems.push(
         `the corner controls stand ${above} above the ${sheet ? "sheet" : "map's bottom"}, not ${GAP}`,
@@ -176,12 +178,12 @@ const readCredits = (GAP) => {
             `${name} takes the press on ${named(control)}, which it meets at ${round(x)}, ${round(y)}`,
           );
       }
-      if (partSheet && apart(part, partSheet) < 0) {
-        const x = Math.max(part.left, partSheet.left) + 1;
-        const y = Math.max(part.top, partSheet.top) + 1;
+      if (sideSheet && apart(part, sideSheet) < 0) {
+        const x = Math.max(part.left, sideSheet.left) + 1;
+        const y = Math.max(part.top, sideSheet.top) + 1;
         if (!takes(panel, x, y))
           problems.push(`${name} is drawn over the sheet`);
-      } else if (panelBox && !partSheet && apart(part, panelBox) < GAP - 1)
+      } else if (panelBox && !sideSheet && apart(part, panelBox) < GAP - 1)
         problems.push(`${name} is ${apart(part, panelBox)} from the panel`);
       // The words a story draws for its map: part of no product, but over them
       // the logo and credits read as a mistake.

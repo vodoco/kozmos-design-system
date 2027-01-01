@@ -844,16 +844,13 @@ export function resolveMapShell(input: MapShellInput) {
     // — their band above the sheet shrinks, and with none left they hide
     // (the iOS shell bounds them to the same band) — so the largest detent
     // is reachable with controls, as the prototype's full is. On a phone on
-    // its side it may, pulled up: the screen has room for one of the two. And
-    // where the map is wider than its sheet, the logo stands at the map's own
-    // foot, which the sheet may cover.
+    // its side it may, pulled up: the screen has room for one of the two, and
+    // the logo stands at the map's own foot.
     minimumMapHeight: (stand) =>
       stand === "column"
         ? 0
         : (hasTopBar ? measured.barHeight + 32 : 0) +
-          (stand === "edge" && reservedAttributionHeight > 0
-            ? reservedAttributionHeight + 32
-            : 0),
+          (reservedAttributionHeight > 0 ? reservedAttributionHeight + 32 : 0),
     safeAreaInsets: safe,
     chromeInsets: chrome,
     usableRegions: input.usableRegions,
@@ -1081,10 +1078,10 @@ export function resolveMapShell(input: MapShellInput) {
             ? Math.min(measured.controlsHeight, footerBand) + gap
             : 0),
       ) && corners.width > 2 * edgeGap;
-  // The logo and its credits: at the foot of the map, in the middle of it, and
-  // above a sheet as wide as the map. A narrower sheet covers what of them it
-  // stands on, and never moves them.
-  const credits = stand && stand !== "edge" ? whole : footerAvailable;
+  // The logo and its credits: in the middle of the map, at its foot or on the
+  // sheet across it or in its middle (decision 296). A sheet at one side, a
+  // phone's on its side, covers what of them it stands on and never moves them.
+  const credits = stand === "column" ? whole : footerAvailable;
   const creditsGap = credits === whole ? gapIn(whole) : gap;
   const creditsBottom = credits.y + credits.height - creditsGap;
   // Decision 58: under a top bar with no room for the whole attribution, as an
