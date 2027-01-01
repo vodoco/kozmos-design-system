@@ -996,8 +996,14 @@ const wholeMap = (info = true) => {
       } as never,
     );
 };
-const wholeMapOn = (width: number, height: number): Story => ({
-  args: sized(width, height),
+// Its panel holds no more than the search and the categories: beyond an
+// upright phone the sheet is fitted to them.
+const wholeMapOn = (
+  width: number,
+  height: number,
+  panelSizing: "fraction" | "content" = "content",
+): Story => ({
+  args: { ...sized(width, height), panelSizing },
   render: (args) => ({
     setup() {
       const map = wholeMap();
@@ -1007,7 +1013,7 @@ const wholeMapOn = (width: number, height: number): Story => ({
 });
 
 /** A phone, upright: the panel is a sheet, and the logo stands alone. */
-export const OnAPhone: Story = wholeMapOn(390, 760);
+export const OnAPhone: Story = wholeMapOn(390, 760, "fraction");
 
 /**
  * The same phone on its side (decision 336): the sheet stands at the map's
@@ -1044,7 +1050,7 @@ const wholeMapWithInformation = (
   height: number,
   opens = false,
 ): Story => ({
-  args: sized(width, height),
+  args: { ...sized(width, height), panelSizing: "content" },
   render: ({ style, ...args }) => ({
     setup() {
       const open = ref(opens);
