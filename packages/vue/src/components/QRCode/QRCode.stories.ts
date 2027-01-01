@@ -19,7 +19,9 @@ export default meta;
 type Story = StoryObj<Record<string, unknown>>;
 
 /** A web address as a code, 132 wide. */
-export const Default: Story = {};
+export const Default: Story = {
+  render: (args) => () => h(KozmosQRCode, args as never),
+};
 
 /** Beside words, over them, and where a person stands further off. */
 export const Sizes: Story = {
