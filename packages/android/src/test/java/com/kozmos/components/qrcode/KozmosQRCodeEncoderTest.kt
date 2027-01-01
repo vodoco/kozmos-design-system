@@ -8,7 +8,7 @@ import java.security.MessageDigest
 
 /** The encoder against the codes Core Image draws, which React's is held to as well (GAP-126). */
 class KozmosQRCodeEncoderTest {
-    private class Code(val text: String, val level: QRErrorCorrection, val size: Int, val sha256: String)
+    private class Code(val text: String, val level: KozmosQRErrorCorrection, val size: Int, val sha256: String)
 
     private val fixtures = generateSequence(File("").absoluteFile) { it.parentFile }
         .map { File(it, "packages/react/src/recipes/qr-code.fixtures.json") }.first { it.exists() }.readText()
@@ -18,7 +18,7 @@ class KozmosQRCodeEncoderTest {
         .findAll(fixtures).map { found ->
             val (text, before, times, after, size, sha256) = found.destructured
             val level = (before + after).replaceFirstChar(Char::uppercase)
-            Code(text.repeat(times.ifEmpty { "1" }.toInt()), QRErrorCorrection.valueOf(level), size.toInt(), sha256)
+            Code(text.repeat(times.ifEmpty { "1" }.toInt()), KozmosQRErrorCorrection.valueOf(level), size.toInt(), sha256)
         }.toList()
 
     private fun rows(matrix: QRMatrix) = (0 until matrix.size).map { y ->
@@ -44,7 +44,7 @@ class KozmosQRCodeEncoderTest {
     }
 
     @Test fun correctsAboutFifteenPercentUnlessTold() {
-        assertEquals(rows(encodeQR("a", QRErrorCorrection.Medium)), rows(encodeQR("a")))
+        assertEquals(rows(encodeQR("a", KozmosQRErrorCorrection.Medium)), rows(encodeQR("a")))
     }
 
     @Test fun saysSoWhenNoCodeCanHoldTheText() {

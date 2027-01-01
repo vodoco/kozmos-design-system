@@ -33,9 +33,12 @@ import kotlin.math.max
 
 /**
  * How much of a code can be covered or dirty and still be read: about 7, 15,
- * 25 and 30 %. More of it makes a denser code. [bits] is its name in the code.
+ * 25 and 30 %. More of it makes a denser code.
  */
-internal enum class QRErrorCorrection(val bits: Int) { Low(1), Medium(0), Quartile(3), High(2) }
+enum class KozmosQRErrorCorrection(
+    /** Its name in the code itself. */
+    internal val bits: Int
+) { Low(1), Medium(0), Quartile(3), High(2) }
 
 /** A square of [size] by [size] modules, row by row; true is a dark one. */
 internal class QRMatrix(val size: Int, private val modules: ByteArray) {
@@ -280,7 +283,7 @@ private fun penaltyOf(modules: ByteArray, size: Int): Int {
  * an [IllegalArgumentException] when no version does: over 2,953 bytes at
  * `Low`, or 2,331 at `Medium`.
  */
-internal fun encodeQR(text: String, level: QRErrorCorrection = QRErrorCorrection.Medium): QRMatrix {
+internal fun encodeQR(text: String, level: KozmosQRErrorCorrection = KozmosQRErrorCorrection.Medium): QRMatrix {
     val ecl = level.ordinal
     var segments = emptyList<Segment>()
     val smallest = (1..40).firstOrNull { version ->

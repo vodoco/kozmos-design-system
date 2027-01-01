@@ -92,5 +92,19 @@ import { KozmosQRCode } from "@kozmos-ds/vue"
   />
 </template>
     `}
+    kotlin={`
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
+import com.kozmos.components.qrcode.KozmosQRCode
+
+@Composable
+fun RouteCode() {
+    KozmosQRCode(
+        value = "https://example.com/r/4x9k2",
+        label = "Opens the route on your phone",
+        size = 132.dp
+    )
+}
+    `}
 
 />

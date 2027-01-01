@@ -250,10 +250,6 @@
       "PopoverTrigger": "React's opener, Radix's wrapper round the caller's own control: KozmosPopover opens from `isExpanded`, which the caller's own control sets, and that control takes its own `enabled`",
       "PropertyField": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "PropertyPicker": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
-      "QRCode": {
-        "why": "a text as a code to scan: React and Vue build it first, and the phones' is to come",
-        "row": "GAP-126"
-      },
       "RatingEditor": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "ResizeHandle": "a panel's edge dragged on a wide screen: React and Vue build it first, and whether an iPad's or a tablet's side panel takes one is GAP-530's to say",
       "ScanCard": "a code to scan with its words, for a kiosk: decision 354 builds the kiosk's parts on the web alone (React and Vue), a decided exception to decision 70",
