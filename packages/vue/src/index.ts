@@ -606,6 +606,7 @@ export type { KozmosMapViewVariant } from "./components/MapView/types";
 export type {
   KozmosLocationPinLabelPlacement,
   KozmosLocationPinPoint,
+  KozmosLocationPinRoute,
   KozmosLocationPinStatus,
 } from "./components/LocationPin/types";
 export type {

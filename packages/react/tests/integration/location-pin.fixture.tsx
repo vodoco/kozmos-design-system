@@ -123,6 +123,36 @@ const markers: [string, React.ComponentProps<typeof LocationPin>][] = [
     "status-disabled",
     { label: "Beacon 16, installed", status: "success", disabled: true },
   ],
+  // A route's points (decision 350): a ring's centre, or a pin's tip, on the
+  // point.
+  [
+    "route-start",
+    {
+      label: "Start, Door 6",
+      route: "start",
+      externalLabel: "Door 6",
+      labelPlacement: "right",
+      onClick: () => {},
+    },
+  ],
+  ["route-stop", { label: "Stop 1, Florist", route: "stop" }],
+  [
+    "route-end",
+    {
+      label: "End, Dining Hall",
+      route: "end",
+      externalLabel: "Dining Hall",
+      labelPlacement: "right",
+    },
+  ],
+  [
+    "route-disabled",
+    { label: "End, Gate B12", route: "end", disabled: true, onOpen: () => {} },
+  ],
+  [
+    "route-selected",
+    { label: "Stop 1, Florist", route: "stop", selected: true },
+  ],
   [
     "status-selected",
     {

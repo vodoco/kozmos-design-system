@@ -6,6 +6,10 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **`KozmosLocationPin(label, route)`** marks a route's points on the map with the marks the web's list of points gives them
+  (decision 350): `KozmosLocationPinRoute.Start` a ring of 20 in the theme's colour, `Stop` a grey ring of 16, each centred on its
+  point, and `End` a pin of 32 whose tip is on its point. No letters or numbers. `label` is required and says which point it is, in
+  your words: "Start, Main entrance". Place it with `Modifier.kozmosLocationPinAt { point }` as any pin.
 - **The parts of an app that installs beacons, as React has them.** All are new: nothing you have changes.
   - **`KozmosLocationPin(label, status)`** (GAP-240): a pin that isn't a search result but a thing with a state, a
     `KozmosLocationPinStatus`. It is a disc of 28 in the state's tone with a ring of 2 round it, its centre on the point:
