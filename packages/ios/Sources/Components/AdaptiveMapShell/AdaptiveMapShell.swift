@@ -1625,7 +1625,9 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
             let top = isSeparated ? safeArea.top : 0
             let scrolls = panelScrollEnabled(in: geometry.size.height, docked: !isSeparated, safeArea: safeArea)
             let cap = whole ?? min(tallest, maximumPanelHeight(in: geometry.size, safeArea: safeArea))
-            Group {
+            // One view to all that is put on it, whichever of the two it draws: a
+            // group gives each its own, and the drag's pan went with the first.
+            ZStack(alignment: .top) {
                 if fitted {
                     // Fitted to its content in one layout pass: the layout
                     // proposes the large height and takes what the content
@@ -1752,7 +1754,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                 let kind = sheetDragKind(startingAt: start.y, fromMiddle: start.x - geometry.size.width / 2,
                                          translation: translation, in: shellHeight,
                                          scrolled: innerScrolls.offset(at: start))
-                guard kind == .sheet, !isSeparated else { return false }
+                guard kind != .content, !isSeparated else { return false }
                 bodyDrag = .sheet
                 return true
             },
@@ -1923,12 +1925,18 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     /// The coordinate space has to be global: the handle is inside the panel it
     /// resizes, so a local space would move with every frame of the drag and
     /// feed back into the translation it is measuring.
+    /// The handle's tap, and, where there is no UIKit, its drag. On iOS the
+    /// sheet's pan has the drag: a sheet as tall as its content is drawn anew as
+    /// it starts to move, the handle with it, which ended a drag of its own at
+    /// the first move, and a finger the system takes left it where it was.
     private func grabberGesture(in shellHeight: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .global)
             .onChanged { value in
+                guard !Self.usesUIKitPan else { return }
                 dragTranslation = value.translation.height
             }
             .onEnded { value in
+                guard !Self.usesUIKitPan || abs(value.translation.height) < kozmosMapPanelTapSlop else { return }
                 withAnimation(KozmosMotion.standard) {
                     dragTranslation = 0
 

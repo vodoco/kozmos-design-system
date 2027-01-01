@@ -408,7 +408,7 @@ public extension View {
 /// What a drag that starts on the sheet does, decided once at its first move.
 /// Pure, so the rule can be tested without a finger.
 public enum KozmosPanelDragKind: Equatable, Sendable {
-    /// Started on the grab handle, which has its own gesture.
+    /// Started on the grab handle, which moves the sheet whichever way it goes.
     case handle
     /// Left to the content: a sideways move, or a scroll at the largest detent.
     case content
