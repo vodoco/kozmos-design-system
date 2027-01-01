@@ -43,8 +43,24 @@ export const ROUTE_PREVIEW_BODY_CLASS =
 /** The ways there, side by side, each snapping to the start. */
 export const ROUTE_PREVIEW_OPTIONS_CLASS =
   "m-0 grid snap-x snap-mandatory auto-cols-[min(78%,14rem)] grid-flow-col gap-3 overflow-x-auto overscroll-x-contain p-0 pb-3";
+/**
+ * Two ways share the row in a panel under 381 wide, narrower than a phone 402
+ * wide is, each 136 or more: the second was cut, with nothing after it to go
+ * on to. A style, as the stylesheet has no class to spare for one list.
+ */
+export const routePreviewOptionsColumns = (count: number) =>
+  count === 2
+    ? {
+        style: {
+          gridAutoColumns:
+            "min(14rem, max(8.5rem, 50% - 0.375rem, (100% - 21.8rem) * 999))",
+        },
+      }
+    : undefined;
 export const ROUTE_PREVIEW_OPTION_CLASS = "list-none snap-start";
-export const ROUTE_PREVIEW_OPTION_CARD_CLASS = "h-full";
+/** A card, as wide as its column where two share the row. */
+export const routePreviewOptionCardClass = (count: number): string =>
+  count === 2 ? "h-full min-w-0" : "h-full";
 export const ROUTE_PREVIEW_COUNT_CLASS = "kozmos-muted-text text-xs";
 /** A notice under them, on the alert emotion's filled surface. */
 export const ROUTE_PREVIEW_ALERT_CLASS = `mt-3 rounded-control px-3 py-2 text-sm ${EMOTION_FILLED_CLASSES}`;

@@ -31,11 +31,12 @@ import {
   ROUTE_PREVIEW_DESTINATION_CLASS,
   ROUTE_PREVIEW_FOOTER_CLASS,
   ROUTE_PREVIEW_HEADER_CLASS,
-  ROUTE_PREVIEW_OPTION_CARD_CLASS,
   ROUTE_PREVIEW_OPTION_CLASS,
   ROUTE_PREVIEW_OPTIONS_CLASS,
   routePreviewChoice,
   routePreviewIsAlert,
+  routePreviewOptionCardClass,
+  routePreviewOptionsColumns,
 } from "#kozmos-recipes";
 import { KozmosButton } from "../Button/Button";
 import { KozmosDensityScope } from "../DensityScope/DensityScope";
@@ -185,7 +186,11 @@ export const KozmosRoutePreviewPanel = defineComponent({
                     [
                       h(
                         "ul",
-                        { class: ROUTE_PREVIEW_OPTIONS_CLASS, ref: list },
+                        {
+                          class: ROUTE_PREVIEW_OPTIONS_CLASS,
+                          ...routePreviewOptionsColumns(options.length),
+                          ref: list,
+                        },
                         options.map((option, index) =>
                           h(
                             "li",
@@ -195,7 +200,9 @@ export const KozmosRoutePreviewPanel = defineComponent({
                             },
                             [
                               h(KozmosRouteOptionCard, {
-                                class: ROUTE_PREVIEW_OPTION_CARD_CLASS,
+                                class: routePreviewOptionCardClass(
+                                  options.length,
+                                ),
                                 disabled: !ready,
                                 onSelect: (routeId: string) =>
                                   emit("optionSelect", routeId),
