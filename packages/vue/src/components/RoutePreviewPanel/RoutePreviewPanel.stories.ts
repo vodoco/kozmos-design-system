@@ -3,6 +3,8 @@ import { h } from "vue";
 import { KozmosRoutePreviewPanel } from "../../index";
 
 /**
+ * Not in the SDK yet, so use it only when it is asked for by name.
+ *
  * Vue's RoutePreviewPanel: the stories React's has, with the same names and
  * args, each inside the KozmosThemeProvider the Storybook's decorator gives
  * every story. test/parity holds each to React's story of its name. React's

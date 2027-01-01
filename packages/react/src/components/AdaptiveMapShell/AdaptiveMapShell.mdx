@@ -12,8 +12,7 @@ Give the shell a definite height (or a bounded parent for its default `height: 1
 The old 448px minimum has been removed so a short landscape host can constrain it.
 
 Auto presentation gives the panel its place by the screen (decisions 336, 337, 338 and 351), and the same
-place to everything it holds: browse, a place's details, a route's setup, its preview and the summary
-while walking.
+place to everything it holds: browse, a place's details, a route's setup and the summary while walking.
 
 <table>
   <thead>
@@ -68,8 +67,8 @@ are single-detent shorthands; on a phone on its side and on a tablet a sheet fit
 to collapsed too, by its grip, and comes back. Read the resolved
 panel bounds from `onLayoutChange`.
 
-What a route needs pressed is in view without a drag: while RoutePreviewPanel or RouteSetupPanel is taller
-than the panel, its buttons stay at the panel's edge and the rest scrolls under them, except in a sheet
+What a route needs pressed is in view without a drag: while RouteSetupPanel, or RoutePreviewPanel (not in
+the SDK yet), is taller than the panel, its buttons stay at the panel's edge and the rest scrolls under them, except in a sheet
 put away to `collapsed`. RouteSummary's End is in its first row.
 
 On the web a panel that scrolls and holds nothing to press, a route's steps for one, is a stop for a keyboard, named by

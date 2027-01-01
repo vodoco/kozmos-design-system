@@ -47,6 +47,7 @@
     "UserMessage",
     "WayfindingCard"
   ],
+  "notInTheSdkYet": ["RouteOptionCard", "RoutePreviewPanel"],
   "entries": [
     {
       "file": "packages/react/src/components/AICompanionPanel/AICompanionPanel.stories.tsx",

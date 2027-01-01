@@ -83,6 +83,11 @@ const OUT = path.join(root, ".ai-skills/component-inventory.md");
 
 const read = (f) => (fs.existsSync(f) ? fs.readFileSync(f, "utf8") : null);
 
+// The parts Pointr's SDK does not have yet, each marked beside its name.
+const { notInTheSdkYet } = JSON.parse(
+  read(path.join(root, "scripts/storybook/catalogue.json")),
+);
+
 // ------------------------------------------------------------- the facts
 
 const facts = readKozmosFacts(root);
@@ -243,6 +248,10 @@ lines.push(
 lines.push("whether that platform has the component at all.");
 lines.push("");
 lines.push(
+  "A part marked **not in the SDK yet** is used only when it is asked for by name.",
+);
+lines.push("");
+lines.push(
   "**Variants** are the props that take a closed set of values, and every value",
 );
 lines.push(
@@ -282,11 +291,12 @@ for (const category of [...byCategory.keys()].sort()) {
     const title = cardExists(e.name)
       ? `[**${e.name}**](../${CARDS_DIR}/${e.name}.md)`
       : `**${e.name}**`;
+    const mark = notInTheSdkYet.includes(e.name) ? ", not in the SDK yet" : "";
     const variants = !e.exported
       ? "**not exported**: @kozmos-ds/react exports no component from this directory"
       : e.variants.join("<br>") || "none";
     lines.push(
-      `| ${title} | ${e.ios ? "✅" : "—"} | ${e.android ? "✅" : "—"} | ${variants} |`,
+      `| ${title}${mark} | ${e.ios ? "✅" : "—"} | ${e.android ? "✅" : "—"} | ${variants} |`,
     );
   }
   lines.push("");

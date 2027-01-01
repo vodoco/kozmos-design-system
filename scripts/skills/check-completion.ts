@@ -75,6 +75,13 @@ const PRODUCT_SDK_COMPONENT_NAMES = new Set([
   "UserLocationMarker",
   "WayfindingCard",
 ]);
+// The parts Pointr's SDK does not have yet, from Storybook's catalogue.
+const { notInTheSdkYet }: { notInTheSdkYet: string[] } = JSON.parse(
+  fs.readFileSync(
+    path.join(ROOT_DIR, "scripts/storybook/catalogue.json"),
+    "utf-8",
+  ),
+);
 // NavigationAnnouncer is nonvisual too, but Storybook files it under SDK/, so
 // it is in that lane; it still expects no Code Connect (below).
 const CODE_ONLY_UTILITY_COMPONENT_NAMES = new Set([
@@ -701,6 +708,8 @@ function generateMarkdown(statuses: ComponentStatus[]): string {
       ];
       md += `| ${row.join(" | ")} |\n`;
     });
+    if (lane.id === "product-sdk")
+      md += `\nNot in the SDK yet, so used only when asked for by name: ${notInTheSdkYet.join(", ")}.\n`;
     if (lane.id === "dashboard") md += `\n${vueDashboardLine(laneStatuses)}\n`;
     if (lane.id === "charts") md += `\n${vueChartsLine(laneStatuses)}\n`;
   }

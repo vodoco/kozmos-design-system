@@ -329,8 +329,8 @@ These notes are about the artifact Claude Design builds from this repository, no
 - [POIResultGroup](components/POIResultGroup.md): One venue, many branches.
 - [POIResultList](components/POIResultList.md): Controlled list composition that keeps result selection synchronized by POI ID.
 - [RouteLocationField](components/RouteLocationField.md): Controlled place search with a separate resolved-place identity, building/floor context, explicit clearing and a choose-on-map action.
-- [RouteOptionCard](components/RouteOptionCard.md): Controlled route alternative with localized duration and distance labels, selection semantics, availability, and warning support.
-- [RoutePreviewPanel](components/RoutePreviewPanel.md): Route calculation and alternative-selection composition.
+- [RouteOptionCard](components/RouteOptionCard.md): Not in the SDK yet, so use it only when it is asked for by name: one of the ways a RoutePreviewPanel offers, with its time and distance.
+- [RoutePreviewPanel](components/RoutePreviewPanel.md): Not in the SDK yet, so use it only when it is asked for by name: the ways to a place to choose from, such as the quickest and a step-free one, before the route is shown.
 - [RouteProgressRail](components/RouteProgressRail.md): Pass `activeLeg={{ start: 0, end: 0.4 }}` to show the route rather than the legacy step disc.
 - [RouteSetupPanel](components/RouteSetupPanel.md): Hosted route setup content with a named heading, explicit cancellation and a Continue action gated by host-validated readiness.
 - [RouteSummary](components/RouteSummary.md): `RouteSummary` presents route estimates and actions.

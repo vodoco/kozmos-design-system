@@ -193,6 +193,8 @@ Map, wayfinding, CMS, dashboard, or product-specific compositions that should co
 | UserLocationMarker    | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | WayfindingCard        | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 
+Not in the SDK yet, so used only when asked for by name: RouteOptionCard, RoutePreviewPanel.
+
 ## Platform / Form-Factor
 
 Dynamic Island, watch, kiosk, spatial, landscape, and other device-specific surfaces that need separate platform validation before Core promotion.

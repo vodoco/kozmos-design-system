@@ -396,7 +396,7 @@ const routePreview = (alert?: string): Slots => ({
 });
 
 /**
- * A route preview hosted in the sheet, as a product shows one after Go: its
+ * A route preview hosted in the sheet, which is not in the SDK yet: its
  * destination row is the top of the sheet, so the row tops its padding up to
  * what the grip's row already leaves rather than adding to it, and keeps the
  * 4px that keeps the grip's target clear (decision 14). "To" sits as far
@@ -410,7 +410,7 @@ export const SheetWithRoutePreview: Story = {
 /**
  * The same preview on a small phone on its side, 667 by 375, where all of it
  * is taller than the panel: Back and Start stay at the panel's edge, in view
- * with no drag, and the options scroll under them.
+ * with no drag, and the options scroll under them. Not in the SDK yet.
  */
 export const RoutePreviewOnASmallPhoneOnItsSide: Story = {
   args: {
@@ -464,7 +464,10 @@ export const GlassSheetWithBrowseCategories: Story = {
   render: hosting({ ...browse, map: mapUnderGlass }),
 };
 
-/** The route preview on a glass sheet, with no fill of its own (decision 43). */
+/**
+ * The route preview on a glass sheet, with no fill of its own (decision 43).
+ * Not in the SDK yet.
+ */
 export const GlassSheetWithRoutePreview: Story = {
   args: { ...SheetWithRoutePreview.args, panelSurface: "glass" },
   render: hosting({ ...routePreview(), map: mapUnderGlass }),

@@ -16,8 +16,12 @@ signatures.
 | Completed journey              | ArrivalPanel                       | Destination, optional actual metrics, controlled Done callback and pending state                             |
 | Resolved origin or destination | RouteLocationField                 | Query and resolved entity identity are separate; localized statuses and clear/map actions                    |
 | Setup or map confirmation      | RouteSetupPanel                    | Host-validated ready flag, pending state, Continue/close callbacks, content slot                             |
-| Route alternatives             | RoutePreviewPanel                  | Unique stable route IDs, exactly one selected available route before Continue                                |
+| Route alternatives             | RoutePreviewPanel                  | Not in the SDK yet, so only when asked for by name. Unique route IDs, one selected, available way            |
 | Recovery                       | Dialog or EmptyState               | Host-supplied reason, safe actions and focus restoration; localized web Dialog closeLabel                    |
+
+Directions go from From and To (RouteSetupPanel with RoutingInputGroup or RouteLocationField)
+straight to the route (RouteSummary, with ManoeuvreCard or Itinerary). Pointr's SDK gives one route:
+step-free is a button on the map, MapControlsGroup's `onStepFreeChange`, not a choice before it.
 
 Native names use the `Kozmos` prefix. The Swift and Kotlin `DirectionType` names are
 deprecated aliases of `KozmosDirectionKind` (decision 274, GAP-513), kept for one minor; web `DirectionType` aliases `DirectionKind` from
@@ -92,8 +96,10 @@ not production navigation UI. Run `pnpm test:route-track` against a fresh Storyb
    Clear both on explicit clear; retain the old confirmed point while a map candidate is unconfirmed.
 2. Give search and calculation requests identities. Cancel or invalidate them after editing,
    clearing, closing setup or starting a newer request. Ignore responses from old identities.
-3. Continue only with valid confirmed points and an available selected route. Reject ambiguous
-   selections instead of choosing the first. Keep step-free intent when a route is unavailable.
+3. Continue only with valid confirmed points, and show the route once it is calculated. Ask for
+   another one when step-free changes, and keep step-free intent when a route is unavailable. Where
+   RoutePreviewPanel offers several, continue only with an available selected one, and reject
+   ambiguous selections instead of choosing the first.
 4. Associate progress and arrival events with the current route. A complete progress fraction is
    not sufficient arrival evidence. Stop handling events after cancellation or Done.
 5. On confirmed arrival, show ArrivalPanel with only supplied actual totals. Make Done idempotent,
