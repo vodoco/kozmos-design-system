@@ -19,9 +19,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
     and at once with the phone's animations off. TalkBack hears one thing that says one sentence, "Signal strength, strong,
     about 2 metres" (`valueText`), and is not told each time it changes.
   - **`KozmosMapHeaderScrim { map }`** (GAP-243): a blur of the map under the words at its top, 180 tall, whole for 55 % of that
-    and fading out, with no tint and no edge. Give it the map to draw: Compose blurs only what it is given. It is a plain fade of
-    surface 0 on Android 11 and before, with transparency reduced, and over a map on its own, `KozmosMapHeaderScrim()`. A map
-    that draws in a `SurfaceView` can't be blurred: use a `TextureView`. Write on it in the text ink.
+    and fading out, with no tint and no edge. Under the status bar its height starts below the bar. Give it the map to draw:
+    Compose blurs only what it is given. It is a plain fade of surface 0 on Android 11 and before, with transparency reduced, and
+    over a map on its own, `KozmosMapHeaderScrim()`. A map that draws in a `SurfaceView` can't be blurred: use a `TextureView`.
+    Write on it in the text ink.
   - **`KozmosCompletionBurst()`** (GAP-244): the moment a long piece of work is done. A mark of 96 in the success colours, with a tick
     or an `icon` of yours, and sparks that fly out from it once, in 0.46 s, and stay. It is still from the start with the phone's
     animations off, and a screen that turns doesn't play it again. TalkBack never meets it: say what is done in your own words.

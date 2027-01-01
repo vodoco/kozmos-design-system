@@ -1,12 +1,16 @@
 package com.kozmos.components.mapheaderscrim
 
+import android.graphics.Insets
 import android.view.View
+import android.view.WindowInsets
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -14,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -111,6 +116,34 @@ class KozmosMapHeaderScrimTest {
                 assertEquals("$on: under it", 128f, red(drawn.at(150f, 182f)).toFloat(), 1f)
             }
         }
+    }
+
+    /** A phone's status bar, as the window gives it: [over] of it stands over the drawing, which starts a margin down the window. */
+    @Composable private fun StatusBar(over: Int) {
+        val view = LocalView.current
+        // Once it is placed: a window gives its own, none here, as it opens.
+        Spacer(Modifier.onGloballyPositioned {
+            val bar = Insets.of(0, ((over + PartDrawing.Margin) * view.resources.displayMetrics.density).toInt(), 0, 0)
+            view.dispatchApplyWindowInsets(WindowInsets.Builder().setInsets(WindowInsets.Type.statusBars(), bar).build())
+        })
+    }
+
+    @Test fun underTheStatusBarItsHeightStartsBelowTheBar() {
+        // 40 more of it, whole.
+        val blurred = draw { KozmosMapHeaderScrim { Bars() }; StatusBar(40) }
+        for (y in listOf(1f, 39f, 135f)) assertTrue("blurred at $y", blurred.apart(y) <= 12)
+        assertEquals("half way down the fade", 127f, blurred.apart(40f + 99f + 40.5f).toFloat(), 10f)
+        assertEquals("under it", 255, blurred.apart(222f))
+        for (reduced in listOf(true, false)) {
+            val faded = draw(dark = true, whole = reduced) {
+                if (reduced) KozmosMapHeaderScrim { Filled(0xFF808080) } else { Filled(0xFF808080); KozmosMapHeaderScrim() }
+                StatusBar(40)
+            }
+            for ((y, want) in listOf(1f to 0f, 138f to 0f, 179.5f to 64f, 222f to 128f)) assertEquals("reduced $reduced: at $y", want, red(faded.at(150f, y)).toFloat(), 3f)
+        }
+        // Lower on the page no bar stands over it.
+        val lower = draw(dark = true) { Filled(0xFF808080); Box(Modifier.padding(top = 60.dp)) { KozmosMapHeaderScrim() }; StatusBar(40) }
+        for ((y, want) in listOf(61f to 0f, 158f to 0f, 199.5f to 64f, 242f to 128f)) assertEquals("lower: at $y", want, red(lower.at(150f, y)).toFloat(), 3f)
     }
 
     /** A canvas in memory draws no blur: the words are still readable on it. */

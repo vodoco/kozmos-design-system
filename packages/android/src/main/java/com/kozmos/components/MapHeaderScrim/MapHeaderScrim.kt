@@ -11,9 +11,17 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Size
@@ -23,6 +31,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.draw
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kozmos.components.surface.LocalKozmosGlassIsWhole
@@ -35,6 +46,10 @@ import kotlin.math.ceil
  * for 55 % of that and fading to nothing at its foot. It has no tint, no box
  * and no edge. It takes no press, so the map under it still pans, and TalkBack
  * never meets it.
+ *
+ * Where it stands under the status bar or a notch, as it does over a map that
+ * fills the screen, it covers that too and [height] starts below it, where the
+ * words do.
  *
  * Compose can only blur what it is given, so give it the [map], with the pins
  * that stand on it, and put the words after it, or in
@@ -68,20 +83,25 @@ fun KozmosMapHeaderScrim(
     map: (@Composable () -> Unit)? = null
 ) {
     val ground = KozmosThemeTokens.semanticsSurface0
+    val bar = WindowInsets.statusBars.union(WindowInsets.displayCutout)
+    var top by remember { mutableFloatStateOf(0f) }
+    // Read as it is drawn, after the part is placed.
+    val over: Density.() -> Float = { (bar.getTop(this) - top).coerceAtLeast(0f) }
+    val placed = Modifier.onGloballyPositioned { top = it.positionInWindow().y }
     if (map == null) {
-        Spacer(modifier.fillMaxWidth().height(height).drawWithCache {
-            val fade = fade(ground, size.height)
-            onDrawBehind { drawRect(fade) }
+        Spacer(modifier.fillMaxWidth().height(height).then(placed).drawWithCache {
+            val fade = fade(ground, over(), size.height)
+            onDrawBehind { drawFade(fade, over() + size.height) }
         })
         return
     }
     val blurs = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !LocalKozmosGlassIsWhole.current
     Box(
-        modifier.drawWithCache {
-            val tall = height.toPx().coerceAtMost(size.height)
-            val fade = fade(ground, height.toPx())
+        modifier.then(placed).drawWithCache {
+            val tall = (over() + height.toPx()).coerceAtMost(size.height)
+            val fade = fade(ground, over(), height.toPx())
             val blur = if (blurs && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && size.width >= 1f && tall >= 1f) {
-                blurNode(size.width, tall, height.toPx(), BLUR.toPx())
+                blurNode(size.width, tall, over(), height.toPx(), BLUR.toPx())
             } else {
                 null
             }
@@ -105,15 +125,15 @@ fun KozmosMapHeaderScrim(
     ) { map() }
 }
 
-/** The web's `linear-gradient(#000 55%, transparent)`, in [colour]. */
-private fun fade(colour: Color, height: Float): Brush =
-    Brush.verticalGradient(0f to colour, WHOLE to colour, 1f to colour.copy(alpha = 0f), endY = height)
+/** The web's `linear-gradient(#000 55%, transparent)`, in [colour], from [top] down. */
+private fun fade(colour: Color, top: Float, height: Float): Brush =
+    Brush.verticalGradient(WHOLE to colour, 1f to colour.copy(alpha = 0f), startY = top, endY = top + height)
 
 private fun DrawScope.drawFade(fade: Brush, height: Float) = drawRect(fade, size = Size(size.width, height))
 
-/** What is recorded in it is drawn blurred by [blur] and a little stronger in its colours, and fades out down [height]. */
+/** What is recorded in it is drawn blurred by [blur] and a little stronger in its colours, and fades out down [height] from [top]. */
 @RequiresApi(Build.VERSION_CODES.S)
-private fun blurNode(width: Float, tall: Float, height: Float, blur: Float): RenderNode {
+private fun blurNode(width: Float, tall: Float, top: Float, height: Float, blur: Float): RenderNode {
     // Android's radius for a standard deviation, which is what CSS's blur is.
     val radius = (blur - 0.5f) / 0.57735f
     // At its edges it blurs what is inside them, mirrored, as browsers do. Where
@@ -125,8 +145,8 @@ private fun blurNode(width: Float, tall: Float, height: Float, blur: Float): Ren
     colours.array[ALPHA_OF_ALPHA] = 4f
     val coloured = RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(colours), blurred)
     val mask = LinearGradient(
-        0f, 0f, 0f, height,
-        intArrayOf(android.graphics.Color.BLACK, android.graphics.Color.BLACK, android.graphics.Color.TRANSPARENT), floatArrayOf(0f, WHOLE, 1f),
+        0f, top, 0f, top + height,
+        intArrayOf(android.graphics.Color.BLACK, android.graphics.Color.TRANSPARENT), floatArrayOf(WHOLE, 1f),
         Shader.TileMode.CLAMP
     )
     return RenderNode("KozmosMapHeaderScrim").apply {
