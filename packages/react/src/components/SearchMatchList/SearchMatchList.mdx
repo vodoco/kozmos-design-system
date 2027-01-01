@@ -1,0 +1,124 @@
+import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Controls } from "../DocumentationControls";
+import { PlatformSnippets } from "../PlatformSnippets";
+import * as SearchMatchListStories from "./SearchMatchList.stories";
+
+<Meta of={SearchMatchListStories} />
+
+# SearchMatchList
+
+The few best matches under a search while someone types. Each shows its name with the typed letters
+marked, where it is and how far, and a press opens it. It is the shortcut before the whole answer:
+when they press Search, show a
+[POIResultList](?path=/docs/product-sdk-poiresultlist--docs).
+
+It is made for a kiosk, between its search and its
+[OnScreenKeyboard](?path=/docs/core-inputs-onscreenkeyboard--docs), and is on the web only, in React
+and Vue.
+
+<Canvas>
+  <Story of={SearchMatchListStories.WithTheKeyboard} />
+</Canvas>
+
+## The matches
+
+`items` are the same items a POIResultList takes, best first. Kozmos doesn't search: your app gives
+what it found.
+
+- While a search runs, leave `items` out. The list stays empty and says nothing.
+- When nothing matches, give an empty array. The list says so and offers a way on.
+- It draws the first `max`, three unless you say otherwise.
+
+<Canvas>
+  <Story of={SearchMatchListStories.NothingFound} />
+</Canvas>
+
+It always keeps room for `max` matches, so what stands under it stays where it is as they come and
+go. A name of two or three lines takes more. Stand the card on the foot of the screen, so that it
+grows upwards and the keys don't move.
+
+A place with `available: false` takes no press, and its `unavailableReason` stands in place of its
+floor.
+
+<Canvas>
+  <Story of={SearchMatchListStories.Unavailable} />
+</Canvas>
+
+## The typed letters
+
+`query` is what is typed so far. The list looks for all of it in each name, then for each of its
+words, at the start of a word first. Case and marks don't count, so "cafe" marks "Café". A place your
+search found another way, by its category for example, has nothing marked.
+
+## Side by side
+
+With `columns`, two or three stand side by side in a wide card. Each needs 176 of width, so a
+narrower card, or larger text, takes fewer.
+
+<Canvas>
+  <Story of={SearchMatchListStories.SideBySide} />
+</Canvas>
+
+## Accessibility
+
+It is a list named "Matches", and each match is a button. A screen reader is told how many there are
+as they change, and that there are none. `label`, `countLabel`, `noMatchLabel` and `noMatchHint` take
+these words in the page's language.
+
+A name is read in its own language when its item carries `nameLanguage`, and keeps its own direction.
+
+<Canvas>
+  <Story of={SearchMatchListStories.RightToLeft} />
+</Canvas>
+
+A press reports `poi_result_selected`, as a POIResultCard's does, with `SearchMatchList` as the
+component. It doesn't carry what was typed.
+
+<Canvas>
+  <Story of={SearchMatchListStories.Default} />
+</Canvas>
+
+<Controls of={SearchMatchListStories.Default} />
+
+## Implementation
+
+<div className="subheading">Code</div>
+
+<PlatformSnippets
+    react={`
+import {
+  SearchMatchList,
+  type POIResultListItem,
+} from "@kozmos-ds/react";
+
+export function Matches({
+  query,
+  found,
+  open,
+}: {
+  query: string;
+  /** Undefined while the search runs. */
+  found?: POIResultListItem[];
+  open: (poiId: string) => void;
+}) {
+  return <SearchMatchList query={query} items={found} onSelect={open} />;
+}
+    `}
+    vue={`
+<script setup>
+import { KozmosSearchMatchList } from "@kozmos-ds/vue";
+
+// found is undefined while the search runs.
+defineProps({ query: String, found: Array });
+defineEmits(["open"]);
+</script>
+
+<template>
+  <KozmosSearchMatchList
+    :query="query"
+    :items="found"
+    @select="$emit('open', $event)"
+  />
+</template>
+    `}
+/>

@@ -1466,6 +1466,28 @@ export const VUE_STORIES = {
   "vue-sdk-search-and-browse-poiresultlist--quick-access-numbered": {
     interaction: "poi-result-cards",
   },
+  "vue-sdk-search-and-browse-searchmatchlist--default": {
+    interaction: "search-match-list",
+  },
+  "vue-sdk-search-and-browse-searchmatchlist--side-by-side": {
+    interaction: "search-match-list",
+  },
+  "vue-sdk-search-and-browse-searchmatchlist--nothing-found": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "nothing found is words and no control: nothing to focus or press; axe scans it",
+    },
+  },
+  "vue-sdk-search-and-browse-searchmatchlist--unavailable": {
+    interaction: "search-match-list",
+  },
+  "vue-sdk-search-and-browse-searchmatchlist--right-to-left": {
+    interaction: "search-match-list",
+  },
+  "vue-sdk-search-and-browse-searchmatchlist--with-the-keyboard": {
+    interaction: "search-match-list-and-keyboard",
+  },
   "vue-sdk-place-details-poimediagallery--default": {
     interaction: "poi-media-gallery",
   },

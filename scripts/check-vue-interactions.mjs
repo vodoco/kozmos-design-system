@@ -7422,6 +7422,75 @@ const INTERACTIONS = {
   },
 
   /**
+   * SearchMatchList (decision 354): every match that can be reached is a
+   * button, Tab after Tab from the first, and one that cannot is no stop. The
+   * first draws its focus and its hover, and fires one click for Enter, Space
+   * and a press.
+   */
+  async "search-match-list"(page) {
+    const matches = await controls(page, "button:not([disabled])").all();
+    assert(matches.length > 0, "the story draws a match");
+    await focusStart(page);
+    let did;
+    for (const [index, match] of matches.entries()) {
+      await page.keyboard.press("Tab");
+      await settle(page);
+      assert.equal(
+        await match.evaluate((el) => el === document.activeElement),
+        true,
+        `Tab ${index + 1} reaches match ${index + 1} (focus is on ${await focused(page)})`,
+      );
+      if (index === 0) {
+        did = await pressButton(page, match, { tabbed: true });
+        await match.focus();
+      }
+    }
+    await away(page);
+    const none = await controls(page, "button[disabled]").count();
+    return `${matches.length} match(es), Tab after Tab${none ? ` (${none} that cannot be reached, no stop)` : ""}; ${did} pressed and hovered`;
+  },
+
+  /**
+   * SearchMatchList over a kiosk's keyboard: as letters come and go the
+   * matches change and the keys stay where they are, and a match that is
+   * pressed is told to the app.
+   */
+  async "search-match-list-and-keyboard"(page) {
+    const field = page.locator("#storybook-root input").first();
+    const matches = page.locator(".kozmos-match");
+    const rows = page.locator(".kozmos-keyboard-row");
+    const letter = rows.nth(0).locator("button").nth(0);
+    const remove = rows.nth(2).locator("button").last();
+    const top = async () => (await letter.boundingBox()).y;
+    const at = await top();
+    const names = () => matches.locator(".kozmos-match-name").allTextContents();
+    const first = await names();
+    assert(first.length > 0, "the story starts with matches");
+    await field.focus();
+    await press(letter);
+    await settle(page);
+    assert.deepEqual(await names(), [], "nothing matches after another letter");
+    assert.equal(
+      await page.locator(".kozmos-matches-none").isVisible(),
+      true,
+      "it says that nothing matches",
+    );
+    assert(Math.abs((await top()) - at) < 0.6, "the keys stay with none");
+    await press(remove);
+    await settle(page);
+    assert.deepEqual(await names(), first, "the matches come back");
+    assert(Math.abs((await top()) - at) < 0.6, "the keys stay with them");
+    await press(matches.first());
+    await settle(page);
+    assert.equal(
+      await field.inputValue(),
+      first[0],
+      "the app hears which was pressed",
+    );
+    return `none, then ${first.length} match(es) again over keys that stay; ${first[0]} pressed`;
+  },
+
+  /**
    * Hotspot (GAP-324): a dot on the control's top corner at the line's end,
    * hidden from readers, that rests with a still circle, ripples once more
    * when the control is hovered or focused, and leaves the press to it.

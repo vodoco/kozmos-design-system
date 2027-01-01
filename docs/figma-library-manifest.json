@@ -15928,10 +15928,10 @@
   },
   "components": {
     "summary": {
-      "total": 141,
-      "stories": 141,
-      "tests": 141,
-      "exported": 141,
+      "total": 142,
+      "stories": 142,
+      "tests": 142,
+      "exported": 142,
       "codeConnectFiles": 126,
       "codeConnectScaffolds": 0,
       "codeConnectLinked": 126
@@ -20551,6 +20551,44 @@
           "type",
           "value",
           "variant"
+        ],
+        "variants": {}
+      },
+      {
+        "name": "SearchMatchList",
+        "source": "packages/react/src/components/SearchMatchList/SearchMatchList.tsx",
+        "story": "packages/react/src/components/SearchMatchList/SearchMatchList.stories.tsx",
+        "test": "packages/react/src/components/SearchMatchList/SearchMatchList.test.tsx",
+        "exported": true,
+        "codeConnect": {
+          "file": null,
+          "linked": false,
+          "figmaUrl": null,
+          "needsNodeId": false,
+          "status": "missing",
+          "issues": [],
+          "connectedComponents": [],
+          "mappedProps": [],
+          "unmappedProps": []
+        },
+        "props": [
+          "aria-describedby",
+          "aria-invalid",
+          "aria-label",
+          "children",
+          "columns",
+          "countLabel",
+          "id",
+          "items",
+          "label",
+          "max",
+          "noMatchHint",
+          "noMatchLabel",
+          "query",
+          "role",
+          "tabIndex",
+          "title",
+          "travelTimeBandLabels"
         ],
         "variants": {}
       },

@@ -2019,12 +2019,14 @@
      knows only the prefixed value; the unprefixed one is a rule of its own,
      so no minifier folds the two into one declaration. */
   .kozmos-poi-result-name,
-  .kozmos-poi-result-summary {
+  .kozmos-poi-result-summary,
+  .kozmos-match-name {
     text-align: -webkit-match-parent;
   }
   @supports (text-align: match-parent) {
     .kozmos-poi-result-name,
-    .kozmos-poi-result-summary {
+    .kozmos-poi-result-summary,
+    .kozmos-match-name {
       text-align: match-parent;
     }
   }

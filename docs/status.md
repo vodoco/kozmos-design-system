@@ -24,7 +24,7 @@ This report does **not** prove visual fidelity, accessibility conformance, behav
 | ---------------------- | ---------- | ----- | --------- | ------- | ----- | ------- | ------- | ----------- |
 | Core                   | 92         | 92/92 | 92/92     | 83/92   | 90/92 | 83/92   | 90/92   | 83/92       |
 | Code-Only / Utility    | 4          | 4/4   | 4/4       | —       | 4/4   | —       | 4/4     | —           |
-| Product / SDK          | 43         | 43/43 | 43/43     | 41/42   | 43/43 | 41/42   | 43/43   | 41/42       |
+| Product / SDK          | 44         | 44/44 | 44/44     | 41/43   | 43/44 | 41/43   | 43/44   | 41/43       |
 | Platform / Form-Factor | 2          | 2/2   | 2/2       | 2/2     | 2/2   | 2/2     | 2/2     | 2/2         |
 | Dashboard              | 8          | 8/8   | 8/8       | 8/8     | 0/8   | 0/8     | 0/8     | 0/8         |
 | Charts                 | 4          | 4/4   | 4/4       | 0/4     | 4/4   | 0/4     | 4/4     | 0/4         |
@@ -186,6 +186,7 @@ Map, wayfinding, CMS, dashboard, or product-specific compositions that should co
 | RoutingInputGroup     | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | SaveLocationCard      | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | SearchBar             | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
+| SearchMatchList       | ✅         | ✅          | ✅         | ❌                      | ❌                        | ✅           | ✅           | ❌         | ❌                      | ❌                        | ❌             | ❌                          | ❌                            |
 | UserLocationMarker    | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 | WayfindingCard        | ✅         | ✅          | ✅         | ✅                      | ✅                        | ✅           | ✅           | ✅         | ✅                      | ✅                        | ✅             | ✅                          | ✅                            |
 
@@ -238,18 +239,18 @@ Vue has BarChart, DonutChart, LineChart, MapChartLegend, each with a component a
 
 ## Summary
 
-- Web components: 153/153
-- Web stories: 153/153
-- Web tests: 153/153
-- Web Code Connect files: 134/148
-- Web Code Connect scaffolds: 0/148
-- Web Code Connect linked: 134/148
-- iOS components: 143/153
-- iOS Code Connect files: 126/148
-- iOS Code Connect scaffolds: 0/148
-- iOS Code Connect linked: 126/148
-- Android components: 143/153
-- Android Code Connect files: 126/148
-- Android Code Connect scaffolds: 0/148
-- Android Code Connect linked: 126/148
-- Code Connect not applicable: 5/153
+- Web components: 154/154
+- Web stories: 154/154
+- Web tests: 154/154
+- Web Code Connect files: 134/149
+- Web Code Connect scaffolds: 0/149
+- Web Code Connect linked: 134/149
+- iOS components: 143/154
+- iOS Code Connect files: 126/149
+- iOS Code Connect scaffolds: 0/149
+- iOS Code Connect linked: 126/149
+- Android components: 143/154
+- Android Code Connect files: 126/149
+- Android Code Connect scaffolds: 0/149
+- Android Code Connect linked: 126/149
+- Code Connect not applicable: 5/154

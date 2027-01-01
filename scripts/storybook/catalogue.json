@@ -42,6 +42,7 @@
     "RoutingInputGroup",
     "SaveLocationCard",
     "SearchBar",
+    "SearchMatchList",
     "UserLocationMarker",
     "UserMessage",
     "WayfindingCard"
@@ -1311,6 +1312,20 @@
       "title": "SDK/Search and browse/SearchBar",
       "component": "SearchBar",
       "exports": ["Default", "DisabledAndReadOnly", "FloatingOverlay"]
+    },
+    {
+      "file": "packages/react/src/components/SearchMatchList/SearchMatchList.stories.tsx",
+      "id": "product-sdk-searchmatchlist",
+      "title": "SDK/Search and browse/SearchMatchList",
+      "component": "SearchMatchList",
+      "exports": [
+        "Default",
+        "SideBySide",
+        "NothingFound",
+        "Unavailable",
+        "RightToLeft",
+        "WithTheKeyboard"
+      ]
     },
     {
       "file": "packages/react/src/components/SegmentedControl/SegmentedControl.stories.tsx",

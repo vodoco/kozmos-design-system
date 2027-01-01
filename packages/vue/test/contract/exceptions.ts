@@ -161,6 +161,11 @@ export const EXCEPTIONS: Record<string, string> = {
   // Hotspot's target is Backdrop's target item too (GAP-324).
   "KozmosHotspot.target:type":
     "React's HotspotTarget, Backdrop's item with a RefObject, is Vue's KozmosBackdropTargetItem, with a component instance and a Vue ref beside React's { current } object: hotspot.parity.spec.ts marks a template ref on KozmosButton and a rect in both",
+  // SearchMatchList's words with what is typed or counted in them.
+  "KozmosSearchMatchList.countLabel:default":
+    "React's default is searchMatchesCountLabel, recipes/search-match-list.ts's, and Vue's is the same function: search-match-list.parity.spec.ts draws both with none given",
+  "KozmosSearchMatchList.noMatchLabel:default":
+    "React's default is searchMatchesNoneLabel, recipes/search-match-list.ts's, and Vue's is the same function: search-match-list.parity.spec.ts draws both with none given",
   // OnScreenKeyboard's target is a ref to the field in React (decision 354).
   "KozmosOnScreenKeyboard.layouts:default":
     "React's default is `ENGLISH`, a list of ON_SCREEN_KEYBOARD_ENGLISH alone, and Vue's is the same list: on-screen-keyboard.parity.spec.ts draws both with no layouts given",

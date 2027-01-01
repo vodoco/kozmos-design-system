@@ -553,6 +553,7 @@ export { KozmosMapControlsGroup } from "./components/MapControlsGroup/MapControl
 export { KozmosFloorSelector } from "./components/FloorSelector/FloorSelector";
 export { KozmosLanguageSwitcher } from "./components/LanguageSwitcher/LanguageSwitcher";
 export { KozmosSearchBar } from "./components/SearchBar/SearchBar";
+export { KozmosSearchMatchList } from "./components/SearchMatchList/SearchMatchList";
 export { KozmosAISearchButton } from "./components/AISearchButton/AISearchButton";
 export { KozmosCategoryTile } from "./components/CategoryTile/CategoryTile";
 export type { KozmosCategoryTint } from "./components/CategoryTile/types";

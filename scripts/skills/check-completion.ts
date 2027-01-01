@@ -71,6 +71,7 @@ const PRODUCT_SDK_COMPONENT_NAMES = new Set([
   "RoutingInputGroup",
   "SaveLocationCard",
   "SearchBar",
+  "SearchMatchList",
   "UserLocationMarker",
   "WayfindingCard",
 ]);

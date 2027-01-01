@@ -139,6 +139,7 @@ export * from "./scrollbar";
 export * from "./scrolls-mark";
 export * from "./search";
 export * from "./search-bar";
+export * from "./search-match-list";
 export * from "./search-row";
 export * from "./segmented-control";
 export * from "./select";

@@ -29,6 +29,7 @@ export * from "./components/Radio/Radio";
 export * from "./components/Slider/Slider";
 export * from "./components/Search/Search";
 export * from "./components/SearchBar/SearchBar";
+export * from "./components/SearchMatchList";
 export * from "./components/Select/Select";
 export * from "./components/Combobox/Combobox";
 export * from "./components/CompletionBurst/CompletionBurst";

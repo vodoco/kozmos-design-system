@@ -3100,6 +3100,20 @@ export const PORTS: Port[] = [
     },
   },
   {
+    vue: "KozmosSearchMatchList",
+    react: "SearchMatchList",
+    stories: "components/SearchMatchList/SearchMatchList.stories.tsx",
+    elsewhere: {
+      Default: "parity/search-match-list.parity.spec.ts",
+      SideBySide: "parity/search-match-list.parity.spec.ts",
+      Unavailable: "parity/search-match-list.parity.spec.ts",
+      RightToLeft: "parity/search-match-list.parity.spec.ts",
+      WithTheKeyboard: "parity/search-match-list.parity.spec.ts",
+    },
+    drawnIn: "parity/search-match-list.parity.spec.ts",
+    events: { select: "parity/search-match-list.parity.spec.ts" },
+  },
+  {
     vue: "KozmosAISearchButton",
     react: "AISearchButton",
     stories: "components/AISearchButton/AISearchButton.stories.tsx",
