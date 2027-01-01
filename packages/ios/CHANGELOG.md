@@ -23,6 +23,30 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   as MapLibre's own takes them, `fillColor` for `fill-color` and a `UIColor` for a colour. A map's layer cannot follow the
   colour scheme, so its colours are given for one, `KozmosMapChartColours(in: colorScheme)`: reckon the chart again when it
   changes.
+  ||||||| base
+- **Parts for an app that installs and finds things**, such as beacons. All are new, or off until you pass them.
+  - **`KozmosLocationPin(label:status:)`** (GAP-240) is a marker that isn't a search result: a disc of 28 in the tone of
+    its state, `.success`, `.alert`, `.danger` or `.neutral`, with a glyph of its own, or your `icon`, and its centre on
+    the point. This form doesn't compile without a `label`, which must say the state: "Beacon 12, installed". Chosen, it
+    is the numbered pin.
+  - **`KozmosLocationPinMove(from:to:label:)`** (GAP-249) shows where a thing stood before it was moved: a dashed ring on
+    its old point and a dashed line to the new one. Put it before the pins, in the canvas they stand in.
+  - **`KozmosSignalMeter`** (GAP-242) is how strongly a thing is heard now, 0 to 100: a reading in a Tag, a bar in its
+    tone and a line of words. VoiceOver reads it as one sentence, when a person comes to it. For a task that gets done,
+    `KozmosProgress` stays.
+  - **`KozmosMapHeaderScrim`** (GAP-243) is a blur behind the words at the top of a map, which fades out below them. Put
+    it after the map, in the same `ZStack` or in `KozmosAdaptiveMapShell`'s `map`. It is 180 tall from the status bar
+    down, which it covers as well, and takes no touch. Write on it in the text ink.
+  - **`KozmosCompletionBurst`** (GAP-244) is the moment a long piece of work is done: a mark in the success colours, with
+    a tick or your `icon`, and sparks that fly out from it once. It is still where motion is reduced. VoiceOver never
+    meets it: say what is done in your own words.
+  - **`KozmosScannerViewfinder`** (GAP-241) is what is drawn over a camera while a person scans a code: the picture dimmed
+    but for a clear square of 250, a close button and a title, and a card with a hint and one action. Your app opens the
+    camera, gives its picture as `feed`, reads the code and passes `detected`. It runs to the screen's edges. At the
+    largest text the square grows smaller first, then it all scrolls.
+  - **`KozmosCameraViewfinder`** (GAP-246) is the same over a camera that takes a photo: a clear square of 326 and, under
+    the card, a shutter of 72 with your words under it. Your app takes the picture when `onShutter` is called and passes
+    `busy` until it has it: an arc turns on the shutter, which keeps its focus and hears no second press.
 - **The assistant says what it is doing** (GAP-619). `KozmosAIMessage(status: .streaming, activity: "Looking through this
 building")`, new: until the reply's first word is here the bubble holds those words, with a light in the assistant's
   colours passing over them from the reading side. They are plain and still under Reduce Motion, and from the first word

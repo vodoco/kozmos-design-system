@@ -6,7 +6,7 @@ What is drawn over a camera while a person takes a photo: the picture dimmed but
 
 - **Import:** `import { CameraViewfinder } from "@kozmos-ds/react";`
 - **Group:** Core
-- **Platforms:** React and Compose; not linked to Figma yet.
+- **Platforms:** React, SwiftUI and Compose; not linked to Figma yet.
 - **Storybook:** <https://vodoco.github.io/kozmos-design-system/storybook/?path=/docs/core-media-cameraviewfinder--docs>
 
 ## Example

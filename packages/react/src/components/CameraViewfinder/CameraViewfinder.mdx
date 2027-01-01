@@ -52,6 +52,11 @@ Then show the photo on a page of your own, with a way to keep it and a way to ta
 Leave the viewfinder out until your app has permission. When it is refused, or there is no camera, show
 an EmptyState with the way on without one, such as a photo from the device.
 
+## SwiftUI
+
+Give the camera's picture as `feed` and show the part in a `fullScreenCover`, as ScannerViewfinder's
+page says. While it is `busy`, VoiceOver reads the shutter as dimmed.
+
 ## Accessibility
 
 - Every word is yours. `closeLabel` names the close button, and `shutterLabel` is both the shutter's
@@ -120,6 +125,34 @@ defineEmits(["close", "shutter"])
   </div>
 </template>
     `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+// The camera is the app's: it asks for it, starts it, stops it and takes the
+// picture. CameraPicture is its preview layer, filling its frame.
+struct BeaconPhoto<CameraPicture: View>: View {
+    let picture: CameraPicture
+    // You are taking the picture.
+    let busy: Bool
+    let onClose: () -> Void
+    let onShutter: () -> Void
+
+    var body: some View {
+        KozmosCameraViewfinder(
+            title: "Photo of the beacon",
+            closeLabel: "Close the camera without a photo",
+            hint: "Frame the beacon with its label in view.",
+            shutterLabel: busy ? "Taking the photo" : "Take the photo",
+            busy: busy,
+            onShutter: onShutter,
+            onClose: onClose
+        ) {
+            picture
+        }
+    }
+}
+`}
 
     kotlin={`
 import androidx.compose.runtime.Composable

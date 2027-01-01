@@ -6,7 +6,7 @@ What lets the words at the top of a map be read, when the map runs to the screen
 
 - **Import:** `import { MapHeaderScrim } from "@kozmos-ds/react";`
 - **Group:** SDK
-- **Platforms:** React and Compose; not linked to Figma yet.
+- **Platforms:** React, SwiftUI and Compose; not linked to Figma yet.
 - **Storybook:** <https://vodoco.github.io/kozmos-design-system/storybook/?path=/docs/sdk-map-controls-mapheaderscrim--docs>
 
 ## Example

@@ -33,6 +33,16 @@ after your renderer, with the words in `topBar`.
   <Story of={MapHeaderScrimStories.InTheMapShell} />
 </Canvas>
 
+## SwiftUI
+
+A phone's map runs under the status bar, and the header's words start below it. So `height` is
+measured from there, and the blur covers the status bar as well. Put `KozmosMapHeaderScrim` in the
+`ZStack` that holds the map: it stands at its top, whatever the stack aligns.
+
+The blur is the system's ultra-thin material. SwiftUI has no blur that takes a radius, so the 28 and
+the 1.2 above are the system's own there, and it puts in a little tint. The text ink reads at 12:1 or
+better on it.
+
 ## What reads on it
 
 A blur evens a map out, but it doesn't choose the map's colours. Measured over a light and a dark map
@@ -131,6 +141,29 @@ import {
   </KozmosAdaptiveMapShell>
 </template>
     `}
+    swift={`
+import SwiftUI
+import Kozmos
+
+// The map runs to the screen's edge, and the blur lies between it and the
+// header's words, which are in the text ink.
+struct InstallationMap: View {
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            KozmosMapView(mapLabel: "North building, Level 1") {
+                Color.clear // your map renderer
+            }
+            .ignoresSafeArea()
+            KozmosMapHeaderScrim()
+            VStack(alignment: .leading, spacing: KozmosDimensions.primitivesLayoutSpacing50) {
+                KozmosText("North building · Level 1", style: .subheadline)
+                KozmosHeading("Installation", level: .h3, rank: .h2)
+            }
+            .padding(KozmosDimensions.primitivesLayoutSpacing200)
+        }
+    }
+}
+`}
 
     kotlin={`
 import androidx.compose.foundation.layout.Column

@@ -186,14 +186,6 @@
       "BottomSheetClose": "React's closer, Radix's wrapper round the caller's own control: KozmosBottomSheet closes from `isPresented`, which the caller's own control sets, or by its close or a pull down",
       "BottomSheetTrigger": "React's opener, Radix's wrapper round the caller's own control: KozmosBottomSheet opens from `isPresented`, which the caller's own control sets, and that control takes its own `.disabled()`",
       "BrandLoader": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
-      "CameraViewfinder": {
-        "why": "what is drawn over a camera while a person takes a photo: React and Vue build it first, and the phones' is to come",
-        "row": "GAP-246"
-      },
-      "CompletionBurst": {
-        "why": "the moment a long piece of work is done, a mark and its sparks: React and Vue build it first, and the phones' is to come",
-        "row": "GAP-244"
-      },
       "ContextMenuPortal": "Radix's portal, which renders its content into another DOM node (`container`); a native presents its own window or overlay",
       "DensityScope": "decision 82: density is the web's alone, and SwiftUI and Compose stay touch; DensityScope sets it for one region",
       "DialogClose": "React's closer, Radix's wrapper round the caller's own control: KozmosDialog closes from `isPresented`, which the caller's own control sets (its built-in close is `showsCloseButton`)",
@@ -207,15 +199,7 @@
       "ImageField": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "KeyValueList": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "KozmosTheme": "React's compatibility name for DesignConfigProvider (`KozmosTheme(props)` renders `<DesignConfigProvider {...props} />`), which is compared under that name",
-      "LocationPinMove": {
-        "why": "where a thing stood before it was moved, a ring and a line to its pin: React and Vue build it first, and the phones' is to come",
-        "row": "GAP-249"
-      },
       "MapEditToolbar": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
-      "MapHeaderScrim": {
-        "why": "the blur behind the words at the top of a map: React and Vue build it first, and the phones' is to come",
-        "row": "GAP-243"
-      },
       "MenuPortal": "Radix's portal, which renders its content into another DOM node (`container`); a native presents its own window or overlay",
       "OpeningHoursEditor": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "PopoverTrigger": "React's opener, Radix's wrapper round the caller's own control: on SwiftUI the view `.kozmosPopover(isPresented:)` modifies is the anchor, and the caller's own control sets `isPresented` and takes its own `.disabled()`",
@@ -223,14 +207,6 @@
       "PropertyPicker": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "RatingEditor": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "ResizeHandle": "a panel's edge dragged on a wide screen: React and Vue build it first, and whether an iPad's or a tablet's side panel takes one is GAP-530's to say",
-      "ScannerViewfinder": {
-        "why": "what is drawn over a camera while a person scans a code: React and Vue build it first, and the phones' is to come",
-        "row": "GAP-241"
-      },
-      "SignalMeter": {
-        "why": "how strongly a thing is heard now, a bar with its reading: React and Vue build it first, and the phones' is to come",
-        "row": "GAP-242"
-      },
       "ToastProvider": {
         "why": "SwiftUI has no toaster: KozmosToast is one toast the caller presents (`isPresented`), with no queue a product adds toasts to, no region and no limit, so nothing compares React's ToastProvider (GAP-167 says SwiftUI still has no `toast()`)",
         "row": "GAP-464"
@@ -2754,14 +2730,6 @@
     },
     {
       "part": "LocationPin",
-      "prop": "icon",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-240",
-      "why": "React's `icon` stands in for a state's glyph. The phones' pins draw no state yet: `icon` comes with `status`."
-    },
-    {
-      "part": "LocationPin",
       "prop": "openHint",
       "platform": ["ios", "android"],
       "kind": "idiom",
@@ -2775,14 +2743,6 @@
       "kind": "idiom",
       "alias": "isExpanded",
       "why": "SwiftUI's `isExpanded` is the card's open state, with onToggle."
-    },
-    {
-      "part": "LocationPin",
-      "prop": "status",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-240",
-      "why": "React's and Vue's `status` draws a thing with a state, such as a beacon, as a disc in its tone (GAP-240). The web is first: the phones' is to come."
     },
     {
       "part": "MapControlButton",
@@ -5509,16 +5469,7 @@
     {
       "part": "Toast",
       "prop": "onResume",
-      "platform": "ios",
-      "kind": "gap",
-      "row": "GAP-464",
-      "why": "A toast's time runs again by itself, as it stops: the toast's own to do.",
-      "uncertain": "Left to the web when the natives' options were planned (30 Dec 2026); no decision says so yet."
-    },
-    {
-      "part": "Toast",
-      "prop": "onResume",
-      "platform": "android",
+      "platform": ["ios", "android"],
       "kind": "gap",
       "row": "GAP-464",
       "why": "A toast's time runs again by itself, as it stops: the toast's own to do.",
