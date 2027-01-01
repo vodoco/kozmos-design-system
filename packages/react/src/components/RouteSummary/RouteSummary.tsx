@@ -161,7 +161,8 @@ const RouteSummaryNavigation = React.forwardRef<
     // the name (decision 313); at the top of the map shell's panel, in that
     // panel's (decision 316, .kozmos-corner-sheet).
     const hosted = presentation === "hosted";
-    const hasButton = Boolean(onEndRoute || onClose);
+    const closes = Boolean(onClose && !onEndRoute);
+    const hasButton = Boolean(onEndRoute) || closes;
     const corner = hasButton && !hosted;
     const heading = (
       <h2 className={routeSummaryTitleClass(corner, !underName)}>
@@ -180,7 +181,7 @@ const RouteSummaryNavigation = React.forwardRef<
           {...props}
           data-presentation={presentation}
         >
-          <div className={routeSummaryHeadClass(hosted, corner)}>
+          <div className={routeSummaryHeadClass(hosted, corner, closes)}>
             {destinationImage && (
               <DestinationImage key={destinationImage} src={destinationImage} />
             )}
@@ -211,7 +212,7 @@ const RouteSummaryNavigation = React.forwardRef<
                 {endLabel}
               </Button>
             )}
-            {onClose && !onEndRoute && (
+            {closes && (
               <IconButton
                 type="button"
                 className={ROUTE_SETUP_CLOSE_CLASS}

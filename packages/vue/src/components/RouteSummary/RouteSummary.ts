@@ -185,64 +185,75 @@ export const KozmosRouteSummary = defineComponent({
         { class: routeSummaryTitleClass(corner, !underName) },
         destination,
       );
-      return h("div", { class: routeSummaryHeadClass(hosted, corner) }, [
-        destinationImage
-          ? h(KozmosDestinationImage, {
-              key: destinationImage,
-              src: destinationImage,
-            })
-          : null,
-        underName
-          ? h("div", { class: ROUTE_SUMMARY_NAME_ROOM_CLASS }, [
-              heading,
-              status
-                ? h(
-                    "p",
-                    {
-                      class: cn(LIVE_STATUS_CLASS, ROUTE_SUMMARY_STATUS_CLASS),
-                      "data-tone": status.tone,
-                    },
-                    status.text,
-                  )
-                : null,
-              locationText
-                ? h("p", { class: ROUTE_SUMMARY_LOCATION_CLASS }, locationText)
-                : null,
-            ])
-          : heading,
-        ends
-          ? h(
-              KozmosButton,
-              {
-                type: "button",
-                variant: "outline",
-                emotion: "danger",
-                size: "sm",
-                class: ROUTE_SUMMARY_END_CLASS,
-                onClick: end,
-              },
-              () => props.endLabel,
-            )
-          : null,
-        closes
-          ? h(
-              KozmosIconButton,
-              {
-                type: "button",
-                class: ROUTE_SETUP_CLOSE_CLASS,
-                variant: ROUTE_SETUP_CLOSE_VARIANT,
-                emotion: ROUTE_SETUP_CLOSE_EMOTION,
-                "aria-label": props.closeLabel,
-                onClick: () => emit("close"),
-              },
-              () =>
-                h(XClose, {
-                  "aria-hidden": "true",
-                  size: ROUTE_SETUP_CLOSE_ICON_SIZE,
-                }),
-            )
-          : null,
-      ]);
+      return h(
+        "div",
+        { class: routeSummaryHeadClass(hosted, corner, closes) },
+        [
+          destinationImage
+            ? h(KozmosDestinationImage, {
+                key: destinationImage,
+                src: destinationImage,
+              })
+            : null,
+          underName
+            ? h("div", { class: ROUTE_SUMMARY_NAME_ROOM_CLASS }, [
+                heading,
+                status
+                  ? h(
+                      "p",
+                      {
+                        class: cn(
+                          LIVE_STATUS_CLASS,
+                          ROUTE_SUMMARY_STATUS_CLASS,
+                        ),
+                        "data-tone": status.tone,
+                      },
+                      status.text,
+                    )
+                  : null,
+                locationText
+                  ? h(
+                      "p",
+                      { class: ROUTE_SUMMARY_LOCATION_CLASS },
+                      locationText,
+                    )
+                  : null,
+              ])
+            : heading,
+          ends
+            ? h(
+                KozmosButton,
+                {
+                  type: "button",
+                  variant: "outline",
+                  emotion: "danger",
+                  size: "sm",
+                  class: ROUTE_SUMMARY_END_CLASS,
+                  onClick: end,
+                },
+                () => props.endLabel,
+              )
+            : null,
+          closes
+            ? h(
+                KozmosIconButton,
+                {
+                  type: "button",
+                  class: ROUTE_SETUP_CLOSE_CLASS,
+                  variant: ROUTE_SETUP_CLOSE_VARIANT,
+                  emotion: ROUTE_SETUP_CLOSE_EMOTION,
+                  "aria-label": props.closeLabel,
+                  onClick: () => emit("close"),
+                },
+                () =>
+                  h(XClose, {
+                    "aria-hidden": "true",
+                    size: ROUTE_SETUP_CLOSE_ICON_SIZE,
+                  }),
+              )
+            : null,
+        ],
+      );
     };
 
     const navigation = (destination: string) => {

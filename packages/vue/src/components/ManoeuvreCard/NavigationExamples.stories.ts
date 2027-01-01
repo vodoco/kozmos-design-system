@@ -328,13 +328,22 @@ const PhoneNavigation = defineComponent({
       );
     const rail = () =>
       h(KozmosRouteProgressRail, {
-        progress: phone.travelledMetres / routeMetres,
+        // With no live position, the whole route and nobody on it.
+        ...(props.located
+          ? {
+              progress: phone.travelledMetres / routeMetres,
+              activeLeg: {
+                start: legMetres.start / routeMetres,
+                end: legMetres.end / routeMetres,
+              },
+              activeWaypointId: step.id,
+            }
+          : {
+              progress: 0,
+              activeLeg: { start: 0, end: 1 },
+              positionMode: "static" as const,
+            }),
         motion: "directional",
-        activeLeg: {
-          start: legMetres.start / routeMetres,
-          end: legMetres.end / routeMetres,
-        },
-        activeWaypointId: step.id,
         appearance: "gradient",
         waypoints: [
           {
@@ -351,7 +360,7 @@ const PhoneNavigation = defineComponent({
           },
         ],
         type: step.type,
-        label: phone.progress,
+        label: props.located ? phone.progress : labels.panel,
       });
     const summary = () =>
       h(
@@ -369,7 +378,7 @@ const PhoneNavigation = defineComponent({
               }
             : { onClose: () => undefined }),
         },
-        props.located ? { progress: () => [rail()] } : {},
+        { progress: () => [rail()] },
       );
     // While navigating the bottom-start corner is step-free alone, and the
     // end the floors (decision 233's screen).

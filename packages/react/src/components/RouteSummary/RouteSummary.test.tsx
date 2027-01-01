@@ -487,6 +487,9 @@ describe("RouteSummary", () => {
         const close = screen.getByRole("button", { name: "Close directions" });
         expect(close.parentElement!.lastElementChild).toBe(close);
         expect(close).toHaveClass("kozmos-corner-end");
+        // Black in the pale edge, as a place's close (decision 303); End, in
+        // the danger outline, keeps its own.
+        expect(close.closest(".kozmos-place-actions")).not.toBeNull();
         fireEvent.click(close);
         expect(onClose).toHaveBeenCalledTimes(1);
         rerender(
@@ -510,6 +513,9 @@ describe("RouteSummary", () => {
         expect(
           screen.getAllByRole("button").map((button) => button.textContent),
         ).toEqual(["End"]);
+        expect(
+          screen.getByRole("button").closest(".kozmos-place-actions"),
+        ).toBeNull();
         unmount();
       }
     });

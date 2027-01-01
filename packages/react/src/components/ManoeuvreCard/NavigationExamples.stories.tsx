@@ -335,34 +335,41 @@ function PhoneNavigation({
                 }
               : { onClose: () => undefined })}
             progress={
-              located && (
-                <RouteProgressRail
-                  progress={phone.travelledMetres / phone.routeMetres}
-                  motion="directional"
-                  activeLeg={{
-                    start: phone.legMetres.start / phone.routeMetres,
-                    end: phone.legMetres.end / phone.routeMetres,
-                  }}
-                  activeWaypointId={step.id}
-                  appearance="gradient"
-                  waypoints={[
-                    {
-                      id: step.id,
-                      position: phone.legMetres.end / phone.routeMetres,
-                      type: step.type,
-                      label: step.instruction,
-                    },
-                    {
-                      id: "destination",
-                      position: 1,
-                      type: "destination",
-                      label: phone.destination,
-                    },
-                  ]}
-                  type={step.type}
-                  label={phone.progress}
-                />
-              )
+              <RouteProgressRail
+                // With no live position, the whole route and nobody on it.
+                {...(located
+                  ? {
+                      progress: phone.travelledMetres / phone.routeMetres,
+                      activeLeg: {
+                        start: phone.legMetres.start / phone.routeMetres,
+                        end: phone.legMetres.end / phone.routeMetres,
+                      },
+                      activeWaypointId: step.id,
+                    }
+                  : {
+                      progress: 0,
+                      activeLeg: { start: 0, end: 1 },
+                      positionMode: "static",
+                    })}
+                motion="directional"
+                appearance="gradient"
+                waypoints={[
+                  {
+                    id: step.id,
+                    position: phone.legMetres.end / phone.routeMetres,
+                    type: step.type,
+                    label: step.instruction,
+                  },
+                  {
+                    id: "destination",
+                    position: 1,
+                    type: "destination",
+                    label: phone.destination,
+                  },
+                ]}
+                type={step.type}
+                label={located ? phone.progress : labels.panel}
+              />
             }
           />,
           itinerary,
