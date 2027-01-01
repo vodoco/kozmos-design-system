@@ -6,6 +6,8 @@ Kozmos is consumed from this repository's `packages/android` source as an Androi
 
 Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
 
+- **`KozmosMapInfoPanel`'s close is black in the pale edge**, as a place's and the assistant's are, its cross at 20. It was a blue cross at
+  24 with no edge. It stands where it did, and its `button_clicked` says `outline` and `neutral`.
 - **A long name in a list takes up to three lines** (decision 352, GAP-669) in `KozmosListbox`, `KozmosCombobox`, `KozmosMultiSelect` and a
   route's places, then ends in "…". It was cut at one, through a letter and with no "…", and so was a `description`, which now ends in one too.
   What stands at the row's end, `trailing`, stays there. A word wider than its line ends in "…" on that line, as on the web, and the words

@@ -4015,7 +4015,7 @@
     overflow-wrap: anywhere;
   }
   .kozmos-map-info-heading {
-    padding-inline-end: 2.5rem;
+    padding-inline-end: 3rem; /* 12 clear of the close's edge. */
   }
   .kozmos-map-info-close {
     position: absolute;

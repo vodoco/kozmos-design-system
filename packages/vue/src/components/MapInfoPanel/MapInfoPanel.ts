@@ -15,6 +15,8 @@ import {
   MAP_INFO_ANSWER_CLASS,
   MAP_INFO_BRAND_CLASS,
   MAP_INFO_CLOSE_CLASS,
+  MAP_INFO_CLOSE_ICON_SIZE,
+  MAP_INFO_CLOSE_LOOK,
   MAP_INFO_CREDITS_CLASS,
   MAP_INFO_EXTRA_CLASS,
   MAP_INFO_FAQ_CLASS,
@@ -169,12 +171,15 @@ export const KozmosMapInfoPanel = defineComponent({
                 KozmosButton,
                 {
                   ref: setCloseButton,
-                  variant: "ghost",
-                  size: "icon",
+                  ...MAP_INFO_CLOSE_LOOK,
                   "aria-label": props.closeLabel,
                   onClick: () => emit("close"),
                 },
-                () => h(XClose, { "aria-hidden": "true" }),
+                () =>
+                  h(XClose, {
+                    "aria-hidden": "true",
+                    size: MAP_INFO_CLOSE_ICON_SIZE,
+                  }),
               ),
             ]),
             h("div", { class: MAP_INFO_HEADING_CLASS }, [

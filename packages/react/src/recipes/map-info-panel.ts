@@ -12,7 +12,18 @@ import { safeHref } from "./safe-href";
 
 /** The panel, a `<section>`, before a caller's classes. */
 export const MAP_INFO_PANEL_CLASS = "kozmos-map-info-panel";
-export const MAP_INFO_CLOSE_CLASS = "kozmos-map-info-close";
+/**
+ * The close: a place's and the assistant's (decision 319), black in the pale
+ * edge, which `kozmos-place-actions` gives its button.
+ */
+export const MAP_INFO_CLOSE_CLASS =
+  "kozmos-map-info-close kozmos-place-actions";
+export const MAP_INFO_CLOSE_LOOK = {
+  emotion: "neutral",
+  variant: "outline",
+  size: "icon",
+} as const;
+export const MAP_INFO_CLOSE_ICON_SIZE = 20;
 export const MAP_INFO_HEADING_CLASS = "kozmos-map-info-heading";
 export const MAP_INFO_BRAND_CLASS = "kozmos-map-info-brand";
 export const MAP_INFO_TITLE_CLASS = "m-0 text-xl font-semibold text-foreground";

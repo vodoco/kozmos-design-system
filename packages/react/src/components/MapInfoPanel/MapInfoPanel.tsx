@@ -12,6 +12,8 @@ import {
   MAP_INFO_ANSWER_CLASS,
   MAP_INFO_BRAND_CLASS,
   MAP_INFO_CLOSE_CLASS,
+  MAP_INFO_CLOSE_ICON_SIZE,
+  MAP_INFO_CLOSE_LOOK,
   MAP_INFO_CREDITS_CLASS,
   MAP_INFO_EXTRA_CLASS,
   MAP_INFO_FAQ_CLASS,
@@ -132,12 +134,11 @@ export const MapInfoPanel = React.forwardRef<HTMLElement, MapInfoPanelProps>(
           <div className={MAP_INFO_CLOSE_CLASS}>
             <Button
               ref={closeButtonRef}
-              variant="ghost"
-              size="icon"
+              {...MAP_INFO_CLOSE_LOOK}
               aria-label={closeLabel}
               onClick={onClose}
             >
-              <XClose aria-hidden="true" />
+              <XClose aria-hidden="true" size={MAP_INFO_CLOSE_ICON_SIZE} />
             </Button>
           </div>
           <div className={MAP_INFO_HEADING_CLASS}>
