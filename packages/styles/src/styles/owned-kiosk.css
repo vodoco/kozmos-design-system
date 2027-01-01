@@ -94,7 +94,7 @@
     display: grid;
     place-items: center;
     border: 0;
-    border-radius: calc((var(--semantics-radius-panel) - 12) * 1px);
+    border-radius: calc(var(--semantics-radius-panel) * 1px - 12px);
     padding: 0;
     --kz-fill: color-mix(
       in srgb,
