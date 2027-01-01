@@ -2771,10 +2771,10 @@
     {
       "part": "LocationPin",
       "prop": "icon",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-240",
-      "why": "React's `icon` stands in for a state's glyph. The phones' pins draw no state yet: `icon` comes with `status`."
+      "why": "React's `icon` stands in for a state's glyph. Android's pin draws no state yet: `icon` comes with `status`."
     },
     {
       "part": "LocationPin",
@@ -2795,10 +2795,10 @@
     {
       "part": "LocationPin",
       "prop": "status",
-      "platform": ["ios", "android"],
+      "platform": "android",
       "kind": "gap",
       "row": "GAP-240",
-      "why": "React's and Vue's `status` draws a thing with a state, such as a beacon, as a disc in its tone (GAP-240). The web is first: the phones' is to come."
+      "why": "React's and Vue's `status` draws a thing with a state, such as a beacon, as a disc in its tone (GAP-240). The web and iOS are first: Android's is to come."
     },
     {
       "part": "MapControlButton",
