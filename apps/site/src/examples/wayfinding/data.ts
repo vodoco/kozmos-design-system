@@ -5,7 +5,6 @@
  * from a routing service; the shapes are the SDK's.
  */
 import type { DirectionType } from "@kozmos-ds/react";
-import type { RouteOptionPresentation } from "@kozmos-ds/product-contracts";
 import { floorLabel, floors, places, type Place } from "../venue-explorer/data";
 
 export { floorLabel, floors, places, type Place };
@@ -23,8 +22,9 @@ export interface RouteStep {
 }
 
 export interface PlannedRoute {
-  option: RouteOptionPresentation;
   steps: readonly RouteStep[];
+  durationLabel: string;
+  distanceLabel: string;
 }
 
 /** Fixed points of the building, in percent of the map: the same on every floor. */
@@ -134,46 +134,18 @@ function minutes(total: number) {
   return `${Math.max(1, Math.round(total / 60))} min`;
 }
 
-/** The routes a place can be reached by, as the SDK presents them. */
-export function routesTo(place: Place): PlannedRoute[] {
-  const planned = (["quickest", "step-free"] as const).map((preference) => {
-    const steps = stepsTo(place, preference);
-    const total = secondsFor(steps, preference);
-    const metres = steps.reduce((sum, step) => sum + step.distanceMetres, 0);
-    return {
-      option: {
-        id: preference,
-        label: preference === "quickest" ? "Quickest" : "Step-free",
-        durationSeconds: total,
-        durationLabel: minutes(total),
-        distanceMetres: metres,
-        distanceLabel: `${metres} m`,
-        preference,
-        selected: preference === "quickest",
-        available: true,
-      } satisfies RouteOptionPresentation,
-      steps,
-    };
-  });
-  const terrace = planned[0];
-  return [
-    ...planned,
-    {
-      option: {
-        id: "terrace",
-        label: "Via the terrace",
-        durationSeconds: terrace.option.durationSeconds + 240,
-        durationLabel: minutes(terrace.option.durationSeconds + 240),
-        distanceMetres: terrace.option.distanceMetres + 180,
-        distanceLabel: `${terrace.option.distanceMetres + 180} m`,
-        preference: "custom",
-        selected: false,
-        available: false,
-        warning: "The terrace is closed for the season.",
-      },
-      steps: terrace.steps,
-    },
-  ];
+/** The route to a place, with its time and its length in words. */
+export function routeTo(
+  place: Place,
+  preference: Preference = "quickest",
+): PlannedRoute {
+  const steps = stepsTo(place, preference);
+  const metres = steps.reduce((sum, step) => sum + step.distanceMetres, 0);
+  return {
+    steps,
+    durationLabel: minutes(secondsFor(steps, preference)),
+    distanceLabel: `${metres} m`,
+  };
 }
 
 /** The time of day the route would end, from now. */

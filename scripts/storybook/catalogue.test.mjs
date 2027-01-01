@@ -112,3 +112,26 @@ test("a part the SDK does not have yet says so first, on its page and in its sou
   assert.ok(notInTheSdkYet.length > 0);
   assert.deepEqual(unmarked, []);
 });
+
+test("no example screen uses a part the SDK does not have yet", () => {
+  const uses = [
+    "apps/docs/stories/examples",
+    "apps/site/src",
+    "apps/Playground.swiftpm/Sources",
+  ].flatMap((directory) => {
+    const files = fs
+      .readdirSync(new URL(directory, root), { recursive: true })
+      .filter((file) => /\.(tsx?|mdx|swift)$/.test(file));
+    assert.ok(files.length > 0, directory);
+    return files.flatMap((file) => {
+      const source = fs.readFileSync(
+        new URL(path.posix.join(directory, file), root),
+        "utf8",
+      );
+      return notInTheSdkYet
+        .filter((name) => new RegExp(`\\b(?:Kozmos)?${name}\\b`).test(source))
+        .map((name) => `${directory}/${file}: ${name}`);
+    });
+  });
+  assert.deepEqual(uses, []);
+});

@@ -42,7 +42,7 @@ import {
   venueName,
   type Place,
 } from "../venue-explorer/data";
-import { dotsOn, entrance, routesTo } from "../wayfinding/data";
+import { dotsOn, entrance, routeTo } from "../wayfinding/data";
 
 /** A kiosk speaks to one person at a time: after this long alone, it rests. */
 const IDLE_SECONDS = 45;
@@ -93,7 +93,7 @@ export default function KioskDirectory() {
 
   const category = categoryFor(categoryId);
   const selected = places.find((place) => place.poi.id === selectedId);
-  const route = selected && routing ? routesTo(selected)[0] : undefined;
+  const route = selected && routing ? routeTo(selected) : undefined;
 
   const results = useMemo(
     () =>
@@ -285,8 +285,8 @@ export default function KioskDirectory() {
           <Stack gap={4}>
             <RouteSummary
               state="preview"
-              etaText={route.option.durationLabel}
-              distanceText={route.option.distanceLabel}
+              etaText={route.durationLabel}
+              distanceText={route.distanceLabel}
               transportModeIcon={<Icon name="user-01" size="sm" />}
               startNavigationLabel="Send to my phone"
               onStartNavigation={() => setSending(true)}

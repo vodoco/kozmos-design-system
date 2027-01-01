@@ -230,5 +230,4 @@ Itinerary's endpoint Change actions (GAP-104) were released in 0.10.0. The broad
 backlog still includes a Figma drawing of RouteSummary's navigation layout, its actions and its
 route preview, with Code Connect for them (what remains of GAP-110 and GAP-111), and renderer
 styling ownership. RouteSummary's `actions` and its route preview (no End, with `locationText`) are
-released in 0.10.0 (decision 57); the examples still use the earlier preview and setup
-components.
+released in 0.10.0 (decision 57).

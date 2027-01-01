@@ -2133,7 +2133,7 @@ test.describe("home layout", () => {
     const cards = page.locator(".site-example-card");
     await expect(cards).toHaveCount(3);
     for (const [title, tagline] of [
-      ["Wayfinding", /^Choose a place, compare the quickest/],
+      ["Wayfinding", /^Choose a place and walk there/],
       ["Phone search sheet", /^A phone’s map screen: search or browse/],
       ["Operations dashboard", /^The venues console: facts across/],
     ] as const) {
@@ -2681,7 +2681,6 @@ test.describe("design-system gaps, measured", () => {
           .getByRole("button", { name: /Bookshop/ })
           .first()
           .click();
-        await canvas.getByRole("button", { name: "Start" }).click();
       }
       const inside =
         name === "top bar"
@@ -3565,7 +3564,6 @@ test.describe("every example", () => {
           .click();
         if (!phone) {
           // A desktop draws no guidance, and keeps the button (decision 351).
-          await page.getByRole("button", { name: "Show route" }).click();
           await expect(
             shell.locator("aside").getByText("Head towards the atrium"),
           ).toBeVisible();
@@ -3573,7 +3571,6 @@ test.describe("every example", () => {
           continue;
         }
         // While the visitor walks, the guidance has the top to itself.
-        await page.getByRole("button", { name: "Start" }).click();
         await expect(
           shell.getByText("Head towards the atrium").first(),
         ).toBeVisible();
@@ -3740,9 +3737,6 @@ test.describe("every example", () => {
       .getByRole("button", { name: /Bookshop/ })
       .first()
       .click();
-    await expect(example.getByRole("button", { name: "Start" })).toBeVisible();
-    await read("wayfinding, a route");
-    await example.getByRole("button", { name: "Start" }).click();
     await expect(
       example.getByText("Head towards the atrium").first(),
     ).toBeVisible();
@@ -4118,13 +4112,14 @@ test.describe("wayfinding example", () => {
       const points = page.locator(".ex-way-points > *");
       await expectListUnderSearch(page, points);
       expect(await clippedEdges(page)).toEqual([]);
-      // Back from the route options, focus returns to the list; focusing it
-      // must not scroll its padding away.
+      // The route closed, focus returns to the list; focusing it must not
+      // scroll its padding away.
+      const leave = width === 1280 ? "Close directions" : "End";
       await example
         .getByRole("button", { name: /Bookshop/ })
         .first()
         .click();
-      await example.getByRole("button", { name: "Back" }).click();
+      await example.getByRole("button", { name: leave }).click();
       await expect(
         example.getByRole("region", { name: "Where to?" }),
       ).toBeFocused();
@@ -4138,18 +4133,12 @@ test.describe("wayfinding example", () => {
         .getByRole("button", { name: /Bookshop/ })
         .first()
         .click();
-      const desktop = width === 1280;
-      await example
-        .getByRole("button", { name: desktop ? "Show route" : "Start" })
-        .click();
       const summary = example.locator(".ex-way-stack > *").first();
       const inset = await panelInset(page, summary);
       expect(inset.side, "in from the panel's side").toBe(17);
       expect(inset.top, "as far from its top, grip or none").toBe(17);
       const end = await cornerButton(
-        summary.getByRole("button", {
-          name: desktop ? "Close directions" : "End",
-        }),
+        summary.getByRole("button", { name: leave }),
       );
       expect(end.top, "the button, from the panel's top").toBe(9);
       expect(end.side, "the button, as far from its side").toBe(9);
@@ -4184,9 +4173,6 @@ test.describe("wayfinding example", () => {
       .getByRole("button", { name: /Bookshop/ })
       .first()
       .click();
-    await nobody("choosing the way");
-    await expect(stepFree).toBeVisible();
-    await example.getByRole("button", { name: "Show route" }).click();
     await nobody("the route");
     await expect(stepFree).toBeVisible();
     await expect(panel.getByText("Head towards the atrium")).toBeVisible();
@@ -4195,14 +4181,20 @@ test.describe("wayfinding example", () => {
     ).toBeVisible();
     await expect(panel.locator("[aria-current]")).toHaveCount(0);
     expect(await axeViolations(page)).toEqual([]);
-    // Change, beside To, is the way to another place.
+    // Step-free, on the map, draws the other way in the panel.
+    await stepFree.click();
+    await expect(panel.getByText("Turn left for the lifts")).toBeVisible();
+    await expect(panel.getByText("Turn right for the escalators")).toHaveCount(
+      0,
+    );
+    // Change, beside To, is the way to another place, and it stays step-free.
     await panel.getByRole("button", { name: "Change To" }).click();
     await expect(panel.getByPlaceholder("Where to?")).toHaveValue("Bookshop");
     await panel
       .getByRole("button", { name: /Bookshop/ })
       .first()
       .click();
-    await example.getByRole("button", { name: "Show route" }).click();
+    await expect(panel.getByText("Turn left for the lifts")).toBeVisible();
     await panel.getByRole("button", { name: "Close directions" }).click();
     await expect(example.getByText("11 places")).toBeVisible();
   });
@@ -4242,7 +4234,6 @@ test.describe("wayfinding example", () => {
     await stepFree.click();
     await expect(stepFree).toHaveAccessibleName("Step-free, On");
     await expect(stepFree).toHaveAttribute("aria-pressed", "true");
-    await expect(example.getByText("Step-free selected")).toBeAttached();
     // Saying "Step-free / On", it widens towards the map, and the floor
     // selector, across it, stays where it was.
     await expect(stepFree).toHaveAttribute("data-presentation", "labelled");
@@ -4253,11 +4244,10 @@ test.describe("wayfinding example", () => {
     expect((await floors.boundingBox())?.x).toBeCloseTo(rest?.x ?? -1, 0);
     await stepFree.click();
     await expect(stepFree).toHaveAccessibleName("Step-free, Off");
-    await expect(example.getByText("Quickest selected")).toBeAttached();
 
-    // Walking the step-free route, the control still says so.
+    // A step on, the control still says which route is walked.
     await stepFree.click();
-    await example.getByRole("button", { name: "Start" }).click();
+    await example.getByRole("button", { name: "Next step" }).click();
     await expect(
       controls.getByRole("button", { name: "Step-free, On" }),
     ).toBeVisible();
@@ -4272,7 +4262,7 @@ test.describe("wayfinding example", () => {
     ).toHaveCount(0);
   });
 
-  test("choose a place, compare the routes, walk the step-free one and rate it", async ({
+  test("choose a place, walk its route, step-free from the map, and rate it", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 834, height: 1194 });
@@ -4295,20 +4285,9 @@ test.describe("wayfinding example", () => {
       .first()
       .click();
 
-    // Preview: quickest and step-free, and one route that is not available.
-    await expect(example.getByText("Via the terrace")).toBeVisible();
-    await expect(
-      example.getByText("The terrace is closed for the season."),
-    ).toBeVisible();
-    // The route option, not the step-free control over the map (#143).
-    await example
-      .getByRole("complementary", { name: "Route options" })
-      .getByText("Step-free", { exact: true })
-      .click();
-    await expect(example.getByText("Step-free selected")).toBeAttached();
-    await example.getByRole("button", { name: "Start" }).click();
-
-    // Walking: the manoeuvre card, the summary with its rail, the announcer.
+    // Walking, at once: the manoeuvre card, the summary with its rail, the
+    // announcer. Step-free is a button on the map.
+    await example.getByRole("button", { name: "Step-free, Off" }).click();
     await expect(
       example.getByText("Head towards the atrium").first(),
     ).toBeVisible();

@@ -203,7 +203,7 @@ try {
         await close.press("Escape");
         await dialog.waitFor({ state: "hidden" });
         await page.waitForFunction(
-          () => document.activeElement?.textContent === "Continue",
+          () => document.activeElement?.textContent === "Show route",
         );
         assert.equal(
           await page.getByText("North terminal lobby", { exact: true }).count(),
@@ -299,7 +299,7 @@ try {
       await page.getByText("Current position", { exact: true }).waitFor();
       assert.equal(
         await page
-          .getByRole("button", { name: "Continue", exact: true })
+          .getByRole("button", { name: "Show route", exact: true })
           .isEnabled(),
         true,
       );
@@ -337,7 +337,7 @@ try {
       );
       assert.equal(
         await page
-          .getByRole("button", { name: "Continue", exact: true })
+          .getByRole("button", { name: "Show route", exact: true })
           .isDisabled(),
         true,
       );
@@ -356,7 +356,7 @@ try {
       );
       assert.equal(
         await page
-          .getByRole("button", { name: "Continue", exact: true })
+          .getByRole("button", { name: "Show route", exact: true })
           .isEnabled(),
         true,
       );
@@ -425,7 +425,9 @@ try {
         null,
         { timeout: 3000 },
       );
-      await page.getByRole("button", { name: "Continue", exact: true }).click();
+      await page
+        .getByRole("button", { name: "Show route", exact: true })
+        .click();
       await page.getByRole("button", { name: "Cancel calculation" }).click();
       assert.equal(
         await page
@@ -433,16 +435,16 @@ try {
           .count(),
         0,
       );
-      await page.getByRole("button", { name: "Continue", exact: true }).click();
+      await page
+        .getByRole("button", { name: "Show route", exact: true })
+        .click();
       await page
         .getByRole("button", { name: "Deliver calculated route" })
         .click();
       if (width >= 1024) {
-        // A desktop has no live position: no turn, no walk to end and no
-        // arrival, and every step in the panel (decisions 338 and 351).
-        await page
-          .getByRole("button", { name: "Show route", exact: true })
-          .click();
+        // The route is shown as soon as it is calculated. A desktop has no live
+        // position: no turn, no walk to end and no arrival, and every step in
+        // the panel (decisions 338 and 351).
         const panel = page.getByRole("complementary", { name: "Journey" });
         const close = panel.getByRole("button", { name: "Close directions" });
         await close.waitFor();
@@ -477,19 +479,12 @@ try {
           await page
             .getByRole("button", { name: `Cancel ${name}`, exact: true })
             .click();
-          for (const next of [
-            "Continue",
-            "Deliver calculated route",
-            "Show route",
-          ])
+          for (const next of ["Show route", "Deliver calculated route"])
             await page.getByRole("button", { name: next, exact: true }).click();
           await close.waitFor();
         }
         await close.click();
       } else {
-        await page
-          .getByRole("button", { name: "Start navigation", exact: true })
-          .click();
         await page
           .getByRole("button", { name: "Report 100% progress" })
           .click();

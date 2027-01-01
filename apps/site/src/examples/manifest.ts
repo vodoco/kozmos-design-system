@@ -29,11 +29,11 @@ export const examples: readonly ExampleEntry[] = [
     slug: "wayfinding",
     featured: true,
     tagline:
-      "Choose a place, compare the quickest and the step-free route, and walk it step by step, floor by floor.",
+      "Choose a place and walk there step by step, floor by floor, by the quickest way or a step-free one.",
     title: "Wayfinding",
     kind: "app",
     summary:
-      "Directions through the shopping centre, as the SDK presents them: choose a place, compare the quickest and the step-free route, then walk it step by step with the manoeuvre card, the summary, the progress rail and the announcer, and rate it on arrival. A desktop has no live position, so there the route is read, with every step in the panel. While a route is shown, the step-free control takes the location control’s place on the map. The route is drawn by hand: Kozmos lays out around a map engine and does not draw one.",
+      "Directions through the shopping centre, as the SDK presents them: choose a place and its route is shown at once; walk it step by step with the manoeuvre card, the summary, the progress rail and the announcer, and rate it on arrival. A desktop has no live position, so there the route is read, with every step in the panel. While a route is shown, the step-free control takes the location control’s place on the map, and asks for the step-free route or the quickest. The route is drawn by hand: Kozmos lays out around a map engine and does not draw one.",
     gaps: [
       "GAP-17 · The map shell’s panel is an aside, a landmark that should not sit inside the page’s main.",
       "GAP-33 · Kozmos has no token for the route line a map engine draws; the dots that stand in for it take the theme’s colour.",

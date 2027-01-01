@@ -14,7 +14,6 @@ import {
   Itinerary,
   ManoeuvreCard,
   RouteLocationField,
-  RoutePreviewPanel,
   RouteProgressRail,
   RouteSetupPanel,
   RouteSummary,
@@ -205,7 +204,7 @@ function NavigationJourney({
     <RouteSetupPanel
       ready={!editingPoint && !!state.origin && !!state.destination}
       pending={pending}
-      continueLabel={pending ? "Calculating step-free route…" : "Continue"}
+      continueLabel={pending ? "Calculating step-free route…" : "Show route"}
       closeLabel={pending ? "Cancel calculation" : "Close route setup"}
       onContinue={calculate}
       onClose={() => {
@@ -386,30 +385,6 @@ function NavigationJourney({
                 </Button>
               </RouteSetupPanel>
             )}
-            {state.phase === "preview" && state.route && (
-              <RoutePreviewPanel
-                destinationName={state.destination?.label ?? ""}
-                status="ready"
-                backLabel="Edit route points"
-                continueLabel={desktop ? "Show route" : "Start navigation"}
-                onBack={() => dispatch({ type: "cancel" })}
-                onOptionSelect={() => {}}
-                onContinue={() => dispatch({ type: "start" })}
-                options={[
-                  {
-                    id: state.route.id,
-                    label: "Step-free",
-                    preference: "step-free",
-                    available: true,
-                    selected: true,
-                    durationSeconds: 360,
-                    durationLabel: "6 min",
-                    distanceMetres: 220,
-                    distanceLabel: "220 m",
-                  },
-                ]}
-              />
-            )}
             {navigation && (
               <RouteSummary
                 destination={state.destination?.label ?? ""}
@@ -492,7 +467,7 @@ function NavigationJourney({
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             // The action determines the surviving screen. Never steal browse focus
-            // or try to focus a disabled Continue while a retry is calculating.
+            // or try to focus a disabled Show route while a retry is calculating.
             requestAnimationFrame(() => {
               const buttons =
                 panelRef.current?.querySelectorAll<HTMLButtonElement>(
