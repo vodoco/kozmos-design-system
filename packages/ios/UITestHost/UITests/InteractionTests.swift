@@ -3854,6 +3854,56 @@ final class InteractionTests: XCTestCase {
         }
     }
 
+    // MARK: GAP-241 and GAP-246: what is drawn over a camera
+
+    /// The brightness, 0 to 255, in the middle of a 4 by 4 at a point.
+    private func brightness(at x: CGFloat, _ y: CGFloat) -> Int {
+        let found = Self.brightness(app.screenshot().image, in: CGRect(x: x - 2, y: y - 2, width: 4, height: 4), pointsWide: app.frame.width)
+        return found.isEmpty ? -1 : found.sorted()[found.count / 2]
+    }
+
+    /// The wall is 89 of 255, so 49 under the dimming: to the screen's top and
+    /// bottom edges, under the status bar and the home indicator, and clear in
+    /// the square. The close and the action take their taps, and a code that
+    /// is read changes the hint and not the square's place.
+    func testAScannerDimsTheWholeScreenRoundItsSquareAndItsButtonsTakeTaps() {
+        for arguments in [[], ["-dark", "-rtl"]] {
+            launch("scanner-viewfinder", arguments: arguments)
+            let close = app.buttons["Close the scanner"], square = app.images["Hold the code inside the square"]
+            XCTAssertTrue(close.waitForExistence(timeout: 3))
+            XCTAssertEqual(square.frame.width, 250, accuracy: 0.5)
+            XCTAssertEqual(square.frame.midX, app.frame.midX, accuracy: 0.5)
+            for y in [4, app.frame.height - 4, square.frame.minY - 12] {
+                XCTAssertEqual(brightness(at: 40, y), 49, accuracy: 4, "\(arguments): not dimmed at \(y)")
+            }
+            XCTAssertEqual(brightness(at: square.frame.minX + 30, square.frame.midY), 89, accuracy: 4, "\(arguments): the square is dimmed")
+            assertTouchTarget(close)
+            XCTAssertEqual(close.frame.midX < app.frame.midX, arguments.isEmpty, "\(arguments): the close is not at the start")
+            close.tap()
+            let before = square.frame
+            app.buttons["Enter a code instead"].tap()
+            received("close|action")
+            XCTAssertTrue(app.staticTexts["Code found."].waitForExistence(timeout: 3))
+            XCTAssertEqual(square.frame, before, "\(arguments): the square moved")
+            app.terminate()
+        }
+    }
+
+    /// In a box too low for it all, it scrolls to the action.
+    func testAScannerInALowBoxScrollsToItsAction() {
+        launch("scanner-viewfinder-low", arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])
+        let square = app.images["Hold the code inside the square"], action = app.buttons["Enter a code instead"]
+        XCTAssertTrue(square.waitForExistence(timeout: 3))
+        XCTAssertEqual(square.frame.width, 90, accuracy: 0.5)
+        let before = square.frame.midY, middle = app.frame.midY
+        XCTAssertGreaterThan(action.frame.maxY, middle + 150, "it all fits, so this scrolls nothing")
+        for _ in 0..<3 where action.frame.maxY > middle + 150 { square.swipeUp() }
+        afterTouch { action.frame.maxY < middle + 150 }
+        XCTAssertLessThan(square.frame.midY, before - 10)
+        action.tap()
+        received("action")
+    }
+
     // MARK: GAP-324: a dot on the control to press
 
     /// Whether the dot is on the corner of the control, by its middle: theme

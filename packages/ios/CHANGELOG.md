@@ -22,6 +22,10 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **`KozmosCompletionBurst`** (GAP-244) is the moment a long piece of work is done: a mark in the success colours, with
     a tick or your `icon`, and sparks that fly out from it once. It is still where motion is reduced. VoiceOver never
     meets it: say what is done in your own words.
+  - **`KozmosScannerViewfinder`** (GAP-241) is what is drawn over a camera while a person scans a code: the picture dimmed
+    but for a clear square of 250, a close button and a title, and a card with a hint and one action. Your app opens the
+    camera, gives its picture as `feed`, reads the code and passes `detected`. It runs to the screen's edges. At the
+    largest text the square grows smaller first, then it all scrolls.
 - **The assistant says what it is doing** (GAP-619). `KozmosAIMessage(status: .streaming, activity: "Looking through this
 building")`, new: until the reply's first word is here the bubble holds those words, with a light in the assistant's
   colours passing over them from the reading side. They are plain and still under Reduce Motion, and from the first word

@@ -25,7 +25,7 @@ struct InteractionHost: App {
 /// Parts that reach the screen's edges: the fixture is the whole screen, with
 /// what it was told small at its foot. "-dark" and "-rtl" after any of them.
 private struct WholeScreenFixture: View {
-    static let scenarios = ["map-header-scrim"]
+    static let scenarios = ["map-header-scrim", "scanner-viewfinder"]
     let scenario: String
     @State private var events: [String] = []
 
@@ -43,7 +43,11 @@ private struct WholeScreenFixture: View {
     }
 
     @ViewBuilder private var fixture: some View {
-        MapHeaderScrimFixture(scenario: scenario) { events.append($0) }
+        if scenario.hasPrefix("map-header-scrim") {
+            MapHeaderScrimFixture(scenario: scenario) { events.append($0) }
+        } else {
+            ViewfinderFixture(scenario: scenario) { events.append($0) }
+        }
     }
 }
 
@@ -102,6 +106,42 @@ private struct MapHeaderScrimFixture: View {
                 }
             }
         }
+    }
+}
+
+/// A viewfinder over a wall, a stand-in for the camera's picture: "-white" a
+/// white one, "-low" in a box 300 tall. Its action finds a code.
+private struct ViewfinderFixture: View {
+    let scenario: String
+    let record: (String) -> Void
+    @State private var detected = false
+
+    private var wall: some View {
+        let white = scenario.hasSuffix("-white")
+        return ZStack {
+            Color(white: white ? 1 : 0.35)
+            Rectangle().fill(Color(white: white ? 0.9 : 0.25)).frame(width: 3)
+            RoundedRectangle(cornerRadius: 16).fill(Color(white: 0.85)).frame(width: 110, height: 110)
+        }
+    }
+
+    private var scanner: some View {
+        KozmosScannerViewfinder(
+            title: "Scan a code", closeLabel: "Close the scanner", frameLabel: "Hold the code inside the square",
+            hint: detected ? "Code found." : "Point the camera at the code on the wall.", detected: detected,
+            onClose: { record("close") }
+        ) {
+            wall
+        } action: {
+            KozmosButton(detected ? "Scan another" : "Enter a code instead", variant: .link) {
+                record("action")
+                detected.toggle()
+            }
+        }
+    }
+
+    var body: some View {
+        if scenario.hasSuffix("-low") { scanner.frame(height: 300) } else { scanner }
     }
 }
 
