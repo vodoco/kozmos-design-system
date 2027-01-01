@@ -865,6 +865,16 @@ jobs:
           ADAPTIVE_BROWSER=webkit pnpm test:charts
           ADAPTIVE_BROWSER=firefox pnpm test:charts
 
+      # @kozmos-ds/code-editor: the coloured text drawn where the field's own
+      # stands, typing, errors, Format, undo and the keys, in React and in Vue
+      # (packages/code-editor/e2e).
+      - name: Verify The Code Editor
+        if: matrix.shard.part == 'keyboard-themes'
+        run: |
+          ADAPTIVE_BROWSER=chromium pnpm test:code-editor
+          ADAPTIVE_BROWSER=webkit pnpm test:code-editor
+          ADAPTIVE_BROWSER=firefox pnpm test:code-editor
+
       # Keep the original WebKit form regression and independently test the
       # migrated slice with every native @scope rule removed.
       - name: Verify Built Form Control Compatibility

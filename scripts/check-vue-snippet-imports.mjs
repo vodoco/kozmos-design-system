@@ -62,6 +62,8 @@ const ENTRIES = {
   // The charts, a package of their own (GAP-038), and what they reckon for a map.
   "@kozmos-ds/charts/vue": "packages/charts/src/vue/index.ts",
   "@kozmos-ds/charts/map": "packages/charts/src/map/index.ts",
+  // The code editor, a package of its own too (GAP-498).
+  "@kozmos-ds/code-editor/vue": "packages/code-editor/src/vue/index.ts",
 };
 // The only modules a Vue tab may import from: Kozmos's entries, and Vue for
 // `ref` and the like. Nothing else is allowed today; see the header.

@@ -17,6 +17,7 @@ export const NPM_PACKAGES = [
   "icons",
   "product-contracts",
   "charts",
+  "code-editor",
   "vue",
 ];
 export const NATIVE_PACKAGES = ["ios", "android"];

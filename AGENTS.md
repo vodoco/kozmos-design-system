@@ -10,7 +10,8 @@ Figma library they come from. This file is what a coding agent needs before chan
   (the stylesheet, built from React's and Vue's sources), `tokens` (CSS, TS, Swift and Kotlin),
   `icons`, and `product-contracts` (the shapes a product passes the Product / SDK components).
   These five publish through Changesets on `latest`. `charts` (the charts for React and Vue) is
-  versioned through Changesets too, on its own, and is on npm from Kozmos 0.21.0. `vue` (Kozmos for Vue 3) ships only as
+  versioned through Changesets too, on its own, and is on npm from Kozmos 0.21.0. So is `code-editor`
+  (a small JSON editor for React and Vue), on npm from 0.22.0. `vue` (Kozmos for Vue 3) ships only as
   prereleases on npm's `next` tag, versioned by hand as `<styles version>-next.<n>`, after each Vue
   porting wave; `docs/release-process.md` has the channel.
 - **SwiftUI** in `packages/ios` (library `Kozmos`) and **Compose** in `packages/android`
@@ -28,6 +29,7 @@ Figma library they come from. This file is what a coding agent needs before chan
 | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `packages/{react,styles,tokens,icons,product-contracts}` | the npm packages; tokens start in `packages/tokens/src`, the stylesheet in `packages/styles/src`           |
 | `packages/charts`                                        | charts for React and Vue, and on a MapLibre map; on npm from 0.21.0. SwiftUI's and Compose's are in theirs |
+| `packages/code-editor`                                   | a small JSON editor for React and Vue, the web alone; on npm from 0.22.0                                   |
 | `packages/ios`, `packages/android`                       | SwiftUI and Compose                                                                                        |
 | `packages/vue`                                           | Kozmos for Vue 3 on Reka UI; unported parts in ./react-bridge; `PORTING.md` ports one                      |
 | `apps/docs`                                              | Storybook: stories, docs pages, and `stories/examples/`                                                    |
