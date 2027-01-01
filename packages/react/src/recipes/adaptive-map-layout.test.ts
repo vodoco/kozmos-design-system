@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   resolveAdaptiveMapLayout,
+  resolveMapCard,
   resolveMapInsets,
   resolveMapScreen,
 } from "./adaptive-map-layout";
@@ -44,6 +45,33 @@ describe("what kind of screen a map is on", () => {
     expect(resolveMapScreen(1200, 400, false)).toBe("desktop");
     // Before the shell is measured.
     expect(resolveMapScreen(0, 0, false)).toBe("phone");
+  });
+  it("is a kiosk at any size where its density says so", () => {
+    for (const [width, height] of [
+      [1067, 600],
+      [600, 1067],
+      [300, 400],
+      [0, 0],
+    ] as const)
+      expect(resolveMapScreen(width, height, true, true)).toBe("kiosk");
+  });
+});
+
+describe("a kiosk's card (decisions 339 and 353)", () => {
+  const at = (width: number, height: number, corner?: number) =>
+    resolveMapCard({ x: 10, y: 0, width, height }, corner);
+  it("is 760 wide at the foot of a wide map, a phone's width on an upright one", () => {
+    expect(at(1067, 600, 128)).toEqual({ low: true, width: 760, x: 163.5 });
+    expect(at(600, 1067, 128)).toEqual({ low: false, width: 402, x: 109 });
+  });
+  it("keeps 8 clear of the corners beside it, and stands over them under 560", () => {
+    expect(at(864, 600, 128)).toEqual({ low: true, width: 560, x: 162 });
+    expect(at(863, 600, 128)).toEqual({ low: false, width: 760, x: 61.5 });
+    expect(at(700, 420, 128)).toEqual({ low: false, width: 668, x: 26 });
+  });
+  it("keeps 16 clear of the edges of a map narrower than it", () => {
+    expect(at(390, 844)).toEqual({ low: false, width: 358, x: 26 });
+    expect(at(20, 40).width).toBe(0);
   });
 });
 
@@ -153,7 +181,7 @@ describe("adaptive map geometry", () => {
         hasPanel: true,
         panelFraction: 0.94,
         minimumMapHeight: (stand) =>
-          ({ edge: 300, column: 0, centre: 200 })[stand],
+          ({ edge: 300, column: 0, centre: 200, card: 0 })[stand],
       }).panelBounds?.height;
     expect(height(390, 800)).toBe(500);
     expect(height(800, 400)).toBeCloseTo(376);

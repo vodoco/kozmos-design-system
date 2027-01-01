@@ -28,6 +28,7 @@ import {
   positive,
   resolveAdaptiveMapLayout,
   MAP_PHONE_WIDTH,
+  resolveMapCard,
   resolveMapInsets,
   resolveMapScreen,
   resolveSheetAcross,
@@ -83,6 +84,8 @@ export interface MapShellMeasures {
   height: number;
   /** Whether the screen's main pointer is a finger. */
   finger: boolean;
+  /** Whether the shell is a kiosk's, by its density. */
+  kiosk: boolean;
   direction: "ltr" | "rtl";
   barHeight: number;
   /** Whether the top bar holds the turn, a ManoeuvreCard. */
@@ -113,6 +116,8 @@ export interface MapShellMeasures {
   /** The peek anchor's bottom edge from the sheet's top; 0 when none. */
   peekBottom: number;
   safe: MapCollisionInsets;
+  /** How many of the page's pixels one of the shell's is: 1 but in a kiosk. */
+  zoom: number;
 }
 
 /** Before the shell has measured itself: the server's render, and the first. */
@@ -121,6 +126,7 @@ export const UNMEASURED_MAP_SHELL: MapShellMeasures = {
   width: 0,
   height: 0,
   finger: false,
+  kiosk: false,
   direction: "ltr",
   barHeight: 0,
   barTurn: false,
@@ -144,6 +150,7 @@ export const UNMEASURED_MAP_SHELL: MapShellMeasures = {
   handleHeight: 0,
   peekBottom: 0,
   safe: emptyInsets,
+  zoom: 1,
 };
 
 const zero = { x: 0, y: 0, width: 0, height: 0 };
@@ -521,6 +528,7 @@ export function observeMapShell(
       width: root!.clientWidth,
       height: root!.clientHeight,
       finger: touch?.matches ?? false,
+      kiosk: root!.dataset.kozmosDensity === "kiosk",
       direction: getComputedStyle(root!).direction as "ltr" | "rtl",
       barHeight: fullHeight(bar),
       barTurn: Boolean(bar?.querySelector(".kozmos-manoeuvre-card")),
@@ -563,6 +571,7 @@ export function observeMapShell(
         bottom: px(safeStyle.paddingBottom),
         left: px(safeStyle.paddingLeft),
       },
+      zoom: zoomOf(root),
     };
     // The reading's own style writes, made and undone above, are not a
     // change in what the content holds.
@@ -739,23 +748,32 @@ export function resolveMapShell(input: MapShellInput) {
     measured.width,
     measured.height,
     measured.finger,
+    measured.kiosk,
   );
-  // A desktop draws no turn: its panel has every step (decision 351).
-  const hasTopBar = input.topBar && !(screen === "desktop" && measured.barTurn);
+  // A desktop draws no turn: its panel has every step (decision 351). Nor does
+  // a kiosk, which nobody walks with.
+  const hasTopBar =
+    input.topBar &&
+    !((screen === "desktop" || screen === "kiosk") && measured.barTurn);
+  // What the product gives, and is told, is in the map's pixels, the page's:
+  // a kiosk's shell is drawn larger and its map is not (owned-kiosk.css).
+  const { zoom } = measured;
+  const inShell = (length: number | undefined) =>
+    length === undefined ? undefined : length / zoom;
   // The device's safe areas (CSS env()) are the chrome's: the map runs
   // under them, as the prototype's does. What the host supplies — a
   // keyboard — is an exclusion the map and the panel both keep out of.
   // `env()` is the floor, not the answer: a host that knows better can only
   // widen it.
   const chrome = eachSide((side) =>
-    mergeSafeInset(measured.safe[side], deviceSafeAreaInsets?.[side]),
+    mergeSafeInset(measured.safe[side], inShell(deviceSafeAreaInsets?.[side])),
   );
   const safe = eachSide((side) =>
     mergeSafeInset(
       0,
       side === "bottom" && keyboardInset > 0
-        ? Math.max(safeAreaInsets?.bottom ?? 0, keyboardInset)
-        : safeAreaInsets?.[side],
+        ? Math.max(inShell(safeAreaInsets?.bottom) ?? 0, keyboardInset)
+        : inShell(safeAreaInsets?.[side]),
     ),
   );
   // The sheet's detents, in the height the sheet can use — the shell less
@@ -764,16 +782,19 @@ export function resolveMapShell(input: MapShellInput) {
   const sheetHeight = Math.max(0, measured.height - safe.top - safe.bottom);
   const sheetStand = resolveSheetStand(screen, measured.height, measured.width);
   const detents: readonly PanelDetent[] =
-    input.panelDetents ??
-    (input.panelSizing === "content"
-      ? // Beside or under more map than an upright phone has, a fitted sheet
-        // can be put away by its grip (decisions 336, 337).
-        sheetStand === "edge"
-        ? ["content"]
-        : ["content", "collapsed"]
-      : panelFraction !== undefined && Number.isFinite(panelFraction)
-        ? [{ fraction: panelFraction }]
-        : DEFAULT_PANEL_DETENTS);
+    sheetStand === "card"
+      ? // A kiosk's card is as tall as what it holds, and nothing moves it.
+        ["content"]
+      : (input.panelDetents ??
+        (input.panelSizing === "content"
+          ? // Beside or under more map than an upright phone has, a fitted sheet
+            // can be put away by its grip (decisions 336, 337).
+            sheetStand === "edge"
+            ? ["content"]
+            : ["content", "collapsed"]
+          : panelFraction !== undefined && Number.isFinite(panelFraction)
+            ? [{ fraction: panelFraction }]
+            : DEFAULT_PANEL_DETENTS));
   // What the sheet holds, the header included. Whether it draws a handle is
   // decided on this, without the handle, so the handle's own height can
   // never fold two detents into one and take the handle away again. Once it
@@ -805,7 +826,7 @@ export function resolveMapShell(input: MapShellInput) {
   };
   const ordered = orderPanelDetents(detents, sheetHeight, measures);
   const activeDetent: PanelDetent =
-    input.detent ??
+    (sheetStand === "card" ? "content" : input.detent) ??
     (ordered.some((detent) => panelDetentEquals(detent, "medium"))
       ? "medium"
       : (ordered[Math.floor(ordered.length / 2)] ?? "medium"));
@@ -845,8 +866,13 @@ export function resolveMapShell(input: MapShellInput) {
         32,
     ) / 2;
   const reservedAttributionHeight = Math.min(attributionFull, attributionCap);
+  const cornerWidth = Math.max(
+    measured.bottomStartWidth,
+    measured.bottomEndWidth,
+  );
   const layout = resolveAdaptiveMapLayout({
     ...measured,
+    cornerWidth,
     hasPanel: input.panel,
     panelPlacement,
     panelPresentation: input.panelPresentation,
@@ -871,13 +897,26 @@ export function resolveMapShell(input: MapShellInput) {
   // Side panels hug their DOM content, with a bounded scroller for long lists.
   // Content that fills its panel takes the cap instead (GAP-124).
   // Keep a continuous bottom control row at the map's edges.
-  const isSheet = layout.presentation === "bottom";
+  const atFoot = layout.presentation === "bottom";
   // With no panel too: the turn stands where it does over one.
   const stand =
-    isSheet || !input.panel
+    atFoot || !input.panel
       ? resolveSheetStand(screen, measured.height, layout.mapBounds.width)
       : null;
-  let sidePanelCap =
+  // A kiosk's card hugs its content as a side panel does.
+  const isSheet = atFoot && stand !== "card";
+  /** The map inside the device's edges. */
+  const whole = {
+    x: layout.mapBounds.x + chrome.left,
+    y: layout.mapBounds.y + chrome.top,
+    width: Math.max(0, layout.mapBounds.width - chrome.left - chrome.right),
+    height: Math.max(0, layout.mapBounds.height - chrome.top - chrome.bottom),
+  };
+  const card =
+    stand === "card" && atFoot && layout.panelBounds
+      ? resolveMapCard(whole, cornerWidth)
+      : null;
+  let panelCap =
     layout.presentation === "side" && layout.panelBounds
       ? Math.max(
           0,
@@ -888,14 +927,39 @@ export function resolveMapShell(input: MapShellInput) {
               : 0),
         )
       : undefined;
-  if (sidePanelCap !== undefined && layout.panelBounds) {
+  if (card && layout.panelBounds) {
+    // Its foot stays where it is and it grows up from there, so what is under a
+    // finger, the keyboard's keys, never moves as what is over them does. It
+    // stands over the corners and the logo between them, or between the corners
+    // with the logo over it, and never covers a top corner it has no room
+    // beside.
+    const row = card.low
+      ? 0
+      : Math.max(measured.bottomControlsHeight, reservedAttributionHeight);
+    const topRow =
+      card.x - whole.x >= 24 + measured.topCornerWidth
+        ? 0
+        : measured.topControlsHeight;
+    const clear = [
+      row,
+      topRow,
+      hasTopBar ? measured.barHeight : 0,
+      card.low ? reservedAttributionHeight : 0,
+    ].reduce((sum, height) => sum + (height && height + 16), 0);
+    const foot = layout.panelBounds.y + layout.panelBounds.height;
+    panelCap = Math.max(0, layout.panelBounds.height - clear);
+    layout.panelBounds.y = foot - (row && row + 16);
+  }
+  if (panelCap !== undefined && layout.panelBounds) {
+    const height = panelFills
+      ? panelCap
+      : Math.min(measured.panelHeight || panelCap, panelCap);
     layout.panelBounds =
-      sidePanelCap > 0
+      panelCap > 0
         ? {
             ...layout.panelBounds,
-            height: panelFills
-              ? sidePanelCap
-              : Math.min(measured.panelHeight || sidePanelCap, sidePanelCap),
+            y: layout.panelBounds.y - (card ? height : 0),
+            height,
           }
         : null;
   }
@@ -921,14 +985,7 @@ export function resolveMapShell(input: MapShellInput) {
   // versus `.bottom` band); a web prop of that name meaning "which side"
   // would be a worse bug than the one this fixes. An override, if it is ever
   // wanted, gets designed across the three platforms at once.
-  const controlsOnLeft = isSheet && stand !== "column" ? rtl : onRight;
-  /** The map inside the device's edges. */
-  const whole = {
-    x: layout.mapBounds.x + chrome.left,
-    y: layout.mapBounds.y + chrome.top,
-    width: Math.max(0, layout.mapBounds.width - chrome.left - chrome.right),
-    height: Math.max(0, layout.mapBounds.height - chrome.top - chrome.bottom),
-  };
+  const controlsOnLeft = atFoot && stand !== "column" ? rtl : onRight;
   /** The map at the far side of a panel, or of its column. */
   const beside = (panel: { x: number; width: number }) => {
     const x = onRight ? whole.x : panel.x + panel.width;
@@ -946,9 +1003,9 @@ export function resolveMapShell(input: MapShellInput) {
       Object.assign(available, beside(layout.panelBounds));
     // A side panel ends above a row that spans the map; a sheet stands on it.
     if (stand) Object.assign(footerAvailable, available);
-  } else if (layout.panelBounds) {
-    available.height = Math.max(0, layout.panelBounds.y - available.y);
-    footerAvailable.height = available.height;
+  } else if (layout.panelBounds && (!card || card.low)) {
+    footerAvailable.height = Math.max(0, layout.panelBounds.y - whole.y);
+    if (!card) available.height = footerAvailable.height;
   }
   const gapIn = (box: MapLayoutRect) =>
     Math.min(16, box.width / 4, box.height / 4);
@@ -993,18 +1050,19 @@ export function resolveMapShell(input: MapShellInput) {
   // and the controls stand there as if there were no sheet, while the widest of
   // them fits. Else they stand above it, as on an upright phone.
   const besideSheet =
-    stand === "centre" &&
-    Math.min(
-      across!.x - whole.x,
-      whole.x + whole.width - across!.x - across!.width,
-    ) >=
-      32 +
-        Math.max(
-          measured.bottomStartWidth,
-          measured.bottomEndWidth,
-          measured.controlsWidth,
-          measured.topCornerWidth,
-        );
+    card?.low ||
+    (stand === "centre" &&
+      Math.min(
+        across!.x - whole.x,
+        whole.x + whole.width - across!.x - across!.width,
+      ) >=
+        32 +
+          Math.max(
+            measured.bottomStartWidth,
+            measured.bottomEndWidth,
+            measured.controlsWidth,
+            measured.topCornerWidth,
+          ));
   const edges = besideSheet ? whole : available;
   const corners = besideSheet ? whole : footerAvailable;
   const edgeGap = besideSheet ? gapIn(whole) : gap;
@@ -1155,7 +1213,7 @@ export function resolveMapShell(input: MapShellInput) {
     width: Math.max(0, footerWidth - 2 * besideCorners),
     height: statusHeight,
   };
-  if (sidePanelCap !== undefined && layout.panelBounds) {
+  if (panelCap !== undefined && layout.panelBounds && !card) {
     // Keep a full-width footer band clear even with a tall side panel and no
     // registered corner controls. The attribution must not slide sideways,
     // and a status that reaches the panel keeps it clear too.
@@ -1164,19 +1222,19 @@ export function resolveMapShell(input: MapShellInput) {
       statusUnder(layout.panelBounds.x, layout.panelBounds.width),
     );
     if (footer > 0) {
-      sidePanelCap = Math.min(
-        sidePanelCap,
+      panelCap = Math.min(
+        panelCap,
         Math.max(0, cornersBottom - footer - gap - layout.panelBounds.y),
       );
       layout.panelBounds = {
         ...layout.panelBounds,
-        height: Math.min(layout.panelBounds.height, sidePanelCap),
+        height: Math.min(layout.panelBounds.height, panelCap),
       };
     }
   }
   /** The side of the map the panel takes, or its foot under a sheet across it. */
   const panelEdge =
-    isSheet && stand !== "column" ? "bottom" : onRight ? "right" : "left";
+    atFoot && stand !== "column" ? "bottom" : onRight ? "right" : "left";
   const occlusions = (
     [
       [layout.panelBounds, "panel", layout.panelBounds!],
@@ -1222,14 +1280,14 @@ export function resolveMapShell(input: MapShellInput) {
                     : "right"
                 : panelEdge,
       })),
-    eachSide((side) => Math.max(collisionInsets?.[side] ?? 0, chrome[side])),
+    eachSide((side) =>
+      Math.max(inShell(collisionInsets?.[side]) ?? 0, chrome[side]),
+    ),
   );
-  const snapshot = JSON.stringify({
-    ...layout,
-    screen,
-    occlusions,
-    collisionInsets: insets,
-  });
+  const snapshot = JSON.stringify(
+    { ...layout, screen, occlusions, collisionInsets: insets },
+    (_, value) => (typeof value === "number" ? value * zoom : value),
+  );
 
   // A reserved footer can make a smaller detent the largest physically
   // available height. Content must scroll there, just as at the full detent.
@@ -1261,7 +1319,7 @@ export function resolveMapShell(input: MapShellInput) {
   // is for what says where the route goes, nor in a panel they would fill.
   const panelRoom = isSheet
     ? (layout.panelBounds?.height ?? 0)
-    : (sidePanelCap ?? 0);
+    : (panelCap ?? 0);
   const holdsActions =
     !panelFills &&
     !(isSheet && activeDetent === "collapsed") &&
@@ -1334,17 +1392,17 @@ export function resolveMapShell(input: MapShellInput) {
       "data-panel-presentation": layout.presentation,
       "data-map-screen": screen,
       style: {
-        "--kozmos-map-inset-top": `${insets.top}px`,
-        "--kozmos-map-inset-right": `${insets.right}px`,
-        "--kozmos-map-inset-bottom": `${insets.bottom}px`,
-        "--kozmos-map-inset-left": `${insets.left}px`,
+        "--kozmos-map-inset-top": `${insets.top * zoom}px`,
+        "--kozmos-map-inset-right": `${insets.right * zoom}px`,
+        "--kozmos-map-inset-bottom": `${insets.bottom * zoom}px`,
+        "--kozmos-map-inset-left": `${insets.left * zoom}px`,
       },
     },
     map: {
       tabIndex: -1,
       hidden: unavailable,
       style: mapPosition,
-      className: "overflow-hidden",
+      className: "kozmos-map-section overflow-hidden",
     },
     mapStatus: {
       style: { ...mapPosition, display: unavailable ? "none" : undefined },
@@ -1486,11 +1544,20 @@ export function resolveMapShell(input: MapShellInput) {
         ...(measured.ready
           ? position(layout.panelBounds ?? zero)
           : UNMEASURED_PANEL),
-        ...(sidePanelCap === undefined
+        ...(panelCap === undefined
           ? {}
           : panelFills
-            ? { height: sidePanelCap }
-            : { height: "auto", maxHeight: sidePanelCap }),
+            ? { height: panelCap }
+            : { height: "auto", maxHeight: panelCap }),
+        // It grows up from its foot, in the same frame as what it holds.
+        ...(card &&
+          layout.panelBounds && {
+            top: undefined,
+            bottom:
+              measured.height -
+              layout.panelBounds.y -
+              layout.panelBounds.height,
+          }),
       },
       className: cn(
         surfaceClass(input.panelSurface),
@@ -1564,7 +1631,7 @@ export function resolveMapShell(input: MapShellInput) {
         // gripless top inset).
         isSheet && activeDetent === "content"
           ? "flex-initial"
-          : layout.presentation === "side"
+          : layout.presentation === "side" || card
             ? "flex-auto"
             : "flex-1",
         // Without a grip or header the shell still supplies its top inset,

@@ -87,7 +87,8 @@ describe("MapOverlay", () => {
     expect(container.firstChild).toHaveClass("top-[var(--map-overlay-top)]");
     expect(container.firstChild).toHaveClass("left-1/2");
     expect(container.firstChild).toHaveStyle({
-      "--map-overlay-top": "calc(env(safe-area-inset-top) + 1rem + 0px)",
+      "--map-overlay-top":
+        "calc(env(safe-area-inset-top) + 1rem + 0px / var(--kozmos-zoom, 1))",
     });
   });
 

@@ -15,6 +15,26 @@
     [data-kozmos-density="kiosk"] {
     zoom: 1;
   }
+  /* The map keeps the page's pixels, so what an engine draws stays sharp and
+     its places are the ones it knows: what stands in the shell's map section,
+     or a MapView elsewhere. A part on the map, a pin or an overlay, is a
+     kiosk's size there. Each rule is the one above with the map in it, so it
+     is the stronger. */
+  [data-kozmos-density="kiosk"]:not([data-kozmos-portal])
+    :is(.kozmos-map-section > *, .kozmos-map-view:not(.kozmos-map-section *)) {
+    zoom: calc(1 / var(--kozmos-zoom));
+  }
+  [data-kozmos-density="kiosk"]:not([data-kozmos-portal])
+    :is(.kozmos-map-section > *, .kozmos-map-view:not(.kozmos-map-section *))
+    [data-kozmos-density="kiosk"]:not(.kozmos-map-view) {
+    zoom: var(--kozmos-zoom);
+  }
+  [data-kozmos-density="kiosk"]:not([data-kozmos-portal])
+    :is(.kozmos-map-section > *, .kozmos-map-view:not(.kozmos-map-section *))
+    [data-kozmos-density="kiosk"]:not(.kozmos-map-view)
+    [data-kozmos-density="kiosk"] {
+    zoom: 1;
+  }
   /* A popup's arrow: a popper measures it, and puts it along the popup's edge,
      in the page's pixels. Fixed, it reads that edge from its own box round the
      popup, which is what both are placed in, and not from the popup. */
