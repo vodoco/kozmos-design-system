@@ -92,7 +92,8 @@ test("a tsconfig counts when the package's build reads it", () => {
     "packages/icons/package.json": JSON.stringify({
       name: "@kozmos-ds/icons",
       scripts: {
-        build: "tsc --noEmit && tsc -p tsconfig.vue.json --noEmit && vite build",
+        build:
+          "tsc --noEmit && tsc -p tsconfig.vue.json --noEmit && vite build",
         typecheck: "tsc -p tsconfig.check.json --noEmit",
       },
     }),
@@ -108,7 +109,12 @@ test("a tsconfig counts when the package's build reads it", () => {
     exists: (file) => file in files,
     read: (file) => files[file] ?? null,
   };
-  for (const name of ["tsconfig.json", "tsconfig.vue.json", "tsconfig.lib.json", "tsconfig.shared.json"])
+  for (const name of [
+    "tsconfig.json",
+    "tsconfig.vue.json",
+    "tsconfig.lib.json",
+    "tsconfig.shared.json",
+  ])
     assert.equal(
       shippedPackage(`packages/icons/${name}`, () => true, source),
       "@kozmos-ds/icons",
@@ -428,11 +434,7 @@ test("a root file this checkout's builds run needs a changeset for every package
   ]);
   assert.deepEqual(
     missing("scripts/emit-format-declarations.mjs", [{ releases: [react] }]),
-    [
-      "@kozmos-ds/charts",
-      "@kozmos-ds/icons",
-      "@kozmos-ds/product-contracts",
-    ],
+    ["@kozmos-ds/charts", "@kozmos-ds/icons", "@kozmos-ds/product-contracts"],
   );
   // An empty changeset still says none is needed.
   assert.deepEqual(
@@ -730,9 +732,15 @@ test("each consumer-facing package.json field needs a changeset; a version bump 
 test("a changeset may not name a package versioned by hand on next", () => {
   const vue = { name: "@kozmos-ds/vue", type: "patch" };
   const react = { name: "@kozmos-ds/react", type: "patch" };
-  assert.deepEqual(handVersionedNamed([{ releases: [react] }, { releases: [] }]), []);
-  assert.deepEqual(handVersionedNamed([{ releases: [react, vue] }]), ["@kozmos-ds/vue"]);
-  assert.deepEqual(handVersionedNamed([{ releases: [vue] }, { releases: [vue] }]), [
+  assert.deepEqual(
+    handVersionedNamed([{ releases: [react] }, { releases: [] }]),
+    [],
+  );
+  assert.deepEqual(handVersionedNamed([{ releases: [react, vue] }]), [
     "@kozmos-ds/vue",
   ]);
+  assert.deepEqual(
+    handVersionedNamed([{ releases: [vue] }, { releases: [vue] }]),
+    ["@kozmos-ds/vue"],
+  );
 });

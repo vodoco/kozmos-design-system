@@ -65,7 +65,9 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "vue/package.json",
+    "map/package.json"
   ],
   "scripts": {
     "build": "tsc --noEmit && node build.mjs",

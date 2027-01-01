@@ -1,0 +1,7 @@
+{
+  "main": "../dist/map/index.cjs",
+  "module": "../dist/map/index.js",
+  "types": "../dist/map/index.d.ts",
+  "type": "module",
+  "sideEffects": false
+}
