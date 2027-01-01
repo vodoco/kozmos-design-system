@@ -1722,6 +1722,21 @@
       "title": "Charts/MapChartLegend",
       "component": "MapChartLegend",
       "exports": ["Steps", "Warmth", "Circles", "Flows", "AsATable"]
+    },
+    {
+      "file": "apps/docs/stories/code-editor/CodeEditor.stories.tsx",
+      "id": "inputs-codeeditor",
+      "title": "Core/Inputs/CodeEditor",
+      "component": "CodeEditor",
+      "exports": [
+        "Default",
+        "WithAnError",
+        "ReadOnly",
+        "Disabled",
+        "WithStatus",
+        "Long",
+        "Empty"
+      ]
     }
   ]
 }

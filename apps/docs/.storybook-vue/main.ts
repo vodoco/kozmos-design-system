@@ -12,7 +12,7 @@ const config: StorybookConfig & PinsReact = {
   resolvedReact,
   stories: [
     "../../../packages/vue/src/**/*.stories.@(js|jsx|mjs|ts|tsx)",
-    // The charts', a package of its own.
+    // The charts' and the code editor's, each a package of its own.
     "../stories-vue/**/*.stories.@(js|jsx|mjs|ts|tsx)",
   ],
   // SpriteIcon's story draws from the small atlas React's Storybook serves

@@ -126,6 +126,9 @@ importers:
       "@kozmos-ds/charts":
         specifier: workspace:*
         version: link:../../packages/charts
+      "@kozmos-ds/code-editor":
+        specifier: workspace:*
+        version: link:../../packages/code-editor
       "@kozmos-ds/icons":
         specifier: workspace:*
         version: link:../../packages/icons

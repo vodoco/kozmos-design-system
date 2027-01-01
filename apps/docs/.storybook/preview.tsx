@@ -5,6 +5,8 @@ import "../../../packages/react/dist/style.css";
 import "../../../packages/react/dist/dashboard.css";
 // The charts' own sheet, which reads style.css's tokens: a package of its own.
 import "../../../packages/charts/src/style.css";
+// The code editor's, a package of its own too.
+import "../../../packages/code-editor/src/style.css";
 import { DesignConfigProvider } from "@kozmos-ds/react";
 import "./preview.css";
 
