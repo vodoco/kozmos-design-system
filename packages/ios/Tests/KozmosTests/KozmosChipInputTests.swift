@@ -98,7 +98,7 @@ final class KozmosChipInputTests: XCTestCase {
     }
 
     // React's entry_added and entry_removed (GAP-234's follow-up): one
-    // entry_added per entry an edit adds, with its `value`, for a comma,
+    // entry_added per entry an edit adds, never with the entry, for a comma,
     // a pasted list or Return, never for an entry already in the field; one
     // entry_removed per entry removed, by Delete in the empty field or by a
     // chip's remove; nothing while the field is read-only or disabled. Each
@@ -107,14 +107,14 @@ final class KozmosChipInputTests: XCTestCase {
 
     @MainActor private final class Sent {
         var events: [KozmosAnalyticsEvent] = []
-        /// Each event as `name value`, after checking it is ChipInput's.
+        /// Each event's name, after checking it is ChipInput's and carries
+        /// nothing: an entry can be an address (decision 348).
         var said: [String] {
             events.map { event in
-                guard event.component == "ChipInput", case .string(let value)? = event.properties?["value"],
-                      event.properties?.count == 1 else {
+                guard event.component == "ChipInput", event.properties?.isEmpty ?? true else {
                     return "unexpected \(event.component) \(event.eventName) \(String(describing: event.properties))"
                 }
-                return "\(event.eventName) \(value)"
+                return event.eventName
             }
         }
     }
@@ -167,11 +167,11 @@ final class KozmosChipInputTests: XCTestCase {
             // tests split on them.)
             try await self.type("çay, kahve,su,kola", into: field)
             XCTAssertEqual(held.values, ["kahve", "çay", "su"])
-            XCTAssertEqual(sent.said, ["entry_added çay", "entry_added su"])
+            XCTAssertEqual(sent.said, ["entry_added", "entry_added"])
             // Return on the duplicate left typed adds nothing and sends nothing.
             try await self.pressReturn(in: field)
             XCTAssertEqual(held.values, ["kahve", "çay", "su"])
-            XCTAssertEqual(sent.said, ["entry_added çay", "entry_added su"], "a duplicate was reported")
+            XCTAssertEqual(sent.said, ["entry_added", "entry_added"], "a duplicate was reported")
             // A comma typed after one entry.
             try await self.type("kola,", into: field)
             // Return with the field holding only spaces leaves Return to the host.
@@ -181,7 +181,7 @@ final class KozmosChipInputTests: XCTestCase {
             try await self.type(" ayran ", into: field)
             try await self.pressReturn(in: field)
             XCTAssertEqual(held.values, ["kahve", "çay", "su", "kola", "ayran"])
-            XCTAssertEqual(sent.said, ["entry_added çay", "entry_added su", "entry_added kola", "entry_added ayran"])
+            XCTAssertEqual(sent.said, ["entry_added", "entry_added", "entry_added", "entry_added"])
         }
     }
 
@@ -199,7 +199,7 @@ final class KozmosChipInputTests: XCTestCase {
             XCTAssertTrue(remove.accessibilityActivate(), "kahve's remove did not activate")
             try await Task.sleep(nanoseconds: 100_000_000)
             XCTAssertEqual(held.values, ["çay"])
-            XCTAssertEqual(sent.said, ["entry_removed su", "entry_removed kahve"])
+            XCTAssertEqual(sent.said, ["entry_removed", "entry_removed"])
         }
     }
 
@@ -229,7 +229,7 @@ final class KozmosChipInputTests: XCTestCase {
             field.deleteBackward()
             try await Task.sleep(nanoseconds: 100_000_000)
             XCTAssertEqual(held.values, ["kahve"])
-            XCTAssertEqual(sent.said, ["entry_removed çay"])
+            XCTAssertEqual(sent.said, ["entry_removed"])
         }
     }
 

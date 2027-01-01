@@ -71,7 +71,7 @@ public enum KozmosChipInputEdit {
 /// by `removeLabel`. Each addition and removal is announced in the
 /// product's words, and sent to `\.kozmosAnalytics` as React's are:
 /// `entry_added` for each entry added and `entry_removed` for each entry
-/// removed, each with its `value`.
+/// removed, never with what was typed (decision 348).
 ///
 /// The field keeps the text being typed itself, from `initialText` on, or,
 /// with `inputValue`, the app does, as React's `inputValue` and
@@ -271,14 +271,14 @@ public struct KozmosChipInput: View {
         guard !locked, let last = values.last, let next = KozmosChipInputEdit.deletedInEmptyField(values) else { return }
         values = next
         announce(removedLabel(last))
-        trackRemoved(last)
+        trackRemoved()
     }
 
     private func remove(_ entry: String) {
         guard !locked else { return }
         values.removeAll { $0 == entry }
         announce(removedLabel(entry))
-        trackRemoved(entry)
+        trackRemoved()
     }
 
     private func apply(_ result: KozmosChipInputEdit.Result) {
@@ -290,14 +290,14 @@ public struct KozmosChipInput: View {
             announce(result.added.map(addedLabel).joined(separator: ", "))
         }
         // React's entry_added: one per entry added, never for one already in the field.
-        for entry in result.added {
-            trackEvent(KozmosAnalyticsEvent(eventName: "entry_added", component: "ChipInput", properties: ["value": entry]))
+        for _ in result.added {
+            trackEvent(KozmosAnalyticsEvent(eventName: "entry_added", component: "ChipInput"))
         }
     }
 
     /// React's entry_removed, for an entry removed by Delete or its chip's remove.
-    private func trackRemoved(_ entry: String) {
-        trackEvent(KozmosAnalyticsEvent(eventName: "entry_removed", component: "ChipInput", properties: ["value": entry]))
+    private func trackRemoved() {
+        trackEvent(KozmosAnalyticsEvent(eventName: "entry_removed", component: "ChipInput"))
     }
 
     private func announce(_ words: String) {

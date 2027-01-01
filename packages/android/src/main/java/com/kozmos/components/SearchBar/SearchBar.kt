@@ -66,7 +66,8 @@ import com.kozmos.components.input.kozmosAutofill
  * `keyboardType`, `autoCapitalize` its `capitalization`, `enterKeyHint` its
  * `imeAction`, search by default and while the caller's names none. Any
  * action key that ends the query, Search, Go, Send, Done, Next or Previous,
- * reports `search_initiated`, as React's Enter does, then runs the caller's
+ * reports `search_initiated` with the visitor's words as `query`, as React's
+ * Enter does, then runs the caller's
  * [keyboardActions], else the key's own default. [autoComplete] is what it
  * holds, for the phone to offer what it has saved (GAP-474).
  *
