@@ -1,0 +1,290 @@
+{
+  "about": "Where a map shell's sheet, turn and logo stand on each screen: the same on the web, iPhone and Android (decisions 336, 337 and 349). `width` and `height` are the shell's own box, in CSS pixels, points and dp, held in the hand: its main pointer is a finger, as an iPhone's, an iPad's and an Android's always is, so none is a desktop. `screen` is the kind of screen it is. `sheet` is where a sheet stands across it, and `turn` a ManoeuvreCard in the top bar, each `start` from the edge reading starts at and `width` wide. `logo` is the middle of the map's logo from that edge. Nothing here counts a device's safe areas: a phone whose own keep more clear at that side moves the column in by what they are over its 48.",
+  "screens": [
+    {
+      "name": "a small phone, upright",
+      "width": 320,
+      "height": 568,
+      "screen": "phone",
+      "sheet": {
+        "start": 0,
+        "width": 320
+      },
+      "turn": {
+        "start": 16,
+        "width": 288
+      },
+      "logo": 160
+    },
+    {
+      "name": "a phone, upright",
+      "width": 390,
+      "height": 844,
+      "screen": "phone",
+      "sheet": {
+        "start": 0,
+        "width": 390
+      },
+      "turn": {
+        "start": 16,
+        "width": 358
+      },
+      "logo": 195
+    },
+    {
+      "name": "a large phone, upright",
+      "width": 440,
+      "height": 956,
+      "screen": "phone",
+      "sheet": {
+        "start": 0,
+        "width": 440
+      },
+      "turn": {
+        "start": 16,
+        "width": 408
+      },
+      "logo": 220
+    },
+    {
+      "name": "a folding phone's outer screen",
+      "width": 466,
+      "height": 678,
+      "screen": "phone",
+      "sheet": {
+        "start": 0,
+        "width": 466
+      },
+      "turn": {
+        "start": 16,
+        "width": 434
+      },
+      "logo": 233
+    },
+    {
+      "name": "a small phone on its side",
+      "width": 667,
+      "height": 375,
+      "screen": "phone",
+      "sheet": {
+        "start": 48,
+        "width": 353
+      },
+      "turn": {
+        "start": 48,
+        "width": 353
+      },
+      "logo": 534
+    },
+    {
+      "name": "a phone on its side",
+      "width": 844,
+      "height": 390,
+      "screen": "phone",
+      "sheet": {
+        "start": 48,
+        "width": 353
+      },
+      "turn": {
+        "start": 48,
+        "width": 353
+      },
+      "logo": 622.5
+    },
+    {
+      "name": "a large phone on its side",
+      "width": 956,
+      "height": 440,
+      "screen": "phone",
+      "sheet": {
+        "start": 48,
+        "width": 353
+      },
+      "turn": {
+        "start": 48,
+        "width": 353
+      },
+      "logo": 678.5
+    },
+    {
+      "name": "the last width of a phone",
+      "width": 599,
+      "height": 900,
+      "screen": "phone",
+      "sheet": {
+        "start": 0,
+        "width": 599
+      },
+      "turn": {
+        "start": 16,
+        "width": 567
+      },
+      "logo": 299.5
+    },
+    {
+      "name": "the first width of a tablet",
+      "width": 600,
+      "height": 900,
+      "screen": "tablet",
+      "sheet": {
+        "start": 99,
+        "width": 402
+      },
+      "turn": {
+        "start": 99,
+        "width": 402
+      },
+      "logo": 300
+    },
+    {
+      "name": "the last height of a phone on its side",
+      "width": 1023,
+      "height": 479,
+      "screen": "phone",
+      "sheet": {
+        "start": 48,
+        "width": 353
+      },
+      "turn": {
+        "start": 48,
+        "width": 353
+      },
+      "logo": 712
+    },
+    {
+      "name": "the first height of a tablet",
+      "width": 1023,
+      "height": 480,
+      "screen": "tablet",
+      "sheet": {
+        "start": 310.5,
+        "width": 402
+      },
+      "turn": {
+        "start": 310.5,
+        "width": 402
+      },
+      "logo": 511.5
+    },
+    {
+      "name": "a short window as wide as a tablet on its side",
+      "width": 1024,
+      "height": 479,
+      "screen": "tablet",
+      "sheet": {
+        "start": 311,
+        "width": 402
+      },
+      "turn": {
+        "start": 311,
+        "width": 402
+      },
+      "logo": 512
+    },
+    {
+      "name": "a narrow, short window",
+      "width": 559,
+      "height": 400,
+      "screen": "phone",
+      "sheet": {
+        "start": 0,
+        "width": 559
+      },
+      "turn": {
+        "start": 16,
+        "width": 527
+      },
+      "logo": 279.5
+    },
+    {
+      "name": "a small tablet, upright",
+      "width": 744,
+      "height": 1133,
+      "screen": "tablet",
+      "sheet": {
+        "start": 171,
+        "width": 402
+      },
+      "turn": {
+        "start": 171,
+        "width": 402
+      },
+      "logo": 372
+    },
+    {
+      "name": "a folding phone's inner screen",
+      "width": 951,
+      "height": 669,
+      "screen": "tablet",
+      "sheet": {
+        "start": 274.5,
+        "width": 402
+      },
+      "turn": {
+        "start": 274.5,
+        "width": 402
+      },
+      "logo": 475.5
+    },
+    {
+      "name": "a tablet, upright",
+      "width": 834,
+      "height": 1194,
+      "screen": "tablet",
+      "sheet": {
+        "start": 216,
+        "width": 402
+      },
+      "turn": {
+        "start": 216,
+        "width": 402
+      },
+      "logo": 417
+    },
+    {
+      "name": "a tablet on its side",
+      "width": 1194,
+      "height": 834,
+      "screen": "tablet",
+      "sheet": {
+        "start": 396,
+        "width": 402
+      },
+      "turn": {
+        "start": 396,
+        "width": 402
+      },
+      "logo": 597
+    },
+    {
+      "name": "a large tablet, upright",
+      "width": 1032,
+      "height": 1376,
+      "screen": "tablet",
+      "sheet": {
+        "start": 315,
+        "width": 402
+      },
+      "turn": {
+        "start": 315,
+        "width": 402
+      },
+      "logo": 516
+    },
+    {
+      "name": "a large tablet on its side",
+      "width": 1376,
+      "height": 1032,
+      "screen": "tablet",
+      "sheet": {
+        "start": 487,
+        "width": 402
+      },
+      "turn": {
+        "start": 487,
+        "width": 402
+      },
+      "logo": 688
+    }
+  ]
+}

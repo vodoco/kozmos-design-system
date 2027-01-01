@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import table from "../../../../scripts/component-looks/screens.json";
 import {
   resolveMapShell,
   UNMEASURED_MAP_SHELL,
@@ -427,5 +428,31 @@ describe("the map shell on a kiosk (decisions 339 and 353)", () => {
     });
     // Twenty of the shell's under the device's edge, and its own sixteen.
     expect(shell.topControls.style.top).toBe(36);
+  });
+});
+
+/** The table iPhone and Android are held to as well. */
+describe("the screens table, for a shell held in the hand", () => {
+  const middle = (style: Record<string, unknown>) =>
+    (style.left as number) + (style.width as number) / 2;
+  it.each(table.screens)("$name: $width by $height", (row) => {
+    for (const direction of ["ltr", "rtl"] as const) {
+      const shell = on(row.width, row.height, {
+        measured: { finger: true, direction },
+      });
+      const from = (start: number, width: number) =>
+        direction === "ltr" ? start : row.width - start - width;
+      const { sheet, turn, logo } = row;
+      expect(shell.screen).toBe(row.screen);
+      expect(panel(shell)).toMatchObject({
+        left: from(sheet.start, sheet.width),
+        width: sheet.width,
+      });
+      expect(shell.topBar.style).toMatchObject({
+        left: from(turn.start, turn.width),
+        width: turn.width,
+      });
+      expect(middle(shell.attribution.style)).toBe(from(logo, 0));
+    }
   });
 });
