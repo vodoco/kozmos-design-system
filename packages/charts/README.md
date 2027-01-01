@@ -1,7 +1,10 @@
 # @kozmos-ds/charts
 
-Kozmos's charts for React and Vue: a donut, bars and lines, and charts on a MapLibre map. Internal: it is not on npm, and
-stays private until its owner decides on a first release.
+Kozmos's charts for React and Vue: a donut, bars and lines, and charts on a MapLibre map. On npm from Kozmos 0.21.0.
+
+```bash
+npm install @kozmos-ds/charts @kozmos-ds/styles
+```
 
 ```tsx
 import "@kozmos-ds/styles/style.css";

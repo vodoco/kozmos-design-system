@@ -102,7 +102,7 @@ component, with every prop and an example that compiles.
 | `packages/ios`               | The SwiftUI library                                  |
 | `packages/android`           | The Jetpack Compose library                          |
 | `packages/vue`               | Kozmos for Vue 3, on npm's `next` tag                |
-| `packages/charts`            | Charts for React and Vue (private, not on npm yet)   |
+| `packages/charts`            | Charts for React and Vue (npm, from Kozmos 0.21.0)   |
 | `apps/site`                  | The website, built from the workspace's packages     |
 | `apps/playground-*`          | A place to try web, Android and Vue                  |
 | `apps/Playground.swiftpm`    | The same for iOS, as a Swift Playground              |

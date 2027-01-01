@@ -25,6 +25,20 @@ test("an npm package whose newest heading is an older version is named", () => {
   ]);
 });
 
+test("a package waiting for its first release has no section, and is held once it has a version", () => {
+  const first = "# @kozmos-ds/charts\n";
+  assert.deepEqual(
+    changelogProblems({ charts: { version: "0.0.0", changelog: first } }),
+    [],
+  );
+  assert.deepEqual(
+    changelogProblems({ charts: { version: "0.1.0", changelog: first } }),
+    [
+      "packages/charts/CHANGELOG.md: the newest heading is missing, but the package is at 0.1.0",
+    ],
+  );
+});
+
 const vuePlan = {
   packages: [{ name: "@kozmos-ds/vue", version: "0.17.0-next.0" }],
 };

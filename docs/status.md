@@ -211,7 +211,7 @@ Vue has BrandLoader, ImageField, KeyValueList, MapEditToolbar, OpeningHoursEdito
 
 ## Charts
 
-Charts, and the legend of a chart on the map (decision 277). On the web they are a package of their own, @kozmos-ds/charts, which is not on npm yet; on iOS and Android they are in Kozmos itself.
+Charts, and the legend of a chart on the map (decision 277). On the web they are a package of their own, @kozmos-ds/charts, on npm from Kozmos 0.21.0; on iOS and Android they are in Kozmos itself.
 
 | Component      | Web (Comp) | Web (Story) | Web (Test) | Web (Code Connect File) | Web (Code Connect Linked) | Web (Barrel) | Web (Export) | iOS (Comp) | iOS (Code Connect File) | iOS (Code Connect Linked) | Android (Comp) | Android (Code Connect File) | Android (Code Connect Linked) |
 | -------------- | ---------- | ----------- | ---------- | ----------------------- | ------------------------- | ------------ | ------------ | ---------- | ----------------------- | ------------------------- | -------------- | --------------------------- | ----------------------------- |

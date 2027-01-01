@@ -225,7 +225,7 @@ lines.push(
   "`KozmosMapChartLegend`. On the web they are in `@kozmos-ds/charts`, which is",
 );
 lines.push(
-  "not on npm yet: do not write an app that installs it. Each has its page in",
+  "on npm from Kozmos 0.21.0, and an app adds it itself. Each has its page in",
 );
 lines.push("Storybook under Charts.");
 lines.push("");
