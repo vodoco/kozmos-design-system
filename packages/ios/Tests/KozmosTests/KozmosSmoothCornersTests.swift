@@ -17,6 +17,8 @@ final class KozmosSmoothCornersTests: XCTestCase {
             "a result's tab, lower than a smooth corner of its radius is long",
         "LocationPin.swift: path.addRelativeArc(center: centre, radius: radius, startAngle: .degrees(135), delta: .degrees(270))":
             "a pin's round head",
+        "DonutChart.swift: path.addArc(":
+            "a part of a donut's ring",
         "Progress.swift: return Path(roundedRect: bar, cornerRadius: min(thickness, bar.width) / 2)":
             "a track's round ends",
     ]

@@ -106,7 +106,7 @@ struct KozmosViewfinderChrome<Feed: View, Action: View, Shutter: View>: View {
             .accessibilityHidden(frameLabel == nil)
             .overlay {
                 // Outside the square, as a browser's outline.
-                RoundedRectangle(cornerRadius: corner + edge / 2, style: .circular)
+                RoundedRectangle(cornerRadius: corner + edge / 2, style: .continuous)
                     .stroke(colour, lineWidth: edge)
                     .padding(-edge / 2)
                     .accessibilityHidden(true)
@@ -176,7 +176,7 @@ struct KozmosViewfinderDim: Shape {
         var path = Path(rect)
         if !hole.isNull {
             let under = KozmosViewfinderPlan.edge / 2, corner = KozmosViewfinderPlan.corner + under
-            path.addRoundedRect(in: hole.insetBy(dx: -under, dy: -under), cornerSize: CGSize(width: corner, height: corner), style: .circular)
+            path.addRoundedRect(in: hole.insetBy(dx: -under, dy: -under), cornerSize: CGSize(width: corner, height: corner), style: .continuous)
         }
         return path
     }
