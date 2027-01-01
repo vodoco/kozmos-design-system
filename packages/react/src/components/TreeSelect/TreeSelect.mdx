@@ -73,14 +73,47 @@ and marked. `error` draws the error edge alone, and `errorMessage` writes the wo
 The field is a combobox named by its `label`, or by your `aria-label` when it draws none. Its list is
 a tree with the same name.
 
-| Key                                     | What it does                                                              |
-| --------------------------------------- | ------------------------------------------------------------------------- |
-| Enter, Space, Down or Up, on the field  | Opens the list, at the choice                                             |
-| Down, Up, Home, End                     | Moves through the rows shown                                              |
-| Right, Left (the other way in Arabic)   | Opens or closes a branch, or goes into or out of it                       |
-| Letters                                 | Goes to the next row that starts with them                                |
-| Enter or Space, on a row                | Chooses it; with `leavesOnly`, opens or closes a parent                   |
-| Escape                                  | Closes the list, with focus back on the field                             |
+<div
+  className="kozmos-docs-properties"
+  role="region"
+  aria-label="Keyboard"
+  tabIndex={0}
+>
+<table>
+  <thead>
+    <tr>
+      <th>Key</th>
+      <th>What it does</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Enter, Space, Down or Up, on the field</td>
+      <td>Opens the list, at the choice</td>
+    </tr>
+    <tr>
+      <td>Down, Up, Home, End</td>
+      <td>Moves through the rows shown</td>
+    </tr>
+    <tr>
+      <td>Right, Left (the other way in Arabic)</td>
+      <td>Opens or closes a branch, or goes into or out of it</td>
+    </tr>
+    <tr>
+      <td>Letters</td>
+      <td>Goes to the next row that starts with them</td>
+    </tr>
+    <tr>
+      <td>Enter or Space, on a row</td>
+      <td>Chooses it; with <code>leavesOnly</code>, opens or closes a parent</td>
+    </tr>
+    <tr>
+      <td>Escape</td>
+      <td>Closes the list, with focus back on the field</td>
+    </tr>
+  </tbody>
+</table>
+</div>
 
 Moving never chooses. On a touch screen each row is 44 tall. While the list is open the page behind
 it is out of reach, as it is behind a Select's.

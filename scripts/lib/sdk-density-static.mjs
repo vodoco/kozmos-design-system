@@ -67,6 +67,10 @@ const rendersNoElement = (tag) =>
 export const EXEMPT = {
   DirectionIcon:
     "a decorative arrow: its size is its caller's class, and nothing in it follows the density",
+  LocationPinMove:
+    "a drawn ring and line between two points of the map: both are the map's pixels, and nothing in it is pressed",
+  MapHeaderScrim:
+    "a blur behind a header's words: its height is its caller's, and it takes no press",
 };
 
 /**

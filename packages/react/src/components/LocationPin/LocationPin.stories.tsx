@@ -1,7 +1,8 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
+import { Flag01 } from "@kozmos-ds/icons";
 import { fn } from "@storybook/test";
-import { LocationPin, type LocationPinProps } from "./LocationPin";
+import { LocationPin, LocationPinMove } from "./LocationPin";
 import { ThemeProvider } from "../ThemeProvider/ThemeProvider";
 
 const meta: Meta<typeof LocationPin> = {
@@ -66,7 +67,7 @@ function Spot({
   );
 }
 
-function OnTheMap({ pins }: { pins: LocationPinProps[] }) {
+function OnTheMap({ pins }: { pins: ComponentProps<typeof LocationPin>[] }) {
   return (
     <MapStandIn>
       {pins.map((pin, index) => (
@@ -186,6 +187,109 @@ export const Featured: Story = {
 export const Place: Story = {
   args: { label: "Harbour Coffee Co.", place: true },
   decorators: [onTheMap],
+};
+
+/**
+ * Things with a state, not search results: beacons in a building, here one
+ * skipped, one installed, one installed but not saved and one not heard. Each
+ * is a disc in its `status`'s tone, its centre on the point, and its `label`
+ * says the state in words: a colour and a glyph are read by nobody.
+ */
+export const Status: Story = {
+  render: (args) => (
+    <OnTheMap
+      pins={[
+        { ...args, label: "Beacon 11, skipped", number: 11, status: "neutral" },
+        {
+          ...args,
+          label: "Beacon 12, installed",
+          number: 12,
+          status: "success",
+        },
+        {
+          ...args,
+          label: "Beacon 13, installed but not saved",
+          number: 13,
+          status: "alert",
+        },
+        {
+          ...args,
+          label: "Beacon 14, not heard",
+          number: 14,
+          status: "danger",
+        },
+      ]}
+    />
+  ),
+};
+
+/**
+ * Chosen, a thing with a state is the numbered pin, with its number where it
+ * has one, and a dot where it has none. `icon` stands in for the tone's glyph
+ * where one tone has two states: the flag is a beacon left for someone else,
+ * beside one skipped.
+ */
+export const StatusSelected: Story = {
+  render: (args) => (
+    <OnTheMap
+      pins={[
+        {
+          ...args,
+          label: "Beacon 12, installed, selected",
+          number: 12,
+          selected: true,
+          status: "success",
+        },
+        {
+          ...args,
+          label: "Beacon 14, not heard, selected",
+          selected: true,
+          status: "danger",
+        },
+        {
+          ...args,
+          icon: <Flag01 />,
+          label: "Beacon 15, left for the site team",
+          status: "neutral",
+        },
+        { ...args, label: "Beacon 16, skipped", status: "neutral" },
+      ]}
+    />
+  ),
+};
+
+/**
+ * A thing moved in a new plan, and where it stood: `LocationPinMove` draws a
+ * dashed ring on the old point and a dashed line to the new one. The map
+ * gives both points in pixels, and again when it moves. The ring has a name;
+ * the line has none, and neither can be pressed.
+ */
+export const Moved: Story = {
+  render: (args) => {
+    const from = { x: 48, y: 104 };
+    const to = { x: 208, y: 64 };
+    return (
+      <div
+        style={{
+          position: "relative",
+          width: 256,
+          height: 144,
+          borderRadius: 16,
+          background: "var(--primitives-colors-background-100)",
+        }}
+      >
+        <LocationPinMove from={from} label="Beacon 7, its old place" to={to} />
+        <div style={{ position: "absolute", left: to.x, top: to.y }}>
+          <LocationPin
+            {...args}
+            label="Beacon 7, moved, selected"
+            number={7}
+            selected
+          />
+        </div>
+      </div>
+    );
+  },
 };
 
 /** A search's results on the map, a featured place among them. */

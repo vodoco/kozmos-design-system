@@ -39,14 +39,75 @@ the row, so a screen reader hears each tour's status with its name.
 The same mark is the one step status for Pointr Cloud's publish steps and MapScale's processing (GAP-357, decision
 244). Six values:
 
-| `status`     | Drawn                                         | Read          | For                                  |
-| ------------ | --------------------------------------------- | ------------- | ------------------------------------ |
-| `todo`       | an empty ring, foreground 500                 | "Not started" | a step not reached; no queued state  |
-| `inProgress` | a theme ring round a dot                      | "In progress" | a step someone has started           |
-| `running`    | the theme's turning arc; still, reduced motion | "Running"     | work the system is doing             |
-| `done`       | a check on the theme fill                     | "Done"        | a step finished                      |
-| `failed`     | the danger alert circle                       | "Failed"      | a step that failed                   |
-| `skipped`    | the muted ring with a dash                    | "Skipped"     | after a failure, or when it does not apply |
+<div
+  className="kozmos-docs-properties"
+  role="region"
+  aria-label="Step status"
+  tabIndex={0}
+>
+<table>
+  <thead>
+    <tr>
+      <th>
+        <code>status</code>
+      </th>
+      <th>Drawn</th>
+      <th>Read</th>
+      <th>For</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>
+        <code>todo</code>
+      </td>
+      <td>an empty ring, foreground 500</td>
+      <td>"Not started"</td>
+      <td>a step not reached; no queued state</td>
+    </tr>
+    <tr>
+      <td>
+        <code>inProgress</code>
+      </td>
+      <td>a theme ring round a dot</td>
+      <td>"In progress"</td>
+      <td>a step someone has started</td>
+    </tr>
+    <tr>
+      <td>
+        <code>running</code>
+      </td>
+      <td>the theme's turning arc; still, reduced motion</td>
+      <td>"Running"</td>
+      <td>work the system is doing</td>
+    </tr>
+    <tr>
+      <td>
+        <code>done</code>
+      </td>
+      <td>a check on the theme fill</td>
+      <td>"Done"</td>
+      <td>a step finished</td>
+    </tr>
+    <tr>
+      <td>
+        <code>failed</code>
+      </td>
+      <td>the danger alert circle</td>
+      <td>"Failed"</td>
+      <td>a step that failed</td>
+    </tr>
+    <tr>
+      <td>
+        <code>skipped</code>
+      </td>
+      <td>the muted ring with a dash</td>
+      <td>"Skipped"</td>
+      <td>after a failure, or when it does not apply</td>
+    </tr>
+  </tbody>
+</table>
+</div>
 
 Only the mark is coloured: each step's name stays in ink, and a running step's name is semibold. A status word may
 trail the row, in `trailing` as muted text; draw it with `aria-hidden="true"`, because the mark already says its
@@ -177,11 +238,45 @@ fun TourChecklist() {
 no frame and no row height, and reads as the text around it, 14 on 20 in that text's colour, wherever it stands: a
 message, a dialog, a page.
 
-| `marker`     | Drawn                                    | Heard                                    |
-| ------------ | ---------------------------------------- | ---------------------------------------- |
-| not given    | rows in a frame, as above                | a list of so many                        |
-| `"number"`   | an ordered list, `<ol>`, from `start`    | a list of so many, each with its number  |
-| `"bullet"`   | a bulleted list, `<ul>`                  | a list of so many                        |
+<div
+  className="kozmos-docs-properties"
+  role="region"
+  aria-label="Lists of words"
+  tabIndex={0}
+>
+<table>
+  <thead>
+    <tr>
+      <th>
+        <code>marker</code>
+      </th>
+      <th>Drawn</th>
+      <th>Heard</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>not given</td>
+      <td>rows in a frame, as above</td>
+      <td>a list of so many</td>
+    </tr>
+    <tr>
+      <td>
+        <code>"number"</code>
+      </td>
+      <td>an ordered list, <code>{"<ol>"}</code>, from <code>start</code></td>
+      <td>a list of so many, each with its number</td>
+    </tr>
+    <tr>
+      <td>
+        <code>"bullet"</code>
+      </td>
+      <td>a bulleted list, <code>{"<ul>"}</code></td>
+      <td>a list of so many</td>
+    </tr>
+  </tbody>
+</table>
+</div>
 
 - **Never type the number.** The numbers are the list's own: they stand dot under dot to 99, a wrapped line hangs under
   its words, and right to left they stand on the right.

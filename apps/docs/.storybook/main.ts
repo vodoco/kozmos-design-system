@@ -12,6 +12,7 @@ const config: StorybookConfig & PinsReact = {
   resolvedReact,
   stories: [
     "../src/**/*.mdx",
+    "../stories/**/*.mdx",
     "../src/**/*.stories.@(js|jsx|mjs|ts|tsx)",
     "../stories/**/*.stories.@(js|jsx|mjs|ts|tsx)",
     "../../../packages/react/src/**/*.stories.@(js|jsx|mjs|ts|tsx)",
@@ -42,7 +43,10 @@ const config: StorybookConfig & PinsReact = {
         allowSyntheticDefaultImports: true,
         esModuleInterop: true,
       },
-      propFilter: () => true,
+      // A part's own props. A part that takes every HTML attribute would list
+      // some 270 of React's before its page goes on.
+      propFilter: (prop) =>
+        !prop.parent?.fileName.includes("node_modules/@types/react/"),
     },
   },
   // React's catalogue alone: Vue's stories are a Storybook of their own

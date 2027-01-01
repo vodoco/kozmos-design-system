@@ -17,11 +17,43 @@ simulated navigation content; native system integration is a separate concern.
 The island matches Apple's Live Activity specification (HIG, Live Activities >
 Specifications > iOS dimensions; decision 240) on every platform and in Figma:
 
-| State    | Width                                                        | Height                                  | Corner      |
-| -------- | ------------------------------------------------------------ | --------------------------------------- | ----------- |
-| Compact  | 240                                                          | 36.67                                   | fully round |
-| Minimal  | its content's, from 36.67 (a circle) to 45 (an oval)         | 36.67                                   | fully round |
-| Expanded | the window less 11 at each side, at most 408 (371 on a 393 phone) | its content's, from 84 to 160       | 32          |
+<div
+  className="kozmos-docs-properties"
+  role="region"
+  aria-label="Sizes"
+  tabIndex={0}
+>
+<table>
+  <thead>
+    <tr>
+      <th>State</th>
+      <th>Width</th>
+      <th>Height</th>
+      <th>Corner</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Compact</td>
+      <td>240</td>
+      <td>36.67</td>
+      <td>fully round</td>
+    </tr>
+    <tr>
+      <td>Minimal</td>
+      <td>its content's, from 36.67 (a circle) to 45 (an oval)</td>
+      <td>36.67</td>
+      <td>fully round</td>
+    </tr>
+    <tr>
+      <td>Expanded</td>
+      <td>the window less 11 at each side, at most 408 (371 on a 393 phone)</td>
+      <td>its content's, from 84 to 160</td>
+      <td>32</td>
+    </tr>
+  </tbody>
+</table>
+</div>
 
 Apple gives the compact leading and trailing regions' widths (52.33 on a 393 phone, 62.33 on a
 430 one), not the capsule's, so compact keeps 240. Content wider than 45 in minimal, or taller

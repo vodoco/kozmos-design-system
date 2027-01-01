@@ -345,6 +345,31 @@ export const PORTS: Port[] = [
     sample: { shape: "circle", width: 48 },
   },
   {
+    vue: "KozmosSignalMeter",
+    react: "SignalMeter",
+    stories: "components/SignalMeter/SignalMeter.stories.tsx",
+    elsewhere: {
+      Default: "parity/signal-meter.parity.spec.ts",
+      Tones: "parity/signal-meter.parity.spec.ts",
+      Walking: "parity/signal-meter.parity.spec.ts",
+    },
+    drawnIn: "parity/signal-meter.parity.spec.ts",
+    sample: { label: "Signal strength", value: 78 },
+  },
+  {
+    vue: "KozmosCompletionBurst",
+    react: "CompletionBurst",
+    stories: "components/CompletionBurst/CompletionBurst.stories.tsx",
+    elsewhere: {
+      Default: "parity/completion-burst.parity.spec.ts",
+      OwnIcon: "parity/completion-burst.parity.spec.ts",
+      PlayedAgain: "parity/completion-burst.parity.spec.ts",
+    },
+    drawnIn: "parity/completion-burst.parity.spec.ts",
+    // It takes no prop it needs.
+    sample: {},
+  },
+  {
     vue: "KozmosProgress",
     react: "Progress",
     stories: "components/Progress/Progress.stories.tsx",
@@ -1381,6 +1406,42 @@ export const PORTS: Port[] = [
     drawnIn: "parity/drawer.parity.spec.ts",
     within: "BottomSheetContent",
     sample: { children: "Cancel" },
+  },
+  {
+    vue: "KozmosScannerViewfinder",
+    react: "ScannerViewfinder",
+    stories: "components/ScannerViewfinder/ScannerViewfinder.stories.tsx",
+    elsewhere: {
+      Default: "parity/scanner-viewfinder.parity.spec.ts",
+      Detected: "parity/scanner-viewfinder.parity.spec.ts",
+    },
+    drawnIn: "parity/scanner-viewfinder.parity.spec.ts",
+    sample: {
+      title: "Scan a code",
+      closeLabel: "Close",
+      hint: "Point at a code.",
+    },
+    events: { close: "parity/scanner-viewfinder.parity.spec.ts" },
+  },
+  {
+    vue: "KozmosCameraViewfinder",
+    react: "CameraViewfinder",
+    stories: "components/CameraViewfinder/CameraViewfinder.stories.tsx",
+    elsewhere: {
+      Default: "parity/camera-viewfinder.parity.spec.ts",
+      Busy: "parity/camera-viewfinder.parity.spec.ts",
+    },
+    drawnIn: "parity/camera-viewfinder.parity.spec.ts",
+    sample: {
+      title: "A photo",
+      closeLabel: "Close",
+      hint: "Frame it.",
+      shutterLabel: "Take the photo",
+    },
+    events: {
+      close: "parity/camera-viewfinder.parity.spec.ts",
+      shutter: "parity/camera-viewfinder.parity.spec.ts",
+    },
   },
   {
     vue: "KozmosPopover",
@@ -2647,11 +2708,26 @@ export const PORTS: Port[] = [
       Results: "parity/location-pin.parity.spec.ts",
       Selected: "parity/location-pin.parity.spec.ts",
       Featured: "parity/location-pin.parity.spec.ts",
+      Status: "parity/location-pin.parity.spec.ts",
+      StatusSelected: "parity/location-pin.parity.spec.ts",
+      Moved: "parity/location-pin.parity.spec.ts",
       OnAMap: "parity/location-pin.parity.spec.ts",
       RightToLeft: "parity/location-pin.parity.spec.ts",
     },
     events: {
       open: "parity/location-pin.parity.spec.ts",
+    },
+  },
+  {
+    vue: "KozmosLocationPinMove",
+    react: "LocationPinMove",
+    // LocationPin's Moved story draws it, beside the pin it leads to.
+    stories: null,
+    drawnIn: "parity/location-pin.parity.spec.ts",
+    sample: {
+      from: { x: 40, y: 60 },
+      to: { x: 140, y: 60 },
+      label: "Beacon 7, its old place",
     },
   },
   {
@@ -2882,6 +2958,18 @@ export const PORTS: Port[] = [
     events: {
       click: "parity/poi-card.parity.spec.ts",
     },
+  },
+  {
+    vue: "KozmosMapHeaderScrim",
+    react: "MapHeaderScrim",
+    stories: "components/MapHeaderScrim/MapHeaderScrim.stories.tsx",
+    elsewhere: {
+      Default: "parity/map-header-scrim.parity.spec.ts",
+      InTheMapShell: "parity/map-header-scrim.parity.spec.ts",
+      ReducedTransparency: "parity/map-header-scrim.parity.spec.ts",
+    },
+    drawnIn: "parity/map-header-scrim.parity.spec.ts",
+    sample: { height: 120 },
   },
   {
     vue: "KozmosMapOverlay",

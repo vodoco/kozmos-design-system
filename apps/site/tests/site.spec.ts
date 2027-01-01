@@ -5473,7 +5473,7 @@ test.describe("components", () => {
     await hydrated(page);
     await expect(page.getByText(`${total} of ${total} shown`)).toBeVisible();
     await expect(page.locator("main")).toContainText(
-      `${total} components in five lanes`,
+      `${total} components in six lanes`,
     );
 
     // One table per lane, one row per component, each row the status

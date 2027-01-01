@@ -64,6 +64,8 @@ try {
     { width: 1280, height: 800 },
   ]) {
     await page.setViewportSize(viewport);
+    // All of them, so one run names every page that is too wide.
+    const wide = [];
     for (const entry of entries.filter((entry) => entry.type === "docs")) {
       await page.goto(`${base}/iframe.html?id=${entry.id}&viewMode=docs`);
       await page.locator(".sbdocs-content").waitFor();
@@ -90,13 +92,11 @@ try {
           ),
       );
       await page.evaluate(() => document.fonts.ready);
-      assert.equal(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= innerWidth + 1,
-        ),
-        true,
-        `${entry.id}: whole Docs page overflows ${viewport.width}px`,
+      const width = await page.evaluate(
+        () => document.documentElement.scrollWidth,
       );
+      if (width > viewport.width + 1)
+        wide.push(`${entry.id}: ${width} at ${viewport.width}`);
       for (const section of await page
         .locator(".kozmos-platform-snippets")
         .all()) {
@@ -137,6 +137,7 @@ try {
         checked++;
       }
     }
+    assert.deepEqual(wide, [], "Docs pages wider than their window");
     console.log(`Checked all public Docs pages at ${viewport.width}px.`);
   }
   // Exercise real keyboard navigation and accessibility on the shared UI.

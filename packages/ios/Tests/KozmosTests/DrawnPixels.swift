@@ -233,10 +233,10 @@ struct DrawnPixels {
 
     /// A token as it resolves in a colour scheme: drawn as a swatch and read
     /// back, so a test compares against the token and never against a copy of
-    /// its hex.
+    /// its hex. One that is seen through is read `over` what is under it.
     @MainActor
-    static func resolved(_ color: Color, in scheme: ColorScheme) throws -> (r: UInt8, g: UInt8, b: UInt8, a: UInt8) {
-        let swatch = try draw(Rectangle().fill(color).frame(width: 4, height: 4).environment(\.colorScheme, scheme))
+    static func resolved(_ color: Color, in scheme: ColorScheme, over page: Color = .clear) throws -> (r: UInt8, g: UInt8, b: UInt8, a: UInt8) {
+        let swatch = try draw(Rectangle().fill(color).background(page).frame(width: 4, height: 4).environment(\.colorScheme, scheme))
         return swatch.pixel(at: CGPoint(x: 2, y: 2))
     }
 

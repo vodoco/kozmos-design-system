@@ -5575,6 +5575,269 @@ const INTERACTIONS = {
   },
 
   /**
+   * CompletionBurst (GAP-244): a mark 96 across with its sparks inside its
+   * box, which no reader meets. A press of the app's button gives it a new
+   * key, and the sparks fly out once more: one animation, one time through.
+   * With motion reduced nothing plays, and either way they rest as drawn.
+   */
+  async "completion-burst"(page) {
+    const disc = page.locator(".kozmos-completion-burst-disc");
+    assert.equal(await disc.count(), 1, "one mark");
+    const drawn = await disc.evaluate((el) => {
+      const { width, height } = el.getBoundingClientRect();
+      const icon = el.firstElementChild.getBoundingClientRect();
+      const box = el.parentElement.getBoundingClientRect();
+      return {
+        hidden: el.parentElement.getAttribute("aria-hidden"),
+        disc: [width, height],
+        icon: [icon.width, icon.height],
+        box: [box.width, box.height],
+      };
+    });
+    assert.deepEqual(drawn, {
+      hidden: "true",
+      disc: [96, 96],
+      icon: [32, 32],
+      box: [260, 168],
+    });
+    const reduced = await page.evaluate(() => {
+      window.__kozmosPlayed = [];
+      addEventListener("animationstart", (event) => {
+        if (!event.target.closest("[aria-hidden]")) return;
+        for (const animation of event.target.getAnimations())
+          window.__kozmosPlayed.push(animation.effect.getTiming().iterations);
+      });
+      return matchMedia("(prefers-reduced-motion: reduce)").matches;
+    });
+    await press(controls(page, "button").first());
+    await settle(page);
+    await page.waitForTimeout(100);
+    assert.deepEqual(
+      await page.evaluate(() => window.__kozmosPlayed),
+      reduced ? [] : [1],
+      reduced ? "nothing plays, motion reduced" : "a new key plays it once",
+    );
+    await page.waitForFunction(() => {
+      const sparks = document
+        .querySelector(".kozmos-completion-burst-disc")
+        .parentElement.querySelector("svg");
+      const { opacity, transform } = getComputedStyle(sparks);
+      return opacity === "1" && transform === "none";
+    });
+    return `a mark and its sparks, ${reduced ? "still, motion reduced" : "played once more by a new key, then still"}`;
+  },
+
+  /**
+   * ScannerViewfinder (GAP-241): a close button, a title, a named square, a
+   * hint and one way on, none meeting another. When the app reads a code the
+   * square's edge turns green round a tick, and the hint says so in the same
+   * status; the square doesn't move and focus stays on the button pressed.
+   */
+  async "scanner-viewfinder"(page) {
+    const square = page.getByRole("img", {
+      name: "Hold the code inside the square",
+    });
+    const read = () =>
+      square.evaluate((el) => {
+        const root = el.closest("[data-detected]");
+        const part = el.parentElement.parentElement;
+        const box = (one) => {
+          const { top, bottom, left, width } = one.getBoundingClientRect();
+          return { top, bottom, left, width };
+        };
+        return {
+          found: !!root,
+          tick: !!el.querySelector("svg"),
+          edge: getComputedStyle(el).outlineColor,
+          square: box(el),
+          header: box(part.querySelector("button")),
+          card: box(part.querySelector(".kozmos-card")),
+          says: part.querySelector("[role=status]").textContent,
+        };
+      });
+    const apart = ({ header, square, card }) => {
+      assert.ok(square.top - 3 > header.bottom, "the square clears the title");
+      assert.ok(card.top > square.bottom + 3, "the card clears the square");
+      assert.ok(square.width > 90, `a square ${square.width} wide`);
+    };
+    const first = await read();
+    apart(first);
+    assert.equal(
+      await page.getByRole("button", { name: "Close the scanner" }).count(),
+      1,
+    );
+    if (!first.found) {
+      assert.equal(first.tick, false);
+      return "a picture dimmed round a clear square, with nothing meeting";
+    }
+    assert.equal(first.tick, true, "a tick where a code is read");
+    assert.equal(first.says, "Code found.");
+    await page.evaluate(() => {
+      window.__kozmosStatus = document.querySelector("[role=status]");
+    });
+    const way = page.locator(".kozmos-card button");
+    await press(way);
+    await page.waitForFunction(
+      () => !document.querySelector("[data-detected]"),
+    );
+    const next = await read();
+    apart(next);
+    assert.equal(next.tick, false, "no tick once it scans again");
+    assert.notEqual(next.edge, first.edge, "the edge is no longer green");
+    assert.deepEqual(next.square, first.square, "the square stays");
+    assert.notEqual(next.says, first.says);
+    assert.ok(
+      await page.evaluate(
+        () =>
+          window.__kozmosStatus.isConnected &&
+          window.__kozmosStatus.textContent.startsWith("Point"),
+      ),
+      "the new hint is in the same status",
+    );
+    return "a read code's green edge and tick, then scanning again, the square in its place";
+  },
+
+  /**
+   * CameraViewfinder (GAP-246): the scanner's frame round a wider square, with
+   * a shutter 72 across under its card. While the app takes the picture an
+   * arc turns on it, still with motion reduced; a press does nothing and
+   * leaves focus on it. Closing gives it up here, and the next press starts
+   * it again.
+   */
+  async "camera-viewfinder"(page) {
+    const shutter = page.locator(".kozmos-card + div button");
+    const read = () =>
+      shutter.evaluate((el) => {
+        const [ring, frame, header, card] = [
+          el,
+          document.querySelector("[role=img]"),
+          document.querySelector("button"),
+          document.querySelector(".kozmos-card"),
+        ].map((one) => one.getBoundingClientRect());
+        const arc = el.querySelector("svg");
+        return {
+          name: el.getAttribute("aria-label"),
+          under: el.nextElementSibling.textContent,
+          hidden: el.nextElementSibling.getAttribute("aria-hidden"),
+          busy: el.getAttribute("aria-busy"),
+          focused: document.activeElement === el,
+          ring: [ring.width, ring.height],
+          clear:
+            frame.top - 3 > header.bottom &&
+            card.top > frame.bottom + 3 &&
+            ring.top > card.bottom,
+          turns: arc ? arc.getAnimations().length : null,
+        };
+      });
+    const reduced = await page.evaluate(
+      () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+    );
+    const first = await read();
+    assert.deepEqual(first.ring, [72, 72]);
+    assert.ok(first.clear, "nothing meets");
+    assert.equal(first.under, first.name, "the words under it are its name");
+    assert.equal(first.hidden, "true", "and are read once");
+    if (!first.busy) {
+      assert.equal(first.turns, null);
+      return "a square, a hint and a shutter 72 across, with nothing meeting";
+    }
+    assert.equal(first.turns, reduced ? 0 : 1, "one arc");
+    // By hand and by keyboard: Playwright won't press what says it is off.
+    await press(shutter, { force: true });
+    await shutter.focus();
+    await page.keyboard.press("Enter");
+    await settle(page);
+    const pressed = await read();
+    assert.equal(pressed.name, "Taking the photo", "a press does nothing");
+    assert.equal(pressed.focused, true, "and focus stays on the shutter");
+    await press(
+      page.getByRole("button", { name: "Close the camera without a photo" }),
+    );
+    await page.waitForFunction(() => !document.querySelector("[aria-busy]"));
+    const ready = await read();
+    assert.equal(ready.name, "Take the photo");
+    assert.equal(ready.turns, null, "no arc once it is given up");
+    await press(shutter);
+    await page.waitForFunction(() => document.querySelector("[aria-busy]"));
+    return "busy, given up and started again, one press at a time";
+  },
+
+  /**
+   * SignalMeter (GAP-242): one meter in the accessibility tree, whose value is
+   * the app's words. A press of the app's button moves the reading: the words
+   * and the value change, the bar fills to it from the line's start, at once
+   * with motion reduced, and nothing tells a screen reader.
+   */
+  async "signal-meter"(page) {
+    const meter = page.getByRole("meter");
+    assert.equal(await meter.count(), 1, "one meter");
+    const read = () =>
+      meter.evaluate((el) => {
+        const track = el.querySelector(".kozmos-progress-bar");
+        const bar = track.firstElementChild;
+        const rtl = getComputedStyle(el).direction === "rtl";
+        const [a, b] = [track, bar].map((box) => box.getBoundingClientRect());
+        return {
+          now: Number(el.getAttribute("aria-valuenow")),
+          says: el.getAttribute("aria-valuetext"),
+          fills: Math.round((b.width / a.width) * 100),
+          atStart: Math.abs(rtl ? a.right - b.right : a.left - b.left) < 0.6,
+          moves: getComputedStyle(bar).transitionProperty !== "none",
+        };
+      });
+    const reduced = await page.evaluate(
+      () => matchMedia("(prefers-reduced-motion: reduce)").matches,
+    );
+    const said = await page.evaluate(() => {
+      window.__kozmosSaid = 0;
+      new MutationObserver((changes) => {
+        for (const { target } of changes)
+          if (
+            (target.closest ? target : target.parentElement)?.closest(
+              "[aria-live], [role=status], [role=alert]",
+            )
+          )
+            window.__kozmosSaid++;
+      }).observe(document.body, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+      return window.__kozmosSaid;
+    });
+    assert.equal(said, 0);
+    const seen = [];
+    for (const [now, says] of [
+      [12, "Weak"],
+      [41, "Fair"],
+      [78, "Strong"],
+    ]) {
+      if (seen.length) await press(controls(page, "button").first());
+      await page.waitForFunction(
+        (now) =>
+          document
+            .querySelector("[role=meter]")
+            .getAttribute("aria-valuenow") === String(now),
+        now,
+      );
+      if (!reduced) await settle(page);
+      const drawn = await read();
+      assert.deepEqual(
+        drawn,
+        { now, says, fills: now, atStart: true, moves: !reduced },
+        `the meter at ${now}`,
+      );
+      seen.push(now);
+    }
+    assert.equal(
+      await page.evaluate(() => window.__kozmosSaid),
+      0,
+      "no live region changed",
+    );
+    return `one meter, ${seen.join(", then ")}, its bar and its words with it, told to nobody`;
+  },
+
+  /**
    * Each slider of the story: Tab reaches each thumb in turn, and draws a
    * focus; ArrowRight moves it a step up and ArrowLeft back. A click near
    * the track's end moves the nearest thumb there; Home sends the first
@@ -5646,6 +5909,115 @@ const INTERACTIONS = {
       );
     }
     return `${count} thumb(s): Tab to each, the arrows move it, a click on the track moves the nearest, Home and End reach the ends`;
+  },
+  /**
+   * A chart: one Tab stop, which draws a focus and says its step. End reads
+   * the last step and Home the first, the arrow after Home the second, and
+   * Escape puts the reading away with the focus still there. A press on the
+   * drawing reads the step under it.
+   */
+  async "chart-read"(page) {
+    const plot = controls(page, "figure.kozmos-chart [role=slider]");
+    assert.equal(await plot.count(), 1, "the chart is one stop");
+    const said = () => plot.getAttribute("aria-valuetext");
+    // A bar's or a line's numbers beside the step, or a donut's part marked.
+    const reading = () =>
+      page.locator(".kozmos-chart-tip, .kozmos-chart-part[data-read]").count();
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await plot.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the chart (focus is on ${await focused(page)})`,
+    );
+    const focusLook = await lookOf(plot);
+    await page.keyboard.press("End");
+    await settle(page);
+    const last = await said();
+    assert.equal(await reading(), 1, "End shows the last step's numbers");
+    await page.keyboard.press("Home");
+    await settle(page);
+    const first = await said();
+    assert.notEqual(first, last, "Home reads another step than End");
+    const down = (await plot.getAttribute("aria-orientation")) === "vertical";
+    await page.keyboard.press(down ? "ArrowDown" : "ArrowRight");
+    await settle(page);
+    const second = await said();
+    assert(
+      second !== first && second !== last,
+      `the arrow reads the step after the first (${first} → ${second})`,
+    );
+    await page.keyboard.press("Escape");
+    await settle(page);
+    assert.equal(await reading(), 0, "Escape puts the numbers away");
+    assert.equal(
+      await plot.evaluate((el) => el === document.activeElement),
+      true,
+      "Escape leaves the focus on the chart",
+    );
+    await plot.evaluate((el) => el.blur());
+    await settle(page);
+    assert(
+      !same(focusLook, await lookOf(plot)),
+      "the chart draws no focus: its look is the same focused and at rest",
+    );
+    // Near the start of its foot, where a bar, a line's step, a row or the
+    // ring's part is.
+    const box = await plot.boundingBox();
+    const ring = (await page.locator(".kozmos-chart-ring").count()) > 0;
+    await pressAt(
+      page,
+      ring ? box.x + box.width - 10 : box.x + box.width * 0.6,
+      box.y + box.height / 2,
+    );
+    await settle(page);
+    assert.equal(await reading(), 1, "a press reads the step under it");
+    return `one stop; End, Home and the arrow read "${last}", "${first}" and "${second}"; Escape puts it away; a press reads`;
+  },
+  /**
+   * A chart's numbers as a table: Tab reaches the room it scrolls in when it
+   * is narrow, and every row has a name and its numbers.
+   */
+  async "chart-table"(page) {
+    const room = controls(page, ".kozmos-chart-table-room");
+    await focusStart(page);
+    await page.keyboard.press("Tab");
+    await settle(page);
+    assert.equal(
+      await room.evaluate((el) => el === document.activeElement),
+      true,
+      `Tab reaches the table (focus is on ${await focused(page)})`,
+    );
+    const rows = room.locator("tbody tr");
+    const columns = await room.locator("thead tr > *").count();
+    assert((await rows.count()) > 0, "the table has rows");
+    for (const row of await rows.all()) {
+      assert.equal(
+        await row.locator("th[scope=row]").count(),
+        1,
+        "a row's name",
+      );
+      assert.equal(await row.locator("> *").count(), columns, "a row is whole");
+    }
+    return `Tab to the table; ${await rows.count()} rows of ${columns}`;
+  },
+  /** A chart in a card, whose switch shows its numbers as a table and back. */
+  async "chart-or-table"(page) {
+    const option = (name) =>
+      controls(page, "[role=radio]").filter({ hasText: name });
+    const table = page.locator(".kozmos-chart-table-room");
+    const plot = page.locator(".kozmos-chart [role=slider]");
+    assert.equal(await table.count(), 0, "the chart stands first");
+    await option("Table").click();
+    await settle(page);
+    assert.equal(await table.count(), 1, "Table shows the table");
+    assert.equal(await plot.count(), 0, "and not the drawing");
+    await option("Chart").click();
+    await settle(page);
+    assert.equal(await table.count(), 0, "Chart puts the table away");
+    assert.equal(await plot.count(), 1, "and draws the chart again");
+    return "Table shows the numbers, Chart draws them again";
   },
   /**
    * A modal overlay (wave V2): Tab reaches its trigger and Enter opens it,
@@ -7479,6 +7851,48 @@ const INTERACTIONS = {
       await settle(page);
     }
     return `drawn still at ${from}; under reduced motion to ${to} at once; with motion back to ${from}, the island's size moved on the motion tokens while ${to}'s layer left and ${from}'s entered, then rested`;
+  },
+
+  /**
+   * MapHeaderScrim (GAP-243): a layer 180 tall across the map's top, over the
+   * map and under the header's words. No reader meets it, a press goes through
+   * it to the map, and the header's own button is pressed over it. Where
+   * transparency is reduced it is filled, and otherwise it has no fill.
+   */
+  async "map-header-scrim"(page) {
+    const scrim = page.locator(".kozmos-map-header-scrim");
+    assert.equal(await scrim.count(), 1, "one scrim");
+    const drawn = await scrim.evaluate((el) => {
+      const [box, map] = [el, el.parentElement].map((node) =>
+        node.getBoundingClientRect(),
+      );
+      const { backgroundColor } = getComputedStyle(el);
+      const under = document.elementFromPoint(box.left + 6, box.bottom - 6);
+      return {
+        hidden: el.getAttribute("aria-hidden"),
+        height: box.height,
+        across: Math.abs(box.width - map.width) < 0.6,
+        atTop: Math.abs(box.top - map.top) < 0.6,
+        filled: !/, 0\)$|\/ 0\)$|transparent/.test(backgroundColor),
+        pressesTheMap: !!under && !el.contains(under),
+      };
+    });
+    const reduced = await scrim.evaluate(
+      (el) =>
+        getComputedStyle(el)
+          .getPropertyValue("--kozmos-surface-glass-opacity")
+          .trim() === "1",
+    );
+    assert.deepEqual(drawn, {
+      hidden: "true",
+      height: 180,
+      across: true,
+      atTop: true,
+      filled: reduced,
+      pressesTheMap: true,
+    });
+    await pressButton(page, page.getByRole("button", { name: "Settings" }));
+    return `a layer 180 tall ${reduced ? "filled, transparency reduced" : "with no fill"}, under the header's button and through to the map`;
   },
 
   /**
