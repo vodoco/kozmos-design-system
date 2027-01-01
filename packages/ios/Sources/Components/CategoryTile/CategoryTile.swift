@@ -118,9 +118,12 @@ public struct KozmosCategoryTile<Icon: View>: View {
                     // whole rather than cut (decision 78, GAP-010).
                     .lineLimit(kozmosCategoryLabelLineLimit(category.label))
                     .fixedSize(horizontal: false, vertical: true)
+                    // The tile's whole width, and 3 past it at each side, which
+                    // keeps "Accessibility" whole in a phone's narrowest panels.
+                    .padding(.horizontal, -3)
             }
             .frame(maxWidth: .infinity)
-            .padding(KozmosDimensions.primitivesLayoutSpacing50)
+            .padding(.vertical, KozmosDimensions.primitivesLayoutSpacing50)
             .contentShape(Rectangle())
         }
         // Disabled, it draws itself in the disabled colours: the plain style

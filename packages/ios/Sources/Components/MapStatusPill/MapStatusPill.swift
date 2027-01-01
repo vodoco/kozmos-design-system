@@ -125,8 +125,9 @@ struct KozmosCappedWidthLayout: Layout {
 /// below, a 20 mark 8 from the words. The words are 12 on 15pt lines, as the
 /// web's 12px on 15px and Compose's 12sp on 15sp are (GAP-338, 1 Dec 2026),
 /// growing with the reader's text size as the caption style does, in
-/// foreground/300. They wrap at a map control's longest, 256, to three lines
-/// at most, the last ending in "…".
+/// foreground/300. They wrap at 416, the widest side panel, or sooner where
+/// the room between the bottom corners is less, to three lines at most, the
+/// last ending in "…".
 ///
 /// VoiceOver reads it as all of its words, however many are drawn; the mark
 /// is hidden. When the words change
@@ -134,8 +135,8 @@ struct KozmosCappedWidthLayout: Layout {
 /// draws nothing and announces nothing, so a product can keep it where it
 /// shows and change only its words.
 public struct KozmosMapStatusPill: View {
-    /// A map control's longest, as `KozmosMapControlButton`'s labelled width.
-    static let maxWidth: CGFloat = 256
+    /// The widest side panel, as the web's.
+    static let maxWidth: CGFloat = 416
     /// 20 square, to sit with the 12/15 words (GAP-338; it was the icons' 24).
     /// A literal, as the web's and Compose's are: no size token is 20.
     static let markSize: CGFloat = 20

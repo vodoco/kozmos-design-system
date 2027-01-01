@@ -278,16 +278,16 @@ final class KozmosMapStatusPillTests: XCTestCase {
     }
     #endif
 
-    /// As wide as its words up to a map control's longest, 256, then it wraps
+    /// As wide as its words up to the widest side panel, 416, then it wraps
     /// and grows taller. Two lines fit the 48, as the SDK's two-line states
     /// do; a third grows the pill.
-    @MainActor func testALongerStatusWrapsAtTheMapControlsLongestAndGrowsTaller() throws {
+    @MainActor func testALongerStatusWrapsAtTheWidestSidePanelAndGrowsTaller() throws {
         let drawn = try onTheMap(KozmosMapStatusPill(
-            "Failed to Calculate Precise Position. Walk to an open area, away from walls and pillars, and try again.",
+            "Failed to Calculate Precise Position. Walk to an open area, away from walls and pillars, and try again. It can take a minute to find you there, and the map shows where you were last seen until then.",
             tone: .danger))
         let box = try surfaceBox(drawn, try surfaceColor(.danger, .light))
-        XCTAssertLessThanOrEqual(box.width, 256 + 1, "the pill is \(box.width) wide, past a map control's longest")
-        XCTAssertGreaterThan(box.width, 200, "the pill wrapped at \(box.width), short of its 256")
+        XCTAssertLessThanOrEqual(box.width, 416 + 1, "the pill is \(box.width) wide, past the widest side panel")
+        XCTAssertGreaterThan(box.width, 360, "the pill wrapped at \(box.width), short of its 416")
         // A third line, whatever the platform's footnote (13 on iOS, 10 on a
         // Mac), takes the pill past its 48.
         XCTAssertGreaterThan(box.height, 48 + 4, "the pill is \(box.height) tall: its words did not wrap onto a third line")
@@ -301,7 +301,7 @@ final class KozmosMapStatusPillTests: XCTestCase {
     /// baseline. They run to more than three lines, so the third ends in
     /// "…" and no fourth is drawn.
     @MainActor func testTheWordsAre12On15LinesThreeAtMost() throws {
-        let words = "Turn back at the next hall and walk to the lift beside the main door in the atrium on the third level then look for the red sofas"
+        let words = "Turn back at the next hall and walk to the lift beside the main door in the atrium on the third level then look for the red sofas and the tall windows that stand in a row at the far end"
         let drawn = try DrawnPixels.draw(
             KozmosMapStatusPill(words, tone: .neutral)
                 .padding(40)
