@@ -1,6 +1,5 @@
 package com.kozmos.components.poiresultcard
 
-import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -55,6 +54,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -69,7 +71,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -159,6 +163,11 @@ fun kozmosPOIResultIdentifier(poiId: String): String = buildString {
  *
  * Mirrors the React `POIResultCard`. Selection is reported upward only; the
  * card renders exactly the state described by [poi] and [result].
+ *
+ * What it says keeps to its four corners (decision 359): the name at the top,
+ * the logo in the top end corner, and the lines after the name and the time at
+ * the foot. [KozmosPOIResultPresentationStyle.Legacy] has them in the middle.
+ *
  * Actions without a handler are disabled. Pressing an action never selects the row.
  */
 @Composable
@@ -321,6 +330,150 @@ fun KozmosPOIResultCard(
     val ownDirection = TextDirection.Content
     val cardStart = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextAlign.Right else TextAlign.Left
 
+    val name: @Composable () -> Unit = {
+        Text(
+            // Drawn in its language too, so its glyphs are
+            // that language's, as the web's lang does.
+            text = kozmosLocalizedText(poi.name, result.nameLanguage),
+            // 18 on React's `leading-tight`.
+            style = kozmosTextStyle(18.sp, line = 22.5.sp, weight = FontWeight.Normal).copy(textDirection = ownDirection),
+            textAlign = cardStart,
+            color = if (available) KozmosInk.Default else KozmosDisabled.Ink,
+            maxLines = if (sdk) Int.MAX_VALUE else 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+    // Everything the result says after its name.
+    val lines: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing25)) {
+            poi.categoryLabel?.let { categoryLabel ->
+                Text(
+                    text = categoryLabel,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = secondaryText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(
+                    KozmosDimensions.primitivesLayoutSpacing50
+                )
+            ) {
+                // A dot before the floor when it is the one the map
+                // shows: a mark on the card, theme/600, as React's
+                // bg-primary is (decision 59).
+                if (currentFloorId != null && result.floorId == currentFloorId) {
+                    Box(
+                        modifier = Modifier
+                            .size(KozmosDimensions.primitivesLayoutSpacing75)
+                            .clip(CircleShape)
+                            .background(if (available) KozmosThemeTokens.primitivesColorsTheme600 else KozmosDisabled.Ink)
+                    )
+                }
+                Text(
+                    text = locationLabel,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = secondaryText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            summary?.let { line ->
+                // One generated line about this result, as on the
+                // web: two lines at most, since a summary that
+                // grows moves the results below it (GAP-029).
+                Text(
+                    text = kozmosLocalizedText(line, result.summaryLanguage),
+                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = ownDirection),
+                    textAlign = cardStart,
+                    color = secondaryText,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing25)
+                )
+            }
+
+            if (attributes.isNotEmpty()) POIResultAttributes(attributes, available)
+
+            poi.availabilityLabel?.let { availabilityLabel ->
+                Text(
+                    text = availabilityLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    // Three tones, not two. "Closing soon" is a reason
+                    // to hurry, so it cannot look like open; the place
+                    // is still open, so it is not closed either. The
+                    // emotions' text roles in every presentation, as
+                    // React's are: the legacy one drew the success and
+                    // alert Buttons' fills, words at 3.95:1 and 3.59:1.
+                    color = if (!available) KozmosDisabled.Ink else when (poi.availability) {
+                        KozmosPOIAvailability.Open -> KozmosThemeTokens.semanticsEmotionSuccessText
+                        KozmosPOIAvailability.OpeningSoon,
+                        KozmosPOIAvailability.ClosingSoon -> KozmosThemeTokens.semanticsEmotionAlertText
+                        else -> secondaryText
+                    },
+                    // 4 under the line over it: the column's 2 and these.
+                    modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing25)
+                )
+            }
+
+            // In words with its emotion, as React's, under the
+            // opening hours (decision 241).
+            liveStatus?.let { status ->
+                KozmosLiveStatusText(
+                    status = status,
+                    color = KozmosDisabled.Ink.takeIf { !available },
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                    modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing25)
+                )
+            }
+        }
+    }
+    // The walk, and what it includes 2 under it.
+    val walk: (@Composable () -> Unit)? = travelTimeText?.let { time ->
+        {
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing25)
+            ) {
+                Box(saidByTheRow) {
+                    Text(
+                        text = time,
+                        textAlign = if (sdk) TextAlign.End else TextAlign.Start,
+                        style = MaterialTheme.typography.bodyMedium,
+                        // Nearby in the success emotion's Text role, which
+                        // reads at 4.5:1 or more on the card in both
+                        // themes; every other band, and the exact minutes,
+                        // in the card's text colour. The word is Nearby,
+                        // so the colour is never the only signal.
+                        color = if (!available) KozmosDisabled.Ink else when (result.travelEstimate?.band?.tone) {
+                            KozmosTravelTimeTone.Success -> KozmosThemeTokens.semanticsEmotionSuccessText
+                            KozmosTravelTimeTone.Neutral, null -> KozmosInk.Default
+                        }
+                    )
+                }
+
+                breakdownText?.let { includes ->
+                    // Secondary text, as the location line is, kept narrow so
+                    // the name keeps the row: longer words wrap, at the end,
+                    // as on the web (GAP-047).
+                    Box(saidByTheRow.widthIn(max = KozmosDimensions.primitivesLayoutSpacing1000)) {
+                        Text(
+                            text = includes,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = secondaryText,
+                            textAlign = TextAlign.End
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     Surface(
         onClick = {
             // Disabled semantics actions must remain inert when invoked directly.
@@ -385,179 +538,43 @@ fun KozmosPOIResultCard(
             // A card's contents are inside its line; a row of a group has none.
             Box(if (appearance == KozmosPOIResultAppearance.Card) Modifier.kozmosInsideEdge() else Modifier) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    if (sdk && tab != null) {
-                        KozmosPOIResultTabView(tab, result.selected, available = available, sdk = true, number = numberText)
-                    }
-                    // 80 tall: the prototype's row.
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = KozmosDimensions.primitivesLayoutSizing1000)
-                            .padding(
-                                start = KozmosDimensions.primitivesLayoutSpacing200,
-                                end = KozmosDimensions.primitivesLayoutSpacing200,
-                                top = if (tab != null && !sdk) tabHeight + KozmosDimensions.primitivesLayoutSpacing100 else KozmosDimensions.primitivesLayoutSpacing150,
-                                bottom = KozmosDimensions.primitivesLayoutSpacing150
-                            ),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(
-                            KozmosDimensions.primitivesLayoutSpacing150
+                    if (sdk) {
+                        POIResultCorners(
+                            tab = tab?.let { { KozmosPOIResultTabView(it, result.selected, available = available, sdk = true, number = numberText) } },
+                            name = { Box(saidByTheRow) { name() } },
+                            lines = { Box(saidByTheRow) { lines() } },
+                            logo = poi.logo?.let { { POILogo(poi = poi, available = available) } },
+                            time = walk
                         )
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f).then(saidByTheRow),
-                            verticalArrangement = Arrangement.spacedBy(
-                                KozmosDimensions.primitivesLayoutSpacing25
-                            )
+                    } else {
+                        // 80 tall: the prototype's row.
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = KozmosDimensions.primitivesLayoutSizing1000)
+                                .padding(
+                                    start = KozmosDimensions.primitivesLayoutSpacing200,
+                                    end = KozmosDimensions.primitivesLayoutSpacing200,
+                                    top = if (tab != null) tabHeight + KozmosDimensions.primitivesLayoutSpacing100 else KozmosDimensions.primitivesLayoutSpacing150,
+                                    bottom = KozmosDimensions.primitivesLayoutSpacing150
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing150)
                         ) {
-                            Text(
-                                // Drawn in its language too, so its glyphs are
-                                // that language's, as the web's lang does.
-                                text = kozmosLocalizedText(poi.name, result.nameLanguage),
-                                // 18 on React's `leading-tight`.
-                                style = kozmosTextStyle(18.sp, line = 22.5.sp, weight = FontWeight.Normal).copy(textDirection = ownDirection),
-                                textAlign = cardStart,
-                                color = if (available) KozmosInk.Default else KozmosDisabled.Ink,
-                                maxLines = if (sdk) Int.MAX_VALUE else 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-
-                            poi.categoryLabel?.let { categoryLabel ->
-                                Text(
-                                    text = categoryLabel,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = secondaryText,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(
-                                    KozmosDimensions.primitivesLayoutSpacing50
-                                )
+                            Column(
+                                modifier = Modifier.weight(1f).then(saidByTheRow),
+                                verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing25)
                             ) {
-                                // A dot before the floor when it is the one the map
-                                // shows: a mark on the card, theme/600, as React's
-                                // bg-primary is (decision 59).
-                                if (currentFloorId != null && result.floorId == currentFloorId) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(KozmosDimensions.primitivesLayoutSpacing75)
-                                            .clip(CircleShape)
-                                            .background(if (available) KozmosThemeTokens.primitivesColorsTheme600 else KozmosDisabled.Ink)
-                                    )
-                                }
-                                Text(
-                                    text = locationLabel,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = secondaryText,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                name()
+                                lines()
                             }
 
-                            summary?.let { line ->
-                                // One generated line about this result, as on the
-                                // web: two lines at most, since a summary that
-                                // grows moves the results below it (GAP-029).
-                                Text(
-                                    text = kozmosLocalizedText(line, result.summaryLanguage),
-                                    style = MaterialTheme.typography.bodyMedium.copy(textDirection = ownDirection),
-                                    textAlign = cardStart,
-                                    color = secondaryText,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing25)
-                                )
-                            }
-
-                            if (attributes.isNotEmpty()) POIResultAttributes(attributes, available)
-
-                            poi.availabilityLabel?.let { availabilityLabel ->
-                                Text(
-                                    text = availabilityLabel,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    // Three tones, not two. "Closing soon" is a reason
-                                    // to hurry, so it cannot look like open; the place
-                                    // is still open, so it is not closed either. The
-                                    // emotions' text roles in every presentation, as
-                                    // React's are: the legacy one drew the success and
-                                    // alert Buttons' fills, words at 3.95:1 and 3.59:1.
-                                    color = if (!available) KozmosDisabled.Ink else when (poi.availability) {
-                                        KozmosPOIAvailability.Open -> KozmosThemeTokens.semanticsEmotionSuccessText
-                                        KozmosPOIAvailability.OpeningSoon,
-                                        KozmosPOIAvailability.ClosingSoon -> KozmosThemeTokens.semanticsEmotionAlertText
-                                        else -> secondaryText
-                                    },
-                                    // 4 under the line over it: the column's 2 and these.
-                                    modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing25)
-                                )
-                            }
-
-                            // In words with its emotion, as React's, under the
-                            // opening hours (decision 241).
-                            liveStatus?.let { status ->
-                                KozmosLiveStatusText(
-                                    status = status,
-                                    color = KozmosDisabled.Ink.takeIf { !available },
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    modifier = Modifier.padding(top = KozmosDimensions.primitivesLayoutSpacing25)
-                                )
-                            }
-                        }
-
-                        Column(
-                            horizontalAlignment = Alignment.End,
-                            verticalArrangement = Arrangement.spacedBy(
-                                KozmosDimensions.primitivesLayoutSpacing100
-                            )
-                        ) {
-                            POILogo(poi = poi, available = available)
-
-                            travelTimeText?.let { text ->
-                                Box(saidByTheRow) {
-                                    Text(
-                                        text = text,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        // Nearby in the success emotion's Text role, which
-                                        // reads at 4.5:1 or more on the card in both
-                                        // themes; every other band, and the exact minutes,
-                                        // in the card's text colour. The word is Nearby,
-                                        // so the colour is never the only signal.
-                                        color = if (!available) KozmosDisabled.Ink else when (result.travelEstimate?.band?.tone) {
-                                            KozmosTravelTimeTone.Success -> KozmosThemeTokens.semanticsEmotionSuccessText
-                                            KozmosTravelTimeTone.Neutral, null -> KozmosInk.Default
-                                        }
-                                    )
-                                }
-                            }
-
-                            breakdownText?.let { text ->
-                                // Secondary text, as the location line is, kept
-                                // narrow so the name keeps the row: longer words
-                                // wrap, at the end, as on the web (GAP-047). Up
-                                // to 2dp under the time, as on the web and iOS,
-                                // and no taller for it: the two are in the
-                                // middle of the row.
-                                Box(
-                                    saidByTheRow
-                                        .layout { measurable, constraints ->
-                                            val words = measurable.measure(constraints)
-                                            val up = KozmosDimensions.primitivesLayoutSpacing75.roundToPx()
-                                            layout(words.width, (words.height - up).coerceAtLeast(0)) { words.place(0, -up) }
-                                        }
-                                        .widthIn(max = KozmosDimensions.primitivesLayoutSpacing1000)
-                                ) {
-                                    Text(
-                                        text = text,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = secondaryText,
-                                        textAlign = TextAlign.End
-                                    )
-                                }
+                            Column(
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(KozmosDimensions.primitivesLayoutSpacing100)
+                            ) {
+                                POILogo(poi = poi, available = available)
+                                walk?.invoke()
                             }
                         }
                     }
@@ -664,6 +681,70 @@ fun KozmosPOIResultCard(
                 }
             }
         }
+    }
+}
+
+private enum class Corner { Tab, Name, Lines, Logo, Time }
+
+/**
+ * The SDK's row: what it says keeps to its four corners (decision 359), as
+ * React's and SwiftUI's do. The name is 4 under the tab, or 12 from the top
+ * with no tab; the logo is 16 from the top and from the end, whatever the
+ * tab; the lines after the name and the time end 12 from the foot. 80 tall at
+ * least, the tab included.
+ *
+ * The logo and the time take the width they need, up to half the row, and the
+ * tab and the words have the rest: all of it when there is neither.
+ */
+@Composable
+private fun POIResultCorners(
+    tab: (@Composable () -> Unit)?,
+    name: @Composable () -> Unit,
+    lines: @Composable () -> Unit,
+    logo: (@Composable () -> Unit)?,
+    time: (@Composable () -> Unit)?
+) = Layout(
+    content = {
+        tab?.let { Box(Modifier.layoutId(Corner.Tab)) { it() } }
+        Box(Modifier.layoutId(Corner.Name)) { name() }
+        Box(Modifier.layoutId(Corner.Lines)) { lines() }
+        logo?.let { Box(Modifier.layoutId(Corner.Logo)) { it() } }
+        time?.let { Box(Modifier.layoutId(Corner.Time)) { it() } }
+    },
+    modifier = Modifier.fillMaxWidth()
+) { measurables, constraints ->
+    val side = KozmosDimensions.primitivesLayoutSpacing200.roundToPx()
+    val edge = KozmosDimensions.primitivesLayoutSpacing150.roundToPx()
+    // As wide as it is given; with no width given, each part on one line.
+    val given = constraints.maxWidth.takeIf { constraints.hasBoundedWidth }
+    fun measured(part: Corner, width: Int?): Placeable? = measurables.firstOrNull { it.layoutId == part }
+        ?.measure(Constraints(maxWidth = width?.coerceAtLeast(0) ?: Constraints.Infinity))
+
+    val logoBox = measured(Corner.Logo, null)
+    val timeBox = measured(Corner.Time, given?.let { it / 2 - side })
+    val end = maxOf(logoBox?.width ?: 0, timeBox?.width ?: 0)
+    // Up to the gap before the logo and the time, or the row's own end.
+    val column = given?.let { if (end > 0) it - side - end - edge else it }
+    val words = column?.let { it - side - if (end > 0) 0 else side }
+    val tabBox = measured(Corner.Tab, column)
+    val nameBox = measured(Corner.Name, words)
+    val linesBox = measured(Corner.Lines, words)
+
+    val top = tabBox?.let { it.height + KozmosDimensions.primitivesLayoutSpacing50.roundToPx() } ?: edge
+    val start = top + (nameBox?.height ?: 0) + KozmosDimensions.primitivesLayoutSpacing25.roundToPx() + (linesBox?.height ?: 0) + edge
+    val under = if (logoBox != null && timeBox != null) KozmosDimensions.primitivesLayoutSpacing100.roundToPx() else 0
+    val ends = if (end > 0) side + (logoBox?.height ?: 0) + under + (timeBox?.height ?: 0) + edge else 0
+    val height = constraints.constrainHeight(maxOf(KozmosDimensions.primitivesLayoutSizing1000.roundToPx(), start, ends))
+    val width = given ?: maxOf(
+        (tabBox?.width ?: 0) + if (end > 0) edge + end + side else 0,
+        side + maxOf(nameBox?.width ?: 0, linesBox?.width ?: 0) + side + if (end > 0) edge + end else 0
+    )
+    layout(width, height) {
+        tabBox?.placeRelative(0, 0)
+        nameBox?.placeRelative(side, top)
+        linesBox?.let { it.placeRelative(side, height - edge - it.height) }
+        logoBox?.let { it.placeRelative(width - side - it.width, side) }
+        timeBox?.let { it.placeRelative(width - side - it.width, height - edge - it.height) }
     }
 }
 

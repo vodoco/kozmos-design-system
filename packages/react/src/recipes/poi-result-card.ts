@@ -238,23 +238,66 @@ export const POI_RESULT_STAR_CLASS = "h-2.5 w-2.5 fill-current";
 /** The select button, the whole result's press. */
 export const POI_RESULT_SELECT_CLASS = "kozmos-reset kozmos-poi-result-select";
 
-/** The result's grid: its words, and its logo and time at the end. */
+/**
+ * The result's grid: its words, and its logo and time at the end. The SDK's
+ * press is 80 tall at least, its tab included (decision 359): what it holds
+ * keeps to its four corners, the name at the top start, the logo at the top
+ * end, the other lines and the time at the foot. Each column pads itself, so
+ * the tab is flush in its corner and the logo takes no notice of it. With no
+ * logo and no time, `hasEnd` false, the words have the whole width.
+ */
 export function poiResultGridClasses({
   sdk,
   appearance,
   hasTab,
+  hasEnd,
 }: {
   sdk: boolean;
   appearance: "card" | "row";
   hasTab: boolean;
+  hasEnd: boolean;
 }) {
+  if (sdk)
+    return [
+      "grid min-h-20 w-full",
+      // As wide as the logo or the time, up to half: enlarged, a long time
+      // wraps and leaves the name its room.
+      hasEnd
+        ? "grid-cols-[minmax(0,1fr)_fit-content(50%)] gap-3"
+        : "grid-cols-1",
+    ];
   return [
     "grid min-h-20 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3",
-    !sdk && appearance === "card" && hasTab && "pt-6",
+    appearance === "card" && hasTab && "pt-6",
   ];
 }
 
-export const POI_RESULT_WORDS_CLASS = "min-w-0";
+/** The SDK's first column: the tab, and the words under it. */
+export const POI_RESULT_START_CLASS = "flex min-w-0 flex-col";
+
+/**
+ * The words. The SDK's name is 4 under its tab, or 12 from the top, and the
+ * lines after it end 12 from the foot.
+ */
+export function poiResultWordsClasses({
+  sdk,
+  hasTab,
+  hasEnd,
+}: {
+  sdk: boolean;
+  hasTab: boolean;
+  hasEnd: boolean;
+}) {
+  if (!sdk) return ["min-w-0"];
+  return [
+    "flex min-w-0 grow flex-col pb-3 ps-4",
+    hasTab ? "pt-1" : "pt-3",
+    !hasEnd && "pe-4",
+  ];
+}
+
+/** The SDK's name, and what is said before it: the room left is under it. */
+export const POI_RESULT_HEADING_CLASS = "mb-auto block min-w-0";
 /** The number (and tab) said before the name, which the tab only draws. */
 export const POI_RESULT_NUMBER_NAME_CLASS = "kozmos-poi-result-number-name";
 /** A legacy row's number and name, side by side. */
@@ -281,7 +324,7 @@ export const POI_RESULT_CURRENT_FLOOR_DOT_CLASS =
   "kozmos-poi-result-dot h-1.5 w-1.5 shrink-0 rounded-pill bg-primary";
 export const POI_RESULT_TRUNCATE_CLASS = "truncate";
 export const POI_RESULT_SUMMARY_CLASS =
-  "kozmos-poi-result-summary mt-1 line-clamp-2 block text-sm text-muted-foreground";
+  "kozmos-poi-result-summary mt-1 line-clamp-2 text-sm text-muted-foreground";
 export const POI_RESULT_ATTRIBUTES_CLASS =
   "m-0 mt-1.5 flex list-none flex-wrap gap-1 p-0";
 
@@ -309,8 +352,13 @@ export function poiResultAvailabilityClasses(
 
 /** The live status's line, under the place's (decision 241). */
 export const POI_RESULT_LIVE_STATUS_CLASS = "mt-1 block text-xs font-semibold";
-export const POI_RESULT_TRAILING_CLASS =
-  "flex shrink-0 flex-col items-end gap-2";
+/**
+ * The logo and the time. The SDK's logo is 16 from the top and from the end,
+ * whatever the tab, and its time 12 from the foot, 8 under the logo at least.
+ */
+export function poiResultTrailingClasses(sdk: boolean) {
+  return ["flex shrink-0 flex-col items-end gap-2", sdk && "pb-3 pe-4 pt-4"];
+}
 export const POI_RESULT_LOGO_CLASS =
   "h-12 w-12 rounded-control border border-border object-contain";
 
@@ -319,9 +367,10 @@ export const POI_RESULT_LOGO_CLASS =
  * signal; the colour is an owned rule, so it holds where the utilities do
  * not.
  */
-export function poiResultTimeClasses(succeeds: boolean) {
+export function poiResultTimeClasses(sdk: boolean, succeeds: boolean) {
   return [
-    "whitespace-nowrap text-sm",
+    "text-sm",
+    sdk ? "mt-auto text-end [overflow-wrap:anywhere]" : "whitespace-nowrap",
     succeeds ? "kozmos-travel-time-success" : "text-foreground",
   ];
 }
@@ -331,7 +380,7 @@ export function poiResultTimeClasses(succeeds: boolean) {
  * narrow so the name keeps the row: longer words wrap, at the end.
  */
 export const POI_RESULT_BREAKDOWN_CLASS =
-  "kozmos-poi-result-breakdown -mt-1.5 block max-w-32 text-end text-xs text-muted-foreground";
+  "kozmos-poi-result-breakdown -mt-1.5 block max-w-32 text-end text-xs text-muted-foreground [overflow-wrap:anywhere]";
 export const POI_RESULT_LANGUAGE_NOT_LISTED_CLASS =
   "m-0 px-4 pb-3 text-sm text-muted-foreground";
 /** The action row's box, which owns its opening move. */

@@ -10,6 +10,15 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   route's places, then ends in "…". It was cut at one, through a letter and with no "…", and so was a `description`, which now ends in one too.
   What stands at the row's end, `trailing`, stays there. A word wider than its line ends in "…" on that line, as on the web, and the words
   after it follow; TalkBack reads the whole name.
+- **A place's card keeps what it says to its four corners** (decision 359, GAP-674): `KozmosPOIResultCard`, and the rows of
+  `KozmosPOIResultGroup` and `KozmosPOIResultList`, in the SDK presentation, as on the web and iOS.
+  - The name is at the top: 4 under the tab, or 12 from the top with no tab. Every line after it, and the time with what it includes, ends
+    12 from the foot. They were in the middle of the card.
+  - The logo is in the top end corner, 16 from the top and from the end, with a number or without one.
+  - 80 tall at least is the whole press, its tab included: a result with a number, a logo and a time is 106 tall with its line, and was 122.
+    Measure the cards again if your app gives them a height.
+  - A long badge wraps beside the logo and the time, never under them, and a long time wraps in its half of the card.
+  - `KozmosPOIResultPresentationStyle.Legacy` is as it was, and TalkBack says what it said.
 - **`KozmosLocationPin(label, route)`** marks a route's points on the map with the marks the web's list of points gives them
   (decision 350): `KozmosLocationPinRoute.Start` a ring of 20 in the theme's colour, `Stop` a grey ring of 16, each centred on its
   point, and `End` a pin of 32 whose tip is on its point. No letters or numbers. `label` is required and says which point it is, in

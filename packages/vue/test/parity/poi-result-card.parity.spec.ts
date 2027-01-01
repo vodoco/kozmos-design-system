@@ -324,6 +324,56 @@ describe("KozmosPOIResultCard draws what React's POIResultCard draws", () => {
     expect(vue).toBe(react);
   });
 
+  it("LogoAndNumber: draws what React's story draws", async () => {
+    const logo = { src: "data:image/svg+xml,", alt: "Northfield Bakery" };
+    const { react, vue } = await both(
+      div(
+        { className: "flex w-full flex-col items-center gap-3" },
+        (
+          [
+            [true, { logo }],
+            [true, { logo, categoryLabel: "Bakery" }],
+            [
+              true,
+              {
+                logo,
+                categoryLabel: "Bakery",
+                availabilityLabel: "Open until 20:00",
+              },
+            ],
+            [false, { logo }],
+            [true, {}],
+            [false, {}],
+            // Neither a logo nor a time: the words have the whole width.
+            [true, {}, { travelEstimate: undefined }],
+          ] as const
+        ).map(([numbered, given, more], index) =>
+          card({
+            ...metaArgs,
+            numbered,
+            poi: {
+              ...poi,
+              id: `bakery-${index}`,
+              name: "Northfield Bakery",
+              categoryLabel: undefined,
+              availabilityLabel: undefined,
+              ...given,
+            },
+            result: {
+              ...result,
+              poiId: `bakery-${index}`,
+              resultIndex: index + 1,
+              ...more,
+            },
+          }),
+        ),
+      ),
+    );
+    expect(react.match(/<img/g)?.length).toBe(4);
+    expect(react).toContain("grid-cols-1");
+    expect(vue).toBe(react);
+  });
+
   it("SummaryLanguages: draws what React's story draws", async () => {
     const { react, vue } = await both(
       div(

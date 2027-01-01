@@ -206,7 +206,7 @@ for (const [mode, stylesheet] of [
           tabs.map(
             (tab) =>
               tab.getBoundingClientRect().top -
-              tab.parentElement.getBoundingClientRect().top,
+              tab.closest("button").getBoundingClientRect().top,
           ),
         )) {
         assert.ok(Math.abs(gap) < 0.1, `200% text: tag top gap ${gap}px`);

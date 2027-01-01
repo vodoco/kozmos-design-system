@@ -24,6 +24,7 @@ import {
   POI_RESULT_BREAKDOWN_CLASS,
   POI_RESULT_CATEGORY_CLASS,
   POI_RESULT_CURRENT_FLOOR_DOT_CLASS,
+  POI_RESULT_HEADING_CLASS,
   POI_RESULT_INLINE_NUMBER_ROW_CLASS,
   POI_RESULT_INLINE_TAB_CLASS,
   POI_RESULT_LANGUAGE_NOT_LISTED_CLASS,
@@ -33,12 +34,11 @@ import {
   POI_RESULT_NUMBER_NAME_CLASS,
   POI_RESULT_SELECT_CLASS,
   POI_RESULT_STAR_CLASS,
+  POI_RESULT_START_CLASS,
   POI_RESULT_SUMMARY_CLASS,
   POI_RESULT_TAB_CLASS,
-  POI_RESULT_TRAILING_CLASS,
   POI_RESULT_TRUNCATE_CLASS,
   POI_RESULT_UNAVAILABLE_CLASS,
-  POI_RESULT_WORDS_CLASS,
   poiResultAttributeClasses,
   poiResultAttributes,
   poiResultAvailabilityClasses,
@@ -52,6 +52,8 @@ import {
   poiResultTab,
   poiResultTimeClasses,
   poiResultTimeSucceeds,
+  poiResultTrailingClasses,
+  poiResultWordsClasses,
 } from "../../recipes/poi-result-card";
 import { LiveStatusText } from "../../utils/live-status";
 import { useKozmosAnalytics } from "../../utils/analytics";
@@ -239,6 +241,9 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
     const showActions = available && actions.length + hostActions.length > 0;
     const actionsId = `${id}-actions`;
 
+    // With neither a logo nor a time the SDK's words have the whole width.
+    const hasEnd = !!(poi.logo || result.travelEstimate);
+
     // The access restriction arrives as its own labelled field rather than in
     // services, so it is folded in here and marked as what it is.
     const attributes = poiResultAttributes(poi);
@@ -327,6 +332,125 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
       </span>
     );
 
+    // The name, and its number before it.
+    const heading = (
+      <>
+        {sdk && (number !== undefined || tab) && (
+          <>
+            <span className={POI_RESULT_NUMBER_NAME_CLASS}>
+              {[number, tab?.kind !== "number" ? tab?.label : undefined]
+                .filter(Boolean)
+                .join(", ")}
+              {","}
+            </span>{" "}
+          </>
+        )}
+        {!sdk && number !== undefined && (
+          // The number leads the result's name, "2, Burger King": the tab
+          // that draws it is decorative. The space after it keeps WebKit
+          // from running it into the name.
+          <>
+            <span
+              className={POI_RESULT_NUMBER_NAME_CLASS}
+            >{`${number},`}</span>{" "}
+          </>
+        )}
+        {!sdk && appearance === "row" && number !== undefined ? (
+          // A row in a POIResultGroup has no edge of its own to hang a
+          // tab from, so its number stands before its name, painted as
+          // the tab is.
+          <span className={POI_RESULT_INLINE_NUMBER_ROW_CLASS}>
+            <span
+              aria-hidden="true"
+              className={POI_RESULT_INLINE_TAB_CLASS}
+              data-placement="inline"
+              data-selected={result.selected || undefined}
+              data-tab="number"
+            >
+              {number}
+            </span>
+            {name}
+          </span>
+        ) : (
+          name
+        )}
+      </>
+    );
+
+    const words = (
+      <span
+        className={cn(poiResultWordsClasses({ sdk, hasTab: !!tab, hasEnd }))}
+      >
+        {sdk ? (
+          <span className={POI_RESULT_HEADING_CLASS}>{heading}</span>
+        ) : (
+          heading
+        )}
+        {poi.categoryLabel && (
+          <span className={POI_RESULT_CATEGORY_CLASS}>{poi.categoryLabel}</span>
+        )}
+        <span className={POI_RESULT_LOCATION_CLASS}>
+          {onCurrentFloor && (
+            <span
+              aria-hidden="true"
+              className={POI_RESULT_CURRENT_FLOOR_DOT_CLASS}
+            />
+          )}
+          <span className={POI_RESULT_TRUNCATE_CLASS}>{locationLabel}</span>
+        </span>
+        {result.summary && (
+          // One generated line about this result. Two lines at most: a
+          // result card is scanned, and a summary that grows makes the
+          // cards below it move (GAP-029). The model writes it in the
+          // query's language, which may not be the page's: its tag
+          // makes a screen reader change voice for these words alone,
+          // and is set only when the two differ (GAP-125).
+          <span
+            className={POI_RESULT_SUMMARY_CLASS}
+            lang={result.summaryLanguage || undefined}
+            // Its own direction too, as the name's: a Hebrew summary's
+            // full stop, and the clamp's ellipsis, at its end.
+            dir="auto"
+          >
+            {result.summary}
+          </span>
+        )}
+        {attributes.length > 0 && (
+          <ul className={POI_RESULT_ATTRIBUTES_CLASS}>
+            {attributes.map((attribute) => (
+              <li
+                className={cn(poiResultAttributeClasses(attribute.kind))}
+                key={attribute.id}
+              >
+                {attribute.iconUrl && (
+                  <img
+                    alt=""
+                    aria-hidden="true"
+                    className={POI_RESULT_ATTRIBUTE_ICON_CLASS}
+                    src={attribute.iconUrl}
+                  />
+                )}
+                <span className={POI_RESULT_TRUNCATE_CLASS}>
+                  {attribute.label}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {poi.availabilityLabel && (
+          <span className={cn(poiResultAvailabilityClasses(poi.availability))}>
+            {poi.availabilityLabel}
+          </span>
+        )}
+        {/* The place's live status, apart from its opening hours
+            (decision 241): the result's, else the place's. */}
+        <LiveStatusText
+          status={result.liveStatus ?? poi.liveStatus}
+          className={POI_RESULT_LIVE_STATUS_CLASS}
+        />
+      </span>
+    );
+
     return (
       // The SDK's touch geometry under any density (decision 89).
       <DensityScope density="touch" asChild>
@@ -379,156 +503,58 @@ const POIResultCard = React.forwardRef<HTMLElement, POIResultCardProps>(
             onClick={handleSelect}
             type="button"
           >
-            {sdk && cornerTab}
             <span
               className={cn(
-                poiResultGridClasses({ sdk, appearance, hasTab: !!tab }),
+                poiResultGridClasses({
+                  sdk,
+                  appearance,
+                  hasTab: !!tab,
+                  hasEnd,
+                }),
               )}
             >
-              <span className={POI_RESULT_WORDS_CLASS}>
-                {sdk && (number !== undefined || tab) && (
-                  <>
-                    <span className={POI_RESULT_NUMBER_NAME_CLASS}>
-                      {[number, tab?.kind !== "number" ? tab?.label : undefined]
-                        .filter(Boolean)
-                        .join(", ")}
-                      {","}
-                    </span>{" "}
-                  </>
-                )}
-                {!sdk && number !== undefined && (
-                  // The number leads the result's name, "2, Burger King": the tab
-                  // that draws it is decorative. The space after it keeps WebKit
-                  // from running it into the name.
-                  <>
-                    <span
-                      className={POI_RESULT_NUMBER_NAME_CLASS}
-                    >{`${number},`}</span>{" "}
-                  </>
-                )}
-                {!sdk && appearance === "row" && number !== undefined ? (
-                  // A row in a POIResultGroup has no edge of its own to hang a
-                  // tab from, so its number stands before its name, painted as
-                  // the tab is.
-                  <span className={POI_RESULT_INLINE_NUMBER_ROW_CLASS}>
-                    <span
-                      aria-hidden="true"
-                      className={POI_RESULT_INLINE_TAB_CLASS}
-                      data-placement="inline"
-                      data-selected={result.selected || undefined}
-                      data-tab="number"
-                    >
-                      {number}
-                    </span>
-                    {name}
-                  </span>
-                ) : (
-                  name
-                )}
-                {poi.categoryLabel && (
-                  <span className={POI_RESULT_CATEGORY_CLASS}>
-                    {poi.categoryLabel}
-                  </span>
-                )}
-                <span className={POI_RESULT_LOCATION_CLASS}>
-                  {onCurrentFloor && (
-                    <span
-                      aria-hidden="true"
-                      className={POI_RESULT_CURRENT_FLOOR_DOT_CLASS}
+              {sdk ? (
+                <span className={POI_RESULT_START_CLASS}>
+                  {cornerTab}
+                  {words}
+                </span>
+              ) : (
+                words
+              )}
+
+              {(!sdk || hasEnd) && (
+                <span className={cn(poiResultTrailingClasses(sdk))}>
+                  {poi.logo && (
+                    <img
+                      alt={poi.logo.alt}
+                      className={POI_RESULT_LOGO_CLASS}
+                      src={poi.logo.src}
                     />
                   )}
-                  <span className={POI_RESULT_TRUNCATE_CLASS}>
-                    {locationLabel}
-                  </span>
+                  {result.travelEstimate && (
+                    <span
+                      className={cn(
+                        // The word says Nearby, so the tone is never the only
+                        // signal; the colour is an owned rule, so it holds where
+                        // the utilities do not.
+                        poiResultTimeClasses(
+                          sdk,
+                          poiResultTimeSucceeds(band, bandLabel),
+                        ),
+                      )}
+                    >
+                      {bandLabel || result.travelEstimate.durationLabel}
+                    </span>
+                  )}
+                  {breakdownLabel && (
+                    // Secondary text, as the location line is, kept narrow so
+                    // the name keeps the row: longer words wrap, at the end.
+                    <span className={POI_RESULT_BREAKDOWN_CLASS}>
+                      {breakdownLabel}
+                    </span>
+                  )}
                 </span>
-                {result.summary && (
-                  // One generated line about this result. Two lines at most: a
-                  // result card is scanned, and a summary that grows makes the
-                  // cards below it move (GAP-029). The model writes it in the
-                  // query's language, which may not be the page's: its tag
-                  // makes a screen reader change voice for these words alone,
-                  // and is set only when the two differ (GAP-125).
-                  <span
-                    className={POI_RESULT_SUMMARY_CLASS}
-                    lang={result.summaryLanguage || undefined}
-                    // Its own direction too, as the name's: a Hebrew summary's
-                    // full stop, and the clamp's ellipsis, at its end.
-                    dir="auto"
-                  >
-                    {result.summary}
-                  </span>
-                )}
-                {attributes.length > 0 && (
-                  <ul className={POI_RESULT_ATTRIBUTES_CLASS}>
-                    {attributes.map((attribute) => (
-                      <li
-                        className={cn(
-                          poiResultAttributeClasses(attribute.kind),
-                        )}
-                        key={attribute.id}
-                      >
-                        {attribute.iconUrl && (
-                          <img
-                            alt=""
-                            aria-hidden="true"
-                            className={POI_RESULT_ATTRIBUTE_ICON_CLASS}
-                            src={attribute.iconUrl}
-                          />
-                        )}
-                        <span className={POI_RESULT_TRUNCATE_CLASS}>
-                          {attribute.label}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                {poi.availabilityLabel && (
-                  <span
-                    className={cn(
-                      poiResultAvailabilityClasses(poi.availability),
-                    )}
-                  >
-                    {poi.availabilityLabel}
-                  </span>
-                )}
-                {/* The place's live status, apart from its opening hours
-                  (decision 241): the result's, else the place's. */}
-                <LiveStatusText
-                  status={result.liveStatus ?? poi.liveStatus}
-                  className={POI_RESULT_LIVE_STATUS_CLASS}
-                />
-              </span>
-
-              <span className={POI_RESULT_TRAILING_CLASS}>
-                {poi.logo && (
-                  <img
-                    alt={poi.logo.alt}
-                    className={POI_RESULT_LOGO_CLASS}
-                    src={poi.logo.src}
-                  />
-                )}
-                {result.travelEstimate && (
-                  <span
-                    className={cn(
-                      // The word says Nearby, so the tone is never the only
-                      // signal; the colour is an owned rule, so it holds where
-                      // the utilities do not.
-                      poiResultTimeClasses(
-                        poiResultTimeSucceeds(band, bandLabel),
-                      ),
-                    )}
-                  >
-                    {bandLabel || result.travelEstimate.durationLabel}
-                  </span>
-                )}
-                {breakdownLabel && (
-                  // Secondary text, as the location line is, kept narrow so
-                  // the name keeps the row: longer words wrap, at the end.
-                  <span className={POI_RESULT_BREAKDOWN_CLASS}>
-                    {breakdownLabel}
-                  </span>
-                )}
-              </span>
+              )}
             </span>
           </button>
 
