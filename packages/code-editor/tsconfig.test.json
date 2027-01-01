@@ -1,5 +1,6 @@
 {
-  // The tests, with the source they test. tsconfig.json stays the publish list.
+  // The tests, with the source they test, held to Kozmos for Vue's own types.
+  // tsconfig.json stays the publish list.
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": true,
@@ -8,5 +9,6 @@
     "rootDir": ".",
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "fixtures", "tests", "e2e", "playwright.config.ts"]
+  "include": ["src", "fixtures", "tests", "e2e", "playwright.config.ts"],
+  "exclude": ["src/vue/kozmos-vue.d.ts"]
 }
