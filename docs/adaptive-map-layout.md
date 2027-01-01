@@ -75,8 +75,8 @@ export function MapHost({
 
 ## What screen the map is on
 
-`screen` is the kind of screen the shell is on, `"phone"`, `"tablet"` or `"desktop"` (`MapScreen` in
-`@kozmos-ds/product-contracts`), so that everything on a map chooses what it holds by one rule. It is
+`screen` is the kind of screen the shell is on, `"phone"`, `"tablet"`, `"desktop"` or `"kiosk"` (`MapScreen`
+in `@kozmos-ds/product-contracts`), so that everything on a map chooses what it holds by one rule. It is
 read from the shell's own box, never the window's, before any safe area or keyboard is taken off it, and
 from whether the screen's main pointer is a finger, `(hover: none) and (pointer: coarse)`, which tells a
 tablet on its side from a desktop as wide (decision 337). The shell hears that change, and a browser that
@@ -86,6 +86,7 @@ cannot say has a mouse:
 2. `tablet`: any other box under 1024 wide, and under 1600 wide with a finger.
 3. `desktop`: from 1024 wide with a mouse, however short, and from 1600 wide with either. A short map
    across a page is not a phone's, so it keeps its written credits.
+4. `kiosk`: a box of any size in the `kiosk` density (decision 279), before the other three are asked.
 
 | The shell's box    | `screen`  | `presentation` with a panel | Where the panel stands               | What it is                |
 | ------------------ | --------- | --------------------------- | ------------------------------------ | ------------------------- |
@@ -98,6 +99,8 @@ cannot say has a mouse:
 | 1210 × 834, finger | `tablet`  | `bottom`                    | the same                             | the same, on its side     |
 | 1210 × 834, mouse  | `desktop` | `side`                      | beside the map, 416 at most          | a small desktop           |
 | 1200 × 400, mouse  | `desktop` | `side`                      | beside the map, 416 at most          | a short map across a page |
+| 1920 × 1080, kiosk | `kiosk`   | `bottom`                    | a card 760 wide between the corners  | a kiosk                   |
+| 1080 × 1920, kiosk | `kiosk`   | `bottom`                    | a card 402 wide above the corners    | the same, upright         |
 
 `screen` says what a map holds, and `presentation` where its panel stands. A phone's map, upright or
 on its side, holds no language switcher, no written credits under the logo, no Exit building, and no
@@ -122,6 +125,14 @@ covers the turn, which is then hidden and hands a keyboard's focus to the sheet'
 turn (decision 351): its panel lists every step, so give RouteSummary its steps there, because they are the
 directions. A ManoeuvreCard in `topBar` is then hidden, out of the accessibility tree, and no part of the
 insets. Any other top bar stays across the map.
+
+On a kiosk the panel is a card, not a sheet: it hugs what it holds, up to three fifths of the map or the 376
+that a search, a row of matches and a keyboard take, grows up from its foot, and has no grip, so
+`panelDetents`, `panelFraction` and `panelSizing` do nothing there. The card's widths are in the kiosk's
+units, 1.8 of the page's pixels each (decisions 339 and 353). What the snapshot reports and what the host
+gives, `collisionInsets` and the safe areas, are in the page's pixels on a kiosk as elsewhere, because the
+map is. A kiosk stands still, so it draws no turn either.
+
 These are implementation thresholds, not names for device models or universal native breakpoints.
 The host can request `"side"` or `"bottom"` explicitly.
 

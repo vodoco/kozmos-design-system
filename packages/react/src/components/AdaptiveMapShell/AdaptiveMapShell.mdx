@@ -235,6 +235,13 @@ your own parts choose by one rule what the map holds:
       <td>from 1024 wide with a mouse, and from 1600 with either</td>
       <td>1210 × 834 with a mouse, and a short map across a page, 1200 × 400</td>
     </tr>
+    <tr>
+      <td><code>"kiosk"</code></td>
+      <td>
+        any, in the <code>kiosk</code> density: <code>DensityScope density="kiosk"</code> round the shell
+      </td>
+      <td>1920 × 1080, and 1080 × 1920 upright</td>
+    </tr>
   </tbody>
 </table>
 
@@ -258,6 +265,25 @@ the Information button that opens the credits has to be on the map there too.
 
 [Examples / Navigation](?path=/story/examples-navigation--on-a-phone-on-its-side) has a route
 on each: the turn, the summary and the steps, and on a desktop the summary and the steps alone.
+
+### On a kiosk
+
+A kiosk's panel is one card at the map's foot, in the middle, whatever it holds: 760 wide and low between
+the bottom corners where the map is wide, and 402 wide above them where it is upright, in a kiosk's units,
+which are 1.8 pixels each (decisions 339 and 353). It is as tall as what it holds, to three fifths of the
+map at the most, so the map stays in view over a long list, which scrolls in the card. It grows up from its
+foot, so the keys of an on-screen keyboard stay under the finger as the matches over them come and go. It
+has no grip and no detents, and no turn is drawn: a kiosk stands still, so its panel lists the steps.
+
+The map's own pixels are the page's. `mapBounds`, `panelBounds`, `collisionInsets` and the insets you
+give are in them on a kiosk too, so a map engine is told what it knows.
+
+Lay a wide card out in columns where its parts take them: `columns` on BrowseCategoriesPanel,
+SearchMatchList, POIResultList and POIDetailPanel. `layout.panelBounds` says how wide the card is.
+
+[Examples / Kiosk](?path=/story/examples-kiosk--try-it) is a whole one, from the search to the route:
+[OnScreenKeyboard](?path=/docs/core-inputs-onscreenkeyboard--docs) and SearchMatchList as someone types,
+ScanCard to take the route along, and InactivityPrompt when they have gone.
 
 ### What a phone's map holds
 
