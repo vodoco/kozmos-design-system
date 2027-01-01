@@ -22,6 +22,8 @@ export interface Shown {
 const TEXTS: Record<string, () => string> = {
   long: () => longText(5000),
   wide: () => wideText(800),
+  /** One line, which Format makes 10,503 of. */
+  tight: () => `[${'{"a":[1,2,3]},'.repeat(1500)}0]`,
 };
 
 /** `text` is one of the names above, or the text itself. */

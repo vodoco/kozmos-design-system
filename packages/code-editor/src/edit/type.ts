@@ -1,5 +1,30 @@
 import { formatJson } from "../core";
 
+/** Selects, from elsewhere: Safari takes all that is typed until the caret is put elsewhere for one step. */
+function select(field: HTMLTextAreaElement, start: number, end = start) {
+  const away = start ? 0 : field.value.length;
+  field.setSelectionRange(away, away);
+  field.setSelectionRange(start, end);
+}
+
+/** Has the browser type a text where the field's selection is. */
+function type(page: Document, text: string) {
+  // Chromium and Safari type line by line, each slower than the last: a minute
+  // for nine thousand. As HTML, in which it is nothing but text, it goes in at
+  // once. Firefox has that for no field, and is quick without.
+  if (text.includes("\n", 1))
+    try {
+      const html = text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+      if (page.execCommand("insertHTML", false, html)) return true;
+    } catch {
+      // A page that trusts no HTML has it the slow way.
+    }
+  return page.execCommand("insertText", false, text);
+}
+
 /**
  * Puts text in a field as typing does, which the browser's undo takes back in
  * one step and the framework hears as typing. The field has the focus.
@@ -10,10 +35,12 @@ function insert(
   start: number,
   end: number,
 ) {
-  field.setSelectionRange(start, end);
-  if (field.ownerDocument.execCommand("insertText", false, text)) return;
-  field.setRangeText(text, start, end, "end");
-  field.dispatchEvent(new Event("input", { bubbles: true }));
+  select(field, start, end);
+  if (!type(field.ownerDocument, text)) {
+    field.setRangeText(text, start, end, "end");
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  select(field, field.selectionEnd);
 }
 
 /** Enter keeps the line's depth, one deeper after an open bracket. */

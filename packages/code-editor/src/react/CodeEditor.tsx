@@ -85,17 +85,18 @@ const ATTRIBUTES = {
 };
 
 /** Blocks of lines, each of which changes by itself. */
-const Lines = React.forwardRef<HTMLDivElement, { blocks: readonly string[] }>(
-  function Lines({ blocks, ...props }, ref) {
-    return (
-      <div ref={ref} className="kozmos-code-editor-lines" {...props}>
-        {blocks.map((block, index) => (
-          <div key={index}>{block}</div>
-        ))}
-      </div>
-    );
-  },
-);
+const Lines = /* @__PURE__ */ React.forwardRef<
+  HTMLDivElement,
+  { blocks: readonly string[] }
+>(function Lines({ blocks, ...props }, ref) {
+  return (
+    <div ref={ref} className="kozmos-code-editor-lines" {...props}>
+      {blocks.map((block, index) => (
+        <div key={index}>{block}</div>
+      ))}
+    </div>
+  );
+});
 
 /**
  * A small editor for JSON (GAP-498, decision 355): line numbers, colours by
@@ -104,7 +105,7 @@ const Lines = React.forwardRef<HTMLDivElement, { blocks: readonly string[] }>(
  * as it leaves any field. Every attribute of a `<textarea>` reaches it, and the
  * `ref` is the `<textarea>`; `className` and `style` go to the field around it.
  */
-export const CodeEditor = React.forwardRef<
+export const CodeEditor = /* @__PURE__ */ React.forwardRef<
   HTMLTextAreaElement,
   CodeEditorProps
 >(function CodeEditor(
@@ -314,4 +315,3 @@ export const CodeEditor = React.forwardRef<
     </FieldWrapper>
   );
 });
-CodeEditor.displayName = "CodeEditor";

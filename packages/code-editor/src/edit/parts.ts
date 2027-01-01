@@ -12,7 +12,7 @@ import type { Done } from "./editor";
 export const FIELD = {
   wrap: "off",
   autocomplete: "off",
-  autocapitalize: "off",
+  autocapitalize: "none",
   autocorrect: "off",
   spellcheck: "false",
 } as const;

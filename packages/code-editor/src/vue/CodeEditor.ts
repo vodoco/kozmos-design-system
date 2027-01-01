@@ -58,7 +58,7 @@ const lines = (blocks: readonly string[], props: object = {}) =>
  * what is typed. `class` and `style` go to the field around it, every other
  * attribute and listener to the `<textarea>`.
  */
-export const KozmosCodeEditor = defineComponent({
+export const KozmosCodeEditor = /* @__PURE__ */ defineComponent({
   name: "KozmosCodeEditor",
   inheritAttrs: false,
   props: {
