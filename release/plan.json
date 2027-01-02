@@ -1,30 +1,10 @@
 {
   "schemaVersion": 1,
-  "tag": "latest",
+  "tag": "next",
   "packages": [
     {
-      "name": "@kozmos-ds/tokens",
-      "version": "0.12.0"
-    },
-    {
-      "name": "@kozmos-ds/icons",
-      "version": "0.13.1"
-    },
-    {
-      "name": "@kozmos-ds/styles",
-      "version": "0.21.0"
-    },
-    {
-      "name": "@kozmos-ds/product-contracts",
-      "version": "0.14.0"
-    },
-    {
-      "name": "@kozmos-ds/react",
-      "version": "0.21.0"
-    },
-    {
-      "name": "@kozmos-ds/charts",
-      "version": "0.1.0"
+      "name": "@kozmos-ds/vue",
+      "version": "0.21.0-next.0"
     }
   ]
 }
