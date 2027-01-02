@@ -58,7 +58,9 @@ Nothing publishes on a merge, there is no Changesets bot, and nobody publishes f
 The npm credential, `NPM_TOKEN`, is an environment secret of `npm-release`, so only the publish job
 in `release.yml` can read it. It is never a repository secret, never in a `.env` file and never in
 an `.npmrc`. `pnpm release:credential:check` asks GitHub where it is configured, names and dates
-only, and fails if it is anywhere else; the pre-flight runs it.
+only, and fails if it is anywhere else; the pre-flight runs it. A package whose trusted publisher on
+npmjs.com is `release.yml` publishes with the workflow's own identity and needs no token
+([docs/release-process.md](../docs/release-process.md), "npm's trusted publisher").
 
 ### Package Configuration
 

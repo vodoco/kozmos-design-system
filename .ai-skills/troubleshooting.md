@@ -964,8 +964,8 @@ npm ERR! 403 Forbidden - PUT https://registry.npmjs.org/@kozmos-ds/react
 
 **Solutions:**
 
-Only `release.yml`'s publish job publishes, with the `NPM_TOKEN` of the `npm-release`
-environment; there is no other token to check. Do not re-run it blindly: in the first release, a
+Only `release.yml`'s publish job publishes, with its own identity or the `NPM_TOKEN` of the
+`npm-release` environment; there is no other token to check. Do not re-run it blindly: in the first release, a
 re-run asked npm to publish over a version it already had, and npm answered 403. A release that
 failed part-way is recovered by [docs/release-process.md](../docs/release-process.md), "Failure and
 recovery". See what npm holds:

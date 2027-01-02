@@ -134,8 +134,8 @@ No workflow reads anything else: there are no Codecov, Slack, Maven or signing c
 
 Secrets are Olcay's to set. An assistant never reads, prints, sets or deletes one. GitHub's API
 returns secret names and dates, never values, and `pnpm release:credential:check` uses exactly that
-to report where `NPM_TOKEN` is configured: it fails if `NPM_TOKEN` is a repository secret, if
-`npm-release` does not hold it, or if that environment admits any branch but `main`.
+to report where `NPM_TOKEN` is configured: it fails if `NPM_TOKEN` is a repository secret, or if
+`npm-release` admits any branch but `main`.
 
 ### The `npm-release` Environment
 
@@ -145,7 +145,7 @@ Only the publish job in `release.yml` names an environment, `npm-release`:
   release they dispatched;
 - administrator bypass is off;
 - it deploys from `main` only;
-- it holds `NPM_TOKEN`.
+- it holds `NPM_TOKEN`, for a package that does not trust the workflow on npm yet.
 
 `scripts/release/policy.mjs` asserts the reviewer and the bypass setting, so a release refuses to
 run if either is undone. The reviewers must be exactly that one account, matched by its id rather
@@ -261,8 +261,9 @@ setting it to `false` stops every release.
   protection, runs `pnpm test:release`, builds the packages without npm credentials, and tests and
   keeps the exact tarballs it will ship.
 - **`publish`** runs in `npm-release` and waits for Olcay's approval, verifies again, then publishes
-  those tarballs, dependencies first. It is the only job that can read `NPM_TOKEN`. npm provenance
-  has been on since 0.6.0 (#132).
+  those tarballs, dependencies first. It is the only job that can read `NPM_TOKEN`. First it asks npm,
+  for each package, whether it trusts this workflow, and stops before any write where a package has
+  neither that nor the token. npm provenance has been on since 0.6.0 (#132).
 
 ### The Operator's Steps
 

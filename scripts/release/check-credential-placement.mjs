@@ -14,8 +14,10 @@
  *
  *   - is `NPM_TOKEN` absent from the repository's secrets? A repository secret
  *     is readable by every workflow and every job in the repository.
- *   - is `NPM_TOKEN` present on the `npm-release` environment, whose branch
- *     policy admits `main` alone? Only the publish job runs there.
+ *   - does the `npm-release` environment admit `main` alone, and does it hold
+ *     `NPM_TOKEN`? Only the publish job runs there. With no token, npm has to
+ *     trust the workflow for every package; GitHub cannot say, so the publish
+ *     job asks npm before its first write (credential.mjs).
  *
  * This is what stands in for the approval gate GitHub will not sell for a
  * private repository below Enterprise. See docs/release-process.md,
@@ -54,11 +56,7 @@ if (repositorySecrets.includes(SECRET))
   );
 
 const environmentSecrets = names(api(`environments/${ENVIRONMENT}/secrets`));
-if (!environmentSecrets.includes(SECRET))
-  problems.push(
-    `${SECRET} is not a secret of the ${ENVIRONMENT} environment, so the ` +
-      `publish job cannot read it. Set it with --env ${ENVIRONMENT}.`,
-  );
+const hasToken = environmentSecrets.includes(SECRET);
 
 const policies = api(
   `environments/${ENVIRONMENT}/deployment-branch-policies?per_page=100`,
@@ -80,6 +78,9 @@ console.log(`  ${ENVIRONMENT} branches: ${branches.join(", ") || "none"}\n`);
 for (const problem of problems) console.log(`  FAIL  ${problem}`);
 if (!problems.length)
   console.log(
-    `  ok    ${SECRET} is reachable only from the publish job, on main`,
+    hasToken
+      ? `  ok    ${SECRET} is reachable only from the publish job, on main`
+      : `  ok    no ${SECRET}: the publish job refuses a plan with a package that ` +
+          "does not trust release.yml on npmjs.com",
   );
 process.exitCode = problems.length ? 1 : 0;

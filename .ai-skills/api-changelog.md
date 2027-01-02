@@ -5178,6 +5178,75 @@ var(--primitives-layout-spacing-200)` — and those tokens are bare numbers
 
 ## `@kozmos-ds/vue` — current 0.21.0-next.0
 
+### 0.21.0-next.0
+
+The SDK's parts and the Dashboard modules are native Vue, so **every Kozmos part now is, and none needs React**. The
+bridge exports no Kozmos part any more. With React 0.21.0 it also brings a route with stops, places that are asked for
+in fields, parts for a kiosk and for an app that installs and checks equipment, and a closer match to Figma.
+It pins `@kozmos-ds/styles` 0.21.0, `@kozmos-ds/icons` 0.13.1 and `@kozmos-ds/product-contracts` 0.14.0 exactly, and
+names `@kozmos-ds/react` 0.21.0, with React, as optional peers for `./react-bridge` alone:
+`npm install @kozmos-ds/vue@next vue`.
+
+- **The rest of the SDK, native in `@kozmos-ds/vue`** (#721, #727, #728, #740, #753). Each part draws from the recipes it
+  shares with React, matches React's API and DOM under the contract and parity checks, and renders on the server:
+  - the map's shell and its controls: `KozmosAdaptiveMapShell`, `KozmosMapControlButton`, `KozmosMapControlsGroup`,
+    `KozmosMapOverlay`, `KozmosFloorSelector` and `KozmosPOICard`, and, new to Vue, `KozmosMapStatusPill` and
+    `KozmosLanguageSwitcher`;
+  - search and browse: `KozmosSearchBar`, `KozmosCategoryTile`, `KozmosBrowseCategoriesPanel` and
+    `KozmosSaveLocationCard`, and, new to Vue, `KozmosAISearchButton` and `KozmosCategoryField`;
+  - places: `KozmosPOIResultCard`, `KozmosPOIResultList`, `KozmosPOIMediaGallery` and `KozmosPOIDetailPanel`, and, new to
+    Vue, `KozmosPOIResultGroup`, `KozmosMapInfo`, `KozmosMapInfoPanel` and `KozmosClientAppBanner`;
+  - routes and guidance: `KozmosWayfindingCard`, `KozmosWayfindingInputRow`, `KozmosRoutingInputGroup`,
+    `KozmosDirectionStep` and `KozmosRouteSummary`, and, new to Vue, `KozmosRouteLocationField`, `KozmosRouteSetupPanel`,
+    `KozmosDirectionIcon`, `KozmosItinerary`, `KozmosManoeuvreCard`, `KozmosRouteProgressRail` and `KozmosArrivalPanel`.
+    `KozmosRoutePreviewPanel` and `KozmosRouteOptionCard`, a choice between ways, are native too; Pointr's SDK does not
+    offer that choice yet;
+  - the assistant, new to Vue: `KozmosAICompanionPanel`, `KozmosAIMessageList`, `KozmosAIMessage` and `KozmosAIInputBar`.
+- **The Dashboard modules, new to Vue, in `@kozmos-ds/vue/dashboard`** (#753): `KozmosBrandLoader`, `KozmosPropertyField`,
+  `KozmosOpeningHoursEditor`, `KozmosRatingEditor`, `KozmosKeyValueList`, `KozmosPropertyPicker`, `KozmosMapEditToolbar`
+  and `KozmosImageField`. They take `@kozmos-ds/styles/dashboard.css`, and the main entry reaches none of their code.
+- **New with React 0.21.0:**
+  - `KozmosTreeSelect` and `KozmosHotspot` (#755); `KozmosSearchMatchList`, a search's answers over a map or a kiosk's
+    keyboard, and `KozmosQRCode`, `KozmosScanCard`, `KozmosOnScreenKeyboard` and `KozmosInactivityPrompt` for a kiosk, with
+    the `kiosk` density that draws everything inside it 1.8 times as large (#759);
+  - for an app that installs and checks equipment: `KozmosScannerViewfinder`, `KozmosCameraViewfinder`,
+    `KozmosSignalMeter`, `KozmosMapHeaderScrim` and `KozmosCompletionBurst`, and `KozmosLocationPin`'s `status`, `from` and
+    `to` (#756);
+  - a route with stops: `KozmosRoutingInputGroup` with an `edit-point` listener draws each place as a field of its own,
+    and `KozmosLocationPin`'s `route` marks the same points on the map (#756);
+  - new props, each off until you ask for it: `KozmosAIMessage`'s `activity`, `KozmosColorPicker`'s `labels`,
+    `KozmosDescriptionList`'s `max-lines`, `KozmosDialog`'s `tone`, `KozmosEmptyState`'s `title-level`, `KozmosList`'s
+    `marker` and `start`, `KozmosNavigationItem`'s `badge-variant`, `KozmosRating`'s `size`, `KozmosTable`'s `density` and
+    `KozmosTree`'s `check-disabled` among them.
+
+  `@kozmos-ds/charts` 0.1.0 is a package of its own, with Vue's charts in `@kozmos-ds/charts/vue`.
+
+- **Breaking for `0.20.0-next.0`: the last 21 bridge exports left `@kozmos-ds/vue/react-bridge`.** Import them from
+  `@kozmos-ds/vue`: they are the parts above not marked new to Vue. They need no React, and a template ref's `$el` is now
+  the part's own element, where the bridge's was a box of its own. The entry keeps `createVueWrapper`, which mounts a
+  React part of your own.
+- **Breaking: models and events of parts that left the bridge.**
+  - `KozmosFloorSelector`: `v-model` is now `v-model:selected-floor`, React's `selectedFloor`, with `@floor-select` beside it.
+  - `KozmosSearchBar`: `@change` is the field's own DOM event. The text is `v-model`, as it was.
+  - `KozmosRouteSummary`: `transportModeIcon`, `progress` and `actions` are slots.
+
+  The other models keep their names: `v-model:panel-detent`, `v-model:step-free`, `v-model:active-index`,
+  `v-model:origin-value` and `v-model:destination-value`.
+
+- **Breaking, as in React 0.21.0:**
+  - `KozmosAdaptiveMapShell` opens its side panel at the start, no longer at the end: pass `panel-placement="end"` to keep
+    it where it was (decision 297).
+  - `KozmosPOIDetailPanel` draws the icons its places name only from the components you give it in `icons` (decision 290).
+  - `KozmosPaginationPrevious` and `KozmosPaginationNext` take no `size`.
+  - `KozmosFileUpload`'s usage events carry no file name, and `KozmosChipInput`'s no typed entry.
+
+  What looks different, part by part, is in React's [changelog](../react/CHANGELOG.md) for 0.21.0: Vue's parts draw the same.
+
+- **Fixed: what the map shell tells the parts in it** (GAP-369, GAP-526, GAP-541). 0.20.0-next.0 listed it as a known
+  limitation. `KozmosMapAttribution` takes the shell's layout and gives way when there is no room, and the lists of
+  `KozmosCombobox`, `KozmosMultiSelect`, `KozmosFloorSelector` and `KozmosLanguageSwitcher` open on the map, clear of the
+  panel, with its scrollbar.
+
 ### 0.20.0-next.0
 
 Wave V5 of the Vue port, DynamicIsland's port and the SDK's first batch: Calendar, DatePicker, DateRangePicker,
