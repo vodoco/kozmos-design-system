@@ -338,6 +338,27 @@ test("dependency order, selected subsets and identical-version retry", async () 
   );
 });
 
+test("a package may ask for any version of one that is on npm as prereleases only", async () => {
+  const editor = entry("@kozmos-ds/code-editor", { "@kozmos-ds/vue": "*" });
+  const names = new Set([editor.name, "@kozmos-ds/vue"]);
+  const vue = (version) => async (name) =>
+    name === "@kozmos-ds/vue" ? { versions: { [version]: {} } } : null;
+  assert.deepEqual(
+    await preparePublication([editor], names, vue("0.21.0-next.0")),
+    [editor],
+  );
+  // `*` is what asks for it. A range still asks for a release.
+  const ranged = entry("@kozmos-ds/code-editor", { "@kozmos-ds/vue": "^0.21.0" });
+  await assert.rejects(
+    preparePublication([ranged], names, vue("0.21.1-next.0")),
+    /Unpublished internal dependency/,
+  );
+  await assert.rejects(
+    preparePublication([editor], names, async () => null),
+    /Unpublished internal dependency/,
+  );
+});
+
 test("preflight refuses registry failures, collisions, missing dependencies and cycles", async () => {
   const a = entry("@kozmos-ds/a", { "@kozmos-ds/b": "^1.0.0" });
   const b = entry("@kozmos-ds/b");
