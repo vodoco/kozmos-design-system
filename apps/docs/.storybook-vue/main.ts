@@ -76,16 +76,26 @@ const config: StorybookConfig & PinsReact = {
       "#kozmos-dashboard-recipes": join(react, "dashboard/recipes/index.ts"),
     };
     config.resolve = config.resolve || {};
-    const alias = config.resolve.alias;
-    config.resolve.alias = Array.isArray(alias)
-      ? [
-          ...alias,
-          ...Object.entries(recipes).map(([find, replacement]) => ({
+    const alias = config.resolve.alias || {};
+    config.resolve.alias = [
+      ...(Array.isArray(alias)
+        ? alias
+        : Object.entries(alias).map(([find, replacement]) => ({
             find,
             replacement,
-          })),
-        ]
-      : { ...(alias || {}), ...recipes };
+          }))),
+      ...Object.entries(recipes).map(([find, replacement]) => ({
+        find,
+        replacement,
+      })),
+      // The code editor draws Kozmos for Vue's own field and buttons: the
+      // source the stories draw, not a second copy from its dist, which would
+      // know nothing of the theme and the density round it.
+      {
+        find: /^@kozmos-ds\/vue$/,
+        replacement: join(__dirname, "../../../packages/vue/src/index.ts"),
+      },
+    ];
 
     // Dynamically inject the Vue parser into the solitary Storybook Vite bundler
     const vue = (await import("@vitejs/plugin-vue")).default;
