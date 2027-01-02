@@ -84,14 +84,16 @@ struct KozmosViewfinderChrome<Feed: View, Action: View, Shutter: View>: View {
         }
     }
 
+    /// The close keeps its corner, however many lines the title takes.
     private var header: some View {
-        HStack(spacing: KozmosDimensions.primitivesLayoutSpacing150) {
+        HStack(alignment: .top, spacing: KozmosDimensions.primitivesLayoutSpacing150) {
             KozmosIconButton(closeMarkSize: 24, variant: .glass, action: onClose)
                 .accessibilityLabel(closeLabel)
             KozmosHeading(title, level: .h4, tone: .onEmphasis, rank: titleLevel)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .kozmosViewfinderShade()
+                .frame(minHeight: 44)
         }
     }
 

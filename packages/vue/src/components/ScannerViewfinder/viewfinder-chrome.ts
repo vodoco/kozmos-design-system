@@ -3,6 +3,7 @@ import { Check, XClose } from "@kozmos-ds/icons/vue";
 import {
   VIEWFINDER_CARD,
   VIEWFINDER_CARD_ROWS,
+  VIEWFINDER_CLOSE,
   VIEWFINDER_FEED,
   VIEWFINDER_FEED_CLASS,
   VIEWFINDER_FOOT,
@@ -80,6 +81,7 @@ export function viewfinderChrome(
               variant: "glass",
               "aria-label": props.closeLabel,
               onClick: own.onClose,
+              style: VIEWFINDER_CLOSE,
             },
             () => h(XClose, { "aria-hidden": "true" }),
           ),

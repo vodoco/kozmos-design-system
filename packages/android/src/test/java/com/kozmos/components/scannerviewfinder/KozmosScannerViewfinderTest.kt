@@ -229,6 +229,13 @@ class KozmosScannerViewfinderTest {
         }
     }
 
+    @Test fun aTitleOfTwoLinesLeavesTheCloseInItsCorner() {
+        val drawn = film(320, 568) { Scanner(title = "Scan the code on the wall beside the lift") }
+        assertTrue("two lines: ${drawn.title}", drawn.title.height > 50f)
+        assertEquals(16f, drawn.close.top, 0.5f)
+        assertEquals(16f, drawn.title.top, 0.5f)
+    }
+
     @Test fun talkBackHearsTheTitleAsAHeadingTheSquareOnceAndANewHintWhereItIs() {
         var hint by mutableStateOf(LONG)
         var order: List<String> = emptyList()

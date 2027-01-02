@@ -87,6 +87,18 @@ for (const [width, height, size] of [
     expect(await stands(page)).toBe(true);
   });
 
+test("a title of several lines leaves the close in its corner", async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await mount(<Scan title="Scan the code on the wall beside the lift" />);
+  const { close, title } = await standing(part(page));
+  expect(title.height).toBeGreaterThan(50);
+  expect([close.left, close.top]).toEqual([16, 16]);
+  expect(title.top).toBe(16);
+});
+
 for (const [width, height, size, column] of [
   [740, 360, 250, 210],
   [667, 375, 237, 180],

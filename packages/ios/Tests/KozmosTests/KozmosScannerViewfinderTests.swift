@@ -11,10 +11,10 @@ final class KozmosScannerViewfinderTests: XCTestCase {
     private static let phone = CGSize(width: 390, height: 844)
     private static let wall = Color(red: 0, green: 0, blue: 1)
 
-    private func scanner(detected: Bool = false, frameLabel: String? = "Hold the code inside the square",
+    private func scanner(title: String = "Scan a code", detected: Bool = false, frameLabel: String? = "Hold the code inside the square",
                          hint: String = "Point the camera at the code on the wall.", level: KozmosHeadingLevel = .h1,
                          onClose: @escaping () -> Void = {}) -> KozmosScannerViewfinder<Color, KozmosButton> {
-        KozmosScannerViewfinder(title: "Scan a code", titleLevel: level, closeLabel: "Close the scanner", frameLabel: frameLabel,
+        KozmosScannerViewfinder(title: title, titleLevel: level, closeLabel: "Close the scanner", frameLabel: frameLabel,
                                 hint: hint, detected: detected, onClose: onClose) {
             Self.wall
         } action: {
@@ -129,6 +129,23 @@ final class KozmosScannerViewfinderTests: XCTestCase {
             XCTAssertEqual(frames.count, 5)
             for (above, below) in zip(frames.dropFirst(), frames.dropFirst(2)) { XCTAssertLessThanOrEqual(above.maxY, below.minY + 0.5, "two parts meet: \(frames)") }
         }
+    }
+
+    /// A title of two lines is taller than the close, which stays where it
+    /// is beside a title of one: in its corner, not in the lines' middle.
+    @MainActor func testATitleOfTwoLinesLeavesTheCloseInItsCorner() async throws {
+        var closes: [CGRect] = [], titles: [CGRect] = []
+        for title in ["Scan a code", "Scan the code on the wall beside the lift"] {
+            try await inspectAccessibility(scanner(title: title).chrome.column(room: 536).frame(width: 288)) { window in
+                let frames = accessibilityElements(window).map(\.accessibilityFrame)
+                XCTAssertEqual(frames.count, 5)
+                closes.append(frames[0])
+                titles.append(frames[1])
+            }
+        }
+        XCTAssertGreaterThan(titles[1].height, titles[0].height + 20, "one line: \(titles)")
+        XCTAssertEqual(closes[1].minY, closes[0].minY, accuracy: 0.5, "\(closes), \(titles)")
+        XCTAssertEqual(titles[0].midY, closes[0].midY, accuracy: 0.5, "one line stands in the close's middle: \(closes), \(titles)")
     }
 
     /// Close, the title as a heading, the square by its name, the hint and the

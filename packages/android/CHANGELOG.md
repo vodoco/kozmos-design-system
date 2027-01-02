@@ -39,7 +39,8 @@ Native source changes on `main` after the 0.21.0 snapshot below. Nothing here is
   every screen, with previews.
 - **`KozmosScannerViewfinder` and `KozmosCameraViewfinder` fit a phone on its side** (decision 362): in a box 600 wide or more and under 480
   tall the clear square keeps its size in the middle, with the close button and title at its start and the card, and the shutter under it, at
-  its end. It shrank to 90 there, and the shutter could be off the screen. Upright nothing changes.
+  its end. It shrank to 90 there, and the shutter could be off the screen. Upright nothing changes, but for a title of two lines or more:
+  the close button keeps its corner beside it, where it sank to the lines' middle.
 
 ## 0.21.0 — repository snapshot
 

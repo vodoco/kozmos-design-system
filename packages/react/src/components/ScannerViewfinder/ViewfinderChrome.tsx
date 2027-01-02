@@ -7,6 +7,7 @@ import { Text } from "../Text/Text";
 import {
   VIEWFINDER_CARD,
   VIEWFINDER_CARD_ROWS,
+  VIEWFINDER_CLOSE,
   VIEWFINDER_FEED,
   VIEWFINDER_FEED_CLASS,
   VIEWFINDER_FOOT,
@@ -90,6 +91,7 @@ export const ViewfinderChrome = React.forwardRef<
             variant="glass"
             aria-label={closeLabel}
             onClick={onClose}
+            style={VIEWFINDER_CLOSE}
           >
             <XClose aria-hidden="true" />
           </IconButton>

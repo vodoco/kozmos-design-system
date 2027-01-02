@@ -12,10 +12,12 @@ const picture = (colour: string) =>
 export function Scan({
   dir,
   theme = "light",
+  title = "Scan a code",
   hint = "Point the camera at the code on the wall, and hold it inside the square.",
 }: {
   dir?: "ltr" | "rtl";
   theme?: "light" | "dark";
+  title?: string;
   hint?: string;
 }) {
   const [read, setRead] = React.useState(false);
@@ -24,7 +26,7 @@ export function Scan({
       <div style={{ position: "fixed", inset: 0 }}>
         <ScannerViewfinder
           data-testid="scan"
-          title="Scan a code"
+          title={title}
           closeLabel="Close the scanner"
           onClose={() => {}}
           frameLabel="Hold the code inside the square"

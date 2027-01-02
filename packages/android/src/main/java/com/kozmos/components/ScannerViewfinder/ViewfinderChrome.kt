@@ -130,7 +130,8 @@ internal fun ViewfinderChrome(
                     CompositionLocalProvider(LocalKozmosIconButtonGlyphSize provides 24.dp) {
                         KozmosIconButton(
                             KozmosPointrIcons.XClose, onClick = onClose, contentDescription = closeLabel,
-                            variant = KozmosIconButtonVariant.Glass
+                            // It keeps its corner, however many lines the title takes.
+                            modifier = Modifier.align(Alignment.Top), variant = KozmosIconButtonVariant.Glass
                         )
                     }
                     ViewfinderWords(

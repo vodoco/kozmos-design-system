@@ -71,6 +71,9 @@ export function viewfinderHeader(size: number) {
   } as const;
 }
 
+/** The close keeps its corner, however many lines the title takes. */
+export const VIEWFINDER_CLOSE = { alignSelf: "start" } as const;
+
 /** White words over a picture nobody chose: a shade behind them keeps them
  *  readable when it is white too. */
 export const VIEWFINDER_WORDS = {
