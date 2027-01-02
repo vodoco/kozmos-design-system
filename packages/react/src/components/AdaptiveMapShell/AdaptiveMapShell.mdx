@@ -461,7 +461,9 @@ glass surface, the floating cards' too (see Surface).
 
 iOS and Android take the same header: `panelHeader:` on `KozmosAdaptiveMapShell` in
 SwiftUI, and `panelHeader =` in Compose. On iOS, put the content that scrolls in a
-`KozmosPanelScrollView`, so the sheet can take a drag from it.
+`KozmosPanelScrollView`, so the sheet can take a drag from it. In SwiftUI a header that is an `if` is no
+header while it is false, and a route part first in the header has its button in the sheet's corner on a
+phone on its side and on a tablet; on an upright phone and beside the map the button stays 16 in.
 
 <PlatformSnippets
   react={`
