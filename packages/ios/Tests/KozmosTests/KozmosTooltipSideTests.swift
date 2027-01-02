@@ -36,21 +36,25 @@ final class KozmosTooltipSideTests: XCTestCase {
 
     private let white = DrawnPixels.matches((255, 255, 255, 255), tolerance: 25)
 
-    /// The edges of the bubble where its tip is, pointing out: just inside
-    /// the edge the tip is its point, a pixel or two, and 3pt in it is its
-    /// base, 6pt of an 8pt tip. The bubble's own rounded ends are wider there.
+    /// The edges of the bubble where its tip is, pointing out: just inside the
+    /// edge the tip is its point, in the bubble's line, and 4.5pt in, in the
+    /// middle of the bubble's own line, which the tip lies over, its surface
+    /// is 4 wide. The bubble's own ends are wider there.
     @MainActor private func tips(_ side: KozmosTooltipSide, _ direction: LayoutDirection) throws -> [String] {
         let drawn = try draw(KozmosTooltipBubble(text: "Hours", side: side).fixedSize().background(Color.black), direction)
         let w = drawn.size.width, h = drawn.size.height, px = 1 / drawn.scale
+        // The middle of the three pixels of the line, a hair before it so a
+        // third of a point that rounds up still names it.
+        let root = 4 + px - 0.001
         let edges: [(String, CGRect, CGRect)] = [
-            ("left", CGRect(x: 0, y: 0, width: px, height: h), CGRect(x: 3, y: 0, width: px, height: h)),
-            ("right", CGRect(x: w - px, y: 0, width: px, height: h), CGRect(x: w - 3 - px, y: 0, width: px, height: h)),
-            ("top", CGRect(x: 0, y: 0, width: w, height: px), CGRect(x: 0, y: 3, width: w, height: px)),
-            ("bottom", CGRect(x: 0, y: h - px, width: w, height: px), CGRect(x: 0, y: h - 3 - px, width: w, height: px)),
+            ("left", CGRect(x: 0, y: 0, width: px, height: h), CGRect(x: root, y: 0, width: px, height: h)),
+            ("right", CGRect(x: w - px, y: 0, width: px, height: h), CGRect(x: w - root - px, y: 0, width: px, height: h)),
+            ("top", CGRect(x: 0, y: 0, width: w, height: px), CGRect(x: 0, y: root, width: w, height: px)),
+            ("bottom", CGRect(x: 0, y: h - px, width: w, height: px), CGRect(x: 0, y: h - root - px, width: w, height: px)),
         ]
         return edges.compactMap { name, point, base in
             let atPoint = drawn.count(in: point, where: white), atBase = drawn.count(in: base, where: white)
-            return atPoint < atBase && (12...24).contains(atBase) ? name : nil
+            return atPoint < atBase && (10...16).contains(atBase) ? name : nil
         }
     }
 
@@ -90,6 +94,47 @@ final class KozmosTooltipSideTests: XCTestCase {
         let ltr = try draw(bubble, .leftToRight), rtl = try draw(bubble, .rightToLeft)
         let difference = try XCTUnwrap(rtl.largestDifference(from: ltr), "the two bubbles differ in size")
         XCTAssertGreaterThan(difference, 100, "right to left, the words are laid out as left to right")
+    }
+
+    /// The bubble's thin line goes on round its tip, as the web's does, and
+    /// not across where the two meet (GAP-665): in the dark, on a page of the
+    /// bubble's own black, a tip with no line was only a gap in it. The
+    /// inverse bubble's line is its surface, so its tip is that alone.
+    @MainActor func testTheBubblesLineGoesRoundItsTipAndNotAcrossIt() throws {
+        var wrong: [String] = []
+        for scheme in [ColorScheme.light, .dark] {
+            for tone in [KozmosTooltipTone.default, .inverse] {
+                let surface = try DrawnPixels.resolved(tone.surface, in: scheme), line = try DrawnPixels.resolved(tone.edge, in: scheme)
+                for side in [KozmosTooltipSide.top, .right, .bottom, .left] {
+                    let drawn = try DrawnPixels.draw(
+                        KozmosTooltipBubble(text: "Hours", side: side, tone: tone).fixedSize().background(Color.red)
+                            .environment(\.colorScheme, scheme), scale: 4)
+                    let w = drawn.size.width, h = drawn.size.height
+                    // `deep` in from the end the tip is at, `across` off its middle.
+                    func at(_ deep: CGFloat, _ across: CGFloat) -> CGPoint {
+                        switch side {
+                        case .right: return CGPoint(x: deep, y: h / 2 + across)
+                        case .left: return CGPoint(x: w - deep, y: h / 2 + across)
+                        case .bottom: return CGPoint(x: w / 2 + across, y: deep)
+                        default: return CGPoint(x: w / 2 + across, y: h - deep)
+                        }
+                    }
+                    var points: [(String, CGPoint, (r: UInt8, g: UInt8, b: UInt8, a: UInt8))] = [
+                        ("one side of the tip", at(3.5, -1.8), line), ("the other side", at(3.5, 1.8), line),
+                        ("inside the tip", at(3.4, 0), surface), ("where it meets the bubble", at(4.5, 0), surface),
+                    ]
+                    // On its ends the bubble is round right beside the tip.
+                    if side == .top || side == .bottom { points.append(("the bubble's edge beside it", at(4.5, 6), line)) }
+                    for (name, point, expected) in points {
+                        let p = drawn.pixel(at: point)
+                        if !DrawnPixels.matches(expected, tolerance: 12)(p.r, p.g, p.b, p.a) {
+                            wrong.append(".\(side) \(tone) \(scheme), \(name): \(p), not \(expected)")
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertEqual(wrong, [])
     }
 
     /// Leading and trailing follow the reading direction.

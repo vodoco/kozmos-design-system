@@ -7,6 +7,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "./Popover";
+import { ARROW_POINTS, arrowSurfacePoints } from "../../recipes/arrow";
 import { describe, it, expect } from "vitest";
 
 describe("Popover", () => {
@@ -44,6 +45,44 @@ describe("Popover", () => {
     );
     expect(document.querySelectorAll("svg").length).toBeGreaterThan(0);
     void container;
+  });
+
+  it("carries the popover's line round the arrow, at any size, and draws an app's own as it is (GAP-665)", () => {
+    const open = (arrow: React.ReactNode) =>
+      render(
+        <Popover open>
+          <PopoverTrigger>Open</PopoverTrigger>
+          <PopoverContent>Content {arrow}</PopoverContent>
+        </Popover>,
+      );
+    const points = () =>
+      [...document.querySelectorAll("svg polygon")].map((polygon) => [
+        polygon.getAttribute("class"),
+        polygon.getAttribute("points"),
+      ]);
+
+    const plain = open(<PopoverArrow className="mine" data-testid="arrow" />);
+    const arrow = screen.getByTestId("arrow");
+    expect(arrow).toHaveClass("kozmos-popover-arrow", "mine");
+    expect(arrow).toHaveAttribute("width", "8");
+    expect(arrow).toHaveAttribute("height", "4");
+    expect(points()).toEqual([
+      ["kozmos-arrow-edge", ARROW_POINTS],
+      [null, arrowSurfacePoints(8, 4)],
+    ]);
+    plain.unmount();
+
+    const wide = open(<PopoverArrow width="24" height={12} />);
+    expect(points()[1]).toEqual([null, arrowSurfacePoints(24, 12)]);
+    wide.unmount();
+
+    open(
+      <PopoverArrow asChild>
+        <i data-testid="own" />
+      </PopoverArrow>,
+    );
+    expect(screen.getByTestId("own").tagName).toBe("I");
+    expect(points()).toEqual([]);
   });
 });
 

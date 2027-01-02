@@ -180,7 +180,8 @@ better square.
 
 Defaults match `TooltipContent`'s arrow so the two agree on screen: a filled
 triangle, 8 by 4, that overlaps the bordered body by 1px, as Figma's tip
-does, so the body's border does not run across it (site GAP-74).
+does, so the body's border does not run across it (site GAP-74). The
+border's line goes on round it instead (GAP-665).
 
 It forwards its ref to `SVGSVGElement`. Its props are `Omit<PopoverPrimitive.PopoverArrowProps & React.RefAttributes<SVGSVGElement>, "ref">`.
 

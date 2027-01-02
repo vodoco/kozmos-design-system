@@ -2,6 +2,7 @@ import { createThemePortal } from "../../theme/ThemePortal";
 import * as React from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { cn } from "../../utils";
+import { arrowShape } from "../../utils/arrow-shape";
 import { useTouchClicksRef } from "../../utils/touch-clicks";
 import {
   POPOVER_ARROW_CLASS,
@@ -195,19 +196,23 @@ PopoverContent.displayName = PopoverPrimitive.Content.displayName;
  *
  * Defaults match `TooltipContent`'s arrow so the two agree on screen: a filled
  * triangle, 8 by 4, that overlaps the bordered body by 1px, as Figma's tip
- * does, so the body's border does not run across it (site GAP-74).
+ * does, so the body's border does not run across it (site GAP-74). The
+ * border's line goes on round it instead (GAP-665).
  */
 const PopoverArrow = React.forwardRef<
   React.ElementRef<typeof PopoverPrimitive.Arrow>,
   React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Arrow>
->(({ className, width = 8, height = 4, ...props }, ref) => (
+>(({ className, width = 8, height = 4, asChild, children, ...props }, ref) => (
   <PopoverPrimitive.Arrow
     ref={ref}
     width={width}
     height={height}
     className={cn(POPOVER_ARROW_CLASS, className)}
     {...props}
-  />
+    asChild
+  >
+    {asChild ? children : arrowShape(width, height)}
+  </PopoverPrimitive.Arrow>
 ));
 PopoverArrow.displayName = PopoverPrimitive.Arrow.displayName;
 

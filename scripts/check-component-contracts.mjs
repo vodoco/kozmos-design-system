@@ -2018,7 +2018,7 @@ assertContains(
 assertContains(
   files.iosTooltip,
   source.iosTooltip,
-  "Path { path in",
+  "kozmosBubblePointer(",
   "iOS Tooltip custom tip path",
 );
 assertContains(

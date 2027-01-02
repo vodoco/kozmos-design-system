@@ -84,9 +84,11 @@
   }
 
   /* The arrow: 24 by 12, the card's fill, with a soft edge under it. The
-     design's edge is 28% black; the bevel's 20% is the nearest token. */
+     design's edge is 28% black; the bevel's 20% is the nearest token. None
+     of it falls on the card: a faint line ran across the arrow's root. */
   .kozmos-tour-step .kozmos-tour-step-arrow {
     filter: drop-shadow(0 1px 1px var(--primitives-border-bevel-bottom));
+    clip-path: inset(0 -4px -4px);
   }
 
   /* The tour's name and position, 8 over the title. The group hugs them:

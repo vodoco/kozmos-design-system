@@ -86,11 +86,12 @@ class KozmosTooltipTipTest {
                 fun at(x: Float, y: Float) = drawn.argb((x * scale).roundToInt(), (y * scale).roundToInt())
                 // The surface's shadow falls on the tip and the page beside
                 // it, so a colour is read by kind, not matched exactly: the
-                // page is magenta, shaded or not; the tip a light neutral, not
-                // the bubble's #C7CAD1 border.
+                // page is magenta, shaded or not; the tip a light neutral,
+                // and its line and the bubble's #C7CAD1.
                 fun channels(c: Int) = listOf(c shr 16 and 0xFF, c shr 8 and 0xFF, c and 0xFF)
                 fun isPage(c: Int) = channels(c).let { (r, g, b) -> r > 0x90 && b > 0x90 && g < 0x50 }
-                fun isTip(c: Int) = channels(c).let { it.min() > 0xD0 && it.max() - it.min() < 0x18 }
+                fun isTip(c: Int) = channels(c).let { it.min() > 0xE8 && it.max() - it.min() < 0x10 }
+                fun isLine(c: Int) = DrawnPixels.matches(c, 0xFFC7CAD1.toInt(), 0x12)
                 val dp = density
                 // The bubble's end toward its trigger, and the way into the
                 // bubble from there: a Right tooltip's trigger is to its left,
@@ -116,15 +117,27 @@ class KozmosTooltipTipTest {
                     return if (vertical) at(row.center.x + across * dp, along) else at(along, row.center.y + across * dp)
                 }
                 val case = "$direction $side" + if (physical != side) " ($physical)" else ""
-                // A tip 4dp long and 8 across, its point at the end: half a dp
-                // in, 3 off the middle, is the page beside the point; 1dp in,
-                // on the middle, the point; 3.5dp in, 3 off, its broad base.
+                // A tip 4dp long and 8 across, 1 of it over the bubble's edge,
+                // so its point is 1dp in from the end. Half a dp in, 3 off the
+                // middle, is the page beside the point; 2.9dp in, on the
+                // middle, the tip inside its line.
                 val besidePoint = sample(0.5f, -3f)
                 if (!isPage(besidePoint)) wrong += "$case: no point at the trigger's end: beside it is ${DrawnPixels.hex(besidePoint)}, not the page"
-                val point = sample(1f, 0f)
+                val point = sample(2.9f, 0f)
                 if (!isTip(point)) wrong += "$case: no tip at the trigger's end: ${DrawnPixels.hex(point)}"
-                val base = sample(3.5f, -3f)
-                if (!isTip(base)) wrong += "$case: the tip does not widen toward the bubble: ${DrawnPixels.hex(base)}"
+                // The bubble's line goes on round the tip (GAP-665): in the
+                // middle of it, 3.5dp in, on either side.
+                for (across in listOf(-1.8f, 1.8f)) {
+                    val line = sample(3.5f, across)
+                    if (!isLine(line)) wrong += "$case: no line down the tip, $across off its middle: ${DrawnPixels.hex(line)}"
+                }
+                // And not across it: 4.5dp in is the middle of the bubble's
+                // edge, which the tip lies over.
+                val root = sample(4.5f, 0f)
+                if (!isTip(root)) wrong += "$case: the bubble's edge runs across the tip: ${DrawnPixels.hex(root)}"
+                // On its ends the bubble is round right beside the tip.
+                val beside = sample(4.5f, 6f)
+                if (vertical && !isLine(beside)) wrong += "$case: no edge on the bubble beside the tip: ${DrawnPixels.hex(beside)}"
             }
         }
         assertTrue(wrong.joinToString("; "), wrong.isEmpty())
@@ -158,13 +171,13 @@ class KozmosTooltipTipTest {
             val drawn = DrawnPixels(checkNotNull(frames.last))
             val scale = drawn.width.toFloat() / canvas.width
             val dp = density
-            // The tip's middle, 2dp in from its point at the trigger's end,
-            // Leading and Trailing resolved to their physical side.
+            // The tip's middle, 3dp in from the trigger's end, inside its
+            // line, Leading and Trailing resolved to their physical side.
             val (x, y) = when (side.physical(direction)) {
-                KozmosTooltipSide.Right -> (row.left + 2 * dp) to row.center.y
-                KozmosTooltipSide.Left -> (row.right - 2 * dp) to row.center.y
-                KozmosTooltipSide.Top -> row.center.x to (row.bottom - 2 * dp)
-                else -> row.center.x to (row.top + 2 * dp)
+                KozmosTooltipSide.Right -> (row.left + 3 * dp) to row.center.y
+                KozmosTooltipSide.Left -> (row.right - 3 * dp) to row.center.y
+                KozmosTooltipSide.Top -> row.center.x to (row.bottom - 3 * dp)
+                else -> row.center.x to (row.top + 3 * dp)
             }
             val tip = drawn.argb((x * scale).roundToInt(), (y * scale).roundToInt())
             if (!DrawnPixels.matches(tip, fill, 4)) {
