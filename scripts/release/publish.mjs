@@ -2,13 +2,12 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { verifyRequest, readWorkspace } from "./verify-request.mjs";
 import { readCandidate } from "./candidate.mjs";
+import { credentialsFor } from "./credential.mjs";
 import { preparePublication, publishPrepared } from "./publisher.mjs";
 
 // No arguments or local bypass. The only real npm write in this repository's
 // release tooling lives below, after rechecking live evidence and artifact bytes.
 const plan = await verifyRequest();
-if (!process.env.NODE_AUTH_TOKEN)
-  throw new Error("Environment NPM_TOKEN is required");
 if (!process.env.RUNNER_TEMP)
   throw new Error("GitHub runner directory is required");
 const entries = readCandidate(
@@ -35,6 +34,17 @@ const ordered = await preparePublication(
   getPackage,
   plan.tag,
 );
+const credentials = await credentialsFor(
+  ordered.filter((entry) => !entry.alreadyPublished).map((entry) => entry.name),
+  {
+    env: process.env,
+    npmVersion: execFileSync("npm", ["--version"], { encoding: "utf8" }),
+  },
+);
+for (const [name, credential] of credentials)
+  console.log(
+    `${name}: ${credential === "identity" ? "npm trusts this workflow" : "the token"}`,
+  );
 await publishPrepared(
   ordered,
   plan.tag,
