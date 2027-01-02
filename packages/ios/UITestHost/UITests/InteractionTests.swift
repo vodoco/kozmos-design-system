@@ -1644,8 +1644,7 @@ final class InteractionTests: XCTestCase {
         app.launchArguments = ["wayfinding"] + arguments
         app.launch()
         // On every page.
-        let floors = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Floor selector'")).firstMatch
-        XCTAssertTrue(floors.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Information"].waitForExistence(timeout: 10))
     }
     private var panelGrip: XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Panel height'")).firstMatch
