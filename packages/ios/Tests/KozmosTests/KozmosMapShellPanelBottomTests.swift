@@ -60,10 +60,10 @@ final class KozmosMapShellPanelBottomTests: XCTestCase {
                     }
                     let view = Group {
                         if hasHeader {
-                            KozmosAdaptiveMapShell(map: { Color.red }, panel: { content },
+                            KozmosAdaptiveMapShell(panelPresentation: .side, map: { Color.red }, panel: { content },
                                                    panelHeader: { Color.green.frame(height: 44) })
                         } else {
-                            KozmosAdaptiveMapShell(map: { Color.red }, panel: { content })
+                            KozmosAdaptiveMapShell(panelPresentation: .side, map: { Color.red }, panel: { content })
                         }
                     }
                     .environment(\.horizontalSizeClass, .regular)
@@ -204,7 +204,7 @@ final class KozmosMapShellPanelBottomTests: XCTestCase {
         XCTAssertEqual(phone.height - sheetRow.maxY, 34 + 16, accuracy: 1,
                        "sheet: the last row stops \(phone.height - sheetRow.maxY) above the screen's edge")
 
-        let sideView = KozmosAdaptiveMapShell(map: { Color.red }, panel: { longList })
+        let sideView = KozmosAdaptiveMapShell(panelPresentation: .side, map: { Color.red }, panel: { longList })
             .environment(\.horizontalSizeClass, .regular)
             .environment(\.colorScheme, .light)
         let sideWindow = await host(sideView, size: wide)
@@ -242,7 +242,7 @@ final class KozmosMapShellPanelBottomTests: XCTestCase {
         let cases: [(String, CGSize, (Seen) -> AnyView, CGFloat)] = [
             ("sheet", phone, { seen in AnyView(self.sheet(detents: [.collapsed, .medium, .large], detent: .medium, safeBottom: 34) {
                 Probe(seen: seen) }) }, 16),
-            ("side", wide, { seen in AnyView(KozmosAdaptiveMapShell(map: { Color.red }, panel: { Probe(seen: seen) })
+            ("side", wide, { seen in AnyView(KozmosAdaptiveMapShell(panelPresentation: .side, map: { Color.red }, panel: { Probe(seen: seen) })
                 .environment(\.horizontalSizeClass, .regular)) }, 16),
             ("alone", phone, { seen in AnyView(Probe(seen: seen)) }, 0),
         ]
@@ -310,7 +310,7 @@ final class KozmosMapShellPanelBottomTests: XCTestCase {
                         part(kind)
                     }
                 }
-                let view = KozmosAdaptiveMapShell(map: { Color.red }, panel: { content })
+                let view = KozmosAdaptiveMapShell(panelPresentation: .side, map: { Color.red }, panel: { content })
                     .environment(\.horizontalSizeClass, .regular)
                     .environment(\.layoutDirection, .leftToRight)
                     .environment(\.colorScheme, .light)
@@ -361,7 +361,7 @@ final class KozmosMapShellPanelBottomTests: XCTestCase {
         for (name, poi, details, under) in cases {
             let card = KozmosPOIDetailPanel(
                 poi: poi, actionLabels: [.navigate: "Go"], onAction: { _, _ in }, presentation: .sheet, details: details)
-            let view = KozmosAdaptiveMapShell(map: { Color.red }, panel: { card })
+            let view = KozmosAdaptiveMapShell(panelPresentation: .side, map: { Color.red }, panel: { card })
                 .environment(\.horizontalSizeClass, .regular)
                 .environment(\.layoutDirection, .leftToRight)
                 .environment(\.colorScheme, .light)

@@ -165,6 +165,7 @@ final class KozmosMapShellStatusTopCornersTests: XCTestCase {
     @MainActor func testASidePanelTheStatusDoesNotReachKeepsItsHeight() async throws {
         func shell(status width: CGFloat?) -> some View {
             KozmosAdaptiveMapShell(
+                panelPresentation: .side,
                 status: { if let width { Self.magenta.frame(width: width, height: 32) } },
                 map: { Color.red },
                 mapStatusContent: { EmptyView() },

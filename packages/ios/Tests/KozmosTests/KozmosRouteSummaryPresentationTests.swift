@@ -102,6 +102,7 @@ final class KozmosRouteSummaryPresentationTests: XCTestCase {
             func shell(_ presentation: KozmosRoutePresentation?) async throws -> RenderedPixels {
                 let view = KozmosAdaptiveMapShell(
                     panelDetent: .constant(.medium), panelDetents: [.collapsed, .medium, .large],
+                    panelPresentation: regular ? .side : .auto,
                     map: { Color.red }, panel: { Color.clear.frame(height: 44) },
                     panelHeader: { self.summary(presentation) }
                 )

@@ -356,7 +356,7 @@ final class KozmosMapShellHostedDetailsTests: XCTestCase {
         let wide = CGSize(width: 1024, height: 700)
         for presentation in [KozmosPOIDetailPanel.Presentation.panel, .sheet] {
             for direction in [LayoutDirection.leftToRight, .rightToLeft] {
-                let view = KozmosAdaptiveMapShell(map: { Color.red }, panel: { card(presentation) })
+                let view = KozmosAdaptiveMapShell(panelPresentation: .side, map: { Color.red }, panel: { card(presentation) })
                     .environment(\.horizontalSizeClass, .regular)
                     .environment(\.layoutDirection, direction)
                     .environment(\.colorScheme, .light)

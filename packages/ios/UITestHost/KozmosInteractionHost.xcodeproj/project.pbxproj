@@ -10,6 +10,7 @@
 		2812AE5C1C317B03ADA046D7 /* InteractionHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 948E535A2BB6F22FD41A9C53 /* InteractionHost.swift */; };
 		3B58901E0D583219CF614847 /* Kozmos in Frameworks */ = {isa = PBXBuildFile; productRef = 9AD0E9237B00FB2C3D83058E /* Kozmos */; };
 		436688103D8A54DB7C1B9CCC /* InteractionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31F4DE42C065CC09571D7E8 /* InteractionTests.swift */; };
+		84E9B6CD5D356A469BA7074F /* Wayfinding.swift in Sources */ = {isa = PBXBuildFile; fileRef = A99480B22353771C7BFC56B8 /* Wayfinding.swift */; };
 		C38D4938ADFB26C4FA710FC7 /* CategoryFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50253E3D835E1C531D7EF078 /* CategoryFilters.swift */; };
 		F487CC62787BC90B5FCC3F9D /* ResultsWithActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = C28CD1FE1F4D0879A641A124 /* ResultsWithActions.swift */; };
 /* End PBXBuildFile section */
@@ -29,6 +30,7 @@
 		7AE9717D7EDD423938DA8E56 /* KozmosInteractionTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = KozmosInteractionTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		948E535A2BB6F22FD41A9C53 /* InteractionHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractionHost.swift; sourceTree = "<group>"; };
 		A31F4DE42C065CC09571D7E8 /* InteractionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InteractionTests.swift; sourceTree = "<group>"; };
+		A99480B22353771C7BFC56B8 /* Wayfinding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Wayfinding.swift; sourceTree = "<group>"; };
 		BC744BF666090F43F4768308 /* ios */ = {isa = PBXFileReference; lastKnownFileType = folder; name = ios; path = ..; sourceTree = SOURCE_ROOT; };
 		BD771E0884D9BED136283AEC /* KozmosInteractionHost.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = KozmosInteractionHost.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C28CD1FE1F4D0879A641A124 /* ResultsWithActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultsWithActions.swift; sourceTree = "<group>"; };
@@ -62,6 +64,15 @@
 			name = Packages;
 			sourceTree = "<group>";
 		};
+		3560CB669685B343057513A5 /* Examples */ = {
+			isa = PBXGroup;
+			children = (
+				A99480B22353771C7BFC56B8 /* Wayfinding.swift */,
+			);
+			name = Examples;
+			path = ../Tests/KozmosTests/Examples;
+			sourceTree = "<group>";
+		};
 		3D5EB2BB5E2F27815CD9AE2A /* UITests */ = {
 			isa = PBXGroup;
 			children = (
@@ -85,6 +96,7 @@
 			children = (
 				212B14CDDB0E04857C2FA045 /* App */,
 				424BBE63B890BA5262A367E5 /* DocSnippets */,
+				3560CB669685B343057513A5 /* Examples */,
 				299C557CF178346574B83F51 /* Packages */,
 				3D5EB2BB5E2F27815CD9AE2A /* UITests */,
 				93905B40D447DE44C686F518 /* Products */,
@@ -193,6 +205,7 @@
 				C38D4938ADFB26C4FA710FC7 /* CategoryFilters.swift in Sources */,
 				2812AE5C1C317B03ADA046D7 /* InteractionHost.swift in Sources */,
 				F487CC62787BC90B5FCC3F9D /* ResultsWithActions.swift in Sources */,
+				84E9B6CD5D356A469BA7074F /* Wayfinding.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

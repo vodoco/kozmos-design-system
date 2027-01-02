@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import Kozmos
 
@@ -15,4 +16,16 @@ final class KozmosCategoryLabelLinesTests: XCTestCase {
             XCTAssertEqual(kozmosCategoryLabelLineLimit(label), 2, label)
         }
     }
+
+    #if os(iOS)
+    /// A name has its tile's whole width and 3 past it at each side before it
+    /// breaks, as the web's: "Accessibility", 66 wide, in the 62 a phone's
+    /// narrowest panels leave a tile.
+    @MainActor func testANameHasItsTilesWholeWidth() throws {
+        let drawn = DrawnTexts.read(
+            KozmosCategoryTile(category: .init(id: "a", label: "Accessibility"), onSelect: { _ in }) { KozmosIcon("bus") }.frame(width: 62).padding(40))
+        XCTAssertEqual(drawn.map(\.words), ["Accessibility"])
+        XCTAssertEqual(drawn.first?.baselines.count, 1, "the word is broken: \(drawn)")
+    }
+    #endif
 }

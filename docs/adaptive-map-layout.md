@@ -107,9 +107,9 @@ on its side, holds no language switcher, no written credits under the logo, no E
 search or categories over it (decisions 236, 246 and 298). `MapAttribution` reads the rule by itself; for
 the rest an app draws the part unless `screen` is `phone`: a tablet has a sheet too, with room at both
 sides of it. The same value is on the shell's element as `data-map-screen`. A map whose host shortens it
-for a keyboard is read by the box it then has. Compose reports one too, a `KozmosMapScreen`, `Phone` or
-`Tablet` by the same two sizes, and its shell stands the sheet and the turn by it as here; it knows no
-desktop and no kiosk. SwiftUI does not report a screen yet.
+for a keyboard is read by the box it then has. SwiftUI's shell and Compose's report `screen` too, a
+`KozmosMapScreen` of a phone or a tablet by the first two rules, with a tablet of any width from 600,
+and stand the sheet and the turn by it as here: they have no desktop and no kiosk.
 
 ## Current React policy
 
@@ -126,7 +126,8 @@ as wide on a phone on its side, and in the middle of a tablet. On a phone on its
 covers the turn, which is then hidden and hands a keyboard's focus to the sheet's grip. A desktop draws no
 turn (decision 351): its panel lists every step, so give RouteSummary its steps there, because they are the
 directions. A ManoeuvreCard in `topBar` is then hidden, out of the accessibility tree, and no part of the
-insets. Any other top bar stays across the map.
+insets. Any other top bar stays across the map. SwiftUI's shell places the sheet and the turn by these rules
+on a phone and a tablet; there a phone on its side with a safe area of more than 48 starts the column at it.
 
 On a kiosk the panel is a card, not a sheet: it hugs what it holds, up to three fifths of the map or the 376
 that a search, a row of matches and a keyboard take, grows up from its foot, and has no grip, so
@@ -185,7 +186,7 @@ a panel. Corners keep equal side/bottom insets, as if there were no attribution.
 any platform, and has the map's whole width: where the two meet, a corner covers it, on top and
 taking the press (decision 296). A bottom sheet as wide as the map reserves the attribution above it; a
 sheet in part of the map stands over what it reaches. MapInfo opens over the map's end from 600 wide and
-never resizes the map on the web; it does not replace the shell's internal browse panel.
+never resizes the map on the web or in SwiftUI; it does not replace the shell's internal browse panel.
 
 FloorSelector popups in registered corners use the available shell region, may move horizontally
 beside a long same-side panel, scroll to selection, and dismiss if their region disappears.

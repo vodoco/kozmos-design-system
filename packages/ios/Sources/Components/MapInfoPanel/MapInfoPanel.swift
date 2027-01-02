@@ -33,7 +33,33 @@ public struct KozmosMapInfoContent: Equatable, Sendable {
 }
 enum KozmosMapInfoLayout {
     static let panelWidth: CGFloat = 384
-    static func isWide(width: CGFloat) -> Bool { width >= 720 + panelWidth }
+    /// What is left of the map beside the panel: enough to see where one is,
+    /// and the way back.
+    static let leastMap: CGFloat = 216
+    static func isWide(width: CGFloat) -> Bool { width >= leastMap + panelWidth }
+}
+
+/// Where the button that opens a map's information stands.
+public enum KozmosMapInfoTriggerPlacement: String, Sendable, Hashable, CaseIterable {
+    /// Over the top end corner of whatever map is inside.
+    case overlay
+    /// In the top end corner of the `KozmosAdaptiveMapShell` inside, under what
+    /// its `controlsTopEnd` holds, so that neither covers the other. Any other
+    /// map draws no button for it.
+    case shell
+}
+
+private struct KozmosMapInfoTriggerKey: EnvironmentKey {
+    static var defaultValue: AnyView? { nil }
+}
+
+extension EnvironmentValues {
+    /// The button that opens the map's information, handed by `KozmosMapInfo`
+    /// to the shell inside it (`.shell`).
+    var kozmosMapInfoTrigger: AnyView? {
+        get { self[KozmosMapInfoTriggerKey.self] }
+        set { self[KozmosMapInfoTriggerKey.self] = newValue }
+    }
 }
 
 /// Content only: place in a scrollable host, or use KozmosMapInfo for presentation.
@@ -163,13 +189,16 @@ private struct KozmosMapInfoBrandRoom: Layout {
     }
 }
 
-/// Keeps the map mounted. Wide hosts reserve a logical-end pane; compact iOS
-/// uses a full-screen system presentation, never a right-hand slide-in drawer.
+/// The information over a map, which keeps its place and its size under it.
+/// From 600 points wide, on a tablet and on a phone on its side, it is a pane of
+/// 384 at the map's end, and the map beside it stays in use; below that, on a
+/// phone held upright, the system's full screen, never a drawer from the side.
 public struct KozmosMapInfo<MapContent: View>: View {
     @Binding var isOpen: Bool
     let content: KozmosMapInfoContent
     let brand: AnyView?
     let triggerLabel: String
+    let triggerPlacement: KozmosMapInfoTriggerPlacement
     let closeLabel: String
     let faqLabel: String
     let copyrightLabel: String
@@ -179,29 +208,33 @@ public struct KozmosMapInfo<MapContent: View>: View {
     let collapsedLabel: String
     @State private var selectedFAQ: String?
     @AccessibilityFocusState private var triggerFocused: Bool
-    public init(isOpen: Binding<Bool>, content: KozmosMapInfoContent, brand: AnyView? = nil, available: Bool = true, triggerLabel: String = "Information", closeLabel: String = "Close information", faqLabel: String = "Frequently asked questions", copyrightLabel: String = "Copyright", expandedLabel: String = "Expanded", collapsedLabel: String = "Collapsed", @ViewBuilder map: () -> MapContent) {
-        self._isOpen = isOpen; self.content = content; self.brand = brand; self.available = available; self.triggerLabel = triggerLabel; self.closeLabel = closeLabel; self.faqLabel = faqLabel; self.copyrightLabel = copyrightLabel; self.map = map()
+    public init(isOpen: Binding<Bool>, content: KozmosMapInfoContent, brand: AnyView? = nil, available: Bool = true, triggerLabel: String = "Information", triggerPlacement: KozmosMapInfoTriggerPlacement = .overlay, closeLabel: String = "Close information", faqLabel: String = "Frequently asked questions", copyrightLabel: String = "Copyright", expandedLabel: String = "Expanded", collapsedLabel: String = "Collapsed", @ViewBuilder map: () -> MapContent) {
+        self._isOpen = isOpen; self.content = content; self.brand = brand; self.available = available; self.triggerLabel = triggerLabel; self.triggerPlacement = triggerPlacement; self.closeLabel = closeLabel; self.faqLabel = faqLabel; self.copyrightLabel = copyrightLabel; self.map = map()
         self.expandedLabel = expandedLabel; self.collapsedLabel = collapsedLabel
     }
     public var body: some View {
         GeometryReader { proxy in
-            let wide = KozmosMapInfoLayout.isWide(width: proxy.size.width)
+            let safe = proxy.safeAreaInsets
+            let wide = KozmosMapInfoLayout.isWide(width: proxy.size.width + safe.leading + safe.trailing)
             let shown = isOpen && available
-            HStack(spacing: 0) {
-                map.frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .overlay(alignment: .topTrailing) {
-                        if available {
-                            KozmosMapControlButton(label: triggerLabel, action: { isOpen.toggle() },
-                                                   icon: { KozmosPartMark("info-circle", size: 24, growsWith: .body, upTo: 32) })
-                                .accessibilityFocused($triggerFocused)
-                                .padding(KozmosDimensions.primitivesLayoutSpacing200)
-                                .opacity(shown ? 0 : 1)
-                                .allowsHitTesting(!shown)
-                                .accessibilityHidden(shown)
-                        }
+            map.frame(maxWidth: .infinity, maxHeight: .infinity)
+                .environment(\.kozmosMapInfoTrigger, available && triggerPlacement == .shell ? AnyView(trigger(shown: shown)) : nil)
+                .overlay(alignment: .topTrailing) {
+                    if available && triggerPlacement == .overlay {
+                        trigger(shown: shown).padding(KozmosDimensions.primitivesLayoutSpacing200)
                     }
-                if shown && wide { panel.frame(width: KozmosMapInfoLayout.panelWidth) }
-            }
+                }
+                .overlay(alignment: .trailing) {
+                    // Over the map from the screen's own edge, what it holds
+                    // inside the device's.
+                    if shown && wide {
+                        panel.padding(.leading, 1)
+                            .frame(width: max(0, KozmosMapInfoLayout.panelWidth - safe.trailing))
+                            .overlay(alignment: .leading) {
+                                KozmosColors.semanticsBorderSubtle.frame(width: 1).ignoresSafeArea(.container, edges: .vertical)
+                            }
+                    }
+                }
             #if os(iOS)
             .fullScreenCover(isPresented: Binding(get: { shown && !wide }, set: { if !$0 && !wide { isOpen = false } }), onDismiss: { if !isOpen { triggerFocused = true } }) { panel }
             #else
@@ -209,6 +242,16 @@ public struct KozmosMapInfo<MapContent: View>: View {
             #endif
             .onChange(of: isOpen) { if !$0 { triggerFocused = true } }
         }
+    }
+    /// Unseen while the information is open, and still in its place, so nothing
+    /// round it moves.
+    private func trigger(shown: Bool) -> some View {
+        KozmosMapControlButton(label: triggerLabel, action: { isOpen.toggle() },
+                               icon: { KozmosPartMark("info-circle", size: 24, growsWith: .body, upTo: 32) })
+            .accessibilityFocused($triggerFocused)
+            .opacity(shown ? 0 : 1)
+            .allowsHitTesting(!shown)
+            .accessibilityHidden(shown)
     }
     private var panel: some View {
         GeometryReader { proxy in
