@@ -163,6 +163,19 @@ export function settleSimulator({
   return settled();
 }
 
+/**
+ * The touch tests of a tablet's layout. CI's simulator is an iPhone, where each
+ * skips itself: a run there counts on that, and says they were not run. After a
+ * change to the map shell run each on an iPad's simulator, in
+ * packages/ios/UITestHost: `xcodebuild test -project
+ * KozmosInteractionHost.xcodeproj -scheme KozmosInteractions -destination
+ * 'platform=iOS Simulator,id=<the iPad>'
+ * -only-testing:KozmosInteractionTests/InteractionTests/<name>`.
+ */
+export const IPAD_ONLY = [
+  "testOnATabletTheCornersBesideTheSheetTakeTheirOwnPresses",
+];
+
 /** Run the offline public-XCUITest host and reject absent or skipped tests. */
 export function checkIOSInteractions({ root, destination, output, part }) {
   const host = join(root, "packages/ios/UITestHost");
@@ -219,13 +232,18 @@ export function checkIOSInteractions({ root, destination, output, part }) {
   verifyInteractionResults(
     JSON.parse(readback.stdout),
     chosen.map((name) => `${name}()`),
+    IPAD_ONLY.map((name) => `${name}()`),
   );
+  const skipped = chosen.filter((name) => IPAD_ONLY.includes(name));
   console.log(
-    `Verified ${chosen.length} of ${declared.length} named iOS interaction tests: ${resultPath}`,
+    `Verified ${chosen.length - skipped.length} of ${declared.length} named iOS interaction tests: ${resultPath}`,
   );
+  if (skipped.length)
+    console.log(`Not run, they need an iPad: ${skipped.join(", ")}`);
 }
 
-export function verifyInteractionResults(results, declared) {
+/** Each declared test passed, once; each of `elsewhere` skipped itself. */
+export function verifyInteractionResults(results, declared, elsewhere = []) {
   if (!declared.length) throw new Error("No interaction tests declared");
   const cases = [];
   function visit(node) {
@@ -235,9 +253,10 @@ export function verifyInteractionResults(results, declared) {
   for (const node of results.testNodes ?? []) visit(node);
   for (const name of declared) {
     const matches = cases.filter((node) => node.name === name);
-    if (matches.length !== 1 || matches[0].result !== "Passed") {
+    const expected = elsewhere.includes(name) ? "Skipped" : "Passed";
+    if (matches.length !== 1 || matches[0].result !== expected) {
       throw new Error(
-        `Interaction ${name}: expected one Passed result, got ${JSON.stringify(matches)}`,
+        `Interaction ${name}: expected one ${expected} result, got ${JSON.stringify(matches)}`,
       );
     }
   }

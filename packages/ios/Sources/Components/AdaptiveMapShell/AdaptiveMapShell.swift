@@ -668,10 +668,18 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
 
     /// The detent the panel has settled on — the caller's if it is controlling
     /// the panel, otherwise the shell's own.
+    ///
+    /// One past the ends of what is on offer is the end it is past: a phone that
+    /// turns can take a detent away with the sheet at it, and a sheet left there
+    /// stopped following its content. One between them stands as asked.
     func activeDetent(in shellHeight: CGFloat) -> KozmosMapPanelDetent {
-        if let panelDetentBinding { return panelDetentBinding.wrappedValue }
-        if let uncontrolledDetent { return uncontrolledDetent }
         let ordered = orderedDetents(in: shellHeight)
+        if let asked = panelDetentBinding?.wrappedValue ?? uncontrolledDetent {
+            guard !panelDetents.contains(asked), let smallest = ordered.first, let largest = ordered.last else { return asked }
+            let height = detentHeight(asked, in: shellHeight)
+            if height <= detentHeight(smallest, in: shellHeight) { return smallest }
+            return height >= detentHeight(largest, in: shellHeight) ? largest : asked
+        }
         if ordered.contains(.medium) { return .medium }
         return ordered.isEmpty ? .medium : ordered[ordered.count / 2]
     }
@@ -1213,7 +1221,10 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                 }
 
                 if hasTopControls {
-                    topControlsView(in: geometry, chromeWidth: chromeWidth, safeArea: safeArea, sides: sides)
+                    // Beside the turn's column with no sheet in it too: the
+                    // foot is then theirs, and the top is not.
+                    topControlsView(in: geometry, chromeWidth: chromeWidth, safeArea: safeArea,
+                                    sides: clearSides(in: geometry.size, safeArea: safeArea, ofAnEmptyColumn: turnOverSheet))
                 }
 
                 if hasControls {
@@ -1441,9 +1452,10 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
             if attributionCompact, $0 > 0 { attributionFullHeight = $0 }
         }
         .onPreferenceChange(KozmosMapShellContentPanelHeightKey.self) {
-            // Beside or under more map than an upright phone has, what the
-            // sheet was measured at stands while it is put away or dragged.
-            if $0 > 0 || stand == .edge { contentPanelHeight = $0 }
+            // What the sheet was measured at stands while it is put away or
+            // dragged, when nothing measures it: a finger on a sheet as tall as
+            // its content found it at medium, and it jumped there.
+            if $0 > 0 { contentPanelHeight = $0 }
         }
         // Both are measured in the sheet they set the height of, whose place is
         // rounded to a pixel, so a change within one is the sheet's own move.
@@ -1762,6 +1774,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         let shellHeight = geometry.size.height
         KozmosSheetPanCatcher(
             inner: innerScrolls,
+            reach: showsGrabber ? CGSize(width: KozmosPanelCorner.target, height: KozmosPanelCorner.over) : .zero,
             shouldBegin: { start, translation in
                 let kind = sheetDragKind(startingAt: start.y, fromMiddle: start.x - geometry.size.width / 2,
                                          translation: translation, in: shellHeight,
@@ -1942,9 +1955,10 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     /// resizes, so a local space would move with every frame of the drag and
     /// feed back into the translation it is measuring.
     /// The handle's tap, and, where there is no UIKit, its drag. On iOS the
-    /// sheet's pan has the drag: a sheet as tall as its content is drawn anew as
-    /// it starts to move, the handle with it, which ended a drag of its own at
-    /// the first move, and a finger the system takes left it where it was.
+    /// sheet's pan has the drag, from the 24 over the sheet's edge too: a sheet
+    /// as tall as its content is drawn anew as it starts to move, the handle
+    /// with it, which ended a drag of its own at the first move, and a finger
+    /// the system takes left it where it was.
     private func grabberGesture(in shellHeight: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .global)
             .onChanged { value in

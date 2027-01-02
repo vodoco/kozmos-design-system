@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
+  IPAD_ONLY,
   settleSimulator,
   simulatorCpu,
   verifyInteractionResults,
@@ -32,6 +34,34 @@ test("iOS interaction evidence rejects empty, wrong, skipped and failed targets"
       verifyInteractionResults(result(state), ["testAction()"]),
     );
   }
+});
+test("a test that needs an iPad is counted on to skip itself, and nothing else is", () => {
+  const elsewhere = ["testAction()"];
+  verifyInteractionResults(result("Skipped"), ["testAction()"], elsewhere);
+  for (const state of ["Passed", "Failed", undefined])
+    assert.throws(() =>
+      verifyInteractionResults(result(state), ["testAction()"], elsewhere),
+    );
+  assert.throws(() =>
+    verifyInteractionResults(result("Skipped"), ["testAction()"], ["other()"]),
+  );
+});
+test("the tests that skip themselves on a phone are the ones named for an iPad", () => {
+  const source = readFileSync(
+    new URL(
+      "../../packages/ios/UITestHost/UITests/InteractionTests.swift",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const skips = source
+    .split(/\bfunc (?=test\w+\()/)
+    .slice(1)
+    .filter((body) =>
+      /XCTSkipIf\(UIDevice\.current\.userInterfaceIdiom != \.pad/.test(body),
+    )
+    .map((body) => /^test\w+/.exec(body)[0]);
+  assert.deepEqual(skips, IPAD_ONLY);
 });
 test("iOS interaction evidence rejects duplicate results", () => {
   const duplicate = result("Passed");

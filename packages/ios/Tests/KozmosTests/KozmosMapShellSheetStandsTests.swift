@@ -102,6 +102,22 @@ final class KozmosMapShellSheetStandsTests: XCTestCase {
         XCTAssertEqual(frames[0].midX, 637.5, accuracy: 0.5)
     }
 
+    /// With no sheet under it the turn keeps its column: the top corners stand
+    /// beside it, where the one at its side was over it, and the foot is theirs.
+    @MainActor func testWithNoSheetTheTopCornersStandBesideTheTurn() async throws {
+        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+            for atEnd in [false, true] {
+                let state = "\(direction), panel at the \(atEnd ? "end" : "start")"
+                let read = try await host(Self.side, direction: direction) { $0.panel = nil; $0.atEnd = atEnd }
+                let onLeft = atEnd != (direction == .leftToRight)
+                func x(_ frame: CGRect) -> CGFloat { (onLeft ? frame.minX : Self.side.width - frame.maxX).rounded() }
+                XCTAssertEqual(try x(read("turn")), 48, state)
+                XCTAssertEqual(try Set(["top start", "top end"].map { try x(read($0)) }), [417, 810], state)
+                XCTAssertEqual(try Set(["bottom start", "bottom end"].map { try x(read($0)) }), [16, 810], state)
+            }
+        }
+    }
+
     /// Pulled up, the sheet takes the turn's place: not drawn there, and not in
     /// VoiceOver's tree, and back as the sheet goes down. The corners beside
     /// the column stay on offer.

@@ -817,6 +817,9 @@ private struct InteractionFixture: View {
             // buttons beside the grip, under a credit that runs over the
             // sheet's middle and a map that says when it is pressed.
             SheetCornerFixture { events.append($0) }
+        case "content-sheet":
+            // A sheet as tall as what it holds, that can be put away.
+            ContentSheetFixture { events.append($0) }
         case "poi-card-press":
             // GAP-440: a card that is pressed, its close and its actions each
             // with a press of their own.
@@ -2010,6 +2013,21 @@ private struct ShellLayoutFixture: View {
                 map: { Color.yellow }, panel: { TextField("Search", text: $words).padding(16) })
             Text(told.joined(separator: "|")).font(.system(size: 4)).lineLimit(1).frame(height: 8).accessibilityIdentifier("told-layouts")
         }
+    }
+}
+
+private struct ContentSheetFixture: View {
+    let event: (String) -> Void
+    @State private var detent = KozmosMapPanelDetent.content
+
+    var body: some View {
+        KozmosAdaptiveMapShell(
+            panelDetent: Binding(get: { detent }, set: { detent = $0; event($0 == .content ? "content" : "collapsed") }),
+            panelDetents: [.collapsed, .content],
+            map: { Color.white.contentShape(Rectangle()).onTapGesture { event("map") } },
+            panel: { Color.teal.frame(height: 180) })
+            .environment(\.horizontalSizeClass, .compact)
+            .frame(height: 560)
     }
 }
 

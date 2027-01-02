@@ -1508,6 +1508,32 @@ final class InteractionTests: XCTestCase {
         received("large|medium|large|map")
     }
 
+    /// A sheet as tall as what it holds keeps that height while a finger moves
+    /// it: it jumped to medium, 302 here, at the first move, and a pull had to
+    /// make up the difference to put it away. And the 24 of the grip over the
+    /// sheet's edge take a drag as they take a press.
+    func testASheetAsTallAsItsContentIsPulledFromWhereItStands() {
+        launch("content-sheet")
+        let grip = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Panel height'")).firstMatch
+        XCTAssertTrue(grip.waitForExistence(timeout: 5))
+        let screen = app.coordinate(withNormalizedOffset: .zero), x = app.frame.midX
+        func pull(from y: CGFloat, by distance: CGFloat) {
+            screen.withOffset(CGVector(dx: x, dy: y))
+                .press(forDuration: 0.05, thenDragTo: screen.withOffset(CGVector(dx: x, dy: y + distance)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        let top = grip.frame.minY
+        // Past half way from about 200 to the 112 it is put away at, and short
+        // of half way from 302.
+        pull(from: grip.frame.midY, by: 70)
+        received("collapsed")
+        afterTouch { grip.frame.minY > top + 60 }
+        pull(from: grip.frame.minY - 12, by: -70)
+        received("collapsed|content")
+        afterTouch { abs(grip.frame.minY - top) < 1 }
+        pull(from: grip.frame.minY - 12, by: 70)
+        received("collapsed|content|collapsed")
+    }
+
     /// GAP-440: a card takes a press from its picture's corner to under its
     /// description, edge to edge; its close and its actions keep their own, and
     /// the rest of the actions' row is nobody's.
