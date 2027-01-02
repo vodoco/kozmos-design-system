@@ -161,6 +161,21 @@ test("only the publish job may mint an OIDC token, for npm provenance", () => {
   assert.doesNotMatch(publisher, /--provenance=false/);
 });
 
+test("the publish job's Node brings an npm that takes the workflow's identity", () => {
+  // npm publishes with an identity from 11.5.1. Node 20 and 22 bring npm 10,
+  // which says nothing of it and asks for a token.
+  const node = workflow.jobs.publish.steps.find((step) =>
+    step.uses?.startsWith("actions/setup-node@"),
+  ).with["node-version"];
+  assert.ok(parseInt(node, 10) >= 24, `Node ${node} brings npm 10`);
+  const publisher = fs.readFileSync("scripts/release/publish.mjs", "utf8");
+  assert.ok(
+    publisher.indexOf("await credentialsFor(") <
+      publisher.indexOf("await publishPrepared("),
+    "npm is asked before the first write",
+  );
+});
+
 test("every published package names this repository, as provenance requires", () => {
   // npm refuses a provenance statement whose source repository differs from
   // the package's `repository`. The manifests named the repository's old
