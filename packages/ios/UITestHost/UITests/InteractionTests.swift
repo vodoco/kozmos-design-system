@@ -1152,6 +1152,20 @@ final class InteractionTests: XCTestCase {
         XCTAssertLessThanOrEqual(jumpTrace(trace.label)["run"] ?? .max, 1, "kept to the end since: \(trace.label)")
     }
 
+    /// GAP-677. Lines that come at any moment of the animated jump, and just
+    /// after it, are in view: SwiftUI's layout, soon after a scroll it animated,
+    /// put the scroll view back where its end had been, and a reply's last line
+    /// stayed below the fold.
+    func testTheLinesThatComeAsTheJumpLandsAreInView() {
+        launch("ai-thread-jump-tail")
+        let report = app.staticTexts["jump-report"]
+        XCTAssertTrue(report.waitForExistence(timeout: 5))
+        app.buttons["jumps"].tap()
+        let short = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH 'short'"), object: report)
+        XCTAssertEqual(XCTWaiter.wait(for: [short], timeout: 180), .completed, report.label)
+        XCTAssertEqual(report.label, "short 0 of 30 []")
+    }
+
     /// GAP-522 and GAP-393 in a real app. A scroll in one step, at any moment as
     /// a reply grows, leaves the reader where they went, 120 times in 120; and
     /// older turns come above them with what they read never drawn elsewhere.

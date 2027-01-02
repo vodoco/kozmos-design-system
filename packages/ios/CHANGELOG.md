@@ -38,6 +38,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   took for its own, which is easy by the top edge of a phone on its side, left the sheet between two heights.
 - **Fixed: a shell of some heights never came to rest** with a row marked `kozmosPanelPeekAnchor()` or a `panelHeader`, and kept the
   app busy: the sheet's height and the row's place followed each other by a part of a point.
+- **Fixed: the last line of a reply could stay below the fold after "Jump to latest"** in `KozmosAIMessageList` (GAP-677). Where a line
+  came as the jump landed, or just after it, the thread stayed one line short until the next one came; the reply's last line was
+  never scrolled to.
 - **A `panelHeader` that is an `if` is no header while it is false.** The sheet kept an empty row for it, and a place's buttons did
   not stand beside the grip. If you pass one, that row goes, on an upright phone too.
 - **`KozmosMapStatusPill` is one line up to 416 wide** where the map has the room, as the web's. It broke at 256.

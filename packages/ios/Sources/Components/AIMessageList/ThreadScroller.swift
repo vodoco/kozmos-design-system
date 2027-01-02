@@ -53,11 +53,17 @@ import SwiftUI
         #if canImport(UIKit) && !os(watchOS)
         guard let view else { return false }
         if abs(distance) > 0.01 {
-            view.contentOffset.y += distance
+            let to = view.contentOffset.y + distance
+            view.contentOffset.y = to
             // The report comes before the turns are where it says: laid out
             // with the scroll, no frame shows one without the other. After
             // it, as a thread that shrank would clamp the reader first.
             view.window?.layoutIfNeeded()
+            // Shortly after a scroll SwiftUI animated, its layout puts the
+            // scroll view back where it last heard of it, and the turn that
+            // came as the jump landed stayed out of view (GAP-677). Laid out,
+            // it takes the place it is given.
+            if abs(view.contentOffset.y - to) > 0.5 { view.contentOffset.y = to }
         }
         return true
         #elseif canImport(AppKit)

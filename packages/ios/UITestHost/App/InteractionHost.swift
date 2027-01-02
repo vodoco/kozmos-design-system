@@ -1000,6 +1000,10 @@ private struct InteractionFixture: View {
             // The thread with older turns coming above and a reply growing
             // below as the reader scrolls, in a real app (GAP-393, GAP-522).
             ThreadPlaceFixture()
+        case "ai-thread-jump-tail":
+            // Lines that come at any moment of decision 261's animated jump,
+            // and just after it, are in view once it has landed (GAP-677).
+            ThreadJumpTailFixture()
         case "ai-thread-streaming":
             // Decision 261's jump as a real app draws it, animated, as a
             // reply streams under the visitor's question.
@@ -3170,6 +3174,85 @@ private final class ThreadPlaceTrace: NSObject, ObservableObject {
             if wasTouched { touched += 1 }
         }
         nearTop(scroll.contentOffset.y)
+    }
+}
+
+/// "ai-thread-jump-tail": decision 261's animated jump, pressed again and again
+/// by the app itself as VoiceOver presses it, as the reply takes three more
+/// lines, 150 ms apart, the first at another moment of each jump. "jump-report"
+/// says how many of them ended short of the end, which is where the last line
+/// is.
+private struct ThreadJumpTailFixture: View {
+    @State private var reply = "Yes."
+    @State private var report = "ready"
+    @StateObject private var trace = ThreadPlaceTrace()
+
+    var body: some View {
+        VStack(spacing: 8) {
+            KozmosAIMessageList(label: "Assistant conversation") {
+                ForEach(100..<112, id: \.self) { turn in
+                    KozmosAIMessage("Turn \(turn): Boots is on Level 1, about 2 minutes' walk.")
+                }
+                KozmosAIMessage(reply)
+            }
+            .environment(\._accessibilityReduceMotion, false)
+            .frame(height: 480)
+            Button("jumps") { Task { await jumps() } }
+            Text(report).accessibilityIdentifier("jump-report")
+        }
+        .onAppear { trace.start { _ in } }
+        .onDisappear { trace.stop() }
+    }
+
+    @MainActor private func frames(_ count: Int) async {
+        for _ in 0..<count { try? await Task.sleep(nanoseconds: 17_000_000) }
+    }
+
+    @MainActor private func jumps() async {
+        guard let scroll = trace.scroll else { return report = "no scroll view" }
+        func short() -> CGFloat { scroll.contentSize.height - scroll.bounds.height - scroll.contentOffset.y }
+        var late: [String] = []
+        for trial in 0..<30 {
+            // Again where it did not stay: SwiftUI undoes about one scroll made
+            // in one step in a hundred, soon after one of its own.
+            for _ in 0..<5 where short() < 50 {
+                scroll.setContentOffset(CGPoint(x: 0, y: scroll.contentOffset.y - 200), animated: false)
+                await frames(10)
+            }
+            guard let control = Self.control(in: scroll.window), control.accessibilityActivate() else {
+                late.append("\(trial): no control")
+                continue
+            }
+            // Most of them as the scroll lands.
+            let wait = trial < 6 ? trial * 15 : 80 + (trial - 6) * 2
+            try? await Task.sleep(nanoseconds: UInt64(wait) * 1_000_000)
+            let tall = scroll.contentSize.height
+            for line in 1...3 {
+                reply += "\nThe ramp is past the lifts, by gate \(trial).\(line)."
+                try? await Task.sleep(nanoseconds: 150_000_000)
+            }
+            await frames(12)
+            let grew = scroll.contentSize.height - tall
+            if grew < 30 || abs(short()) > 1 { late.append("\(wait) ms: \(Int(short())), grown \(Int(grew))") }
+        }
+        report = "short \(late.count) of 30 [\(late.joined(separator: "; "))]"
+    }
+
+    /// The control as VoiceOver finds it.
+    private static func control(in root: NSObject?) -> NSObject? {
+        guard let root, !root.accessibilityElementsHidden else { return nil }
+        if root.accessibilityLabel == "Jump to latest" { return root }
+        if root.isAccessibilityElement { return nil }
+        var children = root.accessibilityElements as? [NSObject] ?? []
+        if children.isEmpty {
+            let count = root.accessibilityElementCount()
+            if count != NSNotFound, count > 0 {
+                children = (0..<count).compactMap { root.accessibilityElement(at: $0) as? NSObject }
+            }
+        }
+        if children.isEmpty { children = (root as? UIView)?.subviews ?? [] }
+        for child in children { if let found = control(in: child) { return found } }
+        return nil
     }
 }
 
