@@ -3,6 +3,7 @@ import {
   drawn,
   editor,
   FRAMEWORKS,
+  isLinuxWebKit,
   open,
   pixels,
   textSize,
@@ -46,6 +47,7 @@ for (const framework of FRAMEWORKS)
     for (const text of ["long", "wide"])
       test(`${framework}: a ${text} text at ${size} is drawn where it is typed`, async ({
         page,
+        browserName,
       }) => {
         await textSize(page, size);
         await open(page, framework, { only: "plain", text });
@@ -72,11 +74,18 @@ for (const framework of FRAMEWORKS)
           const under = await ink(page, clip);
           await swap.evaluate((one) => (one as HTMLElement).remove());
           expect(over[1], "there is text to see").toBeGreaterThan(10);
+          // Its rounding: a pixel and a half at the end of 4,000 letters.
+          const apart = isLinuxWebKit(browserName)
+            ? Math.max(
+                0.5,
+                (await room.evaluate((one) => one.scrollWidth)) / 2e4,
+              )
+            : 0.5;
           over.forEach((edge, side) =>
             expect(
               Math.abs(edge - under[side]),
               `${end ? "the end" : "the start"}, ${["left", "right", "top", "bottom"][side]}`,
-            ).toBeLessThanOrEqual(0.5),
+            ).toBeLessThanOrEqual(apart),
           );
         }
         // The field is as large as its text: it has nowhere to scroll by itself.

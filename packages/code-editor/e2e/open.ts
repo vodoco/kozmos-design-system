@@ -48,6 +48,13 @@ export function editor(page: Page, id: string) {
   };
 }
 
+/**
+ * WebKit as Linux has it, and no Safari: it rounds each coloured word's width,
+ * undoes one step at a time, and selects nothing by key in a read only field.
+ */
+export const isLinuxWebKit = (browserName: string) =>
+  browserName === "webkit" && process.platform === "linux";
+
 /** What the editors told the app, by editor and by name. */
 export const told = (page: Page, id: string, name: string) =>
   page.evaluate(

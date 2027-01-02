@@ -1,6 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import { MISTAKES, TIGHT, WRONG, ZONE } from "../fixtures/samples";
-import { editor, FRAMEWORKS, open, putCaret, told, toEdge } from "./open";
+import {
+  editor,
+  FRAMEWORKS,
+  isLinuxWebKit,
+  open,
+  putCaret,
+  told,
+  toEdge,
+} from "./open";
 
 const undo = (page: Page) => page.keyboard.press("ControlOrMeta+z");
 
@@ -144,7 +152,10 @@ for (const framework of FRAMEWORKS)
       });
       expect(caret.endsWith("X")).toBe(true);
       await undo(page);
-      await expect(field).toHaveValue(browserName === "webkit" ? TIGHT : typed);
+      // Safari takes the letter typed just before back with it.
+      await expect(field).toHaveValue(
+        browserName === "webkit" && !isLinuxWebKit(browserName) ? TIGHT : typed,
+      );
     });
 
     test("Format keeps every letter as it was written, and none becomes HTML", async ({
