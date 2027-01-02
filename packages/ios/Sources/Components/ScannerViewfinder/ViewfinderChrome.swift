@@ -69,14 +69,15 @@ struct KozmosViewfinderChrome<Feed: View, Action: View, Shutter: View>: View {
     private func over(_ box: CGSize, _ insets: EdgeInsets) -> some View {
         let padding = KozmosViewfinderPlan.padding(insets)
         return ScrollView(.vertical) {
-            column(room: max(0, box.height - padding.top - padding.bottom)).padding(padding)
+            column(room: max(0, box.height - padding.top - padding.bottom), beside: KozmosViewfinderPlan.isBeside(in: box)).padding(padding)
         }
         .modifier(KozmosViewfinderScroll())
     }
 
-    /// What scrolls: the header, the square and the foot, in `room` or taller.
-    func column(room: CGFloat) -> some View {
-        KozmosViewfinderLayout(size: size, room: room) {
+    /// What scrolls: the header, the square and the foot, in `room` or taller,
+    /// one under another or `beside` each other.
+    func column(room: CGFloat, beside: Bool = false) -> some View {
+        KozmosViewfinderLayout(size: size, room: room, beside: beside) {
             header
             square
             foot
@@ -192,6 +193,10 @@ struct KozmosViewfinderDim: Shape {
 /// person's aim. Where there is less it moves up to the header, then grows
 /// smaller; when even 96 is too much, all three are taller than the room and
 /// scroll.
+///
+/// On a phone on its side they stand beside each other (GAP-655): the square in
+/// the middle, as tall as there is room for, the header at its start and the
+/// foot at its end, in columns of 180 or more.
 struct KozmosViewfinderPlan: Equatable {
     static let gap: CGFloat = 16
     static let edge: CGFloat = 3
@@ -200,6 +205,16 @@ struct KozmosViewfinderPlan: Equatable {
     static let leastMiddle: CGFloat = 96
     /// The foot is never wider: 28rem.
     static let widestFoot: CGFloat = 448
+    /// The columns beside the square are never narrower.
+    static let leastColumn: CGFloat = 180
+
+    /// A phone on its side, by the sizes the map's shell tells one by.
+    static func isBeside(in box: CGSize) -> Bool { box.width >= 600 && box.height < 480 }
+
+    /// How wide each column beside the square is, in the room's `width`.
+    static func column(_ size: CGFloat, in width: CGFloat) -> CGFloat {
+        max(leastColumn, (width - size - edge * 2) / 2 - gap)
+    }
 
     /// The square, from the top of the room.
     let squareTop: CGFloat
@@ -223,6 +238,17 @@ struct KozmosViewfinderPlan: Equatable {
         footTop = height - foot
     }
 
+    /// On a phone on its side: the square in the middle of the room, and the
+    /// foot beside it in the middle too.
+    init(size: CGFloat, beside room: CGSize, header: CGFloat, foot: CGFloat) {
+        let row = max(room.height, Self.leastMiddle)
+        let middle = room.width - (Self.column(size, in: room.width) + Self.gap) * 2
+        side = max(0, min(size, middle - Self.edge * 2, row - Self.edge * 2))
+        squareTop = (row - side) / 2
+        footTop = max(0, (row - foot) / 2)
+        height = max(row, header, foot)
+    }
+
     /// Clear of the status bar and the home indicator, as the web's are of a
     /// phone's `env(safe-area-inset-*)`.
     static func padding(_ insets: EdgeInsets) -> EdgeInsets {
@@ -236,11 +262,20 @@ private struct KozmosViewfinderLayout: Layout {
     let size: CGFloat
     /// The height between the paddings.
     let room: CGFloat
+    let beside: Bool
+
+    /// How wide the header and the foot are, in all of `width` or beside the square.
+    private func widths(_ width: CGFloat) -> (header: CGFloat, foot: CGFloat) {
+        let header = beside ? KozmosViewfinderPlan.column(size, in: width) : width
+        return (header, min(header, KozmosViewfinderPlan.widestFoot))
+    }
 
     private func plan(_ width: CGFloat, _ subviews: Subviews) -> KozmosViewfinderPlan {
-        let header = subviews[0].sizeThatFits(ProposedViewSize(width: width, height: nil)).height
-        let foot = subviews[2].sizeThatFits(ProposedViewSize(width: min(width, KozmosViewfinderPlan.widestFoot), height: nil)).height
-        return KozmosViewfinderPlan(size: size, room: CGSize(width: width, height: room), header: header, foot: foot)
+        let widths = widths(width), room = CGSize(width: width, height: room)
+        let header = subviews[0].sizeThatFits(ProposedViewSize(width: widths.header, height: nil)).height
+        let foot = subviews[2].sizeThatFits(ProposedViewSize(width: widths.foot, height: nil)).height
+        return beside ? KozmosViewfinderPlan(size: size, beside: room, header: header, foot: foot)
+            : KozmosViewfinderPlan(size: size, room: room, header: header, foot: foot)
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -249,10 +284,11 @@ private struct KozmosViewfinderLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let plan = plan(bounds.width, subviews), side = ProposedViewSize(width: plan.side, height: plan.side)
-        let foot = ProposedViewSize(width: min(bounds.width, KozmosViewfinderPlan.widestFoot), height: nil)
-        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: nil))
-        subviews[1].place(at: CGPoint(x: bounds.midX, y: bounds.minY + plan.squareTop), anchor: .top, proposal: side)
-        subviews[2].place(at: CGPoint(x: bounds.midX, y: bounds.minY + plan.footTop), anchor: .top, proposal: foot)
+        let plan = plan(bounds.width, subviews), widths = widths(bounds.width)
+        // At the end beside the square, in the middle of its column.
+        let footX = beside ? bounds.maxX - widths.header / 2 : bounds.midX
+        subviews[0].place(at: bounds.origin, proposal: ProposedViewSize(width: widths.header, height: nil))
+        subviews[1].place(at: CGPoint(x: bounds.midX, y: bounds.minY + plan.squareTop), anchor: .top, proposal: ProposedViewSize(width: plan.side, height: plan.side))
+        subviews[2].place(at: CGPoint(x: footX, y: bounds.minY + plan.footTop), anchor: .top, proposal: ProposedViewSize(width: widths.foot, height: nil))
     }
 }

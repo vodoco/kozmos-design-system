@@ -13,7 +13,9 @@ import SwiftUI
 ///
 /// It fills the box it is put in and runs to the screen's edges, as in a
 /// `fullScreenCover`. At the largest text the square grows smaller first, then
-/// it all scrolls: nothing is cut. Every word is yours.
+/// it all scrolls: nothing is cut. On a phone on its side the square keeps its
+/// size in the middle, with the title at its start and the card at its end.
+/// Every word is yours.
 public struct KozmosScannerViewfinder<Feed: View, Action: View>: View {
     let chrome: KozmosViewfinderChrome<Feed, Action, EmptyView>
 

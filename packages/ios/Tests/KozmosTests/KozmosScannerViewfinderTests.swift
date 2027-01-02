@@ -54,6 +54,25 @@ final class KozmosScannerViewfinderTests: XCTestCase {
         }
     }
 
+    /// On a phone on its side the square keeps its size in the middle, with the
+    /// close at its start and the card at its end (GAP-655).
+    @MainActor func testOnAPhonesSideTheCardStandsBesideTheSquare() async throws {
+        let size = CGSize(width: 740, height: 360)
+        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+            let pixels = try await draw(scanner(), size: size, direction), name = "\(direction)"
+            let hole = try XCTUnwrap(pixels.boundingBox(in: CGRect(origin: .zero, size: size), where: Self.clear), "\(name): nothing is clear")
+            XCTAssertEqual(hole.width, 250, accuracy: 0.7, name)
+            XCTAssertEqual(hole.midX, 370, accuracy: 0.7, name)
+            XCTAssertEqual(hole.midY, 180, accuracy: 0.7, name)
+            // The card: 210 wide, 16 from the box's end, its middle the square's. Its edge, 1 of it, is no white.
+            let end = direction == .leftToRight ? CGRect(x: 502, y: 0, width: 238, height: 360) : CGRect(x: 0, y: 0, width: 238, height: 360)
+            let card = try XCTUnwrap(pixels.boundingBox(in: end, where: Self.white), "\(name): no card")
+            XCTAssertEqual(card.width + 2, 210, accuracy: 0.7, name)
+            XCTAssertEqual(direction == .leftToRight ? 740 - card.maxX : card.minX, 17, accuracy: 0.7, name)
+            XCTAssertEqual(card.midY, 180, accuracy: 1, name)
+        }
+    }
+
     /// Before there is a picture it is dark in both themes.
     @MainActor func testWithNoPictureItIsDark() async throws {
         for scheme in [ColorScheme.light, .dark] {

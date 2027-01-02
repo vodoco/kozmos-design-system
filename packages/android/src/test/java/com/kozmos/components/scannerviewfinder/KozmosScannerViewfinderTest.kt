@@ -90,16 +90,39 @@ class KozmosScannerViewfinderTest {
         val small = film(320, 568)
         assertEquals("whole on a phone 320 by 568", 250f, small.square.height, 0.5f)
         assertTrue("moved up: ${small.square}", small.square.center.y < 16 + 0.4f * 536 + 19)
-        val side = film(740, 360)
-        assertTrue("smaller on a phone on its side: ${side.square}", side.square.height in 90f..150f)
-        assertEquals("and square", side.square.height, side.square.width, 0.5f)
-        for (drawn in listOf(small, side)) {
+        // A low box no phone is on its side: as wide as one, and not as a phone is.
+        val low = film(560, 360)
+        assertTrue("smaller in a low box: ${low.square}", low.square.height in 90f..150f)
+        assertEquals("and square", low.square.height, low.square.width, 0.5f)
+        for (drawn in listOf(small, low)) {
             assertTrue("16 under the title and its edge: ${drawn.close}, ${drawn.square}", drawn.square.top - 3 - drawn.close.bottom >= 15.5f)
             assertTrue("16 over the card: ${drawn.square}, ${drawn.cardTop()}", drawn.cardTop() - drawn.square.bottom - 3 >= 15.5f)
         }
         // The card is 448 at its widest, in the middle.
-        assertEquals("the hint in it", 448f - 32f, side.hint.width, 0.5f)
-        assertEquals(370f, side.hint.center.x, 1f)
+        assertEquals("the hint in it", 448f - 32f, low.hint.width, 0.5f)
+        assertEquals(280f, low.hint.center.x, 1f)
+    }
+
+    @Test fun onAPhoneOnItsSideTheCardStandsBesideTheSquareWhichKeepsItsSize() {
+        for (rtl in listOf(false, true)) {
+            val side = film(740, 360, rtl = rtl)
+            val name = "right to left $rtl: ${side.square}"
+            assertEquals(name, 250f, side.square.width, 0.5f)
+            assertEquals(name, 250f, side.square.height, 0.5f)
+            assertEquals("$name: in the middle across", 370f, side.square.center.x, 1f)
+            assertEquals("$name: and down", 180f, side.square.center.y, 1f)
+            assertEquals("the close 16 from the top", 16f, side.close.top, 0.5f)
+            assertEquals("and from its side", 16f, if (rtl) 740 - side.close.right else side.close.left, 0.5f)
+            // The card is the column's 210 wide, 16 from the end, its middle the square's.
+            assertEquals("the hint in the card", 210f - 32f, side.hint.width, 0.5f)
+            assertEquals("at the end", 32f, if (rtl) side.hint.left else 740 - side.hint.right, 0.5f)
+            val card = side.extent(Rect(side.hint.center.x - 1, 0f, side.hint.center.x + 1, 360f)) { it == CARD }!!
+            assertEquals("the card's middle", 180f, card.center.y, 1f)
+        }
+        // A smaller phone: columns of 180, and the square in what they leave.
+        val small = film(667, 375)
+        assertEquals("${small.square}", 667f - 32 - 2 * (180 + 16) - 6, small.square.width, 0.5f)
+        assertEquals("the hint in a card of 180", 148f, small.hint.width, 0.5f)
     }
 
     @Test fun whereEven96IsTooMuchItAllScrolls() {

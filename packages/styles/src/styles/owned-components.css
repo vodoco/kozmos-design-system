@@ -1010,6 +1010,14 @@
     height: 100%;
     object-fit: cover;
   }
+  /* A phone on its side, as the map's shell tells one: the square's header and
+     its card stand beside it (GAP-655). */
+  @media (min-width: 600px) and (max-height: 479px) {
+    .kozmos-viewfinder-feed + * {
+      --kozmos-viewfinder-flow: grid;
+      --kozmos-viewfinder-foot: auto;
+    }
+  }
   /* MapHeaderScrim (decision 283): the map under the words at its top, blurred
      for 55% of its height and fading out below, with no tint. Where nothing may show
      through it, by the design config's glass, by the system or in a browser

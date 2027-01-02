@@ -59,6 +59,37 @@ final class KozmosViewfinderPlanTests: XCTestCase {
         XCTAssertEqual(plan.footTop, plan.height - 200)
     }
 
+    /// On a phone on its side the square keeps its size between two columns,
+    /// in the numbers the web's grid gives the same windows.
+    func testOnAPhonesSideItStandsBetweenTwoColumns() {
+        func beside(_ size: CGFloat, _ width: CGFloat, _ height: CGFloat, foot: CGFloat) -> KozmosViewfinderPlan {
+            KozmosViewfinderPlan(size: size, beside: CGSize(width: width - 32, height: height - 32), header: 44, foot: foot)
+        }
+        for (size, width, height, side, column) in [
+            (250.0, 740.0, 360.0, 250.0, 210.0), (326, 740, 360, 310, 180), (250, 667, 375, 237, 180), (326, 667, 375, 237, 180),
+            (250, 932, 430, 250, 306), (326, 932, 430, 326, 268)
+        ] {
+            let name = "\(size) in \(width) by \(height)", plan = beside(size, width, height, foot: 130)
+            XCTAssertEqual(KozmosViewfinderPlan.column(size, in: width - 32), column, accuracy: 0.01, name)
+            XCTAssertEqual(plan.side, side, accuracy: 0.01, name)
+            XCTAssertEqual(plan.squareTop + plan.side / 2, (height - 32) / 2, accuracy: 0.01, "\(name): not in the middle")
+            XCTAssertEqual(plan.footTop + 65, (height - 32) / 2, accuracy: 0.01, "\(name): the card is not beside its middle")
+            XCTAssertEqual(plan.height, height - 32, name)
+        }
+        // Words taller than the window scroll, from its top.
+        let long = beside(326, 740, 360, foot: 500)
+        XCTAssertEqual(long.footTop, 0)
+        XCTAssertEqual(long.height, 500)
+        XCTAssertEqual(long.side, 310)
+    }
+
+    /// A phone on its side, as the map's shell tells one: 600 wide and under 480 tall.
+    func testWhatIsAPhoneOnItsSide() {
+        for (width, height, beside) in [(740.0, 360.0, true), (600, 479, true), (599, 360, false), (740, 480, false), (390, 844, false), (1024, 768, false)] {
+            XCTAssertEqual(KozmosViewfinderPlan.isBeside(in: CGSize(width: width, height: height)), beside, "\(width) by \(height)")
+        }
+    }
+
     /// Clear of the status bar and the home indicator: 8 and 16 past them.
     func testItsPaddingsStandClearOfTheSafeAreas() {
         XCTAssertEqual(KozmosViewfinderPlan.padding(EdgeInsets()), EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16))

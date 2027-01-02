@@ -18,7 +18,8 @@ import androidx.compose.ui.Modifier
  *
  * The square stays where it is when the hint changes. In a low box, or with
  * large text, it moves up to the title, then grows smaller; then all of it
- * scrolls.
+ * scrolls. On a phone on its side it keeps its size in the middle, with the
+ * title at its start and the card at its end.
  *
  * TalkBack hears the title as a heading, and a new [hint] where the reader is.
  * Compose's headings have no rank, so there is no `titleLevel` here.
