@@ -51,5 +51,9 @@ both attributes.
 
 ## Licence
 
-MIT. `THIRD-PARTY-NOTICES` lists what the stylesheets contain from other projects (Tailwind CSS, its preflight
+PolyForm Shield 1.0.0: use, change and share it, in paid products too, except to provide a product that competes with
+Kozmos or with a product its licensor, or the licensor's affiliates, provide using it. `LICENSE` has the terms, and they
+are what counts.
+
+`THIRD-PARTY-NOTICES` lists what the stylesheets contain from other projects (Tailwind CSS, its preflight
 from modern-normalize, and tailwindcss-animate).

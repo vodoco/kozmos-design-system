@@ -66,8 +66,9 @@ Write an ADR when:
 | [ADR-006](#adr-006-wide-gamut-colors-p3oklch-from-phase-1)            | Wide Gamut Colors from Phase 1           | Accepted, not built                 | 2026-01-28 |
 | [ADR-007](#adr-007-turborepo--pnpm-for-monorepo-tooling)              | Turborepo + pnpm Monorepo                | ✅ Accepted                         | 2026-01-10 |
 | [ADR-008](#adr-008-system-fonts-over-custom-fonts)                    | System Fonts over Custom Fonts           | ✅ Accepted                         | 2026-02-01 |
-| [ADR-009](#adr-009-mit-license-for-open-source-readiness)             | MIT License                              | ✅ Accepted                         | 2026-02-05 |
+| [ADR-009](#adr-009-mit-license-for-open-source-readiness)             | MIT License                              | 🔄 Superseded by ADR-011            | 2026-02-05 |
 | [ADR-010](#adr-010-callback-props-for-error-tracking)                 | Callback Props for Error Tracking        | Accepted, not built as written      | 2026-02-05 |
+| [ADR-011](#adr-011-polyform-shield-while-the-repository-is-public)    | PolyForm Shield 1.0.0 License            | 🟡 Proposed                         | 2026-12-22 |
 
 ---
 
@@ -567,7 +568,7 @@ Use **system font stack** as default, with **token override** for customers who 
 
 ### ADR-009: MIT License for Open Source Readiness
 
-**Status:** ✅ Accepted
+**Status:** 🔄 Superseded by ADR-011
 **Date:** 2026-02-05
 **Decision Makers:** Leadership, Legal
 
@@ -653,6 +654,52 @@ export function Tracked({ children }: { children: ReactNode }) {
   );
 }
 ```
+
+---
+
+### ADR-011: PolyForm Shield While the Repository Is Public
+
+**Status:** 🟡 Proposed
+**Date:** 2026-12-22
+**Decision Makers:** Owner
+
+#### Context
+
+ADR-009 chose MIT, which lets anyone reuse Kozmos for anything, a competing product included. The repository and the npm
+packages stay public, so the licence is what sets the limit. It has to:
+
+- keep Kozmos free to use, change and ship for customers and for anyone else who does not compete
+- refuse its use in a competing product
+- be a standard text rather than one written for this repository
+
+#### Options Considered
+
+| Option                      | Pros                                        | Cons                                                                 |
+| --------------------------- | ------------------------------------------- | -------------------------------------------------------------------- |
+| **PolyForm Shield 1.0.0**   | Any use but a competing one, in plain words | Not open source; no SPDX identifier, so licence scanners may flag it |
+| **`UNLICENSED`**            | Nobody may use it without permission        | Every customer needs written permission                              |
+| **Functional Source (FSL)** | Refuses competing use; has SPDX identifiers | Each version becomes MIT or Apache 2.0 after two years               |
+| **Stay on MIT**             | Most widely accepted                        | Refuses nothing                                                      |
+
+#### Decision
+
+License Kozmos under **PolyForm Shield 1.0.0**, from the first version published after this change.
+
+#### Rationale
+
+1. **The limit is the one wanted**: every purpose is permitted except providing a product that competes with Kozmos, or
+   with a product the licensor or its affiliates provide using it
+2. **Customers keep what they had**: use, changes and redistribution, in commercial products too
+3. **It is a published text**: written by licensing lawyers, and short enough to read
+
+#### Consequences
+
+- Versions published under MIT stay under MIT
+- Kozmos is source-available and is not to be called open source
+- The non-compete protects the products of the licensor and its affiliates, so whose name is on the
+  `Required Notice:` line in `LICENSE` decides whose products those are
+- Manifests say `SEE LICENSE IN LICENSE`; `scripts/check-package-install.mjs` holds the text to the official one by hash
+- Material from other projects keeps its own licence, listed in each package's `THIRD-PARTY-NOTICES`
 
 ---
 

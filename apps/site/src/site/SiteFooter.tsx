@@ -32,7 +32,7 @@ export function SiteFooter() {
             gap={4}
           >
             <Text size="sm" color="muted">
-              Kozmos design system. MIT licence.
+              Kozmos design system. PolyForm Shield licence.
               {PACKAGES_PUBLISHED ? null : " Pre-release."}
             </Text>
             <nav aria-label="Footer" className="site-footer-nav">

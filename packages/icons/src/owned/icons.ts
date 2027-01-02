@@ -24,7 +24,7 @@ import { createSymbolIcon } from "./createSymbolIcon";
  * Its makers put it in the public domain - "we put it in the public domain, so
  * we've never made any money on it. It's an image that's free for
  * appropriation" - with no attribution or share-alike asked, which is what
- * lets an MIT package carry it. Read 2026-09-24; the site states this in prose
+ * lets this package carry it. Read 2026-09-24; the site states this in prose
  * and publishes no formal dedication text, so the provenance is recorded here
  * rather than assumed.
  *
