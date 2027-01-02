@@ -1,5 +1,12 @@
 # @kozmos-ds/icons
 
+## 0.13.1
+
+### Patch Changes
+
+- 6cd597f: The package now ships `THIRD-PARTY-NOTICES`, with the full licence of Lucide, whose outline `Utensils` is. Earlier
+  versions named Lucide's copyright in a comment but left out the permission text its licence asks to travel with it.
+
 ## 0.13.0
 
 ### Minor Changes

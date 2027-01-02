@@ -4,7 +4,9 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 ## Unreleased — repository source
 
-Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
+Native source changes on `main` after the 0.21.0 snapshot below. Nothing here is tagged yet.
+
+## 0.21.0 — repository snapshot
 
 - **`KozmosRoutePreviewPanel` and `KozmosRouteOptionCard` are marked "Not in the SDK yet"** (decision 357). Use them only when they are
   asked for by name: directions go from From and To (`KozmosRouteSetupPanel`) straight to the route (`KozmosRouteSummary`), and
