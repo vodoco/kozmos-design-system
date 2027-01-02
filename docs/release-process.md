@@ -93,11 +93,39 @@ what it will ship.
   select. `pnpm release:preflight` runs `pnpm release:credential:check` before every
   dispatch: it asks
   GitHub where `NPM_TOKEN` is configured — names and dates only, never a value —
-  and fails if it is a repository secret, if the environment does not hold it,
-  or if the environment admits any branch but `main`. The workflow cannot check
-  this itself, because a job's `GITHUB_TOKEN` has no grantable `secrets`
+  and fails if it is a repository secret, or if the environment admits any branch
+  but `main`; with no token at all it says what stands in for it, below. The workflow
+  cannot check this itself, because a job's `GITHUB_TOKEN` has no grantable `secrets`
   permission and a step reading `secrets.NPM_TOKEN` to test it would break the
   rule that exactly one step in the workflow may reference that secret.
+
+### npm's trusted publisher
+
+npm is ending direct publishing with a token that skips two-factor authentication, as
+`NPM_TOKEN` does: its documentation and its changelog of 31 July 2026 say January 2027, with
+no day. In its place npm takes this workflow's own identity, for a package that names it as its
+[trusted publisher](https://docs.npmjs.com/trusted-publishers). There is then no secret to hold,
+leak or renew.
+
+The publish job takes either, per package, with the identity first. Before it writes anything it
+asks npm about every package in the plan (`scripts/release/credential.mjs`) and prints which of the
+two each will use. If a package has neither, it names it and stops, with nothing published.
+
+The owner's part, once for each package, on npmjs.com under the package's Settings, Trusted
+publisher, GitHub Actions:
+
+| Field                    | Value                            |
+| ------------------------ | -------------------------------- |
+| Organization, repository | `vodoco`, `kozmos-design-system` |
+| Workflow filename        | `release.yml`                    |
+| Environment name         | `npm-release`                    |
+
+- npm asks for a publish within two days of the setting, so set it when a release is ready.
+- A package must exist before it can be set. A new one's first publish takes the token, while npm
+  still takes one, or [a staged publish](https://docs.npmjs.com/staged-publishing) that the owner
+  approves on npm with two-factor authentication.
+- `npm view <package> _npmUser.trustedPublisher` prints `github` for a version published this way.
+- When every package publishes so, delete `NPM_TOKEN` from the environment and revoke it on npm.
 
 ### The approval gate
 
