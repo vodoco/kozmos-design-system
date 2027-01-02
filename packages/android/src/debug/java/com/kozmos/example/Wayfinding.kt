@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -106,6 +107,7 @@ import com.kozmos.contracts.KozmosTravelEstimatePresentation
 import com.kozmos.contracts.KozmosUserLocationState
 import com.kozmos.tokens.KozmosDimensions
 import com.kozmos.tokens.KozmosThemeTokens
+import java.io.Serializable
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -115,7 +117,7 @@ import kotlin.math.roundToInt
 
 internal enum class WayfindingView { Browse, Place, Ends, Route }
 
-/** Where a visitor is on the way, and what the screen shows first. */
+/** Where a visitor is on the way, and what the screen shows first. Android keeps it while it makes the screen anew, as it does when a phone turns. */
 internal data class WayfindingState(
     val view: WayfindingView = WayfindingView.Browse,
     val query: String = "",
@@ -129,7 +131,7 @@ internal data class WayfindingState(
     val stepsOpen: Boolean = false,
     val stepFree: Boolean = false,
     val information: Boolean = false
-)
+) : Serializable
 
 /**
  * From a place to the way there, on every screen: `Wayfinding.tsx`'s run. With
@@ -145,11 +147,11 @@ internal fun Wayfinding(
     blueDot: Boolean = false,
     start: WayfindingState = WayfindingState()
 ) {
-    var state by remember { mutableStateOf(start) }
+    var state by rememberSaveable { mutableStateOf(start) }
     var layout by remember { mutableStateOf<KozmosAdaptiveMapLayout?>(null) }
     var insets by remember { mutableStateOf(KozmosMapCollisionInsets.Zero) }
     /** A sheet put away by its grip, until the next view comes into it. */
-    var putAway by remember(state.view) { mutableStateOf(false) }
+    var putAway by rememberSaveable(state.view) { mutableStateOf(false) }
 
     val to = places.find { it.id == state.to }
     val from = places.find { it.id == state.from }

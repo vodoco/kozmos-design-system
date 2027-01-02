@@ -255,6 +255,45 @@ class KozmosAdaptiveMapShellSheetStandTest {
         }
     }
 
+    /** The turn keeps its column: the corner at its side was over it. */
+    @Test fun withNoSheetTheTopCornerStandsBesideTheTurn() {
+        val scene = Scene(844, 390).apply { panel = false }
+        run(scene) {
+            for ((direction, placement, corner) in listOf(
+                Triple(LayoutDirection.Ltr, KozmosMapPanelPlacement.Start, 844f - 64),
+                Triple(LayoutDirection.Ltr, KozmosMapPanelPlacement.End, 443f - 64),
+                Triple(LayoutDirection.Rtl, KozmosMapPanelPlacement.Start, 16f),
+                Triple(LayoutDirection.Rtl, KozmosMapPanelPlacement.End, 417f)
+            )) {
+                scene.direction = direction
+                scene.placement = placement
+                settle()
+                val onLeft = (placement == KozmosMapPanelPlacement.Start) == (direction == LayoutDirection.Ltr)
+                assertAt("$direction, $placement: the turn", if (onLeft) 48f else 443f, 16f, 353f, turn())
+                assertAt("$direction, $placement: the top corner", corner, 16f, 48f, place("top end"))
+                assertAt("$direction, $placement: the foot is the corners'", if (direction == LayoutDirection.Ltr) 16f else 844f - 64, 390f - 64, 48f, place("start"))
+            }
+        }
+    }
+
+    /** A finger on what the sheet holds moves it from where it stands now, not from where it stood when it was first drawn. */
+    @Test fun aListPullsTheSheetFromWhereItStandsNow() {
+        val scene = Scene(390, 844).apply {
+            detents = listOf(KozmosMapPanelDetent.Collapsed, KozmosMapPanelDetent.Medium, KozmosMapPanelDetent.Large); detent = KozmosMapPanelDetent.Medium; panelHeight = 1600
+        }
+        run(scene, duration = 12_000) {
+            scene.detent = KozmosMapPanelDetent.Collapsed
+            settle()
+            val put = place("Panel")!!
+            assertEquals(844 * 0.2f, put.height, 1f)
+            // 250 up from 169 is nearest medium's 456. From medium it was nearest large's 793.
+            // No whole pixels: Compose gives a list no move that leaves the finger where it was in it.
+            drag(Offset(put.center.x, put.bottom - 20), List(10) { -25.3f })
+            assertEquals(KozmosMapPanelDetent.Medium, scene.detent)
+            assertEquals(844 * 0.54f, place("Panel")!!.height, 1f)
+        }
+    }
+
     /** Pulled up, the sheet slides over the turn: still drawn while it moves, then not drawn and not reached, and back. */
     @Test fun theSheetPulledUpCoversTheTurn() {
         val scene = Scene(844, 390)

@@ -833,7 +833,9 @@ fun KozmosAdaptiveMapShell(
             Box(
                 modifier = Modifier
                     .zIndex(controlsLayer)
-                    .between { chromeLeft to chromeRight }
+                    // Beside the turn's column with no sheet in it too: the
+                    // foot is then the corners', and the top is not.
+                    .between { if (turnOverSheet) besideLeft to besideRight else chromeLeft to chromeRight }
                     .padding(top = safeTop + edgesInset)
                     .consumeWindowInsets(insets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
                     .padding(gap)
@@ -1462,13 +1464,18 @@ private fun BottomSheet(
         dragOffset = 0f
         nearestPanelDetent(ordered, target, shellHeight, measures)?.let(::setDetent)
     }
-    val connection = remember(atLargest, smallest, largest) {
+    // One for as long as the sheet is there, and read as a finger moves: it kept
+    // the height it was made at, and a list pulled the sheet from there.
+    val growsNow by rememberUpdatedState<() -> Boolean>({
+        !atLargest && with(density) { settled - dragOffset.toDp() } < largest
+    })
+    val snapNow by rememberUpdatedState<(Float) -> Unit>({ snap(it) })
+    val connection = remember {
         object : NestedScrollConnection {
             // A child scrolling up grows the sheet until it is at the largest
             // detent; only then does the child keep the delta.
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (source != NestedScrollSource.Drag || available.y >= 0f || atLargest) return Offset.Zero
-                if (with(density) { (settled - dragOffset.toDp()) } >= largest) return Offset.Zero
+                if (source != NestedScrollSource.Drag || available.y >= 0f || !growsNow()) return Offset.Zero
                 dragOffset += available.y
                 return Offset(0f, available.y)
             }
@@ -1483,7 +1490,7 @@ private fun BottomSheet(
 
             override suspend fun onPreFling(available: Velocity): Velocity {
                 if (dragOffset == 0f) return Velocity.Zero
-                snap(available.y)
+                snapNow(available.y)
                 return available
             }
         }

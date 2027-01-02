@@ -45,6 +45,10 @@ Native source changes on `main` after the 0.21.0 snapshot below. Nothing here is
   pointer could not be seen: it was only a gap in the line. It now has the line down both its sides. The tip also lies 1 over the bubble's
   edge, as the web's does, so the line no longer runs across where they meet, and its point is 1 further from the content it explains. An
   inverse tooltip has no line, so its tip has none. A tour pointer's soft shade no longer falls on its card.
+- **Fixed: a list that pulls its sheet up pulls it from where the sheet stands.** The sheet counted from the height it had when the finger came
+  down, so a list dragged right after the sheet moved could send it a height too far.
+- **Fixed: a map's top corner stands beside the turn on a phone on its side with no panel open** too, as it does with one under it. It was
+  drawn over the card's start.
 
 ## 0.21.0 — repository snapshot
 
