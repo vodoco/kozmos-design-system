@@ -368,6 +368,8 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     /// Whether a part has a button in the panel's top corner, beside the grip
     /// (decision 316): the grip then takes a press on its own 44 alone.
     @State private var panelHoldsCornerPart = false
+    /// The same of the panel header, where it has the corner.
+    @State private var headerHoldsCornerPart = false
     /// The bottom edge of the peek anchor — the panel header's, else the
     /// content's — from the sheet's top; zero when neither marks one.
     @State private var peekAnchorBottom: CGFloat = 0
@@ -744,9 +746,19 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     /// centre. Without a grabber, including beside the map, the header keeps
     /// the same 16-point top inset as the panel's content.
     func panelHeaderTop(isRegularWidth: Bool) -> CGFloat {
-        guard panelHeader != nil else { return 0 }
+        guard panelHeader != nil, !headerHasCornerPart else { return 0 }
         return drawsGrabber(isRegularWidth: isRegularWidth) ? Self.grabberClearance : Self.panelContentSpacing
     }
+
+    /// A header at the top of a sheet in a column or in the middle has the
+    /// sheet's corner, as the content has with no header (decision 316). On an
+    /// upright phone, and beside the map, it starts under it as it did.
+    private var headerCorner: KozmosPanelCorner? {
+        stand == .edge ? nil : KozmosPanelCorner(grip: drawsGrabber(isRegularWidth: isRegularWidth))
+    }
+    private var headerHasCornerPart: Bool { headerCorner != nil && headerHoldsCornerPart }
+    /// Whether a button stands beside the grip, which then has its own 44 alone.
+    private var gripHasCompany: Bool { panelHeader == nil ? panelHoldsCornerPart : headerHasCornerPart }
 
     /// What the panel leaves below its content (GAP-085): 16 points, as
     /// above it. In a side panel it is above the panel's bottom edge; in the
@@ -1796,7 +1808,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         let onGrip = abs(fromMiddle) <= KozmosPanelCorner.target / 2
         return KozmosPanelDragKind.decide(
             startsInHandle: showsGrabber && (onGrip ? startY < Self.grabberRowHeight + KozmosPanelCorner.under
-                                                : !panelHoldsCornerPart && startY < Self.grabberRowHeight),
+                                                : !gripHasCompany && startY < Self.grabberRowHeight),
             translation: translation,
             atLargestDetent: isAtLargestDetent(in: shellHeight),
             scrollOffset: startY < panelHeaderBottom ? 0 : max(panelScrollOffset, scrolled)
@@ -1855,6 +1867,10 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     private func sheetHeader(safeArea: EdgeInsets) -> some View {
         if let panelHeader {
             panelHeader
+                .onPreferenceChange(KozmosPanelCornerPartKey.self) { headerHoldsCornerPart = $0 }
+                .transformPreference(KozmosPanelCornerPartKey.self) { $0 = false }
+                .environment(\.kozmosPanelCorner, headerCorner)
+                .environment(\.kozmosPanelInsetTop, headerCorner == nil ? 0 : Self.panelContentSpacing)
                 .padding(.leading, safeArea.leading)
                 .padding(.trailing, safeArea.trailing)
                 .frame(maxWidth: .infinity)
@@ -1881,7 +1897,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
             // The whole row is the target, and 4 under it on the 44 in its
             // middle: a 5pt capsule is not a hit area. With a button beside it
             // in the row, only the 44 is (decision 316).
-            .contentShape(KozmosGrabberTarget(wholeRow: !panelHoldsCornerPart))
+            .contentShape(KozmosGrabberTarget(wholeRow: !gripHasCompany))
             .gesture(grabberGesture(in: shellHeight))
             .accessibilityElement()
             .accessibilityLabel(panelHandleLabel)

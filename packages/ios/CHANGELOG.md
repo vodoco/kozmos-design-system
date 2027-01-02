@@ -20,6 +20,8 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
   - **To keep the panel beside the map,** pass `panelPresentation: .side`.
   - A card that you draw with an edge of its own because the panel was beside the map (`KozmosPOIDetailPanel`'s `.panel`) belongs
     in a sheet now: `.sheet`. Choose by what the shell tells you, below, and not by the size class.
+  - A part with a button in its corner, a `KozmosRouteSummary` with End, has it in the sheet's corner from `panelHeader` too, 8 from
+    its top and side. On an upright phone, and beside the map, a header's button stays 16 in.
   - What the shell covers, `onCollisionInsetsChange`, is counted for the new places: the column pads the map's start, and a
     tablet's sheet its foot.
 - **`KozmosAdaptiveMapLayout` says which screen it is:** `screen`, a `KozmosMapScreen`, `.phone` or `.tablet`. A phone is a shell

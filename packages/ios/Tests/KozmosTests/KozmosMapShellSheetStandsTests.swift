@@ -170,6 +170,30 @@ final class KozmosMapShellSheetStandsTests: XCTestCase {
         XCTAssertNotEqual(top(true), top(false))
     }
 
+    /// A route's summary in the header has its End in the sheet's corner, 8 from
+    /// its top and its side, as in the content with no header (decision 316), and
+    /// as on the web. On an upright phone it stays where the contents start.
+    @MainActor func testAHeadersButtonStandsInTheSheetsCorner() async throws {
+        for (size, end, under) in [(Self.side, 48 + 353 - 8, 8), (CGSize(width: 834, height: 1194), (834 + 402) / 2 - 8, 8), (CGSize(width: 402, height: 874), 402 - 16, 20)] as [(CGSize, CGFloat, CGFloat)] {
+            let shell = KozmosAdaptiveMapShell(
+                panelDetent: .constant(.large), panelDetents: [.collapsed, .large], map: { Color.gray }, mapStatusContent: { EmptyView() },
+                controls: { EmptyView() }, topBar: { EmptyView() }, panel: { KozmosPanelScrollView { Text("Steps").frame(height: 900) } },
+                panelHeader: {
+                    KozmosRouteSummary(destination: "Dining Hall", durationText: "3 min", distanceText: "134 m", presentation: .hosted, onEndRoute: {}) { Color.blue.frame(height: 24) }
+                        .padding(.horizontal, 16)
+                })
+            try await inspectAccessibility(shell, size: size) { window in
+                try await Task.sleep(nanoseconds: 400_000_000)
+                let elements = self.accessibilityElements(window)
+                let button = try XCTUnwrap(elements.first { $0.accessibilityLabel?.hasPrefix("End") ?? false }, self.describeAccessibility(window)).accessibilityFrame
+                let grip = try XCTUnwrap(elements.first { $0.accessibilityLabel == "Panel height" }).accessibilityFrame
+                let left = window.convert(CGPoint.zero, to: nil).x + (window.bounds.width - size.width) / 2
+                XCTAssertEqual(button.maxX - max(0, left), end, accuracy: 0.5, "\(size)")
+                XCTAssertEqual(button.minY - grip.minY, under, accuracy: 0.5, "\(size)")
+            }
+        }
+    }
+
     /// A bar that is no turn, an app's notice, is across the map beside the
     /// column, with the corners under it.
     @MainActor func testAnyOtherBarStandsBesideTheColumn() async throws {
