@@ -105,6 +105,20 @@ for (const [width, height, size] of [
     expect(await stands(page)).toBe(true);
   });
 
+test("in a narrow box on a phone's side it stands as in a window that narrow", async ({
+  mount,
+  page,
+}) => {
+  // A dialog's width: three columns left the square no room at all.
+  await page.setViewportSize({ width: 590, height: 390 });
+  const view = await mount(<Photo box={400} />);
+  const narrow = await standing(part(page));
+  expect(narrow.square.width).toBeGreaterThanOrEqual(90);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await view.update(<Photo box={400} />);
+  expect(await standing(part(page))).toEqual(narrow);
+});
+
 test("in a window too low for its words it scrolls to the shutter", async ({
   mount,
   page,

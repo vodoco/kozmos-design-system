@@ -1011,11 +1011,14 @@
     object-fit: cover;
   }
   /* A phone on its side, as the map's shell tells one: the square's header and
-     its card stand beside it (GAP-655). */
-  @media (min-width: 600px) and (max-height: 479px) {
-    .kozmos-viewfinder-feed + * {
-      --kozmos-viewfinder-flow: grid;
-      --kozmos-viewfinder-foot: auto;
+     its card stand beside it (GAP-655). The width is the viewfinder's own: in a
+     dialog the three would leave the square no room. */
+  @media (max-height: 479px) {
+    @container (min-width: 600px) {
+      .kozmos-viewfinder-feed + * {
+        --kozmos-viewfinder-flow: grid;
+        --kozmos-viewfinder-foot: auto;
+      }
     }
   }
   /* MapHeaderScrim (decision 283): the map under the words at its top, blurred
@@ -3380,9 +3383,10 @@
     transform: translateY(-1px);
   }
   /* The bubble's own line, carried round its pointer: Popover's, Tooltip's
-     and TourStep's (GAP-665). */
+     and TourStep's (GAP-665). An app that gives a bubble another border gives
+     its pointer the same one by `--kozmos-arrow-edge`. */
   .kozmos-arrow-edge {
-    fill: var(--semantics-border-subtle);
+    fill: var(--kozmos-arrow-edge, var(--semantics-border-subtle));
   }
   @media (forced-colors: active) {
     .kozmos-arrow-edge {

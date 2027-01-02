@@ -37,12 +37,19 @@ describe("a bubble's pointer (GAP-665)", () => {
     },
   );
 
-  it("is all edge where it is too small to hold one, and with no size", () => {
+  it("is all edge where it is too small to hold one", () => {
     for (const [width, height] of [
       [2, 1],
       [0, 0],
-      [Number.NaN, 4],
     ])
       expect(arrowSurfacePoints(width, height)).toBe("15,0 15,0 15,0");
+  });
+
+  it("is all surface, as it was, where its size is no number of pixels", () => {
+    for (const [width, height] of [
+      [Number("1.5rem"), Number("0.75rem")],
+      [8, Number.NaN],
+    ])
+      expect(arrowSurfacePoints(width, height)).toBe(ARROW_POINTS);
   });
 });

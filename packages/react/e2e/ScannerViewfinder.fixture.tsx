@@ -14,16 +14,19 @@ export function Scan({
   theme = "light",
   title = "Scan a code",
   hint = "Point the camera at the code on the wall, and hold it inside the square.",
+  box,
 }: {
   dir?: "ltr" | "rtl";
   theme?: "light" | "dark";
   title?: string;
   hint?: string;
+  /** How wide the box it stands in is. The window, otherwise. */
+  box?: number;
 }) {
   const [read, setRead] = React.useState(false);
   return (
     <ThemeProvider dir={dir} theme={theme}>
-      <div style={{ position: "fixed", inset: 0 }}>
+      <div style={{ position: "fixed", inset: 0, width: box }}>
         <ScannerViewfinder
           data-testid="scan"
           title={title}

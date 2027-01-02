@@ -24,6 +24,10 @@ export const VIEWFINDER_ROOT = {
   position: "relative",
   isolation: "isolate",
   overflow: "hidden",
+  // The stylesheet asks how wide it is, which leaves it no width of its own: in
+  // a row it takes what there is.
+  containerType: "inline-size",
+  flexGrow: 1,
   height: "100%",
   background: `${SHADE}, ${SHADE}, var(--primitives-colors-background-0)`,
 } as const;

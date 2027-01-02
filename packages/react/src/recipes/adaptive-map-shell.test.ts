@@ -120,6 +120,25 @@ describe("the map shell on a phone on its side (decision 336)", () => {
     expect(left + width / 2 - 49).toBeGreaterThan(417 + 48);
     expect(left + width / 2 + 49).toBeLessThan(667 - 16 - 48);
   });
+  it("keeps the top corners beside the turn with no sheet under it", () => {
+    for (const [input, left] of [
+      [{}, 417],
+      [{ panelPlacement: "end" }, 16],
+      [{ measured: { direction: "rtl" } }, 16],
+    ] as const) {
+      const shell = on(874, 402, { panel: false, ...input });
+      expect(shell.topControls.style).toMatchObject({
+        left,
+        top: 16,
+        width: 874 - 401 - 32,
+      });
+      // The foot is free from edge to edge: the turn is over none of it.
+      expect(shell.bottomControls.style).toMatchObject({
+        left: 16,
+        width: 874 - 32,
+      });
+    }
+  });
   it("mirrors right to left", () => {
     const shell = on(874, 402, { measured: { direction: "rtl" } });
     expect(panel(shell)).toMatchObject({ left: 874 - 401, width: 353 });

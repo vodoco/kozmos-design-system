@@ -13,15 +13,18 @@ export function Photo({
   dir,
   theme = "light",
   hint = "Frame the beacon fixed in place with its label in view, so it can be checked.",
+  box,
 }: {
   dir?: "ltr" | "rtl";
   theme?: "light" | "dark";
   hint?: string;
+  /** How wide the box it stands in is. The window, otherwise. */
+  box?: number;
 }) {
   const [asked, setAsked] = React.useState(0);
   return (
     <ThemeProvider dir={dir} theme={theme}>
-      <div style={{ position: "fixed", inset: 0 }}>
+      <div style={{ position: "fixed", inset: 0, width: box }}>
         <CameraViewfinder
           data-testid="photo"
           data-asked={asked}

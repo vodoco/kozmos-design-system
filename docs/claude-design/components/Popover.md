@@ -2,7 +2,7 @@
 
 # Popover
 
-An anchored surface for supporting content or small interactions, composed from a trigger and content, or opened by the product beside any element or rect through PopoverAnchor. An optional PopoverArrow connects it visually to its anchor; owned portals retain the enclosing Kozmos theme.
+An anchored surface for supporting content or small interactions, composed from a trigger and content, or opened by the product beside any element or rect through PopoverAnchor. An optional PopoverArrow connects it visually to its anchor, with the popover's own thin line down both its sides (give a popover another border and set `--kozmos-arrow-edge` on `PopoverContent` to the same colour); owned portals retain the enclosing Kozmos theme.
 
 - **Import:** `import { Popover, PopoverAnchor, PopoverArrow, PopoverContent, PopoverTrigger } from "@kozmos-ds/react";`
 - **Group:** Core

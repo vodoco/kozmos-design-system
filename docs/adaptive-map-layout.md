@@ -186,7 +186,7 @@ a panel. Corners keep equal side/bottom insets, as if there were no attribution.
 any platform, and has the map's whole width: where the two meet, a corner covers it, on top and
 taking the press (decision 296). A bottom sheet as wide as the map reserves the attribution above it; a
 sheet in part of the map stands over what it reaches. MapInfo opens over the map's end from 600 wide and
-never resizes the map on the web or in SwiftUI; it does not replace the shell's internal browse panel.
+never resizes the map, on any platform; it does not replace the shell's internal browse panel.
 
 FloorSelector popups in registered corners use the available shell region, may move horizontally
 beside a long same-side panel, scroll to selection, and dismiss if their region disappears.

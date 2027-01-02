@@ -20,9 +20,11 @@ export const ARROW_POINTS = "0,0 30,0 15,10";
 
 /**
  * The surface's triangle in a pointer `width` across and `height` deep: 1 in
- * from the slanted sides, measured across them.
+ * from the slanted sides, measured across them. One sized in a unit, `1.5rem`,
+ * is no number here: it is all surface, as it was before it had a line.
  */
 export function arrowSurfacePoints(width: number, height: number) {
+  if (Number.isNaN(width + height)) return ARROW_POINTS;
   const half = width / 2;
   // How much of the triangle is left with 1 taken off its free sides: the
   // same share along the bubble as from the tip. A pointer too small to hold
