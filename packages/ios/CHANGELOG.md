@@ -50,6 +50,10 @@ Native source changes on `main` after the 0.21.0 snapshot below. Nothing here is
   tall the clear square keeps its size in the middle, with the close button and title at its start and the card, and the shutter under it, at
   its end. It shrank to 90 there, and the shutter could be off the screen. Upright nothing changes, but for a title of two lines or more:
   the close button keeps its corner beside it, where it sank to the lines' middle.
+- **A tooltip's tip and a tour step's pointer carry the bubble's thin line** (GAP-665). In dark mode, over a page as black as the bubble, the
+  pointer could not be seen: it was only a gap in the line. It now has the line down both its sides. The tip also lies 1 over the bubble's
+  edge, as the web's does, so the line no longer runs across where they meet, and its point is 1 further from the view it explains. An
+  inverse tooltip has no line, so its tip has none. A tour pointer's soft shade no longer falls on its card.
 
 ## 0.21.0 — repository snapshot
 

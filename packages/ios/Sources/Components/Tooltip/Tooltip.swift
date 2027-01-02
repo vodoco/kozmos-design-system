@@ -338,22 +338,22 @@ struct KozmosTooltipBubble: View {
             case .top:
                 VStack(spacing: 0) {
                     content
-                    KozmosTooltipTip(edge: edge, fill: tone.surface)
+                    KozmosTooltipTip(edge: edge, tone: tone)
                 }
             case .bottom:
                 VStack(spacing: 0) {
-                    KozmosTooltipTip(edge: edge, fill: tone.surface)
+                    KozmosTooltipTip(edge: edge, tone: tone)
                     content
                 }
             case .right:
                 HStack(spacing: 0) {
-                    KozmosTooltipTip(edge: edge, fill: tone.surface)
+                    KozmosTooltipTip(edge: edge, tone: tone)
                     content
                 }
             case .left:
                 HStack(spacing: 0) {
                     content
-                    KozmosTooltipTip(edge: edge, fill: tone.surface)
+                    KozmosTooltipTip(edge: edge, tone: tone)
                 }
             }
         }
@@ -384,12 +384,19 @@ struct KozmosTooltipBubble: View {
 
 private struct KozmosTooltipTip: View {
     let edge: KozmosTooltipEdge
-    let fill: Color
+    let tone: KozmosTooltipTone
 
     var body: some View {
-        KozmosTooltipTipShape(edge: edge)
-            .fill(fill)
-            .frame(width: edge.isSide ? 4 : 8, height: edge.isSide ? 8 : 4)
+        ZStack {
+            KozmosTooltipTipShape(edge: edge).fill(tone.edge)
+            KozmosTooltipTipShape(edge: edge, line: 1).fill(tone.surface)
+        }
+        .frame(width: edge.isSide ? 4 : 8, height: edge.isSide ? 8 : 4)
+        // 1 over the bubble's edge, as the web's tip and Figma's (site
+        // GAP-74), so the edge does not run across where the two meet. It is
+        // drawn over the bubble and its shadow on every side.
+        .offset(x: edge == .right ? 1 : edge == .left ? -1 : 0, y: edge == .bottom ? 1 : edge == .top ? -1 : 0)
+        .zIndex(1)
     }
 }
 
@@ -399,28 +406,23 @@ private struct KozmosTooltipTip: View {
 /// later and not in one that deploys to iOS 16.
 struct KozmosTooltipTipShape: Shape {
     let edge: KozmosTooltipEdge
+    /// How far in from its free sides, leaving the bubble's edge round it.
+    var line: CGFloat = 0
 
     func path(in rect: CGRect) -> Path {
-        Path { path in
-            switch edge {
-            case .top:
-                path.move(to: CGPoint(x: rect.midX, y: rect.maxY))
-                path.addLine(to: CGPoint(x: rect.minX, y: rect.minY))
-                path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-            case .bottom:
-                path.move(to: CGPoint(x: rect.midX, y: rect.minY))
-                path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-                path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
-            case .right:
-                path.move(to: CGPoint(x: rect.minX, y: rect.midY))
-                path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-                path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-            case .left:
-                path.move(to: CGPoint(x: rect.maxX, y: rect.midY))
-                path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
-                path.addLine(to: CGPoint(x: rect.minX, y: rect.minY))
-            }
-            path.closeSubpath()
+        switch edge {
+        case .top:
+            return kozmosBubblePointer(from: CGPoint(x: rect.minX, y: rect.minY), to: CGPoint(x: rect.maxX, y: rect.minY),
+                                       tip: CGPoint(x: rect.midX, y: rect.maxY), line: line)
+        case .bottom:
+            return kozmosBubblePointer(from: CGPoint(x: rect.minX, y: rect.maxY), to: CGPoint(x: rect.maxX, y: rect.maxY),
+                                       tip: CGPoint(x: rect.midX, y: rect.minY), line: line)
+        case .right:
+            return kozmosBubblePointer(from: CGPoint(x: rect.maxX, y: rect.minY), to: CGPoint(x: rect.maxX, y: rect.maxY),
+                                       tip: CGPoint(x: rect.minX, y: rect.midY), line: line)
+        case .left:
+            return kozmosBubblePointer(from: CGPoint(x: rect.minX, y: rect.minY), to: CGPoint(x: rect.minX, y: rect.maxY),
+                                       tip: CGPoint(x: rect.maxX, y: rect.midY), line: line)
         }
     }
 

@@ -3379,6 +3379,16 @@
     display: block;
     transform: translateY(-1px);
   }
+  /* The bubble's own line, carried round its pointer: Popover's, Tooltip's
+     and TourStep's (GAP-665). */
+  .kozmos-arrow-edge {
+    fill: var(--semantics-border-subtle);
+  }
+  @media (forced-colors: active) {
+    .kozmos-arrow-edge {
+      fill: CanvasText;
+    }
+  }
   /* Logical map corners follow the owning interface direction. Insets remain
      physical renderer clearances: RTL start uses the right-hand clearance. */
   /* Each corner takes the inset of the physical side it is on: the start

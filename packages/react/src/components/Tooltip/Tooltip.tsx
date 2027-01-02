@@ -1,6 +1,7 @@
 import * as React from "react";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import { cn } from "../../utils";
+import { arrowShape } from "../../utils/arrow-shape";
 import { createThemePortal } from "../../theme/ThemePortal";
 import { ThemeProviderContext } from "../../theme/theme-context";
 import {
@@ -114,12 +115,19 @@ const TooltipContent = React.forwardRef<
           does: it covers the body's border where the two meet, so no line
           runs across the tail (site GAP-74). Radix turns the tip to each
           side, so "up" in its own frame is always into the body, and its
-          box, which places the tooltip, keeps its size. */}
+          box, which places the tooltip, keeps its size. The body's line
+          goes on round the default tip (GAP-665); the inverse body has none
+          of its own colour to carry. */}
         <TooltipPrimitive.Arrow
           width={TOOLTIP_ARROW_SIZE.width}
           height={TOOLTIP_ARROW_SIZE.height}
           className={TOOLTIP_ARROW_CLASSES[surface]}
-        />
+          asChild={surface === "default"}
+        >
+          {surface === "default"
+            ? arrowShape(TOOLTIP_ARROW_SIZE.width, TOOLTIP_ARROW_SIZE.height)
+            : null}
+        </TooltipPrimitive.Arrow>
       </TooltipPrimitive.Content>
     );
     return portalContainer === undefined && !theme ? (

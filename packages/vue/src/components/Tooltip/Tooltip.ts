@@ -36,6 +36,7 @@ import {
 import { ThemeKey } from "../../theme/injection";
 import {
   layerEscape,
+  edgedArrow,
   radixArrow,
   triggerChild,
   useOverlayPortal,
@@ -298,7 +299,7 @@ export const KozmosTooltipContent = defineComponent({
               height: TOOLTIP_ARROW_SIZE.height,
               class: TOOLTIP_ARROW_CLASSES[surface],
             },
-            radixArrow,
+            surface === "default" ? edgedArrow : radixArrow,
           ),
         ],
       );

@@ -39,7 +39,7 @@ import { POPPER_PROPS, popperProps } from "../Tooltip/Tooltip";
 import {
   layerEscape,
   afterScopeUnmount,
-  radixArrow,
+  edgedArrow,
   triggerChild,
   useModalRefocus,
   useOverlayPortal,
@@ -463,7 +463,7 @@ export const KozmosPopoverContent = defineComponent({
 /**
  * The pointer tying a popover to what opened it, as React's PopoverArrow:
  * opt-in, a filled triangle 8 by 4 that overlaps the bordered body by 1px
- * (site GAP-74).
+ * (site GAP-74), the body's line going on round it (GAP-665).
  */
 export const KozmosPopoverArrow = defineComponent({
   name: "KozmosPopoverArrow",
@@ -489,7 +489,7 @@ export const KozmosPopoverArrow = defineComponent({
           class: cn(POPOVER_ARROW_CLASS, normalizeClass(className)),
           ...rest,
         },
-        props.asChild ? () => slots.default?.() : radixArrow,
+        props.asChild ? () => slots.default?.() : edgedArrow,
       );
     };
   },

@@ -100,7 +100,7 @@ class KozmosTooltipToneTest {
 
     /**
      * Whether [bubble] wears [look]: its surface a dp in from its left end and
-     * at its middle, its tip's middle 1dp above the point, its edge at its left
+     * at its middle, its tip inside its line, its edge at its left
      * end, and its words.
      */
     private fun Bubble.wrongs(name: String, look: Look): List<String> {
@@ -110,7 +110,7 @@ class KozmosTooltipToneTest {
         val middle = (row.top + bubbleBottom) / 2
         val surface = at(row.left + 3 * dp, middle)
         if (!DrawnPixels.matches(surface, look.surface, 3)) wrong += "$name: the bubble is ${DrawnPixels.hex(surface)}, not ${DrawnPixels.hex(look.surface)}"
-        val tip = at(row.center.x, row.bottom - 1.5f * dp)
+        val tip = at(row.center.x, row.bottom - 3f * dp)
         if (!DrawnPixels.matches(tip, look.surface, 4)) wrong += "$name: the tip is ${DrawnPixels.hex(tip)}, not ${DrawnPixels.hex(look.surface)}"
         val edge = at(row.left + 0.25f * dp, middle)
         if (!DrawnPixels.matches(edge, look.edge, 4)) wrong += "$name: the edge is ${DrawnPixels.hex(edge)}, not ${DrawnPixels.hex(look.edge)}"
