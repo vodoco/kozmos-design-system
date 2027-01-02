@@ -2,6 +2,7 @@
 // copy that can fall behind: a version PR that writes a changelog changes it.
 import androidLog from "../../../../packages/android/CHANGELOG.md?raw";
 import chartsLog from "../../../../packages/charts/CHANGELOG.md?raw";
+import codeEditorLog from "../../../../packages/code-editor/CHANGELOG.md?raw";
 import iconsLog from "../../../../packages/icons/CHANGELOG.md?raw";
 import iosLog from "../../../../packages/ios/CHANGELOG.md?raw";
 import contractsLog from "../../../../packages/product-contracts/CHANGELOG.md?raw";
@@ -73,6 +74,14 @@ export const PACKAGES: readonly ReleasePackage[] = [
     path: "packages/charts",
     channel: "npm, from Kozmos 0.21.0",
     text: chartsLog,
+  },
+  {
+    id: "code-editor",
+    label: "Code editor",
+    npm: "@kozmos-ds/code-editor",
+    path: "packages/code-editor",
+    channel: "npm, from Kozmos 0.22.0",
+    text: codeEditorLog,
   },
   {
     id: "vue",

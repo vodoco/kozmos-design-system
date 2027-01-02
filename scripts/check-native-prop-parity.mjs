@@ -10,7 +10,8 @@
  *
  *   React    each component export's props, read from the built declarations
  *            (packages/react/dist/index.d.ts and ./dashboard, and the
- *            charts', packages/charts/dist/index.d.ts) by the reader
+ *            charts' and the code editor's, packages/charts/dist/index.d.ts
+ *            and packages/code-editor/dist/index.d.ts) by the reader
  *            the Claude Design cards use, scripts/skills/claude-design-api.mjs:
  *            what the package publishes, union members and Radix's props
  *            included. A prop the part's own type declares counts wherever it
@@ -86,8 +87,9 @@
  *   node scripts/check-native-prop-parity.mjs --data <file>   another data file, to try entries out
  *   node scripts/check-native-prop-parity.mjs --require-register   fail when the register is not here
  *
- * React and the charts must be built first (`pnpm --filter
- * "@kozmos-ds/react..." build`, and the same for "@kozmos-ds/charts..."):
+ * React, the charts and the code editor must be built first (`pnpm --filter
+ * "@kozmos-ds/react..." build`, and the same for "@kozmos-ds/charts..." and
+ * "@kozmos-ds/code-editor..."):
  * CI's web job runs it after Build Web.
  */
 import fs from "node:fs";
@@ -106,6 +108,7 @@ import { findRegister } from "./lib/internal-docs.mjs";
 
 const DATA = "scripts/native-prop-parity.json";
 const CHARTS = "packages/charts/dist/index.d.ts";
+const CODE_EDITOR = "packages/code-editor/dist/index.d.ts";
 const REGISTER = "the gap register";
 const SOURCES = {
   ios: { root: "packages/ios/Sources", ext: ".swift", language: "swift" },
@@ -377,17 +380,21 @@ export function webOnlyReason(prop, props, part) {
 /**
  * Each component export's props, as the comparison counts them (`props`),
  * and those WEB_ONLY leaves out (`webOnly`, with the reason): React's own
- * package's, and the charts', which are a package of their own.
+ * package's, and the charts' and the code editor's, each a package of its own.
  */
 export function reactSurface(root) {
   const surface = new Map();
-  const charts = path.join(root, CHARTS);
-  if (!fs.existsSync(charts))
-    throw new Error(
-      `${CHARTS} is missing: run \`pnpm --filter "@kozmos-ds/charts..." build\` first.`,
-    );
+  const own = [CHARTS, CODE_EDITOR].map((declarations) => {
+    const file = path.join(root, declarations);
+    if (!fs.existsSync(file))
+      throw new Error(
+        `${declarations} is missing: run \`pnpm --filter "@kozmos-ds/${declarations.split("/")[1]}..." build\` first.`,
+      );
+    return file;
+  });
   addSurface(surface, readPublishedApi(root));
-  addSurface(surface, readPublishedApi(root, { declarations: charts }));
+  for (const declarations of own)
+    addSurface(surface, readPublishedApi(root, { declarations }));
   return surface;
 }
 

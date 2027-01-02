@@ -1,0 +1,268 @@
+/* Kozmos's code editor: `@kozmos-ds/code-editor/style.css`, loaded beside
+   Kozmos's own stylesheet, whose tokens it reads. */
+.kozmos-code-editor-box {
+  --kozmos-code-fill: var(--primitives-colors-background-0);
+  --kozmos-code-edge: var(--semantics-border-input);
+  --kozmos-code-ring: var(--primitives-colors-theme-600);
+  --kozmos-code-ink: var(--primitives-colors-foreground-0);
+  --kozmos-code-muted: var(--primitives-colors-foreground-400);
+  --kozmos-code-pad: 0.5rem;
+  box-sizing: border-box;
+  min-width: 0;
+  border: 1px solid var(--kozmos-code-edge);
+  border-radius: calc(var(--semantics-radius-control) * 1px);
+  background-color: var(--kozmos-code-fill);
+  color: var(--kozmos-code-ink);
+}
+.kozmos-code-editor-box :where(div, textarea) {
+  box-sizing: border-box;
+}
+.kozmos-code-editor-box:has(textarea:focus-visible) {
+  outline: 2px solid var(--kozmos-code-ring);
+  outline-offset: 2px;
+}
+.kozmos-code-editor-box[data-invalid] {
+  --kozmos-code-edge: var(--primitives-colors-emotional-danger-600);
+  --kozmos-code-ring: var(--primitives-colors-emotional-danger-600);
+}
+.kozmos-code-editor-box[data-readonly] {
+  --kozmos-code-fill: var(--primitives-colors-background-100);
+}
+.kozmos-code-editor-box[data-disabled] {
+  --kozmos-code-fill: var(--semantics-disabled-fill);
+  --kozmos-code-ink: var(--semantics-disabled-foreground);
+  --kozmos-code-muted: var(--semantics-disabled-foreground);
+}
+
+/* What stands over the code: the app's status, Format and Copy. */
+.kozmos-code-editor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-block-end: 1px solid var(--semantics-border-subtle);
+}
+.kozmos-code-editor-status {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-inline: 0.5rem;
+  color: var(--kozmos-code-muted);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+/* Both words hold the button's width, so it stays as Copied is said. */
+.kozmos-code-editor-copy {
+  display: grid;
+}
+.kozmos-code-editor-copy > span {
+  grid-area: 1 / 1;
+}
+.kozmos-code-editor-copy > span[data-away] {
+  visibility: hidden;
+}
+
+/* The code scrolls in one room, the field and what is drawn over it with it,
+   so the two can't part. Every layer is the same text in the same type: a line
+   is as tall in one as in the other at any text size or zoom. */
+.kozmos-code-editor-room {
+  overflow: auto;
+  /* A long line never widens what the editor stands in. */
+  contain: inline-size;
+  max-height: calc(
+    var(--kozmos-code-max-rows) * 1.25rem + 2 * var(--kozmos-code-pad)
+  );
+  border-radius: 0 0 calc(var(--semantics-radius-control) * 1px - 1px)
+    calc(var(--semantics-radius-control) * 1px - 1px);
+  outline: none;
+}
+.kozmos-code-editor-page {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  width: max-content;
+  min-width: 100%;
+  min-height: calc(
+    var(--kozmos-code-rows) * 1.25rem + 2 * var(--kozmos-code-pad)
+  );
+  font-family: var(--semantics-typography-family-mono);
+  font-size: 0.875rem;
+  font-variant-ligatures: none;
+  line-height: 1.25rem;
+  tab-size: 2;
+  text-align: left;
+  white-space: pre;
+}
+.kozmos-code-editor-numbers {
+  position: sticky;
+  z-index: 2;
+  left: 0;
+  display: grid;
+  align-content: start;
+  min-width: 3.25rem;
+  border-right: 1px solid var(--semantics-border-subtle);
+  background-color: var(--kozmos-code-fill);
+  color: var(--kozmos-code-muted);
+  text-align: right;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.kozmos-code-editor-sheet {
+  position: relative;
+  display: grid;
+  align-content: start;
+}
+.kozmos-code-editor-lines,
+.kozmos-code-editor-mark {
+  grid-area: 1 / 1;
+  padding-block: var(--kozmos-code-pad);
+}
+.kozmos-code-editor-numbers > .kozmos-code-editor-lines {
+  padding-inline: 1.5rem 0.5rem;
+}
+/* With some room past the longest line's end, for the caret. */
+.kozmos-code-editor-sheet > .kozmos-code-editor-lines {
+  position: relative;
+  padding-inline: 0.75rem 1rem;
+  pointer-events: none;
+}
+.kozmos-code-editor-field {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: var(--kozmos-code-pad) 0 var(--kozmos-code-pad) 0.75rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  resize: none;
+  background: transparent;
+  caret-color: var(--primitives-colors-foreground-0);
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  font: inherit;
+  font-variant-ligatures: inherit;
+  letter-spacing: inherit;
+  tab-size: inherit;
+  text-align: inherit;
+  white-space: inherit;
+  opacity: 1;
+}
+.kozmos-code-editor-field:disabled {
+  cursor: not-allowed;
+}
+
+/* The wrong line: as many empty lines as stand above it, then itself. */
+.kozmos-code-editor-mark > div {
+  background-color: var(--primitives-colors-emotional-danger-0);
+}
+/* Over the line's own number, which its fill covers, with a mark before it. */
+.kozmos-code-editor-numbers > .kozmos-code-editor-mark > div {
+  position: relative;
+  padding-inline: 1.5rem 0.5rem;
+  color: var(--semantics-emotion-danger-text);
+  font-weight: 600;
+}
+.kozmos-code-editor-numbers > .kozmos-code-editor-mark > div::before {
+  content: "!";
+  position: absolute;
+  top: 0.1875rem;
+  left: 0.3125rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 50%;
+  background-color: var(--primitives-colors-emotional-danger-600);
+  color: var(--primitives-colors-background-0);
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 0.875rem;
+  text-align: center;
+}
+
+/* What is wrong, in words, as a field's message is. Empty, it takes no room,
+   and is still there to be read from. */
+.kozmos-code-editor-wrong {
+  margin: 0;
+  color: var(--semantics-emotion-danger-text);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.kozmos-code-editor-wrong:empty,
+.kozmos-code-editor-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Colours by kind. Each passes 4.5:1 on the field's fills and on the wrong
+   line's, and is a colour, not nearly the text's own, in light and in dark
+   (tests/contrast.test.ts). They are on the provider's box, where the theme is. */
+[data-kozmos-root] {
+  --kozmos-code-key: var(--primitives-colors-emotional-info-800);
+  --kozmos-code-string: var(--primitives-colors-emotional-success-900);
+  --kozmos-code-number: var(--primitives-colors-emotional-alert-900);
+  --kozmos-code-literal: var(--primitives-colors-theme-variant-2-700);
+}
+[data-kozmos-root][data-theme="dark"] {
+  --kozmos-code-key: var(--primitives-colors-emotional-info-700);
+  --kozmos-code-string: var(--primitives-colors-emotional-success-700);
+  --kozmos-code-number: var(--primitives-colors-emotional-alert-700);
+}
+/* Between the pieces is punctuation. */
+.kozmos-code-editor-lines > [data-inks] {
+  color: var(--primitives-colors-foreground-400);
+}
+.kozmos-code-key,
+::highlight(kozmos-code-key) {
+  color: var(--kozmos-code-key);
+}
+.kozmos-code-string,
+::highlight(kozmos-code-string) {
+  color: var(--kozmos-code-string);
+}
+.kozmos-code-number,
+::highlight(kozmos-code-number) {
+  color: var(--kozmos-code-number);
+}
+.kozmos-code-literal,
+::highlight(kozmos-code-literal) {
+  color: var(--kozmos-code-literal);
+}
+/* What is no JSON keeps the field's ink. */
+.kozmos-code-invalid,
+::highlight(kozmos-code-invalid) {
+  color: var(--kozmos-code-ink);
+}
+
+/* iOS sets a textarea's text 3px further in than its padding says. */
+@supports (-webkit-touch-callout: none) {
+  .kozmos-code-editor-field {
+    left: -3px;
+    width: calc(100% + 3px);
+  }
+}
+
+/* The reader's own colours take the place of these: the field shows its own
+   text, and what is drawn over it only keeps its place. */
+@media (forced-colors: active) {
+  .kozmos-code-editor-field {
+    color: FieldText;
+    -webkit-text-fill-color: currentcolor;
+    caret-color: auto;
+  }
+  .kozmos-code-editor-sheet > .kozmos-code-editor-lines {
+    visibility: hidden;
+  }
+  .kozmos-code-editor-numbers > .kozmos-code-editor-mark > div::before {
+    border: 1px solid;
+    line-height: 0.75rem;
+  }
+}

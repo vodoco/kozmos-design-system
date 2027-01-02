@@ -118,7 +118,8 @@ Kozmos is a multi-platform design system for **Pointr's indoor navigation SDK**.
 Five on `latest`. `@kozmos-ds/vue`, Kozmos for Vue 3, publishes only as a
 prerelease on `next`. `@kozmos-ds/charts`, the charts for React and Vue, is on
 npm from Kozmos 0.21.0, with versions of its own: nothing else installs it, so an
-app that draws charts adds it. There is no React Native package. SwiftUI and
+app that draws charts adds it. `@kozmos-ds/code-editor`, a small JSON editor for
+React and Vue, is on npm from 0.22.0 in the same way. There is no React Native package. SwiftUI and
 Compose ship as source in `packages/ios` and `packages/android`, not on npm.
 
 ### File Structure
@@ -129,6 +130,7 @@ kozmos-design-system-dev/
 │   ├── tokens/              # The design tokens: DTCG source, CSS, JS, Swift and Kotlin output
 │   ├── react/               # React components
 │   ├── charts/              # Charts for React and Vue, and on a MapLibre map
+│   ├── code-editor/         # A small JSON editor for React and Vue
 │   ├── icons/               # SVG source and the generated icon components
 │   ├── product-contracts/   # The shapes a product passes the Product / SDK components
 │   ├── ios/                 # SwiftUI components (Swift package, library Kozmos)

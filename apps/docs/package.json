@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@kozmos-ds/charts": "workspace:*",
+    "@kozmos-ds/code-editor": "workspace:*",
     "@kozmos-ds/icons": "workspace:*",
     "@kozmos-ds/react": "workspace:*",
     "@kozmos-ds/tokens": "workspace:*",

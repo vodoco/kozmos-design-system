@@ -417,24 +417,32 @@ test("the check accepts an empty changeset, and a version bump alone", (t) => {
 
 test("a root file this checkout's builds run needs a changeset for every package that runs it", () => {
   // scripts/emit-format-declarations.mjs writes the .d.mts and .d.cts that
-  // react, charts, icons and product-contracts ship (each build runs it), and
-  // the charts, icons and product-contracts tsconfigs extend tsconfig.base.json.
+  // react, charts, the code editor, icons and product-contracts ship (each
+  // build runs it), and all their tsconfigs but react's extend
+  // tsconfig.base.json.
   const missing = (file, changesets = []) =>
     missingChangesets({ changedFiles: [file], changesets }).map((m) => m.name);
   assert.deepEqual(missing("scripts/emit-format-declarations.mjs"), [
     "@kozmos-ds/react",
     "@kozmos-ds/charts",
+    "@kozmos-ds/code-editor",
     "@kozmos-ds/icons",
     "@kozmos-ds/product-contracts",
   ]);
   assert.deepEqual(missing("tsconfig.base.json"), [
     "@kozmos-ds/charts",
+    "@kozmos-ds/code-editor",
     "@kozmos-ds/icons",
     "@kozmos-ds/product-contracts",
   ]);
   assert.deepEqual(
     missing("scripts/emit-format-declarations.mjs", [{ releases: [react] }]),
-    ["@kozmos-ds/charts", "@kozmos-ds/icons", "@kozmos-ds/product-contracts"],
+    [
+      "@kozmos-ds/charts",
+      "@kozmos-ds/code-editor",
+      "@kozmos-ds/icons",
+      "@kozmos-ds/product-contracts",
+    ],
   );
   // An empty changeset still says none is needed.
   assert.deepEqual(

@@ -9,6 +9,8 @@ Automated codemods are not guaranteed; apply and verify the documented migration
 
 ## `@kozmos-ds/charts` — current 0.0.0
 
+## `@kozmos-ds/code-editor` — current 0.0.0
+
 ## `@kozmos-ds/icons` — current 0.13.0
 
 ### 0.13.0
