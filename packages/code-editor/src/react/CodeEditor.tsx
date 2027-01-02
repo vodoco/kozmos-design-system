@@ -37,6 +37,7 @@ export interface CodeEditorProps extends Omit<
   | "children"
   | "cols"
   | "defaultValue"
+  | "maxLength"
   | "onChange"
   | "placeholder"
   | "spellCheck"
@@ -82,6 +83,9 @@ const ATTRIBUTES = {
   autoCapitalize: FIELD.autocapitalize,
   autoCorrect: FIELD.autocorrect,
   spellCheck: false,
+  // The browser would cut what is pasted and what Format sets out at the limit,
+  // and JSON cut short is none: a text too long is the app's `error`.
+  maxLength: undefined,
 };
 
 /** Blocks of lines, each of which changes by itself. */
@@ -102,8 +106,9 @@ const Lines = /* @__PURE__ */ React.forwardRef<
  * A small editor for JSON (GAP-498, decision 355): line numbers, colours by
  * kind, and the first error marked on its line and said under it. It is a
  * `<textarea>`, so typing, undo and selection are the browser's; Tab leaves it
- * as it leaves any field. Every attribute of a `<textarea>` reaches it, and the
- * `ref` is the `<textarea>`; `className` and `style` go to the field around it.
+ * as it leaves any field. Every attribute of a `<textarea>` reaches it but
+ * `maxLength`, which would cut JSON short: a text too long is the app's `error`.
+ * The `ref` is the `<textarea>`; `className` and `style` go to the field around it.
  */
 export const CodeEditor = /* @__PURE__ */ React.forwardRef<
   HTMLTextAreaElement,

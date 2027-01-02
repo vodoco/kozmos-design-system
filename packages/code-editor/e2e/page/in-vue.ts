@@ -14,6 +14,8 @@ export function mount(
           h("form", { onSubmit: (event: Event) => event.preventDefault() }, [
             h(KozmosCodeEditor, {
               ...props,
+              // As a template has it, beside React's.
+              maxlength: props.maxLength,
               "onUpdate:modelValue": (text) => tell(id, "change", text),
               onFormat: (text) => tell(id, "format", text),
               onCheck: (error) => tell(id, "check", error),

@@ -16,6 +16,7 @@ export interface Shown {
     rows?: number;
     maxRows?: number;
     name?: string;
+    maxLength?: number;
   };
 }
 
@@ -61,6 +62,15 @@ export const editors = (text: string | null): Shown[] => [
     props: { label: "Disabled", disabled: true, defaultValue: ZONE },
   },
   { id: "tight", props: { label: "Tight", defaultValue: TIGHT } },
+  {
+    id: "limit",
+    // What an app may still pass where nothing checks its types.
+    props: {
+      label: "With a limit",
+      defaultValue: TIGHT,
+      maxLength: TIGHT.length,
+    },
+  },
   {
     id: "empty",
     props: { label: "Empty", hideLabel: true, required: true, rows: 2 },

@@ -19,15 +19,23 @@ export function ZoneRules({ rules }: { rules: string }) {
 }
 ```
 
-Vue's is `KozmosCodeEditor` in `@kozmos-ds/code-editor/vue`, with `v-model` and the same props; it asks for
-`@kozmos-ds/vue` in the place of `@kozmos-ds/react`. Both stand inside a `ThemeProvider`, whose tokens the stylesheet
-reads.
+Vue's is `KozmosCodeEditor` in `@kozmos-ds/code-editor/vue`, with `v-model` and the same props. It asks for
+`@kozmos-ds/vue` in the place of `@kozmos-ds/react`, from npm's `next` tag, where Kozmos for Vue is until its first
+stable release:
+
+```bash
+npm install @kozmos-ds/code-editor @kozmos-ds/vue@next @kozmos-ds/styles
+```
+
+Both stand inside a `ThemeProvider`, whose tokens the stylesheet reads.
 
 - **Errors.** `onCheck` has the text's first error, or null, as soon as it is another: `{ line, column, kind }`. The
   editor shows it once typing rests, or as the field is left, and takes it away as soon as it is put right. `error` is
   the app's own, in its place. A text with nothing in it is no error: `required` is for that.
 - **Format** sets the text out two spaces deep and changes nothing but its spaces: a long number, a key that comes
   twice and the order of keys stay as they were written. A text with an error is left alone. Undo takes it back.
+- **No `maxLength`.** A browser would cut a pasted or formatted text at it, and JSON cut short is none. Say that a text is
+  too long with `error`.
 - **Keys.** Tab leaves the editor, as it leaves any field. Enter keeps the line's depth, one deeper after an open
   bracket.
 - **`readOnly`** keeps Copy and takes Format away. The text can still be reached, selected and scrolled.

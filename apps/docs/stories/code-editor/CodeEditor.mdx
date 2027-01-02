@@ -13,7 +13,8 @@ CodeBlock, and words are a Textarea.
 
 It is on the web alone, in a package of its own, `@kozmos-ds/code-editor`, with its own stylesheet beside Kozmos's: React's from
 `@kozmos-ds/code-editor`, Vue's from `@kozmos-ds/code-editor/vue`. The package is on npm from Kozmos 0.22.0. It loads no other
-library, and draws Kozmos's own field and buttons, so the app has `@kozmos-ds/react` or `@kozmos-ds/vue` beside it.
+library, and draws Kozmos's own field and buttons, so the app has `@kozmos-ds/react` or `@kozmos-ds/vue` beside it. Vue's is on
+npm's `next` tag until its first stable release: install `@kozmos-ds/vue@next`.
 
 ```ts
 import "@kozmos-ds/styles/style.css";
@@ -36,6 +37,8 @@ danger colour, and its words stand under the editor: "Line 3: a comma is missing
   another. Keep a Save button waiting with it.
 - **`error`** is your app's own, a server's answer say. Its words take the place of the editor's.
 - A text with nothing in it has no error. `required` marks a field that must have one.
+- A text that is too long is an `error` of your app's too. It takes no `maxLength`: a browser would cut a pasted or formatted text
+  at it, and JSON cut short is none.
 
 ## Format and Copy
 

@@ -17,8 +17,8 @@ const lineOf = (starts: readonly number[], at: number) => {
   return low;
 };
 
-/** How far into its line a place is drawn. */
-function across(block: Element | undefined, from: number, to: number) {
+/** How far into its line a place is drawn, in the page's own measure: a kiosk's density zooms it, and what scrolls is counted without. */
+function across(block: HTMLElement | undefined, from: number, to: number) {
   if (!block || from === to) return 0;
   const range = block.ownerDocument.createRange();
   let passed = 0;
@@ -36,7 +36,8 @@ function across(block: Element | undefined, from: number, to: number) {
     }
     passed += length;
   }
-  return range.getBoundingClientRect().width;
+  const zoom = block.getBoundingClientRect().width / block.offsetWidth || 1;
+  return range.getBoundingClientRect().width / zoom;
 }
 
 /**
@@ -70,7 +71,12 @@ export function createCaret(
     const block = Math.floor(line / BLOCK);
     const before = starts[block * BLOCK];
     const x =
-      start + across(drawn.children[block], starts[line] - before, at - before);
+      start +
+      across(
+        drawn.children[block] as HTMLElement | undefined,
+        starts[line] - before,
+        at - before,
+      );
     const y = top + line * height;
     const width =
       room.clientWidth - (drawn.parentElement!.offsetLeft - room.offsetLeft);

@@ -60,7 +60,13 @@ function wayIn(page: HTMLElement) {
   page.append(line);
   line.textContent = "1,".repeat(64);
   const whole = width();
-  line.innerHTML = "<span>1</span><span>,</span>".repeat(64);
+  // Made as its own pieces are: a page that trusts no HTML lets none in.
+  const pieces = Array.from({ length: 128 }, (_, at) => ({
+    kind: "punctuation" as const,
+    start: at,
+    end: at + 1,
+  }));
+  inElements(line, line.textContent, pieces);
   const parted = width();
   line.remove();
   if (Math.abs(parted - whole) < 0.1) return inElements;

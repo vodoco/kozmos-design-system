@@ -113,6 +113,42 @@ for (const framework of FRAMEWORKS)
       await expect.poll(left).toBe(0);
     });
 
+    test("in a kiosk's zoom the caret stays in view too", async ({ page }) => {
+      await open(page, framework, {
+        only: "plain",
+        text: `{"a":"${"letters ".repeat(40)}"}`,
+        zoom: "1.8",
+      });
+      const { field, room } = editor(page, "plain");
+      for (const at of [60, 121, 200, 30]) {
+        await putCaret(field, at);
+        await page.keyboard.press("ArrowRight");
+        await drawn(page);
+        // Where the letter is drawn, in a room that has the numbers over its start.
+        const place = await room.evaluate((one, at) => {
+          const line = one.querySelector(".kozmos-code-editor-sheet")!
+            .lastElementChild!.firstElementChild!;
+          const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+          let left = at;
+          let node = walker.nextNode() as Text;
+          while (left > node.length) {
+            left -= node.length;
+            node = walker.nextNode() as Text;
+          }
+          const range = document.createRange();
+          range.setStart(node, left);
+          const numbers = one.querySelector(".kozmos-code-editor-numbers")!;
+          return {
+            x: range.getBoundingClientRect().left,
+            from: numbers.getBoundingClientRect().right,
+            to: one.getBoundingClientRect().right,
+          };
+        }, at + 1);
+        expect(place.x, `letter ${at}`).toBeGreaterThanOrEqual(place.from - 1);
+        expect(place.x, `letter ${at}`).toBeLessThanOrEqual(place.to);
+      }
+    });
+
     test("Page Down goes on by a room, and Shift selects as it goes", async ({
       page,
     }) => {

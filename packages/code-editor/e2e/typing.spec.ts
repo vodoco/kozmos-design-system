@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { MISTAKES, TIGHT, WRONG, ZONE } from "../fixtures/samples";
+import { formatJson } from "../src/core";
 import {
   editor,
   FRAMEWORKS,
@@ -205,6 +206,40 @@ for (const framework of FRAMEWORKS)
       await field.focus();
       await undo(page);
       await expect(field).toHaveValue(TIGHT);
+    });
+
+    test("a limit on the length cuts no text short", async ({ page }) => {
+      await open(page, framework, { only: "limit" });
+      const { field, format } = editor(page, "limit");
+      await format.click();
+      const set = formatJson(TIGHT);
+      expect(set.length).toBeGreaterThan(TIGHT.length);
+      await expect(field).toHaveValue(set);
+      expect(await told(page, "limit", "format")).toEqual([set]);
+      await expect(field).not.toHaveAttribute("maxlength");
+    });
+
+    test("it draws in a page that lets no HTML in as text", async ({
+      page,
+    }) => {
+      const faults: string[] = [];
+      page.on("pageerror", (error) => faults.push(error.message));
+      // The editor's own work, and not the page's: the policy comes as the page does.
+      await page.addInitScript(() => {
+        const property = Object.getOwnPropertyDescriptor(
+          Element.prototype,
+          "innerHTML",
+        )!;
+        Object.defineProperty(Element.prototype, "innerHTML", {
+          ...property,
+          set() {
+            throw new TypeError("This document requires 'TrustedHTML'.");
+          },
+        });
+      });
+      await open(page, framework, { only: "plain" });
+      await expect(editor(page, "plain").field).toHaveValue(ZONE);
+      expect(faults).toEqual([]);
     });
 
     test("Format leaves a text with an error alone, and says it again", async ({

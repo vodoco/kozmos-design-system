@@ -279,6 +279,10 @@ export const KozmosCodeEditor = /* @__PURE__ */ defineComponent({
                         {
                           ...rest,
                           ...FIELD,
+                          // The browser would cut JSON short at it: a text too
+                          // long is the app's `error`.
+                          maxlength: undefined,
+                          maxLength: undefined,
                           ref: field,
                           id: fieldId,
                           class: "kozmos-reset kozmos-code-editor-field",
