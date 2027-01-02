@@ -90,7 +90,6 @@ import com.kozmos.components.routinginputgroup.KozmosRoutePoint
 import com.kozmos.components.routinginputgroup.KozmosRoutingInputGroup
 import com.kozmos.components.searchbar.KozmosSearchBar
 import com.kozmos.components.separator.KozmosSeparator
-import com.kozmos.components.surface.KozmosSurfaceStyle
 import com.kozmos.components.themeprovider.KozmosMaterialTheme
 import com.kozmos.components.userlocationmarker.KozmosUserLocationMarker
 import com.kozmos.contracts.KozmosCategoryPresentation
@@ -238,7 +237,6 @@ internal fun Wayfinding(
                 WayfindingView.Ends -> "Directions"
                 WayfindingView.Route -> "Route"
             },
-            panelSurface = if (state.view == WayfindingView.Route) KozmosSurfaceStyle.Glass else KozmosSurfaceStyle.Solid,
             panelHeader = when {
                 state.view == WayfindingView.Browse -> ({
                     Padded { KozmosSearchBar(state.query, { state = state.copy(query = it) }, onClear = { state = state.copy(query = "") }, placeholder = "Search") }

@@ -388,7 +388,11 @@ fun KozmosAdaptiveMapShell(
     panelPlacement: KozmosMapPanelPlacement = KozmosMapPanelPlacement.Start,
     collisionInsets: KozmosMapCollisionInsets = KozmosMapCollisionInsets.Zero,
     onCollisionInsetsChange: ((KozmosMapCollisionInsets) -> Unit)? = null,
-    /** What the panel sits on: solid by default, glass where the product asks for it. */
+    /**
+     * What the panel sits on: solid by default, glass where the product asks
+     * for it. Glass has no blur in Compose, so a map's names show through a
+     * sheet over them: keep a route's sheet solid (decision 363).
+     */
     panelSurface: KozmosSurfaceStyle = KozmosSurfaceStyle.Solid,
     /**
      * Where a bottom sheet may rest: collapsed (a fifth of the shell, or the

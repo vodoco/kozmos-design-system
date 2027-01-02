@@ -458,6 +458,10 @@ it now reads 9.7:1 or more. Muted text in a card of its own, a result, a route o
 or `inline` details card, stays muted: it sits on the card, which says so. The same holds on every
 glass surface, the floating cards' too (see Surface).
 
+Compose's glass has the tint and the edge but no blur, which the framework does not offer: the names
+on a map would show through a sheet beside its own words. So a route's sheet is glass on the web and
+in SwiftUI, and stays solid in Compose (decision 363).
+
 <Canvas of={Stories.GlassSheetWithBrowseCategories} />
 <Canvas of={Stories.GlassSheetWithRoutePreview} />
 <Canvas of={Stories.GlassSheetWithResults} />
