@@ -14,9 +14,9 @@ struct SDKMapScreen: View {
     /// Whether the manoeuvre card over the map is open into the itinerary.
     @State private var itineraryExpanded = false
     @State private var informationOpen = false
-    /// The shell docks its panel as a sheet on compact widths and floats it
-    /// beside the map on regular ones; the card has to match.
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    /// Where the shell has put the map and the panel: the card has to match,
+    /// in a sheet or beside the map.
+    @State private var mapLayout: KozmosAdaptiveMapLayout?
 
     /// The places a query names, on every floor.
     private var matches: [PTRPoi] {
@@ -32,9 +32,9 @@ struct SDKMapScreen: View {
                 KozmosMapInfo(
                     isOpen: $informationOpen,
                     content: SDKMapInformation.current(venue: session.building?.name),
-                    // A full browse sheet owns the compact screen. Do not put
+                    // A full browse sheet owns a phone's screen. Do not put
                     // a floating map button over its search/close controls.
-                    available: horizontalSizeClass == .regular || sheet.detent != .large,
+                    available: mapLayout?.screen == .tablet || sheet.detent != .large,
                     triggerLabel: "Map information"
                 ) {
                     KozmosAdaptiveMapShell(
@@ -47,6 +47,7 @@ struct SDKMapScreen: View {
                         // The prototype's sheet is glass; the system's default is solid.
                         panelSurface: .glass,
                         onCollisionInsetsChange: session.setChromeInsets,
+                        onLayoutChange: { mapLayout = $0 },
                         map: { SDKMapHost(widget: widget) },
                         mapStatusContent: {
                             VStack {
@@ -204,7 +205,7 @@ struct SDKMapScreen: View {
                 // The shell draws the container — background, corners, shadow
                 // and grab handle. The card's own bordered card inside it was
                 // a second container.
-                presentation: horizontalSizeClass == .regular ? .panel : .sheet,
+                presentation: mapLayout?.presentation == .side ? .panel : .sheet,
                 details: session.selectedDetails?.presentation ?? .init(),
                 supplementaryActionStates: session.actionStates,
                 onSupplementaryAction: session.perform(action:poiId:))

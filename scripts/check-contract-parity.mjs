@@ -56,7 +56,7 @@ const WEB_ONLY = new Map([
   ["MapLayoutRect", "as AdaptiveMapLayout"],
   ["MapOcclusion", "as AdaptiveMapLayout"],
   ["MapPanelPresentation", "as AdaptiveMapLayout"],
-  ["MapScreen", "as AdaptiveMapLayout: SwiftUI and Compose report no screen yet"],
+  ["MapScreen", "as AdaptiveMapLayout: SwiftUI's and Compose's shells name their own screens, beside the shell"],
 ]);
 
 /** Native types with no web counterpart, each for a stated reason. */
