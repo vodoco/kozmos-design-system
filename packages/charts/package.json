@@ -1,6 +1,6 @@
 {
   "name": "@kozmos-ds/charts",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Kozmos's charts for React and Vue: bars, lines and a donut, and charts on a MapLibre map.",
   "keywords": [
     "kozmos",

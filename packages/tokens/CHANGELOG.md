@@ -1,5 +1,52 @@
 # @kozmos-ds/tokens
 
+## 0.12.0
+
+### Minor Changes
+
+- 6f359bc: In compact density, a button's corner and its symbol follow its size. On touch, the default, every corner is 16 as it was and your symbol is drawn as you give it, and SDK parts, which stay touch at any density, do not change.
+  - **IconButton** has 10, 12 and 14 on its 28, 32 and 40. **Button**, **ToggleButton** and **SplitButton** have 12 on 32 and 14 on 40, and keep 16 on 48. At 16, a 32 one had round ends.
+  - **A symbol is no larger than its button has room for.** In compact it is at most 16 in an **IconButton** of 28 or 32 and in a **Button**, **ToggleButton** or **SplitButton** of 32, and at most 20 in one of 40. An icon from `@kozmos-ds/icons` draws itself at 24, so in a 28 button it stood 2 from the edge. A smaller one stays as it is, and you change nothing: a size you wrote for this can go.
+  - **A close** is 32 with a corner of 12, so it is 12 from the top and the side of its card, where it was 14, and the title is level with it. Dialog keeps its height; the header of a Drawer, a BottomSheet or a TourStep is 2 shorter.
+  - **SegmentedControl** at `sm` has a track of 14 and segments of 10. Its corners are the control role's now, at any density, where they were written as 16 and 12: they look the same unless your product sets that role, and then they follow it as a button's do.
+  - The 24 buttons in a Notice and a Toast have 8.
+  - At a reader's larger text, a title is level with the close beside it. At twice the size a TourStep's was 8 higher and the others' 4 lower.
+  - The corners are the density's tokens, `--density-control-radius-share-*` and `--density-icon-control-radius-share-*`, each a share of `--semantics-radius-control`, so a product that sets that role still sets every button's corner with it.
+
+- fc77a5e: The Kotlin `KozmosThemeTokens.kt` takes an app's own colours. `KozmosThemeTokenSets`, new, holds a set for the light theme and one for the dark, from a colour of `KozmosColors` to the app's, and the Compose theme provider gives it to every part. A colour given for one token reaches the tokens that name it, as an override does in the stylesheet, and the build stops when the two disagree. With none given every colour is what it was. The CSS, TypeScript and Swift files are unchanged.
+- fe8cba1: More additions product teams asked for. Each is off until you ask for it:
+  - **EmptyState:** `titleLevel` makes the title a heading of that level, from 2 to 6, for an empty state that is a page's main message ("Page not found"). A person who reads by headings finds it. It looks the same; with no `titleLevel` the title is text, as it was.
+  - **PageHeader:** `leading` is a place before the title for a client's logo or an Avatar. Its middle stays on the middle of the title's first line, whatever its height, and so do the actions. It is outside the `h1`, so the heading is the title alone and an Avatar's initials keep their own type.
+  - **DescriptionList:** `maxLines` on a DescriptionListItem holds a long value to its first lines, with a "Read more" link under it that shows the rest and "Read less" that folds it again. The link is there only where the value runs past those lines, and starts where the value does. `readMoreLabel` and `readLessLabel` are its words in your language.
+  - **MapEditToolbar** (`@kozmos-ds/react/dashboard`): `openTooltip` takes an item's id and shows its tooltip, or the reason it is unavailable, with no pointer or focus on it. `mapEditToolbarItem(toolbar, id)` is one item as a ref for a TourStep's or a Backdrop's `target`, so a tour points at it without looking in the page; while the item is in the More menu it is the More button.
+  - **Hotspot** is new: a dot on the corner of the control to press. It ripples three times as it arrives, keeps a still circle, and ripples once more when the control is hovered or focused; with motion reduced it is still. `target` takes what TourStep's `anchor` takes: an element, a ref, a virtual element or a rect. It follows the control, is drawn over a Backdrop, and never takes a press meant for the control. `visible={false}` fades it out.
+  - **TreeSelect** is new: a field that picks one item of a tree. It is Select's field, showing the path to the choice ("Healthcare › Clinic"), cut at its start when it is longer than the field. Its list is a Tree, which opens at the choice with its branch open, and the chosen row ends in Select's check, after its `meta`. `data` is Tree's, and `value`, `onValueChange`, `placeholder`, `label`, `error`, `required`, `disabled`, `readOnly` and `name` are the other fields'. Any row can be chosen, or with `leavesOnly` only a row with nothing under it.
+  - **Tokens:** `--semantics-motion-easing-in-out`, `cubic-bezier(0.42, 0, 0.58, 1)`, a curve that is the same at both ends, for what grows or fades in place. It is `SemanticsMotionEasingInOut` in TypeScript and `semanticsMotionEasingInOut` in Swift and Kotlin. Nothing that moves today changes its curve.
+  - **CategoryTile** reports a press to analytics as `category_selected`, with `categoryId`, as SwiftUI's and Compose's do. BrowseCategoriesPanel's tiles do too. An app with no `AnalyticsProvider` sends nothing.
+
+  One look changes without being asked for:
+  - **Tree:** in a `divided` tree with `rowFill="band"`, the selected row now has a mark at its start, 2 wide in the theme's colour. Its fill alone was hard to tell from an open row's (1.13:1 in the light theme). No row moves, and every other tree looks as it did.
+
+- 67e94d3: A kiosk, a screen on a stand that many people use: a size of its own, a map shell for it, and the parts it needs. None of this changes a screen of yours until you ask for it.
+  - **The `kiosk` density** is new, on ThemeProvider and DensityScope: everything Kozmos draws inside it is 1.8 times as large, its text, spaces and corners with it, for a screen read and pressed at arm's length. A map in AdaptiveMapShell or MapView keeps the page's own pixels, and the pins and overlays on it take the kiosk's size. A `100vh` of yours inside it is 1.8 windows tall: divide it by `var(--kozmos-zoom, 1)`.
+  - **A kiosk's browser** is Chrome or Edge 128, Firefox 126, or Safari 26.4, or later. Safari's zoom leaves a `rem` in `gap`, a grid's tracks and `translate` as it was, so Kozmos writes those as so many times `--kozmos-rem`, a length of `1rem` every provider sets. Yours to use as well; ThemeProvider's page says where.
+  - **AdaptiveMapShell has a kiosk's layout** in that density. Its panel is one card in the middle of the map's foot: low and 760 wide on a wide screen, 402 wide on an upright one. It is as tall as what it holds and three fifths of the map at the most, with no grip, and no turn is drawn. `screen` is `"kiosk"` there, a fourth value of `MapScreen`, so a `switch` of yours over it that names every screen needs one more case.
+  - **`columns`** on BrowseCategoriesPanel, POIResultList and POIDetailPanel lays a wide panel's tiles, places and details side by side. Left out, each is as it was.
+  - **`extra`** on MapInfo and MapInfoPanel is content of yours at the information's foot, such as a code that opens the map on a phone. On a kiosk the map beside the information is dimmed, and a press on it closes the information.
+  - **OnScreenKeyboard** is new: a keyboard drawn on the screen, for a screen that has none of its own. It types into the field you give it as a real one does: at the caret, as `input` events, and Enter is the field's own. The field keeps the focus. It has English, German, French, Spanish, Turkish, Russian and Arabic, and takes an alphabet of yours. A phone or a tablet brings its own keyboard, so this is on the web only.
+  - **SearchMatchList** is new: the few best matches under a search while someone types, each with its typed letters marked, where it is and how far. It takes the items a POIResultList takes, and keeps its room, so the keyboard under it stays where it is. On the web only, as the keyboard is.
+  - **InactivityPrompt** is new: it asks "Still there?" when nobody has touched the screen for a minute, counts twenty seconds down, and tells your screen to start over for the next person. A finger, a key or its button says someone is there. On the web only.
+
+  Dialog's and Drawer's descriptions keep their place in a page that spaces its own paragraphs out.
+
+  MapInfoPanel's close is black in a pale edge, as a place's and the assistant's are. It was a blue cross with no edge, at 24, and is at 20. Its `button_clicked` event says `outline` and `neutral`, where it said `ghost` and no emotion.
+
+### Patch Changes
+
+- 72225b8: The Kotlin `KozmosShadows.kt` now holds each elevation role's shadow layers beside its height: the colour in the light and in the dark theme, the offset and the blur, and all three layers of the map control's. They are `internal`, for Kozmos's own Compose parts, and the `Dp` heights are unchanged. The build stops when a shadow has no dark value, where it wrote the light one for both. The CSS and TypeScript files are unchanged.
+- 51c6755: The comments beside `--semantics-disabled-fill` and `--semantics-disabled-foreground`, and beside their TypeScript and Kotlin names, say what the two are for now: everything disabled, not a Button alone, and the fill of a read-only field. No value changes.
+- 7d676f3: `KozmosShadows.swift` draws the raised, floating and overlay elevations as soft as the web does: each radius is half its token's blur, 2, 4 and 8 where they were 4, 8 and 16, because SwiftUI draws a radius as a blur twice its size. `kozmosElevation(_:)` casts the shadow from the view's outline alone, not from each word and button in it. The CSS and TypeScript files are unchanged.
+
 ## 0.11.1
 
 ### Patch Changes
