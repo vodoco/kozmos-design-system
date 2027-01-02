@@ -46,6 +46,25 @@ final class KozmosCameraViewfinderTests: XCTestCase {
         }
     }
 
+    /// On a phone on its side the square is as tall as there is room for, and
+    /// the shutter stands under the card beside it, whole (GAP-655).
+    @MainActor func testOnAPhonesSideTheShutterStandsBesideTheSquare() async throws {
+        let size = CGSize(width: 740, height: 360), pixels = try await draw(camera(), size: size)
+        let hole = try XCTUnwrap(pixels.boundingBox(in: CGRect(origin: .zero, size: size), where: Self.clear), "no square")
+        XCTAssertEqual(hole.width, 310, accuracy: 0.7)
+        XCTAssertEqual(hole.midX, 370, accuracy: 0.7)
+        try await inspectAccessibility(camera().chrome.column(room: 328, beside: true).frame(width: 708)) { window in
+            let frames = accessibilityElements(window).map(\.accessibilityFrame)
+            XCTAssertEqual(frames.count, 5)
+            let (square, hint, shutter) = (frames[2], frames[3], frames[4])
+            XCTAssertEqual(shutter.size, CGSize(width: 72, height: 72))
+            XCTAssertGreaterThanOrEqual(hint.minX, square.maxX + 19)
+            XCTAssertEqual(shutter.midX, square.maxX + 19 + 90, accuracy: 0.7, "not in the middle of its column")
+            XCTAssertLessThanOrEqual(hint.maxY, shutter.minY)
+            XCTAssertLessThanOrEqual(frames[1].maxX, square.minX - 19 + 0.5, "the title meets the square")
+        }
+    }
+
     /// Taking the picture: an arc of 32 on the disc, in the scrim's colour.
     @MainActor func testBusyItTurnsAnArcOnTheDisc() async throws {
         for scheme in [ColorScheme.light, .dark] {

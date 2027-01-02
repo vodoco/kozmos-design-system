@@ -36,20 +36,25 @@ export const VIEWFINDER_FEED = { position: "absolute", inset: 0 } as const;
  *  the square's centre stands a little above the middle, whatever the card
  *  says, so a new hint never moves it under a person's aim. Where there is less it
  *  moves up to the header, then grows smaller; when even 96 is too much, all
- *  three scroll. */
-export const VIEWFINDER_CHROME = {
-  position: "relative",
-  display: "flex",
-  flexDirection: "column",
-  gap: "16px",
-  boxSizing: "border-box",
-  height: "100%",
-  overflowY: "auto",
-  paddingTop: "max(1rem, calc(env(safe-area-inset-top) + 0.5rem))",
-  paddingRight: "calc(env(safe-area-inset-right) + 1rem)",
-  paddingBottom: "calc(env(safe-area-inset-bottom) + 1rem)",
-  paddingLeft: "calc(env(safe-area-inset-left) + 1rem)",
-} as const;
+ *  three scroll. On a phone on its side, which the stylesheet tells, they stand
+ *  beside each other: the square in the middle, as tall as there is room for,
+ *  the header at its start and the card at its end, 180 wide or more each. */
+export function viewfinderFrame(size: number) {
+  return {
+    position: "relative",
+    display: "var(--kozmos-viewfinder-flow, flex)",
+    flexDirection: "column",
+    gridTemplate: `minmax(96px, 1fr) / minmax(180px, 1fr) minmax(0, ${size + 6}px) minmax(180px, 1fr)`,
+    gap: "16px",
+    boxSizing: "border-box",
+    height: "100%",
+    overflowY: "auto",
+    paddingTop: "max(1rem, calc(env(safe-area-inset-top) + 0.5rem))",
+    paddingRight: "calc(env(safe-area-inset-right) + 1rem)",
+    paddingBottom: "calc(env(safe-area-inset-bottom) + 1rem)",
+    paddingLeft: "calc(env(safe-area-inset-left) + 1rem)",
+  } as const;
+}
 
 /** The close button and the title, and the room down to the square. They and
  *  the foot stand over the dimming, so neither is dimmed with the picture. */
@@ -118,6 +123,8 @@ export const VIEWFINDER_FOOT = {
   zIndex: 1,
   flex: "none",
   marginTop: "auto",
+  // In its middle beside the square, and at the foot under it.
+  marginBottom: "var(--kozmos-viewfinder-foot, 0px)",
   gridTemplateColumns: `minmax(0, ${zoomedRem(28)})`,
   justifyContent: "center",
 } as const;

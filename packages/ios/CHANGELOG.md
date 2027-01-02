@@ -43,6 +43,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosMapStatusPill` is one line up to 416 wide** where the map has the room, as the web's. It broke at 256.
 - **A category's name has its tile's whole width** in `KozmosCategoryTile` and `KozmosBrowseCategoriesPanel`, so "Accessibility" is one
   line in the narrowest panel. It had 4 less at each side.
+- **`KozmosScannerViewfinder` and `KozmosCameraViewfinder` fit a phone on its side** (decision 362): in a box 600 wide or more and under 480
+  tall the clear square keeps its size in the middle, with the close button and title at its start and the card, and the shutter under it, at
+  its end. It shrank to 90 there, and the shutter could be off the screen. Upright nothing changes.
 - **`KozmosRoutePreviewPanel` and `KozmosRouteOptionCard` are marked "Not in the SDK yet"** (decision 357). Use them only when they are
   asked for by name: directions go from From and To (`KozmosRouteSetupPanel`) straight to the route (`KozmosRouteSummary`), and
   step-free is a button on the map (`KozmosMapControlsGroup`). Their names and behaviour are as they were.
