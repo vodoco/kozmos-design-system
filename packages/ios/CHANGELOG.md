@@ -4,7 +4,7 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 ## Unreleased — repository source
 
-Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is tagged yet.
+Native source changes on `main` after the 0.21.0 snapshot below. Nothing here is tagged yet.
 
 - **The map shell's panel stands where the screen says** (decisions 336, 337 and 349). `KozmosAdaptiveMapShell` reads its own box,
   never the device or its size class, and `panelPresentation: .auto`, which is the default, gives a sheet on every screen. An
@@ -49,6 +49,9 @@ Native source changes on `main` after the 0.20.0 snapshot below. Nothing here is
 - **`KozmosScannerViewfinder` and `KozmosCameraViewfinder` fit a phone on its side** (decision 362): in a box 600 wide or more and under 480
   tall the clear square keeps its size in the middle, with the close button and title at its start and the card, and the shutter under it, at
   its end. It shrank to 90 there, and the shutter could be off the screen. Upright nothing changes.
+
+## 0.21.0 — repository snapshot
+
 - **`KozmosRoutePreviewPanel` and `KozmosRouteOptionCard` are marked "Not in the SDK yet"** (decision 357). Use them only when they are
   asked for by name: directions go from From and To (`KozmosRouteSetupPanel`) straight to the route (`KozmosRouteSummary`), and
   step-free is a button on the map (`KozmosMapControlsGroup`). Their names and behaviour are as they were.

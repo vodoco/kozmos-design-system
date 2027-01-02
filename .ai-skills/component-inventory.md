@@ -7,14 +7,14 @@
 
 | package                        | version       |
 | ------------------------------ | ------------- |
-| `@kozmos-ds/charts`            | 0.0.0         |
+| `@kozmos-ds/charts`            | 0.1.0         |
 | `@kozmos-ds/code-editor`       | 0.0.0         |
-| `@kozmos-ds/icons`             | 0.13.0        |
-| `@kozmos-ds/product-contracts` | 0.13.0        |
-| `@kozmos-ds/react`             | 0.20.0        |
-| `@kozmos-ds/styles`            | 0.20.0        |
-| `@kozmos-ds/tokens`            | 0.11.1        |
-| `@kozmos-ds/vue`               | 0.20.0-next.0 |
+| `@kozmos-ds/icons`             | 0.13.1        |
+| `@kozmos-ds/product-contracts` | 0.14.0        |
+| `@kozmos-ds/react`             | 0.21.0        |
+| `@kozmos-ds/styles`            | 0.21.0        |
+| `@kozmos-ds/tokens`            | 0.12.0        |
+| `@kozmos-ds/vue`               | 0.21.0-next.0 |
 
 These are the public packages. All but `@kozmos-ds/vue` publish on npm's
 `latest` tag. `@kozmos-ds/vue`, Kozmos for Vue 3 on Reka UI, publishes only

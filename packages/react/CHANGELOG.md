@@ -1,5 +1,470 @@
 # @kozmos-ds/react
 
+## 0.21.0
+
+### Minor Changes
+
+- 27f48db: A code to scan, and the card that says what it opens:
+  - **QRCode** is new: a text, usually a web address, as a code to scan. `value` is the text and `label` says what the code opens, which is all a screen reader finds: one image with that name. It is black on a white tile in the dark theme and in forced colours too, never mirrored, and its squares are whole pixels of the screen. `size` is the tile, 132 unless you say, and `errorCorrection` is how much of the code can be lost: `medium` unless you say. No text draws nothing, and neither does one too long for a code, which development warns about. Kozmos makes the code itself, so your app takes no library for it. `THIRD-PARTY-NOTICES` has the licence of the one project its encoder takes two tables from.
+  - **ScanCard** is new: a QRCode with a `title` and a `description` on a pale grey card, for a place inside another card: a route to take along on a phone. The code stands beside its words, or over them with `orientation="vertical"`. In a narrow card or in large text, the words go under the code.
+
+- 3f26dab: **A place's card keeps what it says to its four corners**, in POIResultCard and so in POIResultList and POIResultGroup. The name is at the top, 4 under the number's or Featured's tab, or 12 from the top without one. The logo is in the top corner at the end, 16 from both edges, and no longer moves down for the tab. The floor, the hours and every other line after the name are at the foot, and the time is level with the last of them. Cards with a number are up to 20 shorter: 80 is now the whole card's least height, its tab included. At an enlarged text size a long time wraps, where it left the name no room. A summary now stops at two lines, as its page says and as iPhone and Android do; the web drew all of it. A badge (`result.badge`) is one or two words in every language, such as "Step-free" or "Barrierefrei": a longer one wraps in its corner and makes the card taller. Your code does not change, and `presentationStyle="legacy"` is otherwise as it was.
+- 4d0e405: A route can have stops. Give RoutingInputGroup `onEditPoint` and each point is a place in a field of its own, with its name and level in a small line over it. A circle marks the start, a smaller one a stop and a pin the end. Without it the group is as it was.
+  - **Change a place** with a press on its field. Set `editingPointId` and the field is typed in, with the places you pass in `options` under the points: what is on the way, say, and what each adds to it. The arrow keys and Enter choose one, and Escape gives up.
+  - **Add a stop** with `onAddPoint`, and take one out with `onRemovePoint`.
+  - **Move any point** with `onMovePoint`: drag its handle, press the arrow keys on it, or press it for Move up and Move down. A screen reader hears where the point went.
+  - `presentation="hosted"` draws the points alone, for a RouteSetupPanel or a sheet that is the card.
+
+  RouteSetupPanel's `onContinue` may be left out: a step that ends by itself, such as choosing a stop, then has no Continue. A wrapper that calls `RouteSetupPanelProps["onContinue"]` itself needs a check for it first.
+
+- 94b5581: **LocationPin** marks a route's points on the map with the marks RoutingInputGroup's list gives them, so the two read as one. `route="start"` is a ring in the theme's colour, `route="stop"` a smaller grey ring, both centred on their point, and `route="end"` a pin whose tip is on its point. No letters or numbers. `label` is required with it and says which point it is, in your words: "Start, Main entrance". Nothing you have changes.
+- 0a00b17: Additions product teams asked for. Each is off until you ask for it, but for one fix:
+  - **Tree:** with `metaPlacement="below"` a row's meta stands 4 under its name. It stood straight under it, so a Tag there touched the name. Such a row is 4 taller; a row with no meta is as tall as it was.
+  - **NavigationItem:** `badgeVariant="count"` or `"dot"` draws a rail item's `badge` on its icon's corner, where it was a line under the label. A count reads "3" or "99+" and never covers the icon; a dot stands for the words you give in `badge`. Both are read after the item's name.
+  - **Table:** `density="compact"` pads a cell by 8 above and below its words, not 16, so a row of one line is 36, not 52. **An app that is compact today will see this:** a Table given no `density` follows the density it is in, as a Button does, so in a compact ThemeProvider or DensityScope its rows and header get shorter. Pass `density="default"` to keep one roomy.
+  - **Rating:** `size="sm"` draws the marks for a line of small controls, each 44 to press on touch and 28 in compact density, and `thumbsUpFirst` draws thumbs up before down. The values keep their meaning, 1 down and 2 up, and the arrow keys follow the order drawn.
+  - **Dialog and Icon:** `tone` on DialogHeader says what the dialog is about: `warning`, for what may be lost, such as changes that are not saved, `critical`, `success` or `info`. The status's mark stands before the title and a tint of its colour fades out behind it, in the title's area alone. A screen reader hears "Warning", "Critical", "Success" or "Information" before the title, in your language with `toneLabel`. Icon takes `color="warning"`, the same ink.
+  - **Tree:** `checkDisabled` on an item of a `checkable` tree turns off its check alone. The row still opens and takes focus, so its rows can be reached; `disabled` closes the whole row, as before. A screen reader hears that the check is off, and no parent counts it.
+  - **ResizeHandle** is new: the edge of a side panel, dragged to resize it. Put it between the panel and your page, pass `min` and `max`, and give the panel the width it says in `onValueChange`; `onValueCommit` says it once, when the drag is done. It works by mouse, by finger and by the arrow keys, Home and End. With `collapsible` a drag past half the least width, a press or Enter puts the panel away, and a press or Enter brings it back as wide as it was.
+  - **ContextMenu:** `header` on ContextMenuContent holds the picker of what the menu acts on, a Combobox or a Select, for when several things lie under the pointer. It takes the focus as the menu opens; the down arrow goes to the first item and the up arrow back. Choosing leaves the menu open and Escape closes it. Name the menu for the one chosen with `aria-label`, and a screen reader hears the new name once. The header is outside the menu's items, where a field may stand. A menu without one is as it was.
+  - **Tree:** `actionsVisibility="always"` draws the actions of every row at rest, not only of the row under the pointer, focused or selected. Ask for it on a touch screen, where nothing hovers. Rows composed in the tree take it too, and a row's own `actionsVisibility` still wins.
+  - **List:** `marker="number"` or `"bullet"` makes it a list of words, for steps in order or things in none, in place of a framed list of rows. It takes the style of the text around it, a list may stand inside another, and `start` sets the first number. Use it in an AIMessage for an answer in steps: a screen reader hears a list of so many, where typed numbers were heard as words.
+  - **AICompanionPanel:** `actions` puts one or two buttons in the header, before the close: New conversation, say. Focus reaches them before the close, and a long title is cut short before them. Where the reader's text is large for the panel, one and a half times on a phone, they stand under the title, which is then whole.
+  - **AICompanionPanel:** `headerVariant="panel"` heads the assistant as one of your own side panels: no mark, no line under the header, and its title and close where the other panels' stand.
+  - **AICompanionPanel, AIInputBar:** `density` lets a desktop page ask the assistant for its own sizes: `"inherit"` follows the page, `"compact"` asks outright. The field, the microphone and send are then 40 in a bar 12 slimmer. The bar and the thread follow the panel. Left out, the assistant stays at touch size on any page, as before.
+  - **Button:** `variant="ai"` is for what calls the assistant. It draws AISearchButton's colours, still, as its edge and on the icon you give it, with your words in the ordinary ink. Any icon drawn in `currentColor` takes them; an image keeps its own. IconButton takes it too, and SplitButton draws one edge round both halves. A `Record` you keep of every Button variant needs a line for it.
+
+- c9c155c: The assistant says what it is doing. AIMessage takes `activity`, a few words such as "Looking through this building": they are drawn while `status` is `"streaming"` and no word of the reply is here yet, with a light in the assistant's colours passing over them, plain and still under reduced motion. From the first word the reply stands alone.
+
+  **What you'll see:** the three pulsing dots are gone, before the first word and beside the words. A streaming turn with no `activity` and no words says "Thinking", in English, so pass your own in the product's language. If you streamed an acknowledgement as the reply's first words, "Looking through this building…", pass it as `activity` instead: as words of the reply it is drawn as an answer is. In a thread, `activity` is read after "Assistant is replying", and again each time it changes.
+
+- 8ebbd78: A phone on its side, a tablet and a wide window: the map's parts fit the screen they are on.
+  - **A category's name takes its tile's whole width, and 3 past it at each side,** before it breaks. The tile kept 4 empty at each side, so "Accessibility" broke in two beside a tablet's map and on a phone 320 wide. A name in a CategoryTile can now stand on one line where it took two, and its row is then 14 shorter. In BrowseCategoriesPanel two names stand 2 apart where both are as wide as that, and further in any other row.
+  - **AdaptiveMapShell says what screen it is on.** `onLayoutChange` reports `screen`: `"phone"`, `"tablet"` or `"desktop"`, by the shell's own box, and the same value is on its element as `data-map-screen`. A phone is under 600 wide, or under 480 tall and under 1024 wide, which is one on its side. A desktop is from 1024 wide with a mouse, and from 1600 where the screen's main pointer is a finger, so a tablet on its side is a tablet. If you decide by `presentation` what a phone's map leaves out, such as Exit building or a language switcher, decide by `screen !== "phone"` instead: a tablet has a sheet now, and room at both sides of it. `MapScreen` is the type. An object of yours typed `AdaptiveMapLayoutSnapshot`, in a test for example, now needs `screen`.
+  - **MapAttribution draws the logo alone on a phone on its side**, as it does on one held upright. Where the credits' only other place is your information panel, show its button there too, or set `showCredits`. A map 600 to 1023 wide and under 480 tall is read as a phone wherever it stands, on a page too.
+  - **The panel has one place on each screen, for browse, a place, choosing the way and the route.** With `panelPresentation` unset, AdaptiveMapShell draws a sheet 353 wide, 48 from the map's start edge, on a phone on its side; a sheet 402 wide, in the middle, on a tablet either way up, with the logo resting on it as on an upright phone; and a side panel on a desktop, 416 at most. On a phone on its side the logo is in the middle of the map beside the sheet, where a button in a bottom corner does not cover it. A phone held upright looks as it did. Before, a map from 720 wide had a side panel, a tablet's among them, and a phone on its side under 720 a sheet over its whole width. `panelPresentation="side"` and `"bottom"` still ask for either at any size; if you ask for `"bottom"` while a route is set up, previewed or walked, take it away, so that the route has a desktop's panel too. `panelSizing="content"` still fits the sheet to what it holds; on a phone on its side and on a tablet the sheet has its grip then, and goes down to `collapsed` by it.
+  - **The turn stands with the route, and a desktop draws none.** A ManoeuvreCard in `topBar` is above the sheet and as wide on a phone on its side, and in the middle on a tablet. On a phone on its side a sheet pulled up takes the turn's place until it goes down again. On a desktop AdaptiveMapShell does not draw a ManoeuvreCard at all: the directions there are the route's steps, so put RouteSummary in `panelHeader` and the Itinerary in `panel`, and the steps scroll under the summary. Without them a desktop shows no directions. Any other top bar stays across the map; one that holds a ManoeuvreCard and a notice together goes as a whole there. What a panel holds with nothing in it to press, such as those steps, is a stop for a keyboard while it scrolls, so its keys can scroll it.
+  - **RouteSummary has a close for a route with no walk to end.** Where the app has no live position, as on a desktop, pass `onClose` in place of `onEndRoute`: a close stands in End's place, in the panel's corner, and `closeLabel` names it ("Close directions").
+  - **A route part first in `panelHeader` has its button 8 from the panel's corner,** as it has first in `panel`.
+  - **MapInfo opens over the map's end from 600 wide**, on a desktop, on a tablet and on a phone on its side, where it stood beside a smaller map from 1104 and covered the whole page below. The map keeps its size and AdaptiveMapShell its layout while the information is open, and at least 216 of the map stays in reach. The information covers the controls at that end until it closes, and an Escape pressed in one it covers closes it. It is not modal there; below 600 it still covers the page.
+  - **A notice in MapStatusPill takes one line where the map has room for it.** It broke at 256 at every width; it now grows to 416 (26rem) before it breaks, or to the gap between AdaptiveMapShell's bottom corners where that is less, as on an upright phone, which looks as it did.
+  - **Two ways in a RoutePreviewPanel under 381 wide share its width,** each 136 or more, where the second was cut. A phone on its side has such a panel. In a wider panel each is 224, as before.
+  - **RoutePreviewPanel's options keep their place as the panel's width changes.** In Safari they could open at the last way, with the first cut off: the list fitted for a moment before the map's panel was measured, and Safari followed its last option as it narrowed. Right to left, a list already scrolled moved on by one when it narrowed.
+  - **Back and Start are in view without a drag on a short screen.** In AdaptiveMapShell's panel, RoutePreviewPanel's buttons and RouteSetupPanel's Continue stay at the panel's edge while the part is taller than the panel, and the rest scrolls under them. RouteSetupPanel's Continue now sits in a `div` of its own.
+  - **What RouteSetupPanel says stands right under its title,** 4 below it, as one block beside the close. `description` was under the close's row, 24 below the title, and took the panel's whole width; it now wraps before the close, and a panel with one is 20 shorter.
+  - **MapInfo's button can stand in AdaptiveMapShell's own corner.** With `triggerPlacement="shell"` the shell inside MapInfo draws it under what `controlsTopEnd` holds, so Exit building stands above Information and neither covers the other. Left out, the button is over the map's top end, as before.
+  - **RoutePreviewPanel and RouteOptionCard are marked "Not in the SDK yet"** (decision 357), in React's, Vue's, SwiftUI's and Compose's docs and in the types. Use them only when they are asked for by name: directions go from From and To (RouteSetupPanel) straight to the route (RouteSummary), and step-free is a button on the map (MapControlsGroup). Their names and behaviour are as they were.
+
+- 37e430a: The swatch in ColorPicker's field is Figma's (decision 294): a 24 square with corners of 6, 10 from the field's start, filled with the colour to its one ring in Chrome, Safari and Firefox. It was 32, with the browser's own padding and edge drawing a second rectangle inside it. The text starts where it did, and the panel and its presets are drawn as before.
+
+  On touch its target is still 44, centred on it, so it now starts at the field's own edge. With a mouse it is the 24 the swatch draws.
+
+- 230345c: `ColorPicker`'s hue and opacity are Kozmos's `Slider`, and its format and palette Kozmos's `Select`. They were the browser's own controls. The hue slider's track now shows the hues and the opacity's runs from clear to the colour: no browser drew either on the old ones. The value boxes fill their row, and the opacity's box holds the number alone.
+  - On a touch device each of the four now takes a press anywhere in its 44: a slider moves and a list opens. A press outside the old controls' own 20 and 36 only gave them the focus.
+  - The hue, the saturation and the lightness hold what you choose. Eight bits a channel hold fewer colours than those have steps, so on a dark, pale or grey colour the step was read back as the one before: an arrow key left the slider where it was, a hue of 360 went to 0, and black and white lost their saturation.
+  - The sliders and lists send the analytics events those parts send, `slider_value_changed` and `select_value_changed`, beside the picker's own `color_changed`.
+  - Code that reads the panel's `<select>` or `<input type="range">` finds a button that opens a list and a `role="slider"` in their place.
+
+  `Slider` on a touch device takes a finger's press in all of its 44 in Chrome. With a button 16 under it, Chrome gave the button every press from 2 to 4 below the slider's 20.
+
+  `Select`'s value starts at its start when it is too long for its box. It was centred.
+
+- 44fac66: `ColorPicker` takes `labels`: the picker's own words in your app's language, the two sliders' names and every name a screen reader reads. One you leave out stays English. `ColorPickerLabels` is its type.
+
+  A finger that moves on `ColorPicker`'s square chooses a colour. The page took the move and scrolled.
+
+  The boxes in `ColorPicker`'s panel keep what is typed until they are left, then show the colour that stands. An emptied number box waits for a number, where it was 0 at once and the colour with it; 500 for a red is taken as 255 and stays 500 until you leave; half a hex goes, where it stayed. While half a hex is typed in the field of a picker that keeps its own colour, the panel keeps the colour there was, where it showed #135BEC. A box in focus has the ring of every other field, not the browser's.
+
+  A drag on `ColorPicker`'s square or hue sends analytics one `color_changed`, as it ends, with the colour it ends on. It sent one for every step. A choice that leaves the colour as it was sends none. `onValueChange` is called as before.
+
+- 6f359bc: In compact density, a button's corner and its symbol follow its size. On touch, the default, every corner is 16 as it was and your symbol is drawn as you give it, and SDK parts, which stay touch at any density, do not change.
+  - **IconButton** has 10, 12 and 14 on its 28, 32 and 40. **Button**, **ToggleButton** and **SplitButton** have 12 on 32 and 14 on 40, and keep 16 on 48. At 16, a 32 one had round ends.
+  - **A symbol is no larger than its button has room for.** In compact it is at most 16 in an **IconButton** of 28 or 32 and in a **Button**, **ToggleButton** or **SplitButton** of 32, and at most 20 in one of 40. An icon from `@kozmos-ds/icons` draws itself at 24, so in a 28 button it stood 2 from the edge. A smaller one stays as it is, and you change nothing: a size you wrote for this can go.
+  - **A close** is 32 with a corner of 12, so it is 12 from the top and the side of its card, where it was 14, and the title is level with it. Dialog keeps its height; the header of a Drawer, a BottomSheet or a TourStep is 2 shorter.
+  - **SegmentedControl** at `sm` has a track of 14 and segments of 10. Its corners are the control role's now, at any density, where they were written as 16 and 12: they look the same unless your product sets that role, and then they follow it as a button's do.
+  - The 24 buttons in a Notice and a Toast have 8.
+  - At a reader's larger text, a title is level with the close beside it. At twice the size a TourStep's was 8 higher and the others' 4 lower.
+  - The corners are the density's tokens, `--density-control-radius-share-*` and `--density-icon-control-radius-share-*`, each a share of `--semantics-radius-control`, so a product that sets that role still sets every button's corner with it.
+
+- 6dc9e58: A button in a card's corner is as far from the top as from the side, and the card's corner runs parallel to the button's. Every card with a close, or another button, in its top corner now has a corner of 24, its button 8 from both edges, its title level with the button, and its contents 16 in. One prop changes: RouteSummary's `onEndRoute` is optional in both layouts.
+
+  **Dialog and Drawer: your content is 16 in from the edges, not 24.** It is 16 wider, and a dialog or a drawer is shorter by about 24 and 14. A child of yours that reached the edges with `-mx-6` or `-mb-6` needs `-mx-4` or `-mb-4`.
+  - **Dialog, Drawer and BottomSheet** had a corner of 20. The close was 24 in on a Dialog and 16 in on a Drawer. A BottomSheet's was at the sheet's very edge, its cross out of the middle of its target; its title now sits beside it, so the sheet is 19 shorter. Without a close, a title starts where it does with one.
+  - **POIDetailPanel** on a card of its own (`inline` and `panel`) had a corner of 16, and its close was 16 in with the name above it. In the map shell's sheet it is as it was.
+  - **WayfindingCard** had a corner of 20, and **RouteSetupPanel** and **RouteSummary** on a card of their own had their button 16 in or in the middle of the side. Hosted, they are as they were.
+  - **RouteSummary's estimate layout** draws End only when you pass `onEndRoute`, which is now optional; an app that passes it keeps it. It is a rounded square of 48 in the middle of the card's height, 8 from the top, the foot and the side, and the card is 16 shorter with it. It was a circle of 44 at the top.
+  - **SaveLocationCard**'s contents are 16 in, not 20, with the note's button in the corner.
+  - **TourStep** had a corner of 16.
+
+- c1c8875: Everything disabled is drawn in one grey and never faded, every read-only field is grey, and Rating's stars are easier to press. No prop changes. Three to look for in your own screens:
+  - **Rating's stars are 44 apart, under a mouse as on touch.** Each star to choose is a target of 44 by 44 with the star, still 24, in its middle, so five are 220 wide and 44 tall; under a mouse they were 136 by 24. Where a longer scale has less room than it needs, ten stars on a phone, they go on to a second row. A read-only rating is as it was, and so are the thumbs.
+  - **A read-only field is filled grey**, the disabled field's fill, with its value in full ink: Input, PasswordInput, Textarea, NumberInput, OTPInput, Search, Combobox, MultiSelect, ChipInput, ColorPicker and the date and time fields. It was white, as a field you can type in is. SearchBar stays white.
+  - **A disabled part shows no colour of its own.** A chosen Checkbox, Radio, Switch, Chip, ToggleButton or day was a pale blue; it is grey. A chip or a tile with a category's or an emotion's colour is grey too.
+
+  What a disabled part is drawn with: the fill, the words and the icons of a disabled Button, `--semantics-disabled-fill` and `--semantics-disabled-foreground`, with the subtle border. A field keeps its own border. If you theme those two tokens, the controls follow. A few parts take the grey beside them, from the background and foreground scales: a chosen segment, a switch that is on, a radio's dot, a slider's range and ring, a lone disabled tab, and a ToggleButton that is not pressed. By part:
+  - **Fields:** Textarea and Select were white at half strength; they are filled grey as the others are. A field's label and the message under it stay as they are, as before. A colour field's swatch shows its colour in full.
+  - **Checkbox, Radio, their cards and tiles, and RouteOptionCard:** not chosen, no fill and a pale edge; chosen, filled grey.
+  - **Switch:** pale off, a step darker on.
+  - **SegmentedControl:** the chosen segment is a step darker than its track.
+  - **NumberInput:** its two steppers take the field's fill, so a mixed number's are white and a disabled or read-only one's grey.
+  - **Calendar, DatePicker and DateRangePicker:** a month arrow that works is in full ink, with the hover fill under a mouse, and one at its limit is grey; both were grey, the second faded; a disabled calendar's days are grey, the chosen one filled grey.
+  - **Listbox, Menu, Tabs, Tree, NavigationItem, Slider, FileUpload, LanguageSwitcher, CategoryTile, LocationPin and a POIResultCard that cannot be chosen:** grey words and icons at full strength, a menu row's shortcut too. A logo or a photo in one is still dimmed.
+
+  In Windows' high contrast mode, which keeps only the system's own colours, everything disabled is the system's grey.
+
+  A stylesheet of yours that undid the old fading, `disabled:opacity-100` on a Kozmos control, does nothing now and can go.
+
+- 647815c: **FileUpload's events no longer carry a file's name.** `files_selected` sends how many files were
+  chosen, in `count`, and `file_removed` sends nothing with it. Both sent the names, in `names` and
+  `name`, and a file's name can be personal ("Passport, A. Person.pdf"). The events themselves, and
+  what `onFileSelect` and `onFilesChange` give your app, are as they were. An app that counted on the
+  names takes them from its own callback.
+- 5243369: Lists, notices and navigation look as Figma draws them, and on a phone as the phones' own do. No prop changes. Four to look for in your own screens:
+  - **A toast is at the bottom on a phone.** Under 640 wide a toast stood along the top; it stands along the bottom, 16 from both sides and from the safe area, and rises from below. The newest is the lowest. Over a bottom bar it covers the bar while it shows: lift it with the Toaster's `style`, `{ bottom: 64 }` over a BottomNavigation.
+  - **A dialog's buttons are a row on a phone too.** `DialogFooter` stacked them full width under 640; they stand in a row at the end, and stack only when their labels do not fit. `layout="stacked"` is as it was.
+  - **Tabs fill the width on a phone.** Under 640 a TabsList that fits is as wide as its space, its tabs one width. Beside another control in a flex row it is as wide as its tabs, as before. A display class of your own on the list, `grid`, still wins.
+  - **A Timeline's dots are plain.** Each event has a blue dot of 10 and no ring round it, a line of 2 between the dots, its time at 14, its title at 16 and its description at 14, on lines of 20, 24 and 20. An event is shorter by about 14. Right to left the dots and the line are at the right: they stood at the left, away from the words.
+
+  The rest are smaller:
+  - Pagination's words, numbers and chevrons are the default ink, not the theme's. The current page is as it was, white with a blue edge and number, and turns grey under the pointer as the others do.
+  - An Alert's title is 14 medium on a line of 20, not 16. Its icon is 16, whatever size it is given, 8 before the words, and on the middle of the title's line.
+  - An Accordion's title is 14, not the size of the page's text, over an answer in the muted ink. Its chevron is muted too. A disabled or loading title is grey; a disabled one looked like the others.
+  - A compact Tree's rows are 44 on touch, as the default's are. Under a mouse they are 32, as they were. PageUp and PageDown, and a virtualised tree's room, go by the rows' real height; on touch they counted rows of 44 as 40.
+  - A Stepper's lines are 2 thick with round ends.
+  - A Breadcrumb's names stand 8 from the chevrons at every width; it was 6 under 640 and 10 from there.
+  - The chevron of a menu row that opens another menu stands 8 clear of the words. In the widest row it touched them.
+  - Toasts shown together stand 8 apart; they touched. What shows round a toast takes a press.
+
+  In Windows' high contrast mode a Timeline's dots and line and a Stepper's lines are drawn; they were lost with their fill.
+
+- 27d385f: **A long name in a list takes up to three lines** in Listbox, Combobox, MultiSelect and RoutingInputGroup's places (decision 352), then ends in "…". It was cut at one. What stands at the row's end, a time or a distance, stays there. A word wider than its line ends in "…" on that line, and the words after it follow. Rows whose names fit on one line are as they were. A list with long names is taller, up to its own `max-height`, where it scrolls as before.
+- f040c94: AdaptiveMapShell's logo and credits never move (decision 296). They stand centred at the bottom of the map, or just above the sheet and move with it, in the same box with and without controls and messages. Every control keeps its own place too, as if there were no logo. A status, a toast or a route notice in the `status` slot is drawn over the logo and credits instead of raising them, and on a narrow map, where the two bottom corners leave them no room, the corners are drawn over them, where the credits stood above the corners. What is on top takes the press, on touch too. A keyboard still reaches a covered credit's link: while its focus is in the credits, a status moves off them, and they are drawn in front of a control. Beside a side panel the credits have the map's whole width, so controls no longer cut their line or make it scroll. A press beside what they draw is the map's: their empty row took it before. On a phone the credits belong in the Information panel, as they have since decision 246; `showCredits` is unchanged. `onLayoutChange`'s `occlusions` lists the same rectangles, and `attribution` now spans the map's width, under the `status` and `controls` that reach it; the camera's padding is what it was without a status.
+- fe8cba1: More additions product teams asked for. Each is off until you ask for it:
+  - **EmptyState:** `titleLevel` makes the title a heading of that level, from 2 to 6, for an empty state that is a page's main message ("Page not found"). A person who reads by headings finds it. It looks the same; with no `titleLevel` the title is text, as it was.
+  - **PageHeader:** `leading` is a place before the title for a client's logo or an Avatar. Its middle stays on the middle of the title's first line, whatever its height, and so do the actions. It is outside the `h1`, so the heading is the title alone and an Avatar's initials keep their own type.
+  - **DescriptionList:** `maxLines` on a DescriptionListItem holds a long value to its first lines, with a "Read more" link under it that shows the rest and "Read less" that folds it again. The link is there only where the value runs past those lines, and starts where the value does. `readMoreLabel` and `readLessLabel` are its words in your language.
+  - **MapEditToolbar** (`@kozmos-ds/react/dashboard`): `openTooltip` takes an item's id and shows its tooltip, or the reason it is unavailable, with no pointer or focus on it. `mapEditToolbarItem(toolbar, id)` is one item as a ref for a TourStep's or a Backdrop's `target`, so a tour points at it without looking in the page; while the item is in the More menu it is the More button.
+  - **Hotspot** is new: a dot on the corner of the control to press. It ripples three times as it arrives, keeps a still circle, and ripples once more when the control is hovered or focused; with motion reduced it is still. `target` takes what TourStep's `anchor` takes: an element, a ref, a virtual element or a rect. It follows the control, is drawn over a Backdrop, and never takes a press meant for the control. `visible={false}` fades it out.
+  - **TreeSelect** is new: a field that picks one item of a tree. It is Select's field, showing the path to the choice ("Healthcare › Clinic"), cut at its start when it is longer than the field. Its list is a Tree, which opens at the choice with its branch open, and the chosen row ends in Select's check, after its `meta`. `data` is Tree's, and `value`, `onValueChange`, `placeholder`, `label`, `error`, `required`, `disabled`, `readOnly` and `name` are the other fields'. Any row can be chosen, or with `leavesOnly` only a row with nothing under it.
+  - **Tokens:** `--semantics-motion-easing-in-out`, `cubic-bezier(0.42, 0, 0.58, 1)`, a curve that is the same at both ends, for what grows or fades in place. It is `SemanticsMotionEasingInOut` in TypeScript and `semanticsMotionEasingInOut` in Swift and Kotlin. Nothing that moves today changes its curve.
+  - **CategoryTile** reports a press to analytics as `category_selected`, with `categoryId`, as SwiftUI's and Compose's do. BrowseCategoriesPanel's tiles do too. An app with no `AnalyticsProvider` sends nothing.
+
+  One look changes without being asked for:
+  - **Tree:** in a `divided` tree with `rowFill="band"`, the selected row now has a mark at its start, 2 wide in the theme's colour. Its fill alone was hard to tell from an open row's (1.13:1 in the light theme). No row moves, and every other tree looks as it did.
+
+- 67e94d3: A kiosk, a screen on a stand that many people use: a size of its own, a map shell for it, and the parts it needs. None of this changes a screen of yours until you ask for it.
+  - **The `kiosk` density** is new, on ThemeProvider and DensityScope: everything Kozmos draws inside it is 1.8 times as large, its text, spaces and corners with it, for a screen read and pressed at arm's length. A map in AdaptiveMapShell or MapView keeps the page's own pixels, and the pins and overlays on it take the kiosk's size. A `100vh` of yours inside it is 1.8 windows tall: divide it by `var(--kozmos-zoom, 1)`.
+  - **A kiosk's browser** is Chrome or Edge 128, Firefox 126, or Safari 26.4, or later. Safari's zoom leaves a `rem` in `gap`, a grid's tracks and `translate` as it was, so Kozmos writes those as so many times `--kozmos-rem`, a length of `1rem` every provider sets. Yours to use as well; ThemeProvider's page says where.
+  - **AdaptiveMapShell has a kiosk's layout** in that density. Its panel is one card in the middle of the map's foot: low and 760 wide on a wide screen, 402 wide on an upright one. It is as tall as what it holds and three fifths of the map at the most, with no grip, and no turn is drawn. `screen` is `"kiosk"` there, a fourth value of `MapScreen`, so a `switch` of yours over it that names every screen needs one more case.
+  - **`columns`** on BrowseCategoriesPanel, POIResultList and POIDetailPanel lays a wide panel's tiles, places and details side by side. Left out, each is as it was.
+  - **`extra`** on MapInfo and MapInfoPanel is content of yours at the information's foot, such as a code that opens the map on a phone. On a kiosk the map beside the information is dimmed, and a press on it closes the information.
+  - **OnScreenKeyboard** is new: a keyboard drawn on the screen, for a screen that has none of its own. It types into the field you give it as a real one does: at the caret, as `input` events, and Enter is the field's own. The field keeps the focus. It has English, German, French, Spanish, Turkish, Russian and Arabic, and takes an alphabet of yours. A phone or a tablet brings its own keyboard, so this is on the web only.
+  - **SearchMatchList** is new: the few best matches under a search while someone types, each with its typed letters marked, where it is and how far. It takes the items a POIResultList takes, and keeps its room, so the keyboard under it stays where it is. On the web only, as the keyboard is.
+  - **InactivityPrompt** is new: it asks "Still there?" when nobody has touched the screen for a minute, counts twenty seconds down, and tells your screen to start over for the next person. A finger, a key or its button says someone is there. On the web only.
+
+  Dialog's and Drawer's descriptions keep their place in a page that spaces its own paragraphs out.
+
+  MapInfoPanel's close is black in a pale edge, as a place's and the assistant's are. It was a blue cross with no edge, at 24, and is at 20. Its `button_clicked` event says `outline` and `neutral`, where it said `ghost` and no emotion.
+
+- 0a60a4e: Parts for an app a person installs and checks equipment with. Each is new or off until you ask for it:
+  - **LocationPin:** `status` marks a thing with a state, not a search result: a disc in the tone of `neutral`, `success`, `alert` or `danger`, each with a glyph of its own, its centre on the point. `icon` is drawn in place of the glyph. `label` is required with it and says the state in words. With `selected` it is the numbered pin, with its `number` where it has one. The type of a pin with a `status` is `LocationPinStatusProps`; `LocationPinProps` is what it was.
+  - **LocationPinMove** is new: where a thing stood before it was moved. It draws a dashed ring on the old point and a dashed line to the new one, where its pin stands. `from` and `to` are the two points in pixels, as your map projects them, and `label` names the ring.
+  - **SignalMeter** is new: how strongly a thing is heard now, on a bar that fills from 0 to 100. `tone` colours it, `reading` stands over it in a Tag, running its own way on a right-to-left page, and `description` under it in muted words. A screen reader finds one meter that says one sentence, `valueText`, and isn't told each time the reading changes. With motion reduced, by the system or by DesignConfigProvider, the bar is still.
+  - **MapHeaderScrim** is new: a blur of the map behind the words at its top, 180 tall and fading out below, with no tint and no edge. Put it over the map and under the words. With transparency reduced, by the system or by DesignConfigProvider, it is a plain fade of surface 0. Write on it in the text ink: muted and theme-coloured words don't reach 4.5:1 on a blur.
+  - **CompletionBurst** is new: the moment a long piece of work is done. A tick, or the `icon` you give, stands on a disc in the success colours, and sparks fly out from it once, in 0.46 seconds, and stay where they land. A new `key` plays it again. With motion reduced it is still from the start. It is decoration, so your own words say what is done.
+  - **ScannerViewfinder** is new: what is drawn over a camera while a person scans a code. Your picture is dimmed but for a clear square 250 wide, under a close button and a title, with a card for your hint and one way on without the camera. Pass `detected` when your scanner has read a code, and the square turns green with a tick. It never opens the camera and never reads a code: your app does both.
+  - **CameraViewfinder** is new: the same frame for taking a photo, with a clear square 326 wide, a card for your hint and a shutter 72 across with your words under it. Pass `busy` while your app takes the picture: an arc turns on the shutter, it keeps focus and hears no second press. It never opens the camera and never takes the picture.
+
+- d36c397: **Breaking for icons drawn by name:** POIDetailPanel takes the icons its places use, `icons`, as POIResultCard takes `hostActionIcons` (decision 290). It draws a host action's, a service's, a group item's and a tag's `iconName` only from the components you give it; a name with no component draws no icon, and its label stands alone. It looked every name up by itself, which put all of Kozmos's icons in any app that showed a place: with its dependencies the panel is 19.6 KB gzip now, and was 41.6. Pass the icons your places use:
+  - before: `<POIDetailPanel details={details} />`
+  - after: `<POIDetailPanel details={details} icons={{ wifi: Wifi, "map-01": Map01 }} />`, the components from `@kozmos-ds/icons`.
+
+  An app whose places name no icon, or whose items carry an `iconUrl` that loads, changes nothing. A summary fact's icon still comes from its `kind`, and `Icon`'s `name` is unchanged. SwiftUI and Compose still draw `iconName` by themselves.
+
+- 70f48c5: Places and the map look as Figma draws them, and as the phones' own do. SaveLocationCard gains four props for its words, and FloorSelector's stepper is deprecated. Five to look for in your own screens:
+  - **At the top of the map shell's panel, a close is in the panel's corner.** POIDetailPanel in its `sheet` presentation, and a hosted RouteSetupPanel and RouteSummary, start at the panel's very top: the button is 8 from the top and the side and the words 16 down. On a sheet the button is beside the grip, not under it. It holds for a part that is first in the panel, under no `panelHeader`; anywhere else the parts are as they were. RouteSetupPanel and RouteSummary measure from the 16 you give their sides. On a card under 352 wide, three buttons stand under the grip and the name comes down level with them.
+  - **The map shell's panel has a corner of 24.** It was 20.
+  - **A place's other buttons are black on a subtle edge, not grey.** Go is the one coloured button. This holds for POIDetailPanel's header and actions, a result's actions, the gallery's arrows, RouteSetupPanel's close and SaveLocationCard's Remove Location, which were blue, and a Button with `variant="outline" emotion="neutral"` in POICard's `actions`. Your neutral Buttons elsewhere are as they were.
+  - **A pin's name is outlined words.** `externalLabel` was drawn on a white pill with an edge and a shadow. It is 12 medium on one line, outlined in the background colour, as the map's own names are.
+  - **POICard is as tall as Figma's.** Its picture is 140, not 192, its words and actions are 16 from the edges, not 24, and its subtitle is regular. The name's letters are no longer drawn closer.
+
+  FloorSelector's `compact-stepper` is deprecated, with `previousFloorLabel` and `nextFloorLabel`: use `variant="collapsible"`. It draws as it did.
+
+  SaveLocationCard takes `saveLabel`, `removeLabel`, `routeLabel` and `editNoteLabel`, which keep the English words when they are left out.
+
+  The rest are smaller:
+  - FloorSelector's lists draw their levels in black, not the theme's colour, 4 apart; under the pointer a level is on the hover grey, where its words turned a darker blue. The level tile no longer stands 2 lower than its box where it is a page's own child.
+  - MapAttribution's credits are 11 on a line of 14, not 10 on 12.
+  - A place's card leaves 16 under whatever is last. It left 8 under a message, 24 under pictures, and 20 more under a restriction, services or pictures when `details` held no section. Pictures are 20 from the section after them, as sections are from each other, not 28.
+  - MapInfoPanel's credits are 8 apart. They touched, and each may be a link.
+  - RouteSetupPanel's close has an X of 20, as POIDetailPanel's, not 24.
+  - MapControlsGroup keeps its controls at the end, whatever their widths.
+  - Opening hours have a chevron of 16 at the end of their row, which turns as they open, not the browser's triangle at the start. In Safari the row is 44 tall, as elsewhere; it was 68.
+  - CategoryField's default count says "1 place", not "1 places".
+  - SaveLocationCard's title is drawn with the letters' own spacing.
+  - Right to left, CategoryField's room at its sides, CategoryTile's count and POICard's words mirror.
+  - In Windows' high contrast mode a pin's name stands on the system's background, and a disabled one is the system's grey.
+
+- 69adc27: An open POIResultGroup scrolls inside itself: Show more turns into Hide, in its place, and the members scroll between the group's top and it, so a search that finds 250 places of one name is folded from anywhere in them (decision 293). There is no new prop and nothing to turn on. A closed group, and a group with nothing to fold, are drawn as before.
+  - **As tall as there is room for:** an open group is at most as tall as what its list scrolls in shows, or the window where the page scrolls the list, and follows it when that changes. One that needs less takes less. Where one whole member and Hide do not fit together, it is as tall as it needs, as before.
+  - **It opens and closes in one movement, on the standard motion:** its height, and the list bringing its top into view. Pressed again on the way, it turns back. Its members stay drawn until it has closed. Only the list's own scroller moves, a scroll of the product's or the visitor's on the way has the list, and with reduced motion, or a duration scale of 0, it jumps. When the product holds `expanded`, it moves once the prop has changed.
+  - **At its last member the scroll goes on to the list,** so the next group is reached without Hide.
+  - **In AdaptiveMapShell's sheet Hide stays in view at every detent,** the peek included where it shows that much of the content, and the same member stays at the group's top as the sheet moves. Below the tallest detent the list cannot scroll, so there the members give way to Hide, down to less than one. A drag on the group is the sheet's below the tallest detent; at it, a drag down scrolls the group back, then the list, and only then pulls the sheet.
+  - **By keyboard, Escape goes from a member to Hide,** which says so (`aria-keyshortcuts`). A dialog around the list keeps its own Escape.
+  - **A selected result comes into view in its group,** and the group in the list. A group and a selected result both stay clear of what the list's scroller says a bar covers, with `scroll-padding`.
+
+- 6bc2e40: The routes and the assistant draw what the design system's own rules say. No prop changes.
+  - **RouteSummary's Start** is a Button like every other: 44 tall, a corner of 16, words of 14 medium, no shadow. It was a pill of 48 with words of 16 semibold, so a card with a Start is 4 shorter. A label of two lines no longer meets the button's edge.
+  - **WayfindingInputRow's swap** is a rounded square, as every icon button is. It was a circle.
+  - **AICompanionPanel's close, RoutePreviewPanel's Back and WayfindingCard's close** are black in the pale edge, as a place's buttons are, so the one button in colour is the one that goes on. The first was grey, the second blue, and WayfindingCard's a blue X of 16 with no edge; it is 20 now.
+  - **RoutingInputGroup's marks** each stand in the middle of their own field, and the lines between them fill what is left. The pin stood 13 below its field's middle, and further with every stop, so a card with stops is shorter.
+  - **RouteLocationField's field** stays where it is when Clear search or Cancel appears. It moved down by 24. The two are drawn on the label's line, and each still takes a press 44 tall.
+  - **The line over a Combobox's `popupActions`** is straight to its ends. It bent down with the row's corners.
+  - **DirectionStep** and **DynamicIsland** cast no shadow.
+  - **A disabled AISearchButton** is grey all over, and its ring stands still. The ring kept its colours and kept turning.
+  - **A disabled AIInputBar** takes the disabled roles, `--semantics-disabled-fill` and `--semantics-disabled-foreground`, in its field, its hint and its microphone, so a theme that sets them reaches these too. Their greys are the same.
+  - **RouteOptionCard's warning** starts at the start right to left. It stood at the far side of the card.
+  - **In forced colours** a plain RouteProgressRail, a ManoeuvreCard on the theme's fill, WayfindingInputRow's fields, a DynamicIsland, a UserMessage, a streaming answer's dots and an AISearchButton have a line. They were drawn by a fill alone, which forced colours take away. AIInputBar's field and AICompanionPanel no longer have a second box round them there while nothing in them is focused.
+
+- f8be37d: SaveLocationCard's disc is the page's background in a thin Border / Subtle ring (decision 295), so it follows a product's theme. It was white, or black at half strength in the dark theme, in a ring of black or white at an alpha. A saved place's disc keeps its theme fill, in the same ring.
+- 5c2da21: A left or right Drawer never covers the whole page. At least 48 of the page stays beside it, at every width, density and text size, and a press there closes it, unless your `onInteractOutside` keeps it open. On a phone 360 wide the drawer is 312; it was 360, with nothing to press beside it.
+
+  It is a `max-width`, so it also holds a `w-*` class or an inline `width` of your own on a narrow window, and takes nothing from a wider drawer on a wide one. A `max-w-*` class of your own replaces it. Top and bottom drawers, BottomSheet and an inline drawer are as they were.
+
+- 890bab8: **Breaking default:** AdaptiveMapShell's side panel opens at the start, no longer at the end (decision 297): the left in English, the right in a right-to-left page, as Pointr's web SDK opens its search, results and place details. To keep the panel where it was, pass `panelPlacement="end"`. An app that already passes `panelPlacement` sees no change, and neither does a bottom sheet, which spans the map. What the shell places against the panel changes sides with it: the `controls` column stands at the end beside a side panel, as it does over a sheet, and the camera's padding for the panel moves to the start's edge. With two regions around a vertical hinge, the panel takes the start one. The top start is now the panel's, so the Exit building recipe goes to `controlsTopEnd`, above the map's information, and the search goes inside the panel.
+- 87c0ba3: The small parts look as they do in Figma, and as SwiftUI's and Compose's do. No prop changes. Three to look for in your own screens:
+  - **ToggleButton is as tall as a Button of its size:** 44 at every size on touch and 32, 40 and 48 in compact density, where it was 32, 36 and 40 in both. A toolbar of them is taller by the difference. A height of your own smaller than that no longer shrinks one, as it does not a Button; a larger one still holds. Its words stand 12, 16 and 24 from its sides by size; they stood 8, 12 and 12.
+  - **ToggleButton has a grey fill at rest.** With none it read as plain words on a phone, where nothing hovers it. An `outline` one keeps the page's fill, with the subtle border and no shadow.
+  - **Link is underlined at rest**, not only under a mouse: its colour alone did not tell it from the words round it. Under the pointer the line is heavier. The line stops at the last word of an `external` link, before the icon, whatever the font. Where a list of links should have none, `className="no-underline"` takes it off.
+
+  And by part:
+  - **SplitButton:** its menu half is 44 wide on touch, a full target, where it was 32; compact is 32 as it was. One line parts the halves in every variant, in the words' colour at 32%. The shadow under the whole is gone.
+  - **Chip:** the pale border of every other container, not a field's darker one. A `brand` chip at rest takes the theme's own steps, 0 for its fill, 200 for its border and 700 for its words, so in dark it is a deep blue where it was near black.
+  - **Badge:** the counter on a `secondary` badge has a pill that shows, the page's colour on the badge's grey. In light it was the same grey as the badge.
+  - **Avatar:** initials are 14 medium on a darker grey, `background/200`; they were 16 regular on `background/100`. A small one keeps 12.
+  - **Skeleton:** a band of light passes across it, as on the phones, where the whole of it faded in and out. It stands still under reduced motion, as before.
+
+  In Windows' high contrast mode, which draws no fill of the page's own, a ToggleButton and a Skeleton are outlined, a Progress bar shows how much is done, and a pressed ToggleButton, a chosen Chip and a chosen segment are the system's highlight. None of them showed there.
+
+- 1190977: **ChipInput's events no longer carry what was typed.** `entry_added` and `entry_removed` are still
+  sent, one for each entry, without the entry in `value`: a list someone types is often e-mail
+  addresses. What `onValueChange` gives your app is as it was. SearchBar's `search_initiated` still
+  carries the words searched for, in `query`, and its page now says so.
+- a06430f: What stands inside a field stands evenly in it.
+  - **Chips in a MultiSelect and a ChipInput** have the same room on every side: 8 in a field of 44, 6 in a compact one. They stood 9 from its side and 6 from its top.
+  - **A Chip's remove** is 12 from its words, as in Figma. It was 22, so a chip to remove is 10 narrower and more of them fit a row.
+  - **ColorPicker's presets** are rounded squares of 32 with a corner of 8, as the swatch in its field is one. They drew as circles, or as ovals where the panel was wide. The first stands on the panel's start edge and the last column on its end.
+  - **ColorPicker's numbers** are in the middle of their boxes. The browser's own up and down buttons no longer take room beside them; the arrow keys still step a number.
+  - **A Slider's label** is as far from its thumb as any field's label is from its field. A Slider is as tall as its thumb, 20: it took 8 under a mouse, where the thumb touched the label, and 44 on touch, where it stood 18 away. On touch its target is still 44, drawn by nothing and reaching past it. A layout that counted on those heights moves by the difference.
+
+### Patch Changes
+
+- 450c63a: The stylesheet is half a kilobyte smaller, compressed. Eight copies of a BottomSheet's title rule, which no browser could read, are gone. A sheet's hidden title no longer takes the padding of a shown one.
+- 6b671be: A Button with an outline or on glass is as wide as a filled one: its line stands inside the padding, as on the iPhone, on Android and in Figma. It was 2 wider. A SplitButton with an outline is as wide as a filled one too.
+- d472fbc: AIInputBar is as narrow as the row or the grid column it is in. Its field asks for twenty characters' width, and the bar could not be narrower than that: in a narrow grid column it stood out at the side, by 65 px in Firefox with a wide font. Where the bar has room it draws the same picture.
+- 727dbd8: A tap above or below the words in the assistant's bar reaches its field (GAP-575). AIInputBar's field was as tall as its line, 20, inside a pill 44 tall, so a finger on the pill over or under the words focused nothing in Safari and Firefox, and a mouse nothing in any browser. The field is the pill's full height now, over its padding and its edges, as SearchBar's is; its words stand where they did, a taller line grows the pill as before, and the bar draws the same picture.
+- 973795c: AIMessageList keeps the reader's place as older turns are added above it, at
+  the very top of the thread too, where no browser did, and in Safari anywhere
+  in it. A product that loads history as the reader scrolls up adds the turns
+  and does nothing about the scroll position; one that restored the position
+  itself should stop doing so. An earlier turn growing, or a "loading" row going,
+  moves nothing the reader reads either. A visitor's old message in history
+  taller than the thread was is no longer taken for one just sent. With
+  `followLatest={false}` the thread still scrolls nothing.
+- f7abd4f: A pointer over the button of a read-only field shows again in light: its grey was the field's own, so Input's copy, toggle and edit and PasswordInput's reveal showed nothing. It is the next grey there now. Dark is as it was. CodeBlock's copy mark is grey, and dark under a pointer, as Figma and both phones draw it. It was blue.
+- 936ec55: Calendar, DatePicker and DateRangePicker keep focus on the month button that was pressed. It was lost with every press, so a second press from the keyboard did nothing. At the last month, where the button turns off, focus goes to the day. The month's new name is now said to a screen reader too.
+- b96641a: In compact density, SegmentedControl is 36, 40 or 48 tall by its size, OTPInput's boxes are 40, Rating's options and BottomSheet's close are 32, and so is a row of Checkbox, RadioGroup or Switch. They kept their touch sizes there. On touch, the default, nothing changes.
+- c8b3a13: The eight Dashboard modules' framework-free rules move into modules beside them, `src/dashboard/recipes`, which `@kozmos-ds/vue/dashboard` builds its own from, so the two run one implementation: how the page is covered and given back, a rating checked and written out, a value carried into another type, a week's hours read and stepped, which of the toolbar's items fit and where its arrow keys go, which properties a search finds and under what, and an image's file, web address, frame and object URL. Nothing changes for a product: every export of `@kozmos-ds/react/dashboard` is as before, `dist/dashboard/index.d.ts` and the main entry's `dist/index.d.ts`, `kozmos-react.mjs` and `style.css` are byte-identical to the build before the move (cmp), and the modules' tests pass unchanged. The published files gain eight modules under `dist/esm/dashboard/recipes/`.
+- fa652e8: A direction's symbol has no circle behind it. In RouteSummary's estimate layout the transport icon, and in DirectionStep the arrow, are drawn straight on the card, 24 in the theme's primary colour. The words beside them start 8 nearer. No card changes height, and no prop changes.
+
+  **RouteSummary draws an `svg` in `transportModeIcon` at 24, whatever size class it has.** An icon you pass at `h-5 w-5` grows from 20 to 24, so pass it with no size of its own. A background you gave the icon to show on the grey circle now shows on the card.
+
+- 1ef80c0: DynamicIsland says its new state to a screen reader: it is a polite live region, and the content that comes in is said as the island grows. Words that change in place, a distance counting down, are not. An app that says its turns with NavigationAnnouncer passes `aria-live="off"`.
+- 63ee6b3: FileUpload gives focus to the next file in its list as one is removed, and to the drop area after the last. It was lost with the row.
+- 8a112ce: AdaptiveMapShell's bottom sheet, fitted to its content, mounts at the height it rests at. It was drawn too tall for a frame, then settled: by 28 with AICompanionPanel under the grip, by 16 with a list there or with AICompanionPanel and no grip. The shell read the content in the padding of its first layout and read it again only a task later, once the grip had taken that padding's place; now it reads it again before the browser paints. So it does when the detent, the detents on offer, the panel's side or a device's safe areas change.
+
+  A sheet that offers only `collapsed` and `content`, over content a few pixels taller than the collapsed sheet, now comes to rest with its grip. It went back and forth between the two heights, its grip coming and going, for as long as it was open.
+
+- bf1a87b: Three faults of the guidance parts, none of which moves a card drawn with the whole stylesheet:
+  - **ManoeuvreCard** keeps its width in a page whose browser or build drops `@scope`. Its instruction row was 16 wide there, a letter to a line, and took the small card's sizes (GAP-582).
+  - **RouteSummary**, **RouteSetupPanel** and **SaveLocationCard**, straight after another of them, keep the 16 over their first row in such a page (GAP-583).
+  - **RouteSummary** with `destination` no longer writes the estimate's props (`etaText`, `state`, its labels and its icon) on its element when it is given them too (GAP-584).
+
+- 8de4436: A part keeps its own spacing in a page that spaces its elements out. Where your page said `p { margin: 20px }`, `h3 { margin: 1em 0 }` or `ul { padding-left: 2rem; list-style: disc }`, the titles, lines and lists these parts draw themselves moved, or took your bullets:
+  - **Core:** Accordion, Alert, Breadcrumb, Card, Checkbox, Dialog, Drawer, EmptyState, FileUpload, List, Pagination, Switch, Timeline and Toast.
+  - **Product / SDK:** ActionCard, AIMessage, DirectionStep, FeedbackCard, LanguageSwitcher, MapInfoPanel, POIResultCard and RoutePreviewPanel, and the parts made with these.
+
+  What you put in a part still takes your page's spacing, a class of your own on a part still wins over the part's, and on a page with no such rules nothing moves.
+
+- 3a75195: LanguageSwitcher hands focus to the map when a product takes it away with its list open, as a map that shows the switcher on a wide layout only does when its window narrows into the phone's. The list closed, but focus was lost to the page.
+- 0b35bfe: MapAttribution's credits line scrolls sideways only. Firefox lays the line out a pixel taller than its box, so it could be scrolled up and down by that pixel, in React and in Vue, and an accessibility check read credits with no link in them as a scroller no keyboard could reach. It draws as it did, and credits longer than their space still scroll sideways and are still a Tab stop.
+- 329c107: AdaptiveMapShell's sheet and a finger, put right in four places. There is no new prop.
+  - **On an iPhone, and in Firefox, the sheet's list scrolls once the sheet has grown.** The shell asked for a `touch-action` only Chromium knows, and the others kept the one before it, which held the list still: only a sheet that started at its tallest detent could be scrolled by a finger.
+  - **A drag down is read off what is under the finger.** At the tallest detent anything in the content that scrolls, a box of the product's own included, is scrolled back first, then the content, and only then is the sheet pulled. Below it a drag is the sheet's, in such a box too, where Chromium scrolled the box instead. A box that scrolls sideways still does, at every detent.
+  - **The grip pulls the sheet however far its content has scrolled,** as the header does.
+  - **A menu or a dialog the content draws outside the sheet** no longer moves the sheet when it is dragged.
+
+- c4796cb: The map shell's sheet holds a 44 tap target on its grip under a finger (a coarse pointer), its look unchanged, by the ruling of 29 Nov that every control does: the grip took a press only in its own row, 16 tall. The target is 44 square around the grip. It ends 4 under the row, where the panel's first control may start, and so begins 24 above the sheet, over the map: a press or a drag that starts there is the grip's, not the map's. A credit's link that stands there, over a sheet with nothing beside the credits, keeps its own press. A mouse finds the grip where it did.
+- ca0563b: PaginationPrevious and PaginationNext no longer take `size`: a step is as tall as the page links beside it. An app that passed one can take it out; TypeScript names the line.
+- b2f552d: **POICard:** its badges stand 12 under the subtitle, as on iPhone and Android; they stood 6 under it. A Tag beside a Badge keeps its own height, on the row's middle line, where it was stretched to the Badge's. A card with badges is 6 taller.
+- 9f24416: POIDetailPanel leaves 16 under its last line when a place has no actions, facts or body (GAP-546). The level line or the description was the card's last row and stood on its edge, and on the side panel's in AdaptiveMapShell.
+- 4f19e14: PropertyField's remove button keeps its size in a narrow panel (`dashboard.css`). Beside a wide editor it gave its width to it: 42 of its 44 in a panel of 480, and 24 in one of 280, too narrow to touch and with its icon off its middle. The editor takes the room that is left.
+
+  `dashboard.css` also loses `.kozmos-key-value-mixed`, which nothing drew.
+
+- 5600610: Under a mouse, three controls that drew no hover now draw the quiet buttons':
+  the hover fill, by its role, in both themes. AISearchButton draws it on the
+  disc inside its ring, and SaveLocationCard's note button as any quiet button
+  does. CategoryTile draws it on its icon's square, wherever on the tile the
+  pointer is, and a selected tile keeps its edge, its ring and its tint. A finger
+  draws none, and at rest each looks as it did.
+- a7ddb7f: The routing parts are easier to reach, by finger and by keyboard. None of these four moves a part or changes its look; what the same parts look like now is in `routes-and-the-assistant-look.md`.
+  - **RoutingInputGroup's fields take a press in 44,** where they took one in the 40 they are drawn: each stands in a `<label class="kozmos-routing-field">` that reaches 2 above and below it, as WayfindingInputRow's does. A product that styles the group by its markup finds the label between a field's row and its field, after the row's mark.
+  - **Their wash is `--kozmos-field-wash` and, in focus, `--kozmos-field-wash-focus`,** so a theme that sets them moves these fields too. The same black and white at an alpha were also written on the fields, over them.
+  - **RoutePreviewPanel brings an option the keyboard reaches whole into view.** One that showed in part stayed cut off. A press leaves the list where it is.
+  - **A page whose direction changes while it is open keeps the right item in Safari:** RoutePreviewPanel's options start again from the first, and POIMediaGallery keeps its photo. Safari went to the far end of both, and the gallery reported the change.
+
+- b99799f: The map controls' and overlays' framework-free rules move into the package's shared `recipes` module, which `@kozmos-ds/vue` builds its own MapControlButton, MapControlsGroup, MapOverlay, MapStatusPill, FloorSelector, LanguageSwitcher and POICard from, so the two run one implementation (Vue SDK S2): the control's classes and variant, the group's location state, labels and icons, the overlay's positions, widths and insets and its stack's scroll mark (`recipes/scrolls-mark.ts`, which `useScrollsMark` now runs), the status pill's tone, mark and live region, FloorSelector's level order, marks and classes, LanguageSwitcher's state and when a choice is a request, and POICard's classes. Nothing changes for a product: every export is as before, `dist/index.d.ts`, `index.d.mts` and `index.d.cts`, `style.css` and `dashboard.css` are byte-identical to the base's (cmp), and the parts' tests pass unchanged. The published files gain `dist/esm/recipes/` modules for each.
+- 366d8fd: SearchBar's, AISearchButton's, CategoryTile's, CategoryField's, BrowseCategoriesPanel's and SaveLocationCard's framework-free rules move into the package's shared `recipes` module, which `@kozmos-ds/vue` builds its own six parts from, so the two run one implementation (Vue SDK S3): the bar's classes, when its clear is inert and the row a trailing control shares with it (`recipes/search-row.ts`, which CategoryField's row draws too); the assistant button's ring, disc and mark; the tile's square, counter and label rule for CJK names; the field's classes, name and count words; the panel's header, tiles' box, grid and empty state (`recipes/panel-status-box.ts`, which RoutePreviewPanel draws too); and the saved card's classes and words. One public default changes its form, not its words: `CategoryField`'s `countLabel` defaults to the named function `defaultCategoryFieldCountLabel` from the recipe (`` (count) => `${count} places` ``) where it was the same arrow written inline. Nothing else changes for a product: every export is as before, `dist/index.d.ts`, `index.d.mts` and `index.d.cts`, `style.css`, `dashboard.css` and `reset.css` are byte-identical to the base's (cmp), and the parts' tests pass unchanged. The published files gain `dist/esm/recipes/` modules for each.
+
+  `@kozmos-ds/tokens` is named with no release: its check data (`src/contrast-contract.json`, which its tarball does not carry) points at AISearchButton's recipe.
+
+- 40a8d83: POIResultCard's, POIResultGroup's, POIResultList's and POIMediaGallery's framework-free rules move into the package's shared `recipes` module, which `@kozmos-ds/vue` builds its own four parts from, so the two run one implementation (Vue SDK S4): the card's ids, tabs, band words, described-by list, location words, attributes and classes; the group's shown count and classes; the list's group test, what it holds and the reveal of its selected result (`revealPOIResult`); the gallery's bounded index, alignment, nearest photo, keys, strip watch and failure name; and the live status line's rules (`recipes/live-status.ts`, which `utils/live-status.tsx` now draws from). One public default changes its form, not its words: `POIResultGroup`'s `showMoreLabel` defaults to the named function `defaultPOIResultGroupShowMoreLabel` from the recipe (`` (hidden) => `Show ${hidden} more` ``) where it was the same arrow written inline, so the button still reads "Show N more" with no `showMoreLabel` or an undefined one. Nothing else changes for a product: every export is as before, `dist/index.d.ts`, `index.d.mts` and `index.d.cts`, `style.css`, `dashboard.css` and `reset.css` are byte-identical to the base's (cmp), and the parts' tests pass unchanged, with one more that holds the group's default words given no `showMoreLabel` or an undefined one. The published files gain `dist/esm/recipes/` modules for the five (`live-status`, `poi-result-card`, `poi-result-group`, `poi-result-list` and `poi-media-gallery`).
+- 2615f2f: POIDetailPanel's, MapInfoPanel's, MapInfo's and ClientAppBanner's framework-free rules move into the package's shared `recipes` module, which `@kozmos-ds/vue` builds its own four parts from, so the two run one implementation (Vue SDK S5): the place card's classes, the Button each action wears and what it says as it waits or cannot go, what its body holds, which pictures it draws and how its strip shows a focused action; the information panel's classes and links, the width from which it sits beside the map, and who keeps the focus and the Escape; the banner's classes, its app's initial and its icon's name. Nothing changes for a product: every export is as before, `dist/index.d.ts`, `index.d.mts` and `index.d.cts`, `style.css` and `dashboard.css` are byte-identical to the build before the move (cmp), and the parts' tests pass unchanged. The published files gain `dist/esm/recipes/` modules for the three (`poi-detail-panel`, `map-info-panel` and `client-app-banner`).
+- 333383e: WayfindingCard's and its input row's, RoutingInputGroup's, RouteLocationField's, RouteSetupPanel's, RouteOptionCard's and RoutePreviewPanel's framework-free rules move into the package's shared `recipes` module, which `@kozmos-ds/vue` builds its own seven parts from, so the two run one implementation (Vue SDK S6): each part's classes and the look of its close and back buttons; how a route's points are named and which of them can be removed; which places a search offers and what it says while it waits, fails or finds none; and which route Continue goes on with. The move changes nothing for a product: every export is as before, and the parts' tests passed unchanged. What these parts do better since is in `route-fields-and-options-in-reach.md`, and how they look now in `routes-and-the-assistant-look.md`. The published files gain `dist/esm/recipes/` modules for the six (`wayfinding-card`, `routing-input-group`, `route-location-field`, `route-setup-panel`, `route-option-card` and `route-preview-panel`).
+- c00a6a5: DirectionStep's, Itinerary's, ManoeuvreCard's, RouteProgressRail's, RouteSummary's and ArrivalPanel's framework-free rules move into the package's shared `recipes` module, which `@kozmos-ds/vue` builds its own parts from, so the two run one implementation (Vue SDK S7): the directions there are and a step's distance and time on one line; which step of an itinerary is the current one; what a manoeuvre card is filled with, how many lines its instruction takes, what it says and where focus goes as it opens and closes; where the visitor is on the rail, which waypoints it draws, what it says and when its figure walks; and every class and place the six draw. The move changes nothing for a product: every export is as before, `dist/index.d.ts`, `index.d.mts` and `index.d.cts`, `style.css` and `dashboard.css` were byte-identical to the build before it (cmp), and the parts' tests passed unchanged. What is fixed in these parts besides is `guidance-cards-hold-without-scope.md`'s. The published files gain `dist/esm/recipes/` modules for the six (`direction-step`, `itinerary`, `manoeuvre-card`, `route-progress-rail`, `route-summary` and `arrival-panel`).
+- d2ef73c: AIMessage's, AIMessageList's, AIInputBar's and AICompanionPanel's framework-free rules move into the package's shared `recipes` module, which `@kozmos-ds/vue` builds its own four parts from, so the two run one implementation (Vue SDK S8): the bubble's and its dots' classes; the thread's classes and how it keeps the reader's place, its sends, its question held in view and its jump to latest (decisions 259, 261 and 262); the input bar's classes and what a spoken conversation draws, is named and says in each state (decision 22); the panel's classes and its close's look, where focus goes as it opens and closes, and what it covers made inert. Nothing changes for a product: every export is as before, `dist/index.d.ts`, `index.d.mts` and `index.d.cts`, `style.css` and `dashboard.css` are byte-identical to the build before the move (cmp), and the parts' tests pass unchanged. The published files gain `dist/esm/recipes/` modules for the four (`ai-message`, `ai-message-list`, `ai-input-bar` and `ai-companion-panel`).
+- 5a0ee07: AdaptiveMapShell's framework-free rules move into the package's shared `recipes` module (`recipes/adaptive-map-shell.ts`), which `@kozmos-ds/vue` builds its own map shell from, so the two run one implementation (Vue SDK S9): the detents and their heights, what the shell measures and when, where everything it places goes and what gives way, the insets and occlusions it reports, the sheet's drag, flick and keys, how it follows the on-screen keyboard, and each part's classes, attributes and styles. Nothing changes for a product: every export is as before, `dist/index.d.ts`, `index.d.mts` and `index.d.cts` are byte-identical to the base's (cmp), and the shell's tests pass unchanged. The published files gain `dist/esm/recipes/adaptive-map-shell.mjs`.
+- 754a432: **Select:** a value longer than its field is cut 8 before the arrow, which keeps its size. It was squeezed from 16 to about 10, with the words against it. A value that fits looks as it did.
+- 2c1210c: `Slider` in error outlines its track in the danger colour, beside the red range and the thumb's red ring. A ring as tall as the thumb stood round the whole slider, and the track's own line stayed grey. A disabled slider in error is the disabled greys.
+
+  `ColorPicker`'s colour square stands 12 over the hue, as every other part of the panel does. 5 more of an empty line stood under it. A grey from a preset, a typed hex or your own value keeps the hue of the colour before it, so raising the saturation brings that colour back. It went to red until the hue had been moved once.
+
+- 7b9b04d: Small faults are fixed. No prop is added or taken away, and two things look different at rest: an empty date or time, and a SplitButton without a fill.
+  - **DatePicker, DateRangePicker and TimePicker** write an empty field's "dd/mm/yyyy" in the hint's grey, as every other field does. It was the value's black. A date typed in part is in full ink, and the grey follows a value your code sets and a form's reset.
+  - **Combobox** opens on every option when it holds a choice, with the choice marked and in view. It opened on that choice alone, until its text was cleared. The click that brings the focus selects the choice's name, as Tab does, so the first letter typed replaces it; it was added to the name. A second click puts the caret, and words the visitor typed are never selected.
+  - **Listbox and MultiSelect** keep the list's room, 12, over the first row and under the last one when the arrow keys, Home or End reach it. The row stood on the list's edge.
+  - **MapEditToolbar** fits its items again when its field appears, goes or changes size. They ran past the end of the bar.
+  - **RadioGroup** is named by its `label`, so a screen reader says which question it asks. Your own `aria-label` or `aria-labelledby` still wins.
+  - **Dialog, Drawer, BottomSheet, Popover, Tooltip, Select, Menu and its submenus, and ContextMenu** no longer fade, zoom or slide, opening or closing, when the visitor asks for less motion, by the system's setting or `DesignConfigProvider`'s.
+  - **FeedbackCard**'s thanks no longer fade and grow in for that visitor either.
+  - **IconButton and FloatingActionButton** show their spinner in the icon's place while `isLoading`, 16 in the middle of a button that keeps its size, in a browser without `@scope` too. It stood beside the icon, both off the middle. A **Button** keeps its spinner before its words.
+  - **Breadcrumb** draws the `separator` you give it between the names, where a `BreadcrumbSeparator` has no children of its own. It was never drawn, and was written on the `nav` as an attribute.
+  - **SplitButton**, `ghost` or `link`, has a thin pale edge round the pair. It had no fill and no edge, so the line between its halves stood alone. It is no larger, and the other variants are as they were.
+  - **SplitButton**'s inner line, on a disabled `outline`, is as light as on every other variant. It was as dark as the button's edge, so the halves read as two buttons.
+  - **SplitButton**'s menu half, on a compact `outline`, is 32 wide as on every other variant. It was 33.
+  - **NumberInput**'s focus ring is whole. It ran under the two steppers and was cut at both sides.
+  - **FileUpload**'s hint, its size limit or your `emptyDescription`, is read with the drop area.
+  - **ImageField** keeps a picked image's URL until the image leaves `value`. It gave it back as Remove was pressed, so an image you kept, to ask first or to undo, showed broken. Focus moves on only once the image has left, never after a removal you refused or from what the visitor has gone on to.
+  - **POIDetailPanel** draws no empty band for a child that is `false`, as in `{open && <Hours />}`.
+  - **A small Button** (`size="sm"`) takes a press 44 wide on touch, however short its words. It is drawn as it was, and in a compact `DensityScope` the target is still the button's own box.
+  - **In forced colours** (Windows' high contrast), a filled Button has an edge, where its words stood alone, and SearchBar is one box, ringed when focused.
+
+- 8c86723: A selectable `Table`'s checkbox stands 16 before its row's first words at any width. The column of checkboxes took a share of the table's spare width, so the words started 35 after the box in a narrow table and 171 in a wide one. A width you give the cell, by a `w-` class or a style, still wins. Right to left, the box is 16 in from the table's edge, where it was at the edge, and a column's header starts where its words start.
+
+  A side `NavigationItem`'s words start beside its icon right to left. They stood at the row's far end.
+
+  A `Button` of `size="icon"` shows its spinner in its icon's place while `isLoading`, as `IconButton` does. The two stood side by side, both off the middle.
+
+  A disabled row that would open another menu, `MenuSubTrigger` or `ContextMenuSubTrigger`, is drawn in the disabled grey, as every other disabled row is, and takes no pointer. It was drawn as a row that works.
+
+  A `Toast` has 24 on every side of what it holds, its line of 1 in it, as in Figma and on the phones: it is 2 less tall, and its action and its cross stand 1 nearer its end. The cross of `ToastClose` is the muted grey of every other close, `foreground/400`; it was half of the ink. `disabled`, it takes no press.
+
+  A `Tree` row with actions is as tall as the rows beside it. With small `IconButton`s, 44 each, in `renderActions`, it was 56 where the others were 40, or 44 on touch; it is 44 now. On touch such buttons stand 44 apart, as on the phones, where they were 60; the first one's target begins where what stands before it ends, and the last one's ends where the row does. An action of 28 stands where it did.
+
+  A row that opens another menu, `MenuSubTrigger` or `ContextMenuSubTrigger`, has white words while it is chosen and while its menu is open, as every other chosen row has. They stayed black on the blue, 3.7 to 1.
+
+- d118e70: Toast sends `toast_shown` to your analytics once as each toast appears, with no properties and none of its words. It was in the list of events and was never sent.
+- 628ddfb: **RoutePreviewPanel** shows two ways side by side in a narrow panel. Under 381 wide, each takes half the row and is no narrower than 136, where the second was cut at the panel's edge with nothing after it. One way, three or more, and a wider panel are as they were.
+- 5d720f5: **Combobox, Listbox and MultiSelect: Arrow Up with no row marked goes to the last one.** It went to
+  the one before it, in a Combobox that lists only commands.
+- b0010ef: Parts whose web drawing differed from iPhone's and Android's by mistake now look the same. No prop changes. Three to look for in your own screens:
+  - **Button's label wraps.** A label with no room for one line wraps inside the button, its lines centred, and the button grows. It ran past both ends. In a row the button still keeps its one line while there is room. Its 44 is now a least height, so a class of yours that made a Button shorter with `h-*` needs `min-h-0` too. IconButton keeps its square.
+  - **WayfindingCard pads 16, not 24.**
+  - **A rail's first item is 24 below the top of the Sidebar, not 40.** `inset="flush"` and the expanded sidebar are as they were.
+
+  The rest are small:
+  - SegmentedControl is 52 tall, or 56 at `lg`, with a line round it, and its chosen segment has no shadow. It was 54.
+  - Two lines of a Checkbox's, Radio's or Switch's label, or a Label's, are 20 apart. They were 14 apart and nearly touched.
+  - Combobox and MultiSelect open 6 below their field, as DatePicker does. It was 4.
+  - Select's chevron has the colour of every other field's.
+  - DateRangePicker's dates are regular, not medium. One drawn open, or opened by your code, shows one month on a phone; it showed two.
+  - ColorPicker's value is in the field's own face, not monospaced, and Hue and Opacity are named as fields are.
+  - ImageCropper draws the line round its frame.
+  - A neutral Counter shows in the dark theme, where it was the page's colour.
+  - An Avatar crops a photo that is not square. It squashed it.
+  - A Progress bar's fill ends round.
+  - A Toast's close is in its row, centred at the end. It was in the corner. A toast with no close ends as far in as it starts.
+  - An EmptyState has the same room below its last piece as above its first.
+  - An Accordion's title of two lines starts at the start. It was centred.
+  - A ListItem's mark is level with its title when the row has more lines.
+  - A Navbar has no shadow under its line, and a Sidebar's footer no line over it.
+  - A Stepper's lines run through the middle of its circles.
+  - A linked map credit is underlined.
+  - A DialogTitle is 18, as DrawerTitle is, not 20, and SearchBar's words are 14, as every field's are, not 15.
+  - A MetaStrip with labels is 64 tall, not 68.
+  - A POIDetailPanel that ends with its facts leaves 16 below them.
+  - A link under text starts where the text does: POIDetailPanel's Read more, TourStep's dismiss link and OpeningHoursEditor's reset. Their words were 12 or 16 in. A short word still has a target 44 wide.
+  - A selected POIResultCard in the legacy look, and a chosen RouteOptionCard, have an edge 2 wide in the theme's colour, with no pale ring round it.
+  - MapControlsGroup's location control draws the spinner alone while it finds the visitor. The arrow stood beside it. Its label's letters are whole: a g lost its tail.
+  - A DirectionStep's distance line is 12, not 14.
+  - WayfindingInputRow's swap button is RoutingInputGroup's grey in the dark theme, and RoutingInputGroup's dots are one ring each.
+  - AISearchButton's ring starts red at the right, not at the top.
+
+- Updated dependencies [3f26dab]
+- Updated dependencies [4d0e405]
+- Updated dependencies [450c63a]
+- Updated dependencies [0a00b17]
+- Updated dependencies [6b671be]
+- Updated dependencies [727dbd8]
+- Updated dependencies [c9c155c]
+- Updated dependencies [8ebbd78]
+- Updated dependencies [f7abd4f]
+- Updated dependencies [37e430a]
+- Updated dependencies [230345c]
+- Updated dependencies [44fac66]
+- Updated dependencies [6f359bc]
+- Updated dependencies [b96641a]
+- Updated dependencies [fc77a5e]
+- Updated dependencies [72225b8]
+- Updated dependencies [6dc9e58]
+- Updated dependencies [fa652e8]
+- Updated dependencies [c1c8875]
+- Updated dependencies [51c6755]
+- Updated dependencies [bf1a87b]
+- Updated dependencies [6cd597f]
+- Updated dependencies [8de4436]
+- Updated dependencies [5243369]
+- Updated dependencies [27d385f]
+- Updated dependencies [0b35bfe]
+- Updated dependencies [f040c94]
+- Updated dependencies [c4796cb]
+- Updated dependencies [fe8cba1]
+- Updated dependencies [67e94d3]
+- Updated dependencies [0a60a4e]
+- Updated dependencies [b2f552d]
+- Updated dependencies [9f24416]
+- Updated dependencies [70f48c5]
+- Updated dependencies [4f19e14]
+- Updated dependencies [5600610]
+- Updated dependencies [69adc27]
+- Updated dependencies [a7ddb7f]
+- Updated dependencies [6bc2e40]
+- Updated dependencies [f8be37d]
+- Updated dependencies [366d8fd]
+- Updated dependencies [5c2da21]
+- Updated dependencies [2c1210c]
+- Updated dependencies [7b9b04d]
+- Updated dependencies [87c0ba3]
+- Updated dependencies [8c86723]
+- Updated dependencies [7d676f3]
+- Updated dependencies [b0010ef]
+- Updated dependencies [a06430f]
+  - @kozmos-ds/styles@0.21.0
+  - @kozmos-ds/product-contracts@0.14.0
+  - @kozmos-ds/tokens@0.12.0
+  - @kozmos-ds/icons@0.13.1
+
 ## 0.20.0
 
 ### Minor Changes
