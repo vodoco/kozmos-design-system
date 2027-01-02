@@ -1,4 +1,4 @@
-import { Meta, Story, Canvas, Source } from '@storybook/blocks';
+import { Meta, Canvas, Source } from "@storybook/blocks";
 import * as NumberInputStories from './NumberInput.stories';
 
 <Meta of={NumberInputStories} />
@@ -130,9 +130,7 @@ after the value, as `unitLabel` when you give one ("metres") and as written when
 It lies at the field's end, so it is on the left in a right-to-left page, and the text keeps
 clear of it at any length.
 
-<Canvas>
-  <Story of={NumberInputStories.WithUnit} />
-</Canvas>
+<Canvas of={NumberInputStories.WithUnit} />
 
 <PlatformSnippets
     react={`

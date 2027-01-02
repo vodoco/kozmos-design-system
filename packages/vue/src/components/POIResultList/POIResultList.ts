@@ -24,9 +24,9 @@ import {
   POI_RESULT_LIST_CLASS,
   POI_RESULT_LIST_COUNT_CLASS,
   POI_RESULT_LIST_HEADER_CLASS,
-  POI_RESULT_LIST_ITEMS_CLASS,
   poiResultListEmptyClasses,
   poiResultListHolds,
+  poiResultListItems,
   poiResultListRevealTarget,
   revealPOIResult,
 } from "#kozmos-recipes";
@@ -131,6 +131,13 @@ export const KozmosPOIResultList = defineComponent({
     },
     /** Number every result, grouped or not, with its `result.resultIndex`. */
     numbered: { type: Boolean, default: undefined },
+    /**
+     * How many results stand side by side, in a list wide enough for them: 2
+     * on a wide kiosk's card, say. They read across, then down. A list with
+     * less room, or larger text, draws one under another, and a group always
+     * takes the whole row.
+     */
+    columns: { type: Number as PropType<1 | 2>, default: 1 },
     /** Forward the SDK presentation to standalone results and groups. */
     presentationStyle: {
       type: String as PropType<KozmosPOIResultPresentationStyle>,
@@ -276,7 +283,7 @@ export const KozmosPOIResultList = defineComponent({
       } else {
         results = h(
           "ul",
-          { class: POI_RESULT_LIST_ITEMS_CLASS },
+          poiResultListItems(props.columns),
           props.items.map((entry) => {
             if (isGroup(entry))
               return h("li", { "data-result-group": entry.id, key: entry.id }, [

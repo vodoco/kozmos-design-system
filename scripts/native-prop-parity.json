@@ -201,12 +201,16 @@
       "KozmosTheme": "React's compatibility name for DesignConfigProvider (`KozmosTheme(props)` renders `<DesignConfigProvider {...props} />`), which is compared under that name",
       "MapEditToolbar": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "MenuPortal": "Radix's portal, which renders its content into another DOM node (`container`); a native presents its own window or overlay",
+      "InactivityPrompt": "asks at a screen that many people use, a kiosk's, whether someone is still there: a phone or a tablet is one person's own, so decision 354 builds it on the web alone (React and Vue)",
+      "OnScreenKeyboard": "a keyboard drawn on a screen that has none, a kiosk's: a phone or a tablet brings its own, so decision 354 builds it on the web alone (React and Vue)",
+      "SearchMatchList": "the matches over a kiosk's keyboard: decision 354 builds a kiosk's parts on the web alone (React and Vue)",
       "OpeningHoursEditor": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "PopoverTrigger": "React's opener, Radix's wrapper round the caller's own control: on SwiftUI the view `.kozmosPopover(isPresented:)` modifies is the anchor, and the caller's own control sets `isPresented` and takes its own `.disabled()`",
       "PropertyField": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "PropertyPicker": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "RatingEditor": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "ResizeHandle": "a panel's edge dragged on a wide screen: React and Vue build it first, and whether an iPad's or a tablet's side panel takes one is GAP-530's to say",
+      "ScanCard": "a code to scan with its words, for a kiosk: decision 354 builds the kiosk's parts on the web alone (React and Vue), a decided exception to decision 70",
       "ToastProvider": {
         "why": "SwiftUI has no toaster: KozmosToast is one toast the caller presents (`isPresented`), with no queue a product adds toasts to, no region and no limit, so nothing compares React's ToastProvider (GAP-167 says SwiftUI still has no `toast()`)",
         "row": "GAP-464"
@@ -241,12 +245,16 @@
       "MapEditToolbar": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "MenuPortal": "Radix's portal, which renders its content into another DOM node (`container`); a native presents its own window or overlay",
       "MenuTrigger": "React's opener, Radix's wrapper round the caller's own control: KozmosMenu opens from `expanded`, which the caller's own control sets, and that control takes its own `enabled`",
+      "InactivityPrompt": "asks at a screen that many people use, a kiosk's, whether someone is still there: a phone or a tablet is one person's own, so decision 354 builds it on the web alone (React and Vue)",
+      "OnScreenKeyboard": "a keyboard drawn on a screen that has none, a kiosk's: a phone or a tablet brings its own, so decision 354 builds it on the web alone (React and Vue)",
+      "SearchMatchList": "the matches over a kiosk's keyboard: decision 354 builds a kiosk's parts on the web alone (React and Vue)",
       "OpeningHoursEditor": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "PopoverTrigger": "React's opener, Radix's wrapper round the caller's own control: KozmosPopover opens from `isExpanded`, which the caller's own control sets, and that control takes its own `enabled`",
       "PropertyField": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "PropertyPicker": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "RatingEditor": "a Cloud Dashboard module: decision 88 builds Dashboard modules on the web alone (React, Vue and Figma), a decided exception to decision 70",
       "ResizeHandle": "a panel's edge dragged on a wide screen: React and Vue build it first, and whether an iPad's or a tablet's side panel takes one is GAP-530's to say",
+      "ScanCard": "a code to scan with its words, for a kiosk: decision 354 builds the kiosk's parts on the web alone (React and Vue), a decided exception to decision 70",
       "TooltipTrigger": "React's anchor, Radix's wrapper round the caller's own control: KozmosTooltip's `content` is the anchor itself, the caller's own, with its own `enabled`"
     }
   },
@@ -2794,6 +2802,14 @@
     },
     {
       "part": "MapInfo",
+      "prop": "extra",
+      "platform": ["ios", "android"],
+      "kind": "decided",
+      "decision": 354,
+      "why": "Decision 354, the owner's ruling of 1 Jan: what a kiosk needs is built for the web alone, React and Vue, and this slot is where a kiosk's map hands itself to the visitor's phone. An app on a phone has nothing to hand over."
+    },
+    {
+      "part": "MapInfo",
       "prop": "onOpenChange",
       "platform": "ios",
       "kind": "idiom",
@@ -2815,6 +2831,30 @@
       "kind": "idiom",
       "alias": "isOpen",
       "why": "Compose's `isOpen` is the panel's open state, with onOpenChange."
+    },
+    {
+      "part": "MapInfo",
+      "prop": "triggerPlacement",
+      "platform": "ios",
+      "kind": "gap",
+      "row": "GAP-557",
+      "why": "SwiftUI's MapInfo draws its button over the map's top end alone: it cannot stand in KozmosAdaptiveMapShell's own corner, under Exit building."
+    },
+    {
+      "part": "MapInfo",
+      "prop": "triggerPlacement",
+      "platform": "android",
+      "kind": "gap",
+      "row": "GAP-557",
+      "why": "Compose's MapInfo draws its button over the map's top end alone: it cannot stand in KozmosAdaptiveMapShell's own corner, under Exit building."
+    },
+    {
+      "part": "MapInfoPanel",
+      "prop": "extra",
+      "platform": ["ios", "android"],
+      "kind": "decided",
+      "decision": 354,
+      "why": "Decision 354, the owner's ruling of 1 Jan: what a kiosk needs is built for the web alone, React and Vue, and this slot is where a kiosk's map hands itself to the visitor's phone. An app on a phone has nothing to hand over."
     },
     {
       "part": "MapInfoPanel",
@@ -4240,6 +4280,22 @@
       "kind": "idiom",
       "alias": "isDisabled",
       "why": "SwiftUI's `isDisabled` draws the card disabled and takes no tap."
+    },
+    {
+      "part": "RouteSummary",
+      "prop": "closeLabel",
+      "platform": ["ios", "android"],
+      "kind": "decided",
+      "decision": 338,
+      "why": "The name of the close `onClose` draws. Decision 338 draws a desktop's whole route in one panel, on the web alone, and a desktop often has no live position: RouteSummary's close is for that, where there is no walk to end. A phone walks the route, and its summary ends it with End."
+    },
+    {
+      "part": "RouteSummary",
+      "prop": "onClose",
+      "platform": ["ios", "android"],
+      "kind": "decided",
+      "decision": 338,
+      "why": "Decision 338 draws a desktop's whole route in one panel, on the web alone, and a desktop often has no live position: RouteSummary's close is for that, where there is no walk to end. A phone walks the route, and its summary ends it with End."
     },
     {
       "part": "RoutingInputGroup",
@@ -6576,6 +6632,30 @@
       "kind": "idiom",
       "alias": "expanded",
       "why": "`expanded: Binding<Bool>` holds the list open or closed, as SwiftUI's KozmosCombobox takes it."
+    },
+    {
+      "part": "BrowseCategoriesPanel",
+      "prop": "columns",
+      "platform": ["ios", "android"],
+      "kind": "decided",
+      "decision": 354,
+      "why": "Decision 354: a kiosk's parts are the web's alone, React and Vue. `columns` stands more than four tiles across in its wide card (decision 353)."
+    },
+    {
+      "part": "POIResultList",
+      "prop": "columns",
+      "platform": ["ios", "android"],
+      "kind": "decided",
+      "decision": 354,
+      "why": "Decision 354: a kiosk's parts are the web's alone, React and Vue. `columns` stands two results side by side in its wide card (decision 353)."
+    },
+    {
+      "part": "POIDetailPanel",
+      "prop": "columns",
+      "platform": ["ios", "android"],
+      "kind": "decided",
+      "decision": 354,
+      "why": "Decision 354: a kiosk's parts are the web's alone, React and Vue. `columns` stands a place's details beside it in the wide card (decision 353)."
     }
   ]
 }

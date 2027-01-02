@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../../components/DocumentationControls";
 import * as MapEditToolbarStories from "./MapEditToolbar.stories";
 import { PlatformSnippets } from "../../components/PlatformSnippets";
@@ -11,9 +11,7 @@ Pointr Cloud's map edit toolbar (CLOUD-UI-005): one part for its seven geometry 
 
 The card is 60 tall, with padding 6 and 8, a corner of 16 and the map controls' lift (decisions 139 and 151). Each item is 56 wide and 48 tall, a 24 icon over an 11/14 label. A tool is a ToggleButton, pressed while it is chosen; an action is a ghost Button. The product decides which items each mode shows, and passes them as data: the toolbar draws them and reports what is pressed.
 
-<Canvas>
-  <Story of={MapEditToolbarStories.Create} />
-</Canvas>
+<Canvas of={MapEditToolbarStories.Create} />
 
 <Controls />
 
@@ -21,37 +19,25 @@ The card is 60 tall, with padding 6 and 8, a corner of 16 and the map controls' 
 
 Each is the same part with the product's items. Drawing a polygon or a circle, Draw is the tool, and Split and Straighten wait for a shape:
 
-<Canvas>
-  <Story of={MapEditToolbarStories.DrawPolygon} />
-</Canvas>
+<Canvas of={MapEditToolbarStories.DrawPolygon} />
 
-<Canvas>
-  <Story of={MapEditToolbarStories.DrawCircle} />
-</Canvas>
+<Canvas of={MapEditToolbarStories.DrawCircle} />
 
 Placing a point, Draw alone:
 
-<Canvas>
-  <Story of={MapEditToolbarStories.DrawPoint} />
-</Canvas>
+<Canvas of={MapEditToolbarStories.DrawPoint} />
 
 With a geometry set, Adjust is the tool; Cut-out and Split are tools too, and Straighten an action, done once:
 
-<Canvas>
-  <Story of={MapEditToolbarStories.GeometrySet} />
-</Canvas>
+<Canvas of={MapEditToolbarStories.GeometrySet} />
 
 In JSON mode, a labelled GeoJSON field, passed as `field`, takes the tools' place:
 
-<Canvas>
-  <Story of={MapEditToolbarStories.Json} />
-</Canvas>
+<Canvas of={MapEditToolbarStories.Json} />
 
 Editing a saved geometry adds Reset:
 
-<Canvas>
-  <Story of={MapEditToolbarStories.EditExisting} />
-</Canvas>
+<Canvas of={MapEditToolbarStories.EditExisting} />
 
 MAP-619 adds Merge after Split, a tool like Split, drawn with `Merge` from `@kozmos-ds/icons`: the union of two squares as one outline, from Pointr's icon library (GAP-223).
 
@@ -59,9 +45,7 @@ MAP-619 adds Merge after Split, a tool like Split, drawn with `Merge` from `@koz
 
 The toolbar is one tab stop (`role="toolbar"`, named by `label`): Tab reaches the chosen tool, or the first item, and leaves. The arrow keys move between the items in the writing direction, wrapping at the ends, and Home and End go to the first and the last. A disabled item is skipped, as every disabled Kozmos button is. Every item is named by its label; a tool says whether it is pressed (`aria-pressed`). A `tooltip` describes an item where it adds to the label, on hover and on keyboard focus.
 
-<Canvas>
-  <Story of={MapEditToolbarStories.RightToLeft} />
-</Canvas>
+<Canvas of={MapEditToolbarStories.RightToLeft} />
 
 ## How each state is drawn
 
@@ -91,9 +75,7 @@ A disabled item can say why with `disabledReason` (decision 217): MAP-619's Merg
 
 `openTooltip` takes the id of one item, and its tooltip is shown with no pointer or focus on it (GAP-328): its `disabledReason` while it is disabled, else its `tooltip`. Use it when the reason is needed at once, as after a press on an item that waits for something. The other items' tooltips show on hover and focus as before. Escape puts it away, and it is shown again when another id is given. An item with no words to show, or one in the More menu, shows nothing. Under a tour step's dim it is dimmed with the page, so say the reason in the step's own words there.
 
-<Canvas>
-  <Story of={MapEditToolbarStories.TooltipShown} />
-</Canvas>
+<Canvas of={MapEditToolbarStories.TooltipShown} />
 
 ## Pointing a tour step at an item
 
@@ -106,17 +88,13 @@ const toolbar = React.useRef<HTMLDivElement>(null);
 <TourStep target={mapEditToolbarItem(toolbar, "merge")} title="Merge two areas" />
 ```
 
-<Canvas>
-  <Story of={MapEditToolbarStories.TourStepOnAnItem} />
-</Canvas>
+<Canvas of={MapEditToolbarStories.TourStepOnAnItem} />
 
 ## On a narrow map
 
 The toolbar spans the space it is given and centres its card in it. When the items do not fit, those that do not go, from the end, into a More menu: a tool there is a checkbox item, checked while chosen, and an action a menu item. Nothing runs off the screen.
 
-<Canvas>
-  <Story of={MapEditToolbarStories.NarrowMap} />
-</Canvas>
+<Canvas of={MapEditToolbarStories.NarrowMap} />
 
 Leave room above the card for the guidance strip (CLOUD-UI-006), which the toolbar does not draw.
 

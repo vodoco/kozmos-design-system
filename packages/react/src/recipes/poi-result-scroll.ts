@@ -1,3 +1,4 @@
+import { ownBox, zoomOf } from "./kiosk";
 import { motionReduced } from "./reduced-motion";
 import { standardMotion } from "./standard-motion";
 
@@ -21,6 +22,11 @@ const SCROLLS = "data-kozmos-scrollbar";
 interface Scroller {
   node: HTMLElement;
   page: boolean;
+  /**
+   * How many of its pixels one of the results' is: 1 but where a kiosk's
+   * results scroll the page around them. Every length here is the results'.
+   */
+  zoom: number;
 }
 
 /** Room left beside a result brought into view: the gap between two results. */
@@ -68,7 +74,12 @@ function scrollerOf(element: HTMLElement): Scroller | null {
   const node = boxesAround(element).find(
     (box) => box.scrollHeight > box.clientHeight && canScroll(box, view),
   );
-  if (node) return { node, page: false };
+  const scroller = (node: HTMLElement, page: boolean) => ({
+    node,
+    page,
+    zoom: zoomOf(element) / zoomOf(node),
+  });
+  if (node) return scroller(node, false);
   // A page that hides its overflow is an app frame, not a document to scroll.
   const page = document.scrollingElement ?? document.documentElement;
   if (
@@ -79,7 +90,7 @@ function scrollerOf(element: HTMLElement): Scroller | null {
         node && /^(hidden|clip)$/.test(view.getComputedStyle(node).overflowY),
     )
   )
-    return { node: page, page: true };
+    return scroller(page, true);
   return null;
 }
 
@@ -88,45 +99,46 @@ const px = (value: string) =>
   /^[\d.]+px$/.test(value) ? parseFloat(value) : 0;
 
 /**
- * Where a result can be read in what scrolls, in the viewport's pixels.
+ * Where a result can be read in what scrolls, from the window's top.
  *
  * Not in the scroller's padding: the sheet's bottom padding is the device's
  * home indicator. Nor in its `scroll-padding`, which is how a product says
  * that a bar of its own covers an edge. Both are counted from that edge, as
  * a browser's own `scrollIntoView` counts the second, so the deeper holds.
  */
-function viewOf({ node, page }: Scroller) {
+function viewOf({ node, page, zoom }: Scroller) {
   // The page's own is the root's, whichever element scrolls it.
   const style = getComputedStyle(
     page ? node.ownerDocument.documentElement : node,
   );
-  const top = page ? 0 : node.getBoundingClientRect().top + node.clientTop;
+  const top = page ? 0 : ownBox(node).top + node.clientTop;
   const inset = (edge: "Top" | "Bottom") =>
     Math.max(
       page ? 0 : px(style[`padding${edge}`]),
       px(style[`scrollPadding${edge}`] ?? ""),
     );
   return {
-    top: top + inset("Top"),
-    bottom: top + node.clientHeight - inset("Bottom"),
+    top: (top + inset("Top")) / zoom,
+    bottom: (top + node.clientHeight - inset("Bottom")) / zoom,
   };
 }
 
 /** Moves what scrolls by `distance`, and nothing around it. */
 function scrollBy(
-  { node, page }: Scroller,
+  { node, page, zoom }: Scroller,
   target: HTMLElement,
   distance: number,
 ) {
   if (Math.abs(distance) < 1) return;
+  const top = distance * zoom;
   const view = target.ownerDocument.defaultView!;
   const behavior: ScrollBehavior = motionReduced(target, view)
     ? "auto"
     : "smooth";
-  if (page) view.scrollBy({ top: distance, behavior });
+  if (page) view.scrollBy({ top, behavior });
   else if (typeof node.scrollBy === "function")
-    node.scrollBy({ top: distance, behavior });
-  else node.scrollTop += distance;
+    node.scrollBy({ top, behavior });
+  else node.scrollTop += top;
 }
 
 /**
@@ -135,7 +147,7 @@ function scrollBy(
  */
 function distanceTo(scroller: Scroller, target: HTMLElement, margin: number) {
   const view = viewOf(scroller);
-  const box = target.getBoundingClientRect();
+  const box = ownBox(target);
   const toTop = box.top - view.top - margin;
   if (box.top < view.top) return toTop;
   return box.bottom > view.bottom
@@ -143,8 +155,12 @@ function distanceTo(scroller: Scroller, target: HTMLElement, margin: number) {
     : 0;
 }
 
-/** Puts what scrolls at `top`, at once, whatever its own scroll-behavior. */
-function place({ node }: Scroller, top: number) {
+/** How far what scrolls has been. */
+const placeOf = ({ node, zoom }: Scroller) => node.scrollTop / zoom;
+
+/** Puts what scrolls at `place`, at once, whatever its own scroll-behavior. */
+function place({ node, zoom }: Scroller, to: number) {
+  const top = to * zoom;
   if (typeof node.scrollTo === "function")
     node.scrollTo({ top, behavior: "instant" });
   else node.scrollTop = top;
@@ -179,7 +195,7 @@ export function revealWithin(target: HTMLElement) {
     return;
   }
   if (group?.list.hasAttribute(SCROLLS) && group.list.contains(target)) {
-    const own = { node: group.list, page: false };
+    const own = { node: group.list, page: false, zoom: 1 };
     scrollBy(own, target, distanceTo(own, target, REVEAL_MARGIN));
     if (group.scroller)
       scrollBy(group.scroller, box!, distanceTo(group.scroller, box!, 0));
@@ -280,16 +296,14 @@ export function poiResultGroupScroll(list: HTMLElement) {
   };
 
   const control = () => list.nextElementSibling as HTMLElement | null;
-  const heightOf = (element: Element) => element.getBoundingClientRect().height;
+  const heightOf = (element: Element) => ownBox(element).height;
   const roomIn = (scroller: Scroller) => {
     const { top, bottom } = viewOf(scroller);
     return bottom - top;
   };
   /** How far down what scrolls an element is, from the top of its view there. */
   const offset = (scroller: Scroller, element: Element) =>
-    element.getBoundingClientRect().top -
-    viewOf(scroller).top +
-    scroller.node.scrollTop;
+    ownBox(element).top - viewOf(scroller).top + placeOf(scroller);
   /**
    * The gap above it where nothing else is, as under a sheet's grip. There it
    * is at the top with the list at its start: a list scrolled by such a gap
@@ -311,11 +325,7 @@ export function poiResultGroupScroll(list: HTMLElement) {
   /** The height of its list closed: its first rows, whatever else is drawn. */
   const closedHeight = () => {
     const last = list.children[Math.min(drawn!.rows, list.children.length) - 1];
-    return last
-      ? last.getBoundingClientRect().bottom -
-          list.getBoundingClientRect().top +
-          list.scrollTop
-      : 0;
+    return last ? ownBox(last).bottom - ownBox(list).top + list.scrollTop : 0;
   };
 
   /**
@@ -423,13 +433,12 @@ export function poiResultGroupScroll(list: HTMLElement) {
     const { scroller } = group;
     seen = sizes();
     room = scroller ? roomIn(scroller) : 0;
-    left = scroller?.node.scrollTop ?? 0;
+    left = scroller ? placeOf(scroller) : 0;
   };
   // A box that grows cuts its scroll short before the group has grown with
   // it. That is no scroll of the reader's: by then the sizes are others.
   const scrolled = () => {
-    if (!group.moving && sizes() === seen)
-      left = group.scroller!.node.scrollTop;
+    if (!group.moving && sizes() === seen) left = placeOf(group.scroller!);
   };
 
   /** Sizes an open group to a room that has changed, keeping what is read. */
@@ -441,7 +450,8 @@ export function poiResultGroupScroll(list: HTMLElement) {
     }
     const { node } = scroller;
     const cut = node.scrollTop >= node.scrollHeight - node.clientHeight - 1;
-    const from = cut ? Math.max(left, node.scrollTop) : node.scrollTop;
+    const now = placeOf(scroller);
+    const from = cut ? Math.max(left, now) : now;
     const scrolls = list.hasAttribute(SCROLLS);
     const inner = list.scrollTop;
     const top = offset(scroller, list);
@@ -451,21 +461,21 @@ export function poiResultGroupScroll(list: HTMLElement) {
     const shown = !!hide && end > from && end - hide.offsetHeight < from + room;
     fit();
     if (group.scroller?.node !== node) return;
-    const now = list.hasAttribute(SCROLLS);
+    const scrolling = list.hasAttribute(SCROLLS);
     let to = from;
     // Read past it, and what is read is below it.
     if (end <= from) to += box.offsetHeight - height;
     // The members' place is the list's now,
-    else if (scrolls && !now) to += inner;
+    else if (scrolls && !scrolling) to += inner;
     // or the list's is theirs.
-    else if (!scrolls && now && from > top) {
+    else if (!scrolls && scrolling && from > top) {
       list.scrollTop = from - top;
       to -= list.scrollTop;
     }
-    if (to !== node.scrollTop) place(scroller, to);
-    if (shown && now) {
+    if (to !== placeOf(scroller)) place(scroller, to);
+    if (shown && scrolling) {
       const away = distanceTo(scroller, hide, 0);
-      if (away) place(scroller, node.scrollTop + away);
+      if (away) place(scroller, placeOf(scroller) + away);
     }
   };
 
@@ -521,10 +531,10 @@ export function poiResultGroupScroll(list: HTMLElement) {
     // A browser that anchors its scroll would move the list against this.
     const anchor = scroller?.node.style.overflowAnchor ?? "";
     if (scroller) scroller.node.style.overflowAnchor = "none";
-    const start = scroller?.node.scrollTop ?? 0;
+    const start = scroller ? placeOf(scroller) : 0;
     to();
     const height = heightOf(list);
-    const end = scroller?.node.scrollTop ?? 0;
+    const end = scroller ? placeOf(scroller) : 0;
     const { open } = group;
     const scrolls = list.hasAttribute(SCROLLS);
     let left = start;
@@ -544,8 +554,7 @@ export function poiResultGroupScroll(list: HTMLElement) {
     };
     /** The end: its last height, and what follows. */
     const land = () => {
-      const { node } = scroller ?? {};
-      mine &&= !node || node.scrollTop === left;
+      mine &&= !scroller || placeOf(scroller) === left;
       halt();
       if (open) fit();
       else list.style.height = `${height}px`;
@@ -567,7 +576,7 @@ export function poiResultGroupScroll(list: HTMLElement) {
     if (!scrolls) list.style.overflow = "hidden";
     if (scroller) {
       place(scroller, start);
-      left = scroller.node.scrollTop;
+      left = placeOf(scroller);
     }
     let began: number | undefined;
     const step = (now: number) => {
@@ -580,11 +589,11 @@ export function poiResultGroupScroll(list: HTMLElement) {
       const e = motion.ease(progress);
       // The product, or the reader, has moved the list: it is theirs, and
       // only the height goes on.
-      if (scroller && scroller.node.scrollTop !== left) mine = false;
+      if (scroller && placeOf(scroller) !== left) mine = false;
       list.style.height = `${from + (height - from) * e}px`;
       if (scroller && mine) {
         place(scroller, start + (end - start) * e);
-        left = scroller.node.scrollTop;
+        left = placeOf(scroller);
       }
       frame = view.requestAnimationFrame(step);
     };
@@ -616,8 +625,7 @@ export function poiResultGroupScroll(list: HTMLElement) {
     unwatch();
     // Read first: a browser that anchors its scroll would hold Hide where it
     // was, and the groups below out of view.
-    const past =
-      !!scroller && box.getBoundingClientRect().top < viewOf(scroller).top + 1;
+    const past = !!scroller && ownBox(box).top < viewOf(scroller).top + 1;
     turn(from, scroller, () => {
       whole();
       stop(false);
@@ -629,7 +637,7 @@ export function poiResultGroupScroll(list: HTMLElement) {
         scroller,
         past
           ? toTop(scroller)
-          : scroller.node.scrollTop + distanceTo(scroller, box, 0),
+          : placeOf(scroller) + distanceTo(scroller, box, 0),
       );
     });
   };

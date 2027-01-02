@@ -218,17 +218,18 @@
      and Turn Back in one part, and the step-free route being calculated
      (GAP-102). It wears the map controls' surface, above, at least their 48
      tall: the SDK's 8 above and below and 12 at the sides, and 8 between the
-     mark and the words. It is as wide as what it says, up to a map control's
-     longest (16rem) or the room it is given, and then wraps, to three lines
-     at most (GAP-338): a longer status ends in "…" and is still announced
-     whole. */
+     mark and the words. It is as wide as what it says, up to 26rem, the
+     widest side panel's 416 and some 65 characters to a line, or the room it
+     is given, and then wraps, to three lines at most (GAP-338): a longer
+     status ends in "…" and is still announced whole. On a phone the room
+     between the bottom corners is less than that. */
   .kozmos-map-status-pill {
     box-sizing: border-box;
     display: flex;
     align-items: center;
     gap: calc(var(--primitives-layout-spacing-100) * 1px);
     width: fit-content;
-    max-width: 16rem;
+    max-width: 26rem;
     min-height: calc(var(--primitives-layout-sizing-600) * 1px);
     padding-block: calc(var(--primitives-layout-spacing-100) * 1px);
     padding-inline: calc(var(--primitives-layout-spacing-150) * 1px);

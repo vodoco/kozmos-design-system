@@ -1,5 +1,7 @@
 import SwiftUI
 
+/// Not in the SDK yet, so use it only when it is asked for by name.
+///
 /// A selectable route option.
 ///
 /// Mirrors the React `RouteOptionCard`. The card never changes its own selected

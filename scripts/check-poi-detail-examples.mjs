@@ -485,11 +485,12 @@ try {
               name: "Favourite",
               exact: true,
             });
-            // Its state lives above the adaptive layout and survives rotation:
+            // Its state lives above the adaptive layout and survives a window
+            // widened to a desktop's:
             // the shell turns its sheet into a side panel, and the card stays
             // the surfaceless one it is in the sheet (GAP-083).
             await favourite.click();
-            await page.setViewportSize({ width: 844, height: 390 });
+            await page.setViewportSize({ width: 1100, height: 500 });
             await page.waitForFunction(
               () =>
                 document.querySelector("[data-panel-presentation]")?.dataset

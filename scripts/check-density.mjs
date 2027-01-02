@@ -63,9 +63,14 @@ const touchSizes = new Map(
   ),
 );
 if (touchSizes.size === 0) failures.push("no touch density tokens found");
-for (const [, name, fallback] of css.matchAll(
-  /var\(\s*(--density-[a-z0-9-]+)\s*(?:,\s*([^)]+?))?\s*\)/g,
+// A size kept for a caller to read is written as so many times --kozmos-rem,
+// so WebKit zooms it in a kiosk (packages/styles/postcss/zoomed-rem.cjs).
+const inRem = (fallback) =>
+  fallback?.replace(/^calc\(([\d.]+)\*var\(--kozmos-rem\)\)$/, "$1rem");
+for (const [, name, written] of css.matchAll(
+  /var\(\s*(--density-[a-z0-9-]+)\s*(?:,\s*((?:[^()]|\((?:[^()]|\([^()]*\))*\))+?))?\s*\)/g,
 )) {
+  const fallback = inRem(written);
   reads += 1;
   const want = touchSizes.get(name);
   if (!want) failures.push(`var(${name}): no such density token`);

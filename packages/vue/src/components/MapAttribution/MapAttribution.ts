@@ -24,6 +24,7 @@ import {
   mapAttributionBrandClass,
   mapAttributionClass,
   mapAttributionOverflows,
+  mapAttributionOnPhone,
   mapAttributionShowsCredits,
   pointrLogo,
   safeHref,
@@ -34,6 +35,7 @@ import { KozmosLink } from "../Link/Link";
 import {
   injectMapShellAttributionCompact,
   injectMapShellPresentation,
+  injectMapShellScreen,
 } from "../shared/mapShell";
 import type {
   KozmosMapAttributionAppearance,
@@ -50,10 +52,11 @@ import type {
  * allows, else plain text. No SDK detection, provider wording, dates or
  * persistence are owned here.
  *
- * On a phone, the map shell's bottom-sheet layout (`shared/mapShell.ts`'
- * presentation key, `bottom`), an attribution that draws its brand is the
- * Pointr logo alone unless `showCredits` turns the credits on; with no brand
- * drawn, or anywhere else, they show unless it turns them off (decision 246).
+ * On a phone, either way up, and wherever the map shell's panel is a sheet
+ * (`shared/mapShell.ts`' screen key, `phone`, and its presentation key,
+ * `bottom`), an attribution that draws its brand is the Pointr logo alone
+ * unless `showCredits` turns the credits on; with no brand drawn, or anywhere
+ * else, they show unless it turns them off (decision 246).
  *
  * In a map shell with no room for the whole attribution
  * (`shared/mapShell.ts`' attribution-compact key, GAP-135), the brand gives
@@ -81,11 +84,11 @@ export const KozmosMapAttribution = defineComponent({
     showBrand: { type: Boolean, default: true },
     /**
      * Whether the credits show (decision 246). Unset, they show everywhere
-     * but on a phone, AdaptiveMapShell's bottom-sheet layout, where an
-     * attribution that draws its brand is the Pointr logo alone. A product
-     * whose map data's licence asks for a visible credit (OpenStreetMap's,
-     * for one) turns them on there. With no brand drawn they show unless
-     * turned off.
+     * but on a phone, either way up, and wherever AdaptiveMapShell's panel is
+     * a sheet: there an attribution that draws its brand is the Pointr logo
+     * alone. A product whose map data's licence asks for a visible credit
+     * (OpenStreetMap's, for one) turns them on there. With no brand drawn
+     * they show unless turned off.
      */
     showCredits: { type: Boolean, default: undefined },
     /** Map uses transparent, haloed credits; surface uses an opaque themed background. */
@@ -104,6 +107,7 @@ export const KozmosMapAttribution = defineComponent({
   setup(props, { attrs, slots }) {
     const compact = injectMapShellAttributionCompact();
     const presentation = injectMapShellPresentation();
+    const screen = injectMapShellScreen();
     // Whether the credit line is drawn: set by each render, which reads the
     // brand slot to know whether a brand draws (with none, the credits show
     // unless turned off), as React's reads its `brand` node.
@@ -152,19 +156,17 @@ export const KozmosMapAttribution = defineComponent({
     return () => {
       const brand = props.showBrand ? brandNodes() : [];
       const hasBrand = props.showBrand && drawsSomething(brand);
+      const onPhone = mapAttributionOnPhone(screen.value, presentation.value);
       const credited =
-        mapAttributionShowsCredits(
-          props.showCredits,
-          presentation.value,
-          hasBrand,
-        ) && props.credits.length > 0;
+        mapAttributionShowsCredits(props.showCredits, onPhone, hasBrand) &&
+        props.credits.length > 0;
       creditsDrawn.value = credited;
       if (!hasBrand && !credited) return null;
       const given = compact.value;
       // The brand's box, which the shell measures (GAP-135); with no credits
       // it is the whole attribution, and on a phone too: the logo and the
       // credits under it are whole or absent (decision 246).
-      const whole = !credited || (hasBrand && presentation.value === "bottom");
+      const whole = !credited || (hasBrand && onPhone);
       const brandBox = {
         [MAP_ATTRIBUTION_BRAND_ATTRIBUTE]: "",
         ...(given && { "aria-hidden": "true", inert: "" }),

@@ -1,12 +1,15 @@
 /**
  * The map's logo and credits, held by their drawn boxes (decision 296): they
- * keep one place, centred 16 above the map's bottom or the sheet's edge,
- * whatever else is drawn. The controls keep theirs too, as if there were no
- * logo, and where the two meet the control is on top and takes the press. The
- * logo is clear of the credits, both are clear of the panel and of the words a
- * story's stand-in map draws, and the credits are whole: their line scrolls
- * only when it is wider than the map. For any page with one map shell on it: a
- * React or a Vue story, or a fixture.
+ * keep one place, centred 16 above the map's bottom or the edge of a sheet
+ * across the map or in its middle, whatever else is drawn. Where the sheet is at
+ * one side, a phone's on its side, they are centred on the map beside it
+ * (decision 349). The
+ * controls keep theirs too, as if there were no logo, and where the two meet
+ * the control is on top and takes the press. The logo is clear of the credits,
+ * both are clear of the panel and of the words a story's stand-in map draws,
+ * and the credits are whole: their line scrolls only when it is wider than the
+ * map. For any page with one map shell on it: a React or a Vue story, or a
+ * fixture.
  */
 import assert from "node:assert/strict";
 import { readingSettled } from "./motion-waits.mjs";
@@ -57,6 +60,13 @@ const readCredits = (GAP) => {
         b.top - a.bottom,
       ),
     );
+  // Whether a press at a point is a part's. A shell held wider than an
+  // iPhone's page runs off it, where WebKit finds nothing under any point:
+  // that says nothing of what is on top, and a wide page reads it.
+  const takes = (part, x, y) => {
+    const at = document.elementFromPoint(x, y);
+    return part.contains(at) || (at === null && x >= innerWidth);
+  };
   const logo = around(
     [
       ...slot.querySelectorAll(
@@ -97,7 +107,18 @@ const readCredits = (GAP) => {
   const panel = shell.querySelector('[data-slot="map-shell-panel"]');
   const panelBox =
     panel && shown(panel) ? box(panel.getBoundingClientRect()) : null;
-  const sheet = shell.dataset.panelPresentation === "bottom" ? panelBox : null;
+  const isSheet = panelBox && shell.dataset.panelPresentation === "bottom";
+  const centred =
+    isSheet &&
+    Math.abs(panelBox.left + panelBox.right - map.left - map.right) <= 2;
+  const sheet = centred ? panelBox : null;
+  /** The map they are centred on: beside a sheet that is at one side of it. */
+  const rests = { left: map.left, right: map.right };
+  if (isSheet && !centred) {
+    if (panelBox.left - map.left < map.right - panelBox.right)
+      rests.left = panelBox.right;
+    else rests.right = panelBox.left;
+  }
   const edge = sheet ? sheet.top : map.bottom;
   const controls = [
     ...shell.querySelectorAll("button, input, a[href], [role=slider]"),
@@ -112,8 +133,14 @@ const readCredits = (GAP) => {
     control.getAttribute("aria-label") ?? control.textContent.trim();
   const corners = shell.querySelector("[data-kozmos-bottom-controls]");
   if (corners && shown(corners) && corners.querySelector("button")) {
-    const above = round(edge - corners.getBoundingClientRect().bottom);
-    if (Math.abs(above - GAP) > 1)
+    const bottom = corners.getBoundingClientRect().bottom;
+    const above = round(edge - bottom);
+    // Beside a tablet's sheet with room for them, they stand at the map's foot.
+    const beside = sheet && sheet.left - map.left > GAP;
+    if (
+      Math.abs(above - GAP) > 1 &&
+      !(beside && Math.abs(map.bottom - bottom - GAP) <= 1)
+    )
       problems.push(
         `the corner controls stand ${above} above the ${sheet ? "sheet" : "map's bottom"}, not ${GAP}`,
       );
@@ -130,7 +157,9 @@ const readCredits = (GAP) => {
       ["the credits", line],
     ]) {
       if (!part) continue;
-      const off = round((part.left + part.right - map.left - map.right) / 2);
+      const off = round(
+        (part.left + part.right - rests.left - rests.right) / 2,
+      );
       if (Math.abs(off) > 1)
         problems.push(`${name} is ${off} off the map's middle`);
       // Where a control meets it, the control is on top and takes the press.
@@ -152,8 +181,7 @@ const readCredits = (GAP) => {
           Math.min(part.bottom, over.bottom),
           (over.top + over.bottom) / 2,
         );
-        const at = document.elementFromPoint(x, y);
-        if (!control.contains(at))
+        if (!takes(control, x, y))
           problems.push(
             `${name} takes the press on ${named(control)}, which it meets at ${round(x)}, ${round(y)}`,
           );
@@ -184,7 +212,7 @@ const readCredits = (GAP) => {
     if (logo && line && apart(logo, line) < 0)
       problems.push(`the logo overlaps the credits by ${-apart(logo, line)}`);
     const needs = items && round(items.right - items.left + 20);
-    const room = map.right - map.left - 2 * GAP;
+    const room = rests.right - rests.left - 2 * GAP;
     if (
       line &&
       needs <= room &&

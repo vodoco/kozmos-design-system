@@ -105,12 +105,18 @@ const TYPES = {
   ".woff2": "font/woff2",
 };
 
-/** Serves the built Vue Storybook on 127.0.0.1, at a port the system picks. */
-async function serveBuild() {
-  const root = path.resolve(BUILD);
+/**
+ * Serves a built Storybook on 127.0.0.1, at a port the system picks: Vue's,
+ * or the one in `build`, which the docs package's `script` builds.
+ */
+export async function serveBuild(
+  build = BUILD,
+  script = "build-storybook:vue",
+) {
+  const root = path.resolve(build);
   if (!fs.existsSync(path.join(root, "index.json"))) {
     console.error(
-      `No Vue Storybook in ${BUILD}: build it with pnpm --filter @kozmos-ds/docs build-storybook:vue`,
+      `No Storybook in ${build}: build it with pnpm --filter @kozmos-ds/docs ${script}`,
     );
     process.exit(1);
   }

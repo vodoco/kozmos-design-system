@@ -25,6 +25,17 @@ for (const dir of ["ltr", "rtl"] as const) {
   });
 }
 
+/** Ten frames on: WebKit snaps a list laid out again a frame or two later. */
+const later = (list: Locator) =>
+  list.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        let frames = 10;
+        const next = () => (frames-- ? requestAnimationFrame(next) : resolve());
+        next();
+      }),
+  );
+
 /** Which options stand whole in the list, and which is at its start. */
 const optionsIn = (list: Locator) =>
   list.evaluate((ul) => {
@@ -102,21 +113,46 @@ for (const dir of ["ltr", "rtl"] as const) {
     for (const to of [other, back]) {
       await turn(to);
       await expect(list).toHaveCSS("direction", to);
-      // WebKit would snap it away a frame or two after the turn.
-      await list.evaluate(
-        () =>
-          new Promise<void>((resolve) => {
-            let frames = 10;
-            const next = () =>
-              frames-- ? requestAnimationFrame(next) : resolve();
-            next();
-          }),
-      );
+      await later(list);
       expect(await optionsIn(list), `turned to ${to}`).toEqual({
         whole: [1],
         start: 1,
       });
     }
+  });
+
+  // A phone turned on its side, or a map's panel drawn before it is measured.
+  // WebKit counts a list that fits as snapped to its last option, and went
+  // there when it narrowed, so the first way opened cut off.
+  test(`narrowed from a width they all fit, the options stand at their start, ${dir}`, async ({
+    mount,
+  }) => {
+    const component = await mount(
+      <RoutePreviewWithOptions dir={dir} width={1100} />,
+    );
+    const list = component.getByRole("list");
+    expect((await optionsIn(list)).whole).toEqual([1, 2, 3, 4]);
+    await later(list);
+    await component.update(<RoutePreviewWithOptions dir={dir} width={360} />);
+    await later(list);
+    expect(await optionsIn(list)).toEqual({ whole: [1], start: 1 });
+  });
+
+  test(`narrowed once scrolled, the options stay at the one in sight, ${dir}`, async ({
+    mount,
+  }) => {
+    const component = await mount(
+      <RoutePreviewWithOptions dir={dir} width={500} />,
+    );
+    const list = component.getByRole("list");
+    await list.evaluate((ul, back) => {
+      ul.scrollLeft = (back ? -1 : 1) * 236;
+    }, dir === "rtl");
+    await later(list);
+    expect((await optionsIn(list)).start).toBe(2);
+    await component.update(<RoutePreviewWithOptions dir={dir} width={360} />);
+    await later(list);
+    expect((await optionsIn(list)).start).toBe(2);
   });
 }
 
@@ -147,11 +183,11 @@ for (const width of [300, 402])
   }) => {
     const component = await mount(<RoutePreviewOfTwo width={width} />);
     const list = component.getByRole("list");
-    const ways = await list
-      .getByRole("button")
-      .evaluateAll((all) =>
-        all.map((one) => one.getBoundingClientRect().width),
-      );
+    const cards = list.getByRole("button");
+    await expect(cards).toHaveCount(2);
+    const ways = await cards.evaluateAll((all) =>
+      all.map((one) => one.getBoundingClientRect().width),
+    );
     const own = width === 402 ? 224 : 136;
     expect(ways).toEqual([own, own]);
     expect((await optionsIn(list)).whole).toEqual([1]);

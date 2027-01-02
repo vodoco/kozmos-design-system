@@ -2,7 +2,7 @@
 
 # RouteOptionCard
 
-Controlled route alternative with localized duration and distance labels, selection semantics, availability, and warning support.
+Not in the SDK yet, so use it only when it is asked for by name: one of the ways a RoutePreviewPanel offers, with its time and distance.
 
 - **Import:** `import { RouteOptionCard } from "@kozmos-ds/react";`
 - **Group:** SDK
@@ -39,6 +39,9 @@ export function RouteOptionCardExample() {
 ```
 
 ## RouteOptionCard
+
+Not in the SDK yet, so use it only when it is asked for by name: one of the
+ways a RoutePreviewPanel offers, with its time and distance.
 
 It forwards its ref to `HTMLButtonElement`. Its props are `RouteOptionCardProps`, which extends `Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onClick" | "onSelect">`.
 

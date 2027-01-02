@@ -32,7 +32,7 @@ const size: Record<DynamicIslandState, Record<string, string>> = {
     maxWidth: "408px",
   },
   expanded: {
-    width: "calc(100vw - 22px)",
+    width: "calc(100vw/var(--kozmos-zoom,1) - 22px)",
     height: "84px",
     borderRadius: "32px",
     maxWidth: "408px",
@@ -297,7 +297,7 @@ describe("DynamicIsland's sizes are Apple's", () => {
 
   it("draws expanded as wide as the window less 11 at each side, at most 408: 371 on 393, 408 on 430", () => {
     const { width, maxWidth } = dynamicIslandSize("expanded");
-    expect(width).toBe("calc(100vw - 22px)");
+    expect(width).toBe("calc(100vw/var(--kozmos-zoom,1) - 22px)");
     expect(maxWidth).toBe("408px");
     const drawn = (window: number) =>
       Math.min(window - 22, parseFloat(maxWidth));
@@ -308,7 +308,9 @@ describe("DynamicIsland's sizes are Apple's", () => {
     render(<DynamicIsland islandState="expanded" {...slots} />);
     // (The owned `.kozmos-dynamic-island-expanded` rule sets that width and
     // its 16 inside; the browser suite measures both.)
-    expect(island()).toHaveClass("max-w-[calc(100vw-22px)]");
+    expect(island()).toHaveClass(
+      "max-w-[calc(100vw/var(--kozmos-zoom,1)-22px)]",
+    );
     expect(layers()[0]).toHaveClass("kozmos-dynamic-island-expanded");
   });
 

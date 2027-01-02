@@ -1,5 +1,6 @@
 import { defineComponent, h, normalizeClass, type SlotsType } from "vue";
 import { cn, MAP_HEADER_SCRIM_CLASS } from "#kozmos-recipes";
+import { KozmosDensityScope } from "../DensityScope/DensityScope";
 import { styleAttribute } from "../style";
 
 /**
@@ -22,12 +23,14 @@ export const KozmosMapHeaderScrim = defineComponent({
   setup(props, { attrs }) {
     return () => {
       const { class: className, style, ...rest } = attrs;
-      return h("div", {
-        "aria-hidden": "true",
-        class: cn(MAP_HEADER_SCRIM_CLASS, normalizeClass(className)),
-        ...styleAttribute({ height: `${props.height}px` }, style),
-        ...rest,
-      });
+      return h(KozmosDensityScope, { density: "touch", asChild: true }, () =>
+        h("div", {
+          "aria-hidden": "true",
+          class: cn(MAP_HEADER_SCRIM_CLASS, normalizeClass(className)),
+          ...styleAttribute({ height: `${props.height}px` }, style),
+          ...rest,
+        }),
+      );
     };
   },
 });

@@ -81,6 +81,7 @@ import {
   treeVirtualIndices,
   treeVirtualOffsets,
   type TreeTypeahead,
+  zoomOf,
 } from "#kozmos-recipes";
 import { keptNode } from "../drawn";
 import { useListens } from "../FieldWrapper/fieldModel";
@@ -1203,7 +1204,7 @@ export const KozmosTree = defineComponent({
           ? scroller.value?.clientHeight || viewportHeight.value || 400
           : typeof window === "undefined"
             ? 400
-            : window.innerHeight;
+            : window.innerHeight / zoomOf(event.currentTarget);
         const [row] = itemRefs.values();
         const page = treePageSize(
           view,

@@ -7,16 +7,22 @@ import * as Stories from "./RoutePreviewPanel.stories";
 
 # RoutePreviewPanel
 
+Not in the SDK yet, so use it only when it is asked for by name: the ways to a place to choose
+from, such as the quickest and a step-free one, before the route is shown. The SDK gives one route.
+Directions go from From and To (`RouteSetupPanel`) straight to it (`RouteSummary`), and step-free is
+a button on the map (`MapControlsGroup`).
+
 Route calculation and alternative-selection composition. The horizontal list
 uses snap points and a localized count cue; continuation is disabled until a
 selected route is ready and available.
 
-Two options share the list's width where the panel is under 381 wide, as on a narrow phone, so
-neither is cut; in a wider one each is 224, and the list scrolls.
+Two options share the list's width where the panel is under 381 wide, as in the sheet of a phone
+on its side, so neither is cut; in a wider one each is 224, and the list scrolls.
 
 An option the keyboard reaches comes whole into view at the list's start; a press
 leaves the list where it is. When the page's direction changes, the list starts
-again from its first option. Only the list scrolls, not the panel or the document.
+again from its first option. When its width changes, as on a phone turned on its side,
+the option at its start stays there. Only the list scrolls, not the panel or the document.
 
 Continuation requires ready status, unique non-empty route IDs and exactly one
 selected, available option. Multiple selected options never pick the first route
@@ -63,6 +69,11 @@ where it stood as a white block; on a solid one it looks as it did, and its text
 foreground. On its own it keeps the background colour. iOS and Android read the panel's surface
 from the shell (`kozmosPanelSurface`, `LocalKozmosPanelSurface`); on iOS the preview's square fill
 also covered the panel's rounded top corners.
+
+In a shell's panel too short for all of it, on a phone on its side or in a sheet at half height, Back and
+Continue stay at the panel's edge, in view with no drag, and the options scroll under them. A sheet put
+away to its smallest shows the destination and not the buttons. On the web; on iOS and Android they are
+reached with a scroll.
 
 On glass its muted text, "To", the count of options and the status box's text, takes the
 foreground colour, so it reads at 4.5:1 over any map (decision 48). Muted over a saturated map,

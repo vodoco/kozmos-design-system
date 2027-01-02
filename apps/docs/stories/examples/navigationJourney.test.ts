@@ -19,12 +19,22 @@ const setup = () =>
 const request = () => reduce(setup(), { type: "calculate" });
 const navigate = () => {
   const s = request();
-  return reduce(
-    reduce(s, { type: "result", requestId: s.generation, routeId: "route-1" }),
-    { type: "start" },
-  );
+  return reduce(s, {
+    type: "result",
+    requestId: s.generation,
+    routeId: "route-1",
+  });
 };
 describe("host journey example state", () => {
+  it("shows a calculated route at once, with nothing to choose first", () => {
+    const shown = navigate();
+    expect(shown.phase).toBe("navigating");
+    expect(shown.route).toEqual({
+      id: "route-1",
+      progress: null,
+      activeLeg: { start: 0, end: 0.5 },
+    });
+  });
   it.each([-0.1, 1.2, 0.8, Infinity, NaN])(
     "does not turn inconsistent position %s into valid progress",
     (progress) => {

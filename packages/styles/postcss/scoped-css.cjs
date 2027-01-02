@@ -474,7 +474,7 @@ module.exports = () => ({
     const foundations = [];
     const tailwindDefaults = new Map();
     // Density (decision 82): @kozmos-ds/tokens/css/density.css sets the
-    // control sizes on `:root, [data-kozmos-density='touch']` and on
+    // control sizes on `:root`, touch and a kiosk, and on
     // `[data-kozmos-density='compact']`. A provider marks its own root, so
     // these belong on the roots like the theme tokens, never inside @scope,
     // where `:scope [data-kozmos-density]` would match only below a root.
@@ -486,11 +486,12 @@ module.exports = () => ({
     const densityRoot = (rule) => {
       const selectors = rule.selectors.map((s) => s.replace(/"/g, "'"));
       if (
-        selectors.length === 2 &&
+        selectors.length === 3 &&
         selectors[0] === ":root" &&
-        selectors[1] === "[data-kozmos-density='touch']"
+        selectors[1] === "[data-kozmos-density='touch']" &&
+        selectors[2] === "[data-kozmos-density='kiosk']"
       )
-        return '[data-kozmos-root]:not([data-kozmos-density="compact"]), [data-kozmos-density="touch"]';
+        return '[data-kozmos-root]:not([data-kozmos-density="compact"]), [data-kozmos-density="touch"], [data-kozmos-density="kiosk"]';
       if (
         selectors.length === 1 &&
         selectors[0] === "[data-kozmos-density='compact']"

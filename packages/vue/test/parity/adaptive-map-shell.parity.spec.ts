@@ -515,6 +515,33 @@ describe("its sheet", () => {
     expect(vue).toEqual(react);
   });
 
+  it.each([
+    ["medium", true],
+    ["large", false],
+    ["collapsed", false],
+  ] as const)(
+    "at %s, holds a taller part's buttons at its edge: %s",
+    async (panelDetent, holds) => {
+      layOut({
+        clientWidth: () => 390,
+        clientHeight: () => 600,
+        scrollHeight: () => 400,
+      });
+      const { react, vue } = await shellBoth(
+        sheet({ panelDetent, deviceSafeAreaInsets: { bottom: 34 } }),
+        [],
+        {
+          see: () => [
+            scroller().hasAttribute("data-holds-actions"),
+            property(scroller(), "--kozmos-panel-safe-bottom"),
+          ],
+        },
+      );
+      expect(react.seen).toEqual([[holds, holds ? "34px" : ""]]);
+      expect(vue).toEqual(react);
+    },
+  );
+
   it("rests collapsed on its peek anchor", async () => {
     phone();
     // The anchor's bottom edge is 200 from the sheet's top.
@@ -690,12 +717,12 @@ describe("what covers the map", () => {
 
 describe("the side its panel opens at (decision 297)", () => {
   beforeEach(() =>
-    layOut({ clientWidth: () => 1000, clientHeight: () => 600 }),
+    layOut({ clientWidth: () => 1024, clientHeight: () => 600 }),
   );
   it.each([
     ["the start when none is asked for: the left", "ltr", {}, "16px"],
-    ["the start in a right-to-left page: the right", "rtl", {}, "568px"],
-    ["the end when asked for", "ltr", { panelPlacement: "end" }, "568px"],
+    ["the start in a right-to-left page: the right", "rtl", {}, "592px"],
+    ["the end when asked for", "ltr", { panelPlacement: "end" }, "592px"],
     [
       "the end in a right-to-left page",
       "rtl",
@@ -714,6 +741,93 @@ describe("the side its panel opens at (decision 297)", () => {
     expect(last(vue).seen).toEqual([left, "416px"]);
     expect(vue).toEqual(react);
   });
+});
+
+describe("what kind of screen it is on", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  // The stories' screens, On a phone to On a tablet on its side: the shell's
+  // own box, whatever the window's, and whether the main pointer is a finger,
+  // which a browser with no matchMedia does not say.
+  it.each([
+    [390, 760, true, "phone", "bottom"],
+    [874, 402, true, "phone", "bottom"],
+    [669, 951, undefined, "tablet", "bottom"],
+    [834, 1210, true, "tablet", "bottom"],
+    [1210, 834, true, "tablet", "bottom"],
+    [1210, 834, false, "desktop", "side"],
+    [1210, 834, undefined, "desktop", "side"],
+    [1600, 900, true, "desktop", "side"],
+  ])(
+    "tells %s by %s, by finger %s, as a %s, its panel at the %s",
+    async (width, height, finger, screen, presentation) => {
+      vi.stubGlobal(
+        "matchMedia",
+        finger === undefined
+          ? undefined
+          : (media: string) =>
+              Object.assign(new EventTarget(), {
+                matches:
+                  finger && media === "(hover: none) and (pointer: coarse)",
+              }),
+      );
+      layOut({ clientWidth: () => width, clientHeight: () => height });
+      const { react, vue } = await shellBoth({
+        slots: { map, panel: [element("p", {}, ["Places"])] },
+      });
+      expect(last(react).layout).toMatchObject({ screen, presentation });
+      expect(react.pages[0]).toContain(`data-map-screen="${screen}"`);
+      expect(vue).toEqual(react);
+    },
+  );
+
+  // Decisions 339 and 353: a kiosk says so by its density. Its one card stands
+  // at the map's foot whatever the screen's size, and what the shell tells is
+  // in the map's own pixels, 1.8 to one of the shell's.
+  it.each([
+    [1067, 600, 760, 376],
+    [600, 1067, 402, 640.2],
+  ])(
+    "is a kiosk's in a kiosk's scope, %s by %s of its own pixels, its card %s by %s",
+    async (width, height, cardWidth, cardHeight) => {
+      Object.defineProperty(HTMLElement.prototype, "currentCSSZoom", {
+        configurable: true,
+        get: () => 1.8,
+      });
+      try {
+        layOut({
+          clientWidth: () => width,
+          clientHeight: () => height,
+          offsetHeight: (node) => said(node, "h"),
+          offsetWidth: (node) => said(node, "w"),
+        });
+        const { react, vue } = await shellBoth(
+          {
+            slots: {
+              map,
+              panel: [element("p", box(320, 120), ["Places"])],
+            },
+          },
+          [],
+          { kiosk: true },
+        );
+        expect(last(react).layout).toMatchObject({
+          screen: "kiosk",
+          presentation: "bottom",
+        });
+        // Three fifths of the map's height at most, and never under 376.
+        const card = last(react).layout!.panelBounds!;
+        expect(card.width).toBeCloseTo(cardWidth * 1.8);
+        expect(card.height).toBeCloseTo(cardHeight * 1.8);
+        expect(card.x + card.width / 2).toBeCloseTo((width * 1.8) / 2);
+        expect(react.pages[0]).toContain('data-map-screen="kiosk"');
+        expect(react.pages[0]).not.toContain('role="separator"');
+        expect(vue).toEqual(react);
+      } finally {
+        delete (HTMLElement.prototype as { currentCSSZoom?: number })
+          .currentCSSZoom;
+      }
+    },
+  );
 });
 
 describe("its attributes and listeners", () => {

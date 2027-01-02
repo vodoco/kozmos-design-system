@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as KbdStories from "./Kbd.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -10,9 +10,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 A key drawn as a key, in a hint or a list of shortcuts: "Press <kbd>Esc</kbd> to clear" (GAP-156). It is drawn as
 written and read by the key's name, so a screen reader reads that hint "Press Escape to clear".
 
-<Canvas>
-  <Story of={KbdStories.Default} />
-</Canvas>
+<Canvas of={KbdStories.Default} />
 
 <Controls />
 
@@ -22,13 +20,9 @@ written and read by the key's name, so a screen reader reads that hint "Press Es
 `<Kbd keys={["Ctrl", "C"]} />` is read "Control+C". HTML writes a combination as a `<kbd>` of `<kbd>`s, and so does
 Kbd.
 
-<Canvas>
-  <Story of={KbdStories.Combination} />
-</Canvas>
+<Canvas of={KbdStories.Combination} />
 
-<Canvas>
-  <Story of={KbdStories.InAHint} />
-</Canvas>
+<Canvas of={KbdStories.InAHint} />
 
 ## What it is read as
 

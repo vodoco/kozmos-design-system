@@ -12,7 +12,6 @@ final class WayfindingStore: ObservableObject {
         case browse
         case results
         case detail
-        case routePreview
         case navigating
     }
 
@@ -42,8 +41,7 @@ final class WayfindingStore: ObservableObject {
     }
     @Published private(set) var selectedCategoryId: String?
     @Published private(set) var selectedPOIId: String? { didSet { refreshRouting() } }
-    @Published private(set) var routeStatus: KozmosRouteReadiness = .idle
-    @Published private(set) var selectedRouteOptionId: String = RouteOptionID.quickest {
+    @Published private(set) var routePreference: KozmosRoutePreference = .quickest {
         didSet { refreshRouting() }
     }
     @Published private(set) var stepIndex: Int = 0
@@ -61,25 +59,17 @@ final class WayfindingStore: ObservableObject {
     /// needs reading.
     @Published var panelDetent: KozmosMapPanelDetent = .medium
 
-    /// The route being previewed or walked. Held rather than derived: building
+    /// The route being walked. Held rather than derived: building
     /// it costs real work, and the map reads it on every frame of a drag.
     @Published private(set) var activeRoute: VenueRoute?
-    @Published private(set) var routeOptions: [KozmosRouteOptionPresentation] = []
 
     /// Walking cost from the entrance to every POI. The origin never moves, so
     /// this is resolved once instead of on every list rebuild.
     private let travelEstimates: [String: TravelEstimate]
 
-    private var calculationTask: Task<Void, Never>?
-
     struct TravelEstimate {
         let distanceMetres: Double
         let durationSeconds: Double
-    }
-
-    enum RouteOptionID {
-        static let quickest = "quickest"
-        static let stepFree = "step-free"
     }
 
     /// Feedback from a POI action, shown by the design system beneath the
@@ -191,12 +181,8 @@ final class WayfindingStore: ObservableObject {
 
     // MARK: - Route
 
-    var routePreference: KozmosRoutePreference {
-        selectedRouteOptionId == RouteOptionID.stepFree ? .stepFree : .quickest
-    }
-
-    /// Whether a route is on the map: previewed, or being walked.
-    var showsRoute: Bool { phase == .routePreview || phase == .navigating }
+    /// Whether a route is on the map.
+    var showsRoute: Bool { phase == .navigating }
 
     private func route(to destination: VenuePOI, preference: KozmosRoutePreference) -> VenueRoute {
         VenueRouter.route(
@@ -209,36 +195,11 @@ final class WayfindingStore: ObservableObject {
         )
     }
 
-    /// Rebuilds the route and its alternatives after anything that changes
-    /// them: the destination, the chosen option, or leaving the routing flow.
+    /// Rebuilds the route after anything that changes it: the destination, the
+    /// way asked for, or leaving the routing flow.
     private func refreshRouting() {
-        guard let destination = selectedPOI else {
-            activeRoute = nil
-            routeOptions = []
-            return
-        }
-
-        routeOptions = [KozmosRoutePreference.quickest, .stepFree].map { preference in
-            let route = route(to: destination, preference: preference)
-            let id = preference == .stepFree ? RouteOptionID.stepFree : RouteOptionID.quickest
-            return KozmosRouteOptionPresentation(
-                id: id,
-                label: preference == .stepFree ? "Step-free" : "Quickest",
-                durationSeconds: route.durationSeconds,
-                durationLabel: VenueFormat.duration(route.durationSeconds),
-                distanceMetres: route.distanceMetres,
-                distanceLabel: VenueFormat.distance(route.distanceMetres),
-                preference: preference,
-                selected: id == selectedRouteOptionId,
-                available: true,
-                warning: preference == .quickest && route.floorChanges > 0
-                    ? "Uses stairs between floors"
-                    : nil
-            )
-        }
-
         activeRoute = showsRoute
-            ? route(to: destination, preference: routePreference)
+            ? selectedPOI.map { route(to: $0, preference: routePreference) }
             : nil
     }
 
@@ -323,13 +284,6 @@ final class WayfindingStore: ObservableObject {
         return states
     }
 
-    var selectedRouteAnnouncement: String? {
-        guard routeStatus == .ready,
-              let option = routeOptions.first(where: { $0.id == selectedRouteOptionId })
-        else { return nil }
-        return "\(option.label) route selected. \(option.durationLabel), \(option.distanceLabel)."
-    }
-
     // MARK: - Intents
 
     func submitSearch() {
@@ -379,7 +333,7 @@ final class WayfindingStore: ObservableObject {
         guard let poi = venue.poi(poiId) else { return }
         switch action {
         case .navigate:
-            startRoutePreview()
+            startRoute()
         case .favourite, .bookmark:
             if savedPOIIds.contains(poiId) {
                 savedPOIIds.remove(poiId)
@@ -395,52 +349,25 @@ final class WayfindingStore: ObservableObject {
         }
     }
 
-    func startRoutePreview() {
+    /// Go: the SDK gives one route, so it is shown at once.
+    func startRoute() {
         guard let destination = selectedPOI else { return }
-        phase = .routePreview
+        phase = .navigating
         stepIndex = 0
         selectedFloorId = venue.originFloorId
-        routeStatus = .calculating
-
-        calculationTask?.cancel()
-        calculationTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 600_000_000)
-            guard !Task.isCancelled, let self else { return }
-            self.routeStatus = .ready
-            self.announce("Route to \(destination.presentation.name) ready")
-        }
-    }
-
-    func selectRouteOption(_ id: String) {
-        selectedRouteOptionId = id
-        if let option = routeOptions.first(where: { $0.id == id }) {
-            announce("\(option.label) route selected, \(option.durationLabel)")
-        }
+        announce("Starting route to \(destination.presentation.name). \(steps.first?.instruction ?? "")")
     }
 
     /// The map's step-free control. Every route here starts at the entrance,
     /// so one changed on the way starts again from there.
     func setStepFree(_ stepFree: Bool) {
-        if phase == .navigating {
-            stepIndex = 0
-            panOffset = .zero
-            selectedFloorId = venue.originFloorId
-        }
-        selectRouteOption(stepFree ? RouteOptionID.stepFree : RouteOptionID.quickest)
-    }
-
-    func backFromRoutePreview() {
-        calculationTask?.cancel()
-        routeStatus = .idle
-        phase = selectedPOIId == nil ? .browse : .detail
-    }
-
-    func beginNavigation() {
-        guard routeStatus == .ready, let destination = selectedPOI else { return }
-        phase = .navigating
         stepIndex = 0
+        panOffset = .zero
         selectedFloorId = venue.originFloorId
-        announce("Starting route to \(destination.presentation.name). \(steps.first?.instruction ?? "")")
+        routePreference = stepFree ? .stepFree : .quickest
+        if let route = activeRoute {
+            announce("\(stepFree ? "Step-free" : "Quickest") route, \(VenueFormat.duration(route.durationSeconds))")
+        }
     }
 
     func advanceStep() {
@@ -464,8 +391,6 @@ final class WayfindingStore: ObservableObject {
     }
 
     func endRoute() {
-        calculationTask?.cancel()
-        routeStatus = .idle
         stepIndex = 0
         selectedFloorId = venue.originFloorId
         phase = selectedPOIId == nil ? .browse : .detail

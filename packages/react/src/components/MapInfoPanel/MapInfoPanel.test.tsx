@@ -3,10 +3,13 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
   within,
 } from "@testing-library/react";
+import * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
+import { AdaptiveMapShell } from "../AdaptiveMapShell/AdaptiveMapShell";
 import { MapInfoPanel } from "./MapInfoPanel";
 import { safeHref } from "../../utils/safe-href";
 import { MapInfo } from "./MapInfo";
@@ -113,6 +116,57 @@ describe("MapInfoPanel", () => {
 });
 
 describe("MapInfo", () => {
+  it("hands its button to the shell inside it, under what the product put in that corner", async () => {
+    const mounted = vi.fn();
+    const Exit = () => {
+      React.useEffect(() => mounted(), []);
+      return <button type="button">Exit Main Mall</button>;
+    };
+    const Page = ({ available = true }: { available?: boolean }) => {
+      const [open, setOpen] = React.useState(false);
+      return (
+        <MapInfo
+          open={open}
+          onOpenChange={setOpen}
+          content={content}
+          available={available}
+          triggerPlacement="shell"
+        >
+          <AdaptiveMapShell map={<div />} controlsTopEnd={<Exit />} />
+        </MapInfo>
+      );
+    };
+    const { rerender, container } = render(<Page />);
+    const corner = within(
+      container.querySelector<HTMLElement>(
+        '[aria-label="Map top corner controls"]',
+      )!,
+    );
+    const names = () =>
+      corner
+        .getAllByRole("button", { hidden: true })
+        .map((each) => each.getAttribute("aria-label") ?? each.textContent);
+    expect(names()).toEqual(["Exit Main Mall", "Information"]);
+    expect(container.querySelector(".kozmos-map-info-trigger")).toBeNull();
+
+    // jsdom gives the shell no room, so its corners are not drawn to a reader.
+    const button = corner.getByLabelText("Information");
+    fireEvent.click(button);
+    expect(
+      screen.getByRole("dialog", { name: content.title }),
+    ).toBeInTheDocument();
+    // It keeps its place, unseen, so nothing round it moves.
+    expect(button.parentElement).toHaveStyle({ visibility: "hidden" });
+    fireEvent.click(screen.getByRole("button", { name: "Close information" }));
+    expect(button.parentElement!.style.visibility).toBe("");
+    await waitFor(() => expect(button).toHaveFocus());
+
+    // Without the information the corner is the product's alone, kept as it was.
+    rerender(<Page available={false} />);
+    expect(names()).toEqual(["Exit Main Mall"]);
+    expect(mounted).toHaveBeenCalledTimes(1);
+  });
+
   it("names its dialog once, by the panel's visible heading", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     render(
@@ -150,5 +204,26 @@ describe("MapInfo", () => {
     expect(density(screen.getByRole("dialog", { name: content.title }))).toBe(
       "touch",
     );
+  });
+
+  it("is a kiosk's in a kiosk, its dialog and what the product put in it too", () => {
+    render(
+      <ThemeProvider density="kiosk">
+        <MapInfo
+          open
+          onOpenChange={() => {}}
+          content={content}
+          extra={<p>Take it with you</p>}
+        >
+          <div data-testid="map">Map</div>
+        </MapInfo>
+      </ThemeProvider>,
+    );
+    const dialog = screen.getByRole("dialog", { name: content.title });
+    expect(dialog.closest("[data-kozmos-density]")).toHaveAttribute(
+      "data-kozmos-density",
+      "kiosk",
+    );
+    expect(dialog).toContainElement(screen.getByText("Take it with you"));
   });
 });

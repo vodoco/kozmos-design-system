@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as TimelineStories from "./Timeline.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -9,9 +9,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 
 Displays ordered events with composed time, title, and description primitives.
 
-<Canvas>
-  <Story of={TimelineStories.Default} />
-</Canvas>
+<Canvas of={TimelineStories.Default} />
 
 <Controls />
 

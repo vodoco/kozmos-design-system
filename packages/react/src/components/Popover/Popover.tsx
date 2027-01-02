@@ -8,6 +8,8 @@ import {
   POPOVER_CONTENT_CLASS,
   focusIfFocusable,
 } from "../../recipes/popover";
+import { densityPlacement } from "../../recipes/kiosk";
+import { DensityContext } from "../../theme/density-context";
 
 const PopoverPortal = createThemePortal(PopoverPrimitive.Portal);
 
@@ -130,6 +132,7 @@ const PopoverContent = React.forwardRef<
     ref,
   ) => {
     const anchor = React.useContext(AnchorElementContext);
+    const density = React.useContext(DensityContext);
     // What had focus as it opened, before Radix moved it in.
     const invoker = React.useRef<Element | null>(null);
     // Radix leaves focus where a press outside put it (non-modal), and so
@@ -142,7 +145,6 @@ const PopoverContent = React.forwardRef<
         <PopoverPrimitive.Content
           ref={contentRef}
           align={align}
-          sideOffset={sideOffset}
           className={cn(POPOVER_CONTENT_CLASS, className)}
           onOpenAutoFocus={(event) => {
             invoker.current =
@@ -174,7 +176,7 @@ const PopoverContent = React.forwardRef<
                 focusIfFocusable(anchor?.current);
             });
           }}
-          {...props}
+          {...densityPlacement({ sideOffset, ...props }, density)}
         />
       </PopoverPortal>
     );

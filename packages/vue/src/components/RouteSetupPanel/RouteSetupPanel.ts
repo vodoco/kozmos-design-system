@@ -16,6 +16,8 @@ import {
   ROUTE_SETUP_CLOSE_VARIANT,
   ROUTE_SETUP_CONTINUE_CLASS,
   ROUTE_SETUP_DESCRIPTION_CLASS,
+  ROUTE_SETUP_TITLES_CLASS,
+  routeSetupActionsClass,
   routeSetupHeaderClass,
   routeSetupPanelClass,
   routeSetupTitleClass,
@@ -84,6 +86,7 @@ export const KozmosRouteSetupPanel = defineComponent({
       const { class: className, ...rest } = attrs;
       const { pending, presentation, ready } = props;
       const standalone = presentation === "standalone";
+      const held = routeSetupActionsClass(standalone);
       return h(KozmosDensityScope, { density: "touch", asChild: true }, () => [
         h(
           "section",
@@ -98,11 +101,20 @@ export const KozmosRouteSetupPanel = defineComponent({
           },
           [
             h("header", { class: routeSetupHeaderClass(standalone) }, [
-              h(
-                "h2",
-                { id: titleId, class: routeSetupTitleClass(standalone) },
-                props.title,
-              ),
+              h("div", { class: ROUTE_SETUP_TITLES_CLASS }, [
+                h(
+                  "h2",
+                  { id: titleId, class: routeSetupTitleClass(standalone) },
+                  props.title,
+                ),
+                props.description
+                  ? h(
+                      "p",
+                      { class: ROUTE_SETUP_DESCRIPTION_CLASS },
+                      props.description,
+                    )
+                  : null,
+              ]),
               h(
                 KozmosIconButton,
                 {
@@ -121,28 +133,23 @@ export const KozmosRouteSetupPanel = defineComponent({
                 ],
               ),
             ]),
-            props.description
-              ? h(
-                  "p",
-                  { class: ROUTE_SETUP_DESCRIPTION_CLASS },
-                  props.description,
-                )
-              : null,
             slots.default?.(),
             listensForContinue()
-              ? h(
-                  KozmosButton,
-                  {
-                    type: "button",
-                    class: ROUTE_SETUP_CONTINUE_CLASS,
-                    disabled: !ready || pending,
-                    "aria-busy": pending || undefined,
-                    onClick: () => {
-                      if (props.ready && !props.pending) emit("continue");
+              ? h("div", held ? { class: held } : null, [
+                  h(
+                    KozmosButton,
+                    {
+                      type: "button",
+                      class: ROUTE_SETUP_CONTINUE_CLASS,
+                      disabled: !ready || pending,
+                      "aria-busy": pending || undefined,
+                      onClick: () => {
+                        if (props.ready && !props.pending) emit("continue");
+                      },
                     },
-                  },
-                  () => props.continueLabel,
-                )
+                    () => props.continueLabel,
+                  ),
+                ])
               : null,
           ],
         ),

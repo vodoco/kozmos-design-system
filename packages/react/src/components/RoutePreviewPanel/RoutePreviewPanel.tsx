@@ -51,6 +51,11 @@ export interface RoutePreviewPanelProps extends React.HTMLAttributes<HTMLElement
   selectedRouteAnnouncement?: string;
 }
 
+/**
+ * Not in the SDK yet, so use it only when it is asked for by name: the ways to
+ * a place to choose from, such as the quickest and a step-free one, before the
+ * route is shown.
+ */
 const RoutePreviewPanel = React.forwardRef<HTMLElement, RoutePreviewPanelProps>(
   (
     {

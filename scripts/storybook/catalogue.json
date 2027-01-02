@@ -42,10 +42,12 @@
     "RoutingInputGroup",
     "SaveLocationCard",
     "SearchBar",
+    "SearchMatchList",
     "UserLocationMarker",
     "UserMessage",
     "WayfindingCard"
   ],
+  "notInTheSdkYet": ["RouteOptionCard", "RoutePreviewPanel"],
   "entries": [
     {
       "file": "packages/react/src/components/AICompanionPanel/AICompanionPanel.stories.tsx",
@@ -141,6 +143,7 @@
         "GriplessFittedPanel",
         "SheetWithBrowseCategories",
         "SheetWithRoutePreview",
+        "RoutePreviewOnASmallPhoneOnItsSide",
         "GlassSheetWithBrowseCategories",
         "GlassSheetWithRoutePreview",
         "GlassSheetWithPlaceDetails",
@@ -153,6 +156,15 @@
         "StatusAndTopCorners",
         "StatusAndTopCornersBesidePanel",
         "ExitBuilding",
+        "OnAPhone",
+        "OnAPhoneOnItsSide",
+        "OnASmallPhoneOnItsSide",
+        "OnAFoldingPhoneUpright",
+        "OnATabletUpright",
+        "OnATabletOnItsSide",
+        "InformationUnderExitBuilding",
+        "InformationOverATabletsMap",
+        "InformationOnAPhoneOnItsSide",
         "RouteNoticeOnAPhone",
         "RouteNoticeTooLong"
       ]
@@ -575,6 +587,13 @@
       ]
     },
     {
+      "file": "packages/react/src/components/InactivityPrompt/InactivityPrompt.stories.tsx",
+      "id": "core-overlays-inactivityprompt",
+      "title": "Core/Overlays/InactivityPrompt",
+      "component": "InactivityPrompt",
+      "exports": ["Default", "OnARoute"]
+    },
+    {
       "file": "packages/react/src/components/Input/Input.stories.tsx",
       "id": "components-input",
       "title": "Core/Inputs/Input",
@@ -677,6 +696,20 @@
       ]
     },
     {
+      "file": "packages/react/src/components/QRCode/QRCode.stories.tsx",
+      "id": "core-media-qrcode",
+      "title": "Core/Media/QRCode",
+      "component": "QRCode",
+      "exports": ["Default", "Sizes", "ErrorCorrection"]
+    },
+    {
+      "file": "packages/react/src/components/ScanCard/ScanCard.stories.tsx",
+      "id": "core-media-scancard",
+      "title": "Core/Media/ScanCard",
+      "component": "ScanCard",
+      "exports": ["Default", "Vertical"]
+    },
+    {
       "file": "packages/react/src/components/ScannerViewfinder/ScannerViewfinder.stories.tsx",
       "id": "core-media-scannerviewfinder",
       "title": "Core/Media/ScannerViewfinder",
@@ -754,7 +787,11 @@
         "PhoneGerman",
         "PhoneJapanese",
         "PhoneGermanItinerary",
-        "PhoneEnglishNotice"
+        "PhoneEnglishNotice",
+        "OnAPhoneOnItsSide",
+        "OnAPhoneOnItsSideSteps",
+        "OnATabletUpright",
+        "OnADesktop"
       ]
     },
     {
@@ -944,6 +981,13 @@
       ]
     },
     {
+      "file": "packages/react/src/components/OnScreenKeyboard/OnScreenKeyboard.stories.tsx",
+      "id": "core-inputs-onscreenkeyboard",
+      "title": "Core/Inputs/OnScreenKeyboard",
+      "component": "OnScreenKeyboard",
+      "exports": ["Default", "OneAlphabet", "RightToLeft"]
+    },
+    {
       "file": "packages/react/src/components/OTPInput/OTPInput.stories.tsx",
       "id": "components-otpinput",
       "title": "Core/Inputs/OTPInput",
@@ -1013,6 +1057,7 @@
         "Default",
         "SDKNumberedFeatured",
         "SDKAlternative",
+        "LogoAndNumber",
         "LegacyMigration",
         "SummaryLanguages",
         "StaffLanguageNotListed",
@@ -1304,6 +1349,20 @@
       "title": "SDK/Search and browse/SearchBar",
       "component": "SearchBar",
       "exports": ["Default", "DisabledAndReadOnly", "FloatingOverlay"]
+    },
+    {
+      "file": "packages/react/src/components/SearchMatchList/SearchMatchList.stories.tsx",
+      "id": "product-sdk-searchmatchlist",
+      "title": "SDK/Search and browse/SearchMatchList",
+      "component": "SearchMatchList",
+      "exports": [
+        "Default",
+        "SideBySide",
+        "NothingFound",
+        "Unavailable",
+        "RightToLeft",
+        "WithTheKeyboard"
+      ]
     },
     {
       "file": "packages/react/src/components/SegmentedControl/SegmentedControl.stories.tsx",
@@ -1644,6 +1703,29 @@
       ]
     },
     {
+      "file": "apps/docs/stories/examples/Kiosk.stories.tsx",
+      "id": "examples-kiosk",
+      "title": "Examples/Kiosk/From search to route",
+      "exports": [
+        "TryIt",
+        "Wide",
+        "WideTyping",
+        "WideResults",
+        "WidePlace",
+        "WideRoute",
+        "WideNextFloor",
+        "WideInformation",
+        "WideStillThere",
+        "Upright",
+        "UprightTyping",
+        "UprightResults",
+        "UprightPlace",
+        "UprightRoute",
+        "UprightStepFree",
+        "UprightInformation"
+      ]
+    },
+    {
       "file": "apps/docs/stories/examples/MapBrowseFlow.stories.tsx",
       "id": "examples-map-browse-flow",
       "title": "Examples/Map browsing/Browse and select",
@@ -1690,6 +1772,37 @@
       "id": "examples-poi-detail-card",
       "title": "Guides/Design gap references/POI details",
       "exports": ["Default"]
+    },
+    {
+      "file": "apps/docs/stories/examples/Wayfinding.stories.tsx",
+      "id": "examples-wayfinding",
+      "title": "Examples/Navigation/From a place to the way there",
+      "exports": [
+        "TryIt",
+        "TryItWithABlueDot",
+        "DesktopPlace",
+        "DesktopAsksFrom",
+        "DesktopFromAndTo",
+        "DesktopRoute",
+        "TabletPlace",
+        "TabletAsksFrom",
+        "TabletFromAndTo",
+        "TabletRoute",
+        "TabletOnItsSidePlace",
+        "TabletOnItsSideAsksFrom",
+        "TabletOnItsSideFromAndTo",
+        "TabletOnItsSideRoute",
+        "PhonePlace",
+        "PhoneAsksFrom",
+        "PhoneFromAndTo",
+        "PhoneRoute",
+        "PhoneWithABlueDotPlace",
+        "PhoneWithABlueDotRoute",
+        "PhoneOnItsSidePlace",
+        "PhoneOnItsSideAsksFrom",
+        "PhoneOnItsSideFromAndTo",
+        "PhoneOnItsSideRoute"
+      ]
     },
     {
       "file": "apps/docs/stories/charts/BarChart.stories.tsx",

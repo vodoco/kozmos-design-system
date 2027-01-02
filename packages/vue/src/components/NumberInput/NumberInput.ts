@@ -30,6 +30,7 @@ import {
   numberUnitWidth,
   numericValueFromInput,
   stepValue,
+  ownBox,
 } from "#kozmos-recipes";
 import { KozmosFieldWrapper } from "../FieldWrapper/FieldWrapper";
 import {
@@ -169,7 +170,7 @@ export const KozmosNumberInput = defineComponent({
       const node = unitRef.value;
       if (!node) return;
       const measure = () => {
-        unitWidth.value = node.getBoundingClientRect().width;
+        unitWidth.value = ownBox(node).width;
       };
       measure();
       if (typeof ResizeObserver === "undefined") return;

@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as ContextMenuStories from "./ContextMenu.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -12,9 +12,7 @@ click opens it at the pointer; a long press opens it on touch; the keyboard's co
 at the item that has focus. Its parts are Menu's, named `ContextMenu…`, and draw exactly as Menu's do; an item takes
 `external` as Menu's does.
 
-<Canvas>
-  <Story of={ContextMenuStories.Default} />
-</Canvas>
+<Canvas of={ContextMenuStories.Default} />
 
 <Controls />
 
@@ -47,9 +45,7 @@ Where a press can mean one of several things, two map features one over the othe
 a Combobox of them, or a Select where they are few. The items act on the one chosen. The header stands above the items
 and outside the menu they make, where a field may stand. In Vue it is the `header` slot.
 
-<Canvas>
-  <Story of={ContextMenuStories.WithHeader} />
-</Canvas>
+<Canvas of={ContextMenuStories.WithHeader} />
 
 - **Focus**: the header takes it as the menu opens, with its list shut and its text selected, so typing filters at once.
   Down goes to the first item, and Up from the first item goes back; Tab and Shift+Tab do the same. Alt+Down, a press or

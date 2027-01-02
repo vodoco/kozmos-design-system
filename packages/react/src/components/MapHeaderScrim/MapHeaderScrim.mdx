@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as MapHeaderScrimStories from "./MapHeaderScrim.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -10,9 +10,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 What lets the words at the top of a map be read, when the map runs to the screen's edge: a blur of
 the map under them that fades out below. It has no tint, no box and no edge.
 
-<Canvas>
-  <Story of={MapHeaderScrimStories.Default} />
-</Canvas>
+<Canvas of={MapHeaderScrimStories.Default} />
 
 <Controls />
 
@@ -29,9 +27,7 @@ It takes no press, so the map under it still pans, and a screen reader never mee
 After the map and before the words, in a box that is positioned. In AdaptiveMapShell that is `map`,
 after your renderer, with the words in `topBar`.
 
-<Canvas>
-  <Story of={MapHeaderScrimStories.InTheMapShell} />
-</Canvas>
+<Canvas of={MapHeaderScrimStories.InTheMapShell} />
 
 ## SwiftUI
 
@@ -94,9 +90,7 @@ It becomes a plain fade of surface 0, in the same shape, when the system asks fo
 when DesignConfigProvider's `accessibility.reduceTransparency` is on or its glass is off, and in a
 browser that can't blur what is behind an element.
 
-<Canvas>
-  <Story of={MapHeaderScrimStories.ReducedTransparency} />
-</Canvas>
+<Canvas of={MapHeaderScrimStories.ReducedTransparency} />
 
 <PlatformSnippets
     react={`

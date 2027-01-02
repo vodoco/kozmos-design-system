@@ -3969,7 +3969,9 @@ final class InteractionTests: XCTestCase {
         }
         XCTAssertTrue(saturday.isHittable, "the month does not scroll sideways to Saturday")
         saturday.tap()
-        XCTAssertTrue(gone(saturday), "a choice left the calendar open")
+        // Chosen and still open is the calendar's fault; not chosen, the tap
+        // never reached the day.
+        XCTAssertTrue(gone(saturday), "the calendar is still open: Saturday at \(saturday.frame), \(saturday.isSelected ? "chosen" : "not chosen")")
         received("open|value 2026-05-30T12:00:00Z|close")
     }
 
@@ -4016,7 +4018,9 @@ final class InteractionTests: XCTestCase {
     /// Gone within 3 seconds: a popover's exit is animated.
     private func gone(_ element: XCUIElement) -> Bool {
         let closed = NSPredicate(format: "exists == false")
-        return XCTWaiter().wait(for: [expectation(for: closed, evaluatedWith: element)], timeout: 3) == .completed
+        // Ten seconds, which only a busy runner takes: a list still up three
+        // seconds after a letter was typed failed a run on 1 Jan 2027.
+        return XCTWaiter().wait(for: [expectation(for: closed, evaluatedWith: element)], timeout: 10) == .completed
     }
 
     /// The screen's colour at a point, as #RRGGBB in sRGB.
@@ -5484,6 +5488,27 @@ final class InteractionTests: XCTestCase {
         XCTAssertTrue(within(3) { app.staticTexts["sheet-log"].label == "row 2" }, "a tap on row 2 said \(app.staticTexts["sheet-log"].label)")
     }
 
+    /// Whose a drag is, is known however slowly it goes: UIKit can ask while it
+    /// still calls a slow finger's way nothing, and nothing was the sheet's.
+    func testASlowScrollAtTheSheetsTallestIsTheRows() {
+        openSheet()
+        let first = app.buttons["Row 1"], foot = app.windows.firstMatch.frame.height - 80
+        pull(from: foot, to: foot - 300)
+        XCTAssertEqual(settled(), largeTop, accuracy: 1)
+        for speed in [60.0, 80, 100] {
+            let before = first.frame.minY
+            pull(from: foot, to: foot - 120, speed: speed)
+            XCTAssertEqual(settled(), largeTop, accuracy: 1, "at \(speed)")
+            XCTAssertLessThan(first.exists ? first.frame.minY : -1000, before - 80, "at \(speed) the rows did not scroll")
+            for _ in 0..<4 where !(first.exists && abs(first.frame.minY - before) < 1) {
+                pull(from: foot - 400, to: foot - 250)
+                settled()
+            }
+            XCTAssertEqual(first.frame.minY, before, accuracy: 1)
+            XCTAssertEqual(sheetTop, largeTop, accuracy: 1)
+        }
+    }
+
     /// One that refuses to be closed gives a little and comes back, from a drag
     /// and from a fling, and its close still closes it.
     func testASheetThatRefusesToCloseComesBack() {
@@ -6068,7 +6093,8 @@ final class InteractionTests: XCTestCase {
                 XCTAssertTrue(toastWords.exists, "\(scenario), \(name): it went")
                 XCTAssertEqual(toastMoved.right - toastMoved.left, 0, accuracy: 1, "\(scenario), \(name)")
             }
-            dragToast(from: toastWords, by: CGVector(dx: end * 120, dy: 0))
+            // Slow, as below: a busy machine lost 25 of the 120 on 1 Jan 2027.
+            dragToast(from: toastWords, by: CGVector(dx: end * 120, dy: 0), speed: 80)
             XCTAssertTrue(within(3) { self.toastWords.exists && self.toastWords.frame == rest }, "\(scenario): it is at \(toastWords.frame), not \(rest)")
             let went = end > 0 ? toastMoved.right : -toastMoved.left
             XCTAssertTrue((100...121).contains(went), "\(scenario): the finger went 120 and the toast \(went)")

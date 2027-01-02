@@ -15928,10 +15928,10 @@
   },
   "components": {
     "summary": {
-      "total": 140,
-      "stories": 140,
-      "tests": 140,
-      "exported": 140,
+      "total": 145,
+      "stories": 145,
+      "tests": 145,
+      "exported": 145,
       "codeConnectFiles": 126,
       "codeConnectScaffolds": 0,
       "codeConnectLinked": 126
@@ -16724,6 +16724,7 @@
           "aria-label",
           "categories",
           "children",
+          "columns",
           "emptyState",
           "id",
           "label",
@@ -18272,6 +18273,34 @@
         "variants": {}
       },
       {
+        "name": "InactivityPrompt",
+        "source": "packages/react/src/components/InactivityPrompt/InactivityPrompt.tsx",
+        "story": "packages/react/src/components/InactivityPrompt/InactivityPrompt.stories.tsx",
+        "test": "packages/react/src/components/InactivityPrompt/InactivityPrompt.test.tsx",
+        "exported": true,
+        "codeConnect": {
+          "file": null,
+          "linked": false,
+          "figmaUrl": null,
+          "needsNodeId": false,
+          "status": "missing",
+          "issues": [],
+          "connectedComponents": [],
+          "mappedProps": [],
+          "unmappedProps": []
+        },
+        "props": [
+          "after",
+          "countdown",
+          "description",
+          "enabled",
+          "keepLabel",
+          "startOverLabel",
+          "title"
+        ],
+        "variants": {}
+      },
+      {
         "name": "Input",
         "source": "packages/react/src/components/Input/Input.tsx",
         "story": "packages/react/src/components/Input/Input.stories.tsx",
@@ -18855,6 +18884,7 @@
           "content",
           "copyrightLabel",
           "expandedFAQ",
+          "extra",
           "faqLabel",
           "id",
           "role",
@@ -19323,6 +19353,41 @@
         "variants": {}
       },
       {
+        "name": "OnScreenKeyboard",
+        "source": "packages/react/src/components/OnScreenKeyboard/OnScreenKeyboard.tsx",
+        "story": "packages/react/src/components/OnScreenKeyboard/OnScreenKeyboard.stories.tsx",
+        "test": "packages/react/src/components/OnScreenKeyboard/OnScreenKeyboard.test.tsx",
+        "exported": true,
+        "codeConnect": {
+          "file": null,
+          "linked": false,
+          "figmaUrl": null,
+          "needsNodeId": false,
+          "status": "missing",
+          "issues": [],
+          "connectedComponents": [],
+          "mappedProps": [],
+          "unmappedProps": []
+        },
+        "props": [
+          "aria-describedby",
+          "aria-invalid",
+          "aria-label",
+          "children",
+          "defaultLayout",
+          "enterLabel",
+          "id",
+          "labels",
+          "layout",
+          "layouts",
+          "role",
+          "tabIndex",
+          "target",
+          "title"
+        ],
+        "variants": {}
+      },
+      {
         "name": "OTPInput",
         "source": "packages/react/src/components/OTPInput/OTPInput.tsx",
         "story": "packages/react/src/components/OTPInput/OTPInput.stories.tsx",
@@ -19613,6 +19678,7 @@
           "aria-label",
           "children",
           "closeLabel",
+          "columns",
           "details",
           "hostActionStates",
           "icons",
@@ -19791,6 +19857,7 @@
           "aria-invalid",
           "aria-label",
           "children",
+          "columns",
           "currentFloorId",
           "emptyState",
           "featuredLabel",
@@ -19893,6 +19960,26 @@
           "tone",
           "value"
         ],
+        "variants": {}
+      },
+      {
+        "name": "QRCode",
+        "source": "packages/react/src/components/QRCode/QRCode.tsx",
+        "story": "packages/react/src/components/QRCode/QRCode.stories.tsx",
+        "test": "packages/react/src/components/QRCode/QRCode.test.tsx",
+        "exported": true,
+        "codeConnect": {
+          "file": null,
+          "linked": false,
+          "figmaUrl": null,
+          "needsNodeId": false,
+          "status": "missing",
+          "issues": [],
+          "connectedComponents": [],
+          "mappedProps": [],
+          "unmappedProps": []
+        },
+        "props": ["errorCorrection", "label", "size", "value"],
         "variants": {}
       },
       {
@@ -20270,6 +20357,7 @@
           "aria-label",
           "arrivalText",
           "children",
+          "closeLabel",
           "destination",
           "destinationImage",
           "destinationStatus",
@@ -20370,6 +20458,38 @@
           "surface",
           "tabIndex",
           "title"
+        ],
+        "variants": {}
+      },
+      {
+        "name": "ScanCard",
+        "source": "packages/react/src/components/ScanCard/ScanCard.tsx",
+        "story": "packages/react/src/components/ScanCard/ScanCard.stories.tsx",
+        "test": "packages/react/src/components/ScanCard/ScanCard.test.tsx",
+        "exported": true,
+        "codeConnect": {
+          "file": null,
+          "linked": false,
+          "figmaUrl": null,
+          "needsNodeId": false,
+          "status": "missing",
+          "issues": [],
+          "connectedComponents": [],
+          "mappedProps": [],
+          "unmappedProps": []
+        },
+        "props": [
+          "aria-describedby",
+          "aria-invalid",
+          "aria-label",
+          "children",
+          "description",
+          "id",
+          "orientation",
+          "role",
+          "tabIndex",
+          "title",
+          "titleLevel"
         ],
         "variants": {}
       },
@@ -20516,6 +20636,44 @@
           "type",
           "value",
           "variant"
+        ],
+        "variants": {}
+      },
+      {
+        "name": "SearchMatchList",
+        "source": "packages/react/src/components/SearchMatchList/SearchMatchList.tsx",
+        "story": "packages/react/src/components/SearchMatchList/SearchMatchList.stories.tsx",
+        "test": "packages/react/src/components/SearchMatchList/SearchMatchList.test.tsx",
+        "exported": true,
+        "codeConnect": {
+          "file": null,
+          "linked": false,
+          "figmaUrl": null,
+          "needsNodeId": false,
+          "status": "missing",
+          "issues": [],
+          "connectedComponents": [],
+          "mappedProps": [],
+          "unmappedProps": []
+        },
+        "props": [
+          "aria-describedby",
+          "aria-invalid",
+          "aria-label",
+          "children",
+          "columns",
+          "countLabel",
+          "id",
+          "items",
+          "label",
+          "max",
+          "noMatchHint",
+          "noMatchLabel",
+          "query",
+          "role",
+          "tabIndex",
+          "title",
+          "travelTimeBandLabels"
         ],
         "variants": {}
       },

@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as BoxStories from "./Box.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -10,9 +10,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 A minimal layout wrapper that renders a `div`, or passes its props to one child with `asChild`.
 It adds no spacing or surface styling of its own; use Stack, Grid or Container for those layout conventions.
 
-<Canvas>
-  <Story of={BoxStories.Default} />
-</Canvas>
+<Canvas of={BoxStories.Default} />
 
 <Controls />
 

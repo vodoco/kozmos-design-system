@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story, Source } from "@storybook/blocks";
+import { Canvas, Meta, Source } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as CounterStories from "./Counter.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -9,17 +9,11 @@ import { PlatformSnippets } from "../PlatformSnippets";
 
 Displays a compact count for badges, filters, unread items, and status summaries.
 
-<Canvas>
-  <Story of={CounterStories.Default} />
-</Canvas>
+<Canvas of={CounterStories.Default} />
 
-<Canvas>
-  <Story of={CounterStories.Brand} />
-</Canvas>
+<Canvas of={CounterStories.Brand} />
 
-<Canvas>
-  <Story of={CounterStories.Small} />
-</Canvas>
+<Canvas of={CounterStories.Small} />
 
 <Controls />
 

@@ -114,12 +114,9 @@ export function MapBrowseFlow({
   const [floor, setFloor] = useState("G");
   const [locale, setLocale] = useState("en");
   const [location, setLocation] = useState<LocationState>("off");
-  const [presentation, setPresentation] =
-    useState<AdaptiveMapLayoutSnapshot["presentation"]>();
-  // The product's choice: beside the map, or on a tablet, the map offers its
-  // languages. On a phone, whose panel is a bottom sheet, it follows the
-  // device's.
-  const showsLanguage = presentation !== undefined && presentation !== "bottom";
+  // The product's choice: on a tablet or wider the map offers its languages,
+  // and on a phone, however it is held, it follows the device's.
+  const [showsLanguage, setShowsLanguage] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const categoryRef = useRef<HTMLDivElement>(null);
@@ -222,7 +219,7 @@ export function MapBrowseFlow({
           style={{ width: "100%", height: "100%" }}
           data-testid="shell"
           onLayoutChange={(layout) => {
-            setPresentation(layout.presentation);
+            setShowsLanguage(layout.screen !== "phone");
             onLayoutChange?.(layout);
           }}
           map={
@@ -361,8 +358,8 @@ export function MapBrowseFlow({
             </div>
           }
           attribution={
-            // Beside the panel the map draws the credits under the logo; on a
-            // phone, the logo alone. There they are in the Information panel
+            // Beside the panel the map draws the credits under the logo; over a
+            // sheet, and on a phone, the logo alone. There they are in the Information panel
             // its button opens, which lists the same ones (decision 296).
             <MapAttribution data-testid="attribution" credits={mapCredits} />
           }

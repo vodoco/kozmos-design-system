@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as PersonaMarkStories from "./PersonaMark.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -10,9 +10,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 A persona's colour, drawn as a small diamond beside its name: the feature panel's persona visibility list marks each
 persona with it, and a tree row shows the personas it is visible to as a group of them (GAP-106).
 
-<Canvas>
-  <Story of={PersonaMarkStories.Default} />
-</Canvas>
+<Canvas of={PersonaMarkStories.Default} />
 
 <Controls />
 
@@ -29,13 +27,9 @@ stays, and the persona is told by its name, never by its colour alone.
 Beside the persona's name, as in a checkbox's label, the mark is decoration: it is hidden from assistive technology, so
 the name is read once. Give it `name` where it stands alone, and it is an image named by the persona.
 
-<Canvas>
-  <Story of={PersonaMarkStories.InAPersonaList} />
-</Canvas>
+<Canvas of={PersonaMarkStories.InAPersonaList} />
 
-<Canvas>
-  <Story of={PersonaMarkStories.Named} />
-</Canvas>
+<Canvas of={PersonaMarkStories.Named} />
 
 ## A group
 
@@ -43,9 +37,7 @@ the name is read once. Give it `name` where it stands alone, and it is an image 
 assistive technology, read as its `label` and every persona's name: "Assigned personas: Customer, Visitor, Staff". The
 label is English by default; pass the product's own words. With no persona it draws nothing.
 
-<Canvas>
-  <Story of={PersonaMarkStories.Group} />
-</Canvas>
+<Canvas of={PersonaMarkStories.Group} />
 
 ## Implementation
 

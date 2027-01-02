@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as PaginationStories from "./Pagination.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -10,9 +10,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 Composes page navigation from numbered links, previous/next controls and ellipses.
 The host supplies destinations, the active page and pagination logic; the component does not fetch or slice data.
 
-<Canvas>
-  <Story of={PaginationStories.Default} />
-</Canvas>
+<Canvas of={PaginationStories.Default} />
 
 <Controls />
 

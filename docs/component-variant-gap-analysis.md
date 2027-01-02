@@ -33,17 +33,17 @@ token was declined, so this is not a gap to close.
 
 | Measure                                   | Result |
 | ----------------------------------------- | ------ |
-| Components scanned                        | 140    |
-| Declaring at least one React variant axis | 78     |
-| Variations that are compositional only    | 62     |
-| Components with variant gaps — iOS        | 8/78   |
-| Components with variant gaps — Android    | 9/78   |
-| Components with variant gaps — Figma      | 27/78  |
-| Components with variant gaps — Vue        | 0/78   |
-| Components absent entirely — iOS          | 1/140  |
-| Components absent entirely — Android      | 1/140  |
-| Components absent entirely — Figma        | 9/140  |
-| Components absent entirely — Vue          | 0/140  |
+| Components scanned                        | 145    |
+| Declaring at least one React variant axis | 80     |
+| Variations that are compositional only    | 65     |
+| Components with variant gaps — iOS        | 9/80   |
+| Components with variant gaps — Android    | 10/80  |
+| Components with variant gaps — Figma      | 29/80  |
+| Components with variant gaps — Vue        | 0/80   |
+| Components absent entirely — iOS          | 5/145  |
+| Components absent entirely — Android      | 5/145  |
+| Components absent entirely — Figma        | 14/145 |
+| Components absent entirely — Vue          | 0/145  |
 
 <!-- /generated:headline -->
 
@@ -112,6 +112,8 @@ Notice
   - figma missing axes -> live (off, polite, assertive); iconAlign (start, center)
 POIResultCard
   - figma missing axes -> presentationStyle (legacy, sdk)
+QRCode
+  - figma: component/set absent
 ResizeHandle
   - ios: component/set absent
   - android: component/set absent
@@ -123,6 +125,10 @@ RoutingInputGroup
   - figma missing axes -> surface (solid, glass); presentation (hosted, standalone)
 SaveLocationCard
   - figma missing axes -> surface (solid, glass)
+ScanCard
+  - ios: component/set absent
+  - android: component/set absent
+  - figma: component/set absent
 Search
   - ios missing axes -> status (default, error, warning, success)
   - android missing axes -> status (default, error, warning, success)
@@ -205,19 +211,19 @@ The design-system contract here is the **spacing token**, not the container.
 
 <!-- generated:absent -->
 
-### iOS — 1 of 140
+### iOS — 5 of 145
 
-ResizeHandle.
+InactivityPrompt, OnScreenKeyboard, ResizeHandle, ScanCard, SearchMatchList.
 
-### Android — 1 of 140
+### Android — 5 of 145
 
-ResizeHandle.
+InactivityPrompt, OnScreenKeyboard, ResizeHandle, ScanCard, SearchMatchList.
 
-### Figma — 9 of 140
+### Figma — 14 of 145
 
-CameraViewfinder, CompletionBurst, FieldWrapper, Icon, MapHeaderScrim, NavigationAnnouncer, ScannerViewfinder, SignalMeter, ThemeProvider.
+CameraViewfinder, CompletionBurst, FieldWrapper, Icon, InactivityPrompt, MapHeaderScrim, NavigationAnnouncer, OnScreenKeyboard, QRCode, ScanCard, ScannerViewfinder, SearchMatchList, SignalMeter, ThemeProvider.
 
-### Vue — 0 of 140
+### Vue — 0 of 145
 
 None.
 

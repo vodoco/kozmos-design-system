@@ -24,14 +24,14 @@
   /* Dialog: centred in the window, 512 wide at most and 16 short of each
      edge, 16 inside, its sections 24 apart. */
   .kozmos-dialog-content {
-    @apply fixed left-1/2 top-1/2 z-50 box-border grid max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto rounded-panel border border-solid border-border bg-background p-4 shadow-overlay;
+    @apply fixed left-1/2 top-1/2 z-50 box-border grid max-h-[calc(100dvh/var(--kozmos-zoom,1)-2rem)] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-6 overflow-y-auto rounded-panel border border-solid border-border bg-background p-4 shadow-overlay;
   }
   /* Full (decision 202, GAP-259): the window less 16 on each side, the
      header keeping its height and the next child taking the rest, so media
      inside fits the window. Two classes' weight, so it outweighs the rule
      above where no @scope rule applies. */
   .kozmos-dialog-content[data-size="full"] {
-    @apply h-[calc(100dvh-2rem)] max-w-none grid-rows-[auto_minmax(0,1fr)];
+    @apply h-[calc(100dvh/var(--kozmos-zoom,1)-2rem)] max-w-none grid-rows-[auto_minmax(0,1fr)];
   }
   /* DialogHeader's media (decision 195, GAP-214): above the title, 24 over
      it (the header's 8 and 16 more). Bled, it reaches the dialog's edges and
@@ -129,10 +129,10 @@
     @apply fixed z-50 box-border flex flex-col gap-4 overflow-auto border-0 border-solid border-border bg-background p-4 text-foreground shadow-overlay outline-none;
   }
   .kozmos-drawer-bottom {
-    @apply inset-x-0 bottom-0 max-h-[80vh] rounded-t-panel border-t;
+    @apply inset-x-0 bottom-0 max-h-[calc(80vh/var(--kozmos-zoom,1))] rounded-t-panel border-t;
   }
   .kozmos-drawer-top {
-    @apply inset-x-0 top-0 max-h-[80vh] rounded-b-panel border-b;
+    @apply inset-x-0 top-0 max-h-[calc(80vh/var(--kozmos-zoom,1))] rounded-b-panel border-b;
   }
   /* A side one never covers the whole page (decision 334): 48 of it stays
      beside the drawer, clear of the window's own safe area there, and a press
@@ -154,7 +154,7 @@
     position: absolute;
   }
   .kozmos-drawer-inline-edge {
-    max-height: min(100%, 80vh);
+    max-height: min(100%, 80vh / var(--kozmos-zoom, 1));
   }
   .kozmos-drawer-inline-left {
     @apply left-4 top-4 max-h-[calc(100%-2rem)] w-[min(26.25rem,calc(100%-2rem))] rounded-panel border;
@@ -191,7 +191,7 @@
   /* BottomSheet: the bottom drawer, 16 in at its sides, as tall as its
      content up to the window short of its safe area, with a grip. */
   .kozmos-bottom-sheet {
-    @apply mt-24 h-auto max-h-[min(100%,calc(100dvh-env(safe-area-inset-top)-1rem))] overscroll-contain px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-0;
+    @apply mt-24 h-auto max-h-[min(100%,calc(100dvh/var(--kozmos-zoom,1)-env(safe-area-inset-top)-1rem))] overscroll-contain px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-0;
   }
   .kozmos-bottom-sheet-grip {
     @apply mx-auto my-2 h-[5px] w-12 shrink-0 rounded-pill bg-muted-foreground/40;

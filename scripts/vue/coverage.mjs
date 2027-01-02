@@ -231,6 +231,41 @@ export const VUE_STORIES = {
         "SpriteIcon is an image of a map type, not a control: nothing to focus or press, so there is no interaction; axe scans it",
     },
   },
+  "vue-core-media-qrcode--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "QRCode is an image, not a control: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-media-qrcode--sizes": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "QRCode is an image, not a control: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-media-qrcode--error-correction": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "QRCode is an image, not a control: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-media-scancard--default": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "ScanCard is an image and its words: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-media-scancard--vertical": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "ScanCard is an image and its words: nothing to focus or press, so there is no interaction; axe scans it",
+    },
+  },
   "vue-core-media-scannerviewfinder--default": {
     interaction: "scanner-viewfinder",
   },
@@ -1055,6 +1090,21 @@ export const VUE_STORIES = {
   "vue-core-overlays-hotspot--default": { interaction: "hotspot" },
   "vue-core-overlays-hotspot--in-a-tour": { interaction: "tour-step" },
   "vue-core-overlays-hotspot--right-to-left": { interaction: "hotspot" },
+  "vue-core-overlays-inactivityprompt--default": {
+    interaction: "inactivity-prompt",
+  },
+  "vue-core-overlays-inactivityprompt--on-a-route": {
+    interaction: "inactivity-prompt-on-a-route",
+  },
+  "vue-core-inputs-onscreenkeyboard--default": {
+    interaction: "on-screen-keyboard",
+  },
+  "vue-core-inputs-onscreenkeyboard--one-alphabet": {
+    interaction: "on-screen-keyboard",
+  },
+  "vue-core-inputs-onscreenkeyboard--right-to-left": {
+    interaction: "on-screen-keyboard",
+  },
   "vue-core-feedback-toast--default": { interaction: "toast" },
   "vue-core-feedback-toast--open": { interaction: "toast" },
   "vue-core-feedback-toast--close-always-visible": { interaction: "toast" },
@@ -1385,6 +1435,9 @@ export const VUE_STORIES = {
   "vue-sdk-search-and-browse-poiresultcard--sdk-alternative": {
     interaction: "poi-result-cards",
   },
+  "vue-sdk-search-and-browse-poiresultcard--logo-and-number": {
+    interaction: "poi-result-cards",
+  },
   "vue-sdk-search-and-browse-poiresultcard--legacy-migration": {
     interaction: "poi-result-cards",
   },
@@ -1456,6 +1509,28 @@ export const VUE_STORIES = {
   },
   "vue-sdk-search-and-browse-poiresultlist--quick-access-numbered": {
     interaction: "poi-result-cards",
+  },
+  "vue-sdk-search-and-browse-searchmatchlist--default": {
+    interaction: "search-match-list",
+  },
+  "vue-sdk-search-and-browse-searchmatchlist--side-by-side": {
+    interaction: "search-match-list",
+  },
+  "vue-sdk-search-and-browse-searchmatchlist--nothing-found": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "nothing found is words and no control: nothing to focus or press; axe scans it",
+    },
+  },
+  "vue-sdk-search-and-browse-searchmatchlist--unavailable": {
+    interaction: "search-match-list",
+  },
+  "vue-sdk-search-and-browse-searchmatchlist--right-to-left": {
+    interaction: "search-match-list",
+  },
+  "vue-sdk-search-and-browse-searchmatchlist--with-the-keyboard": {
+    interaction: "search-match-list-and-keyboard",
   },
   "vue-sdk-place-details-poimediagallery--default": {
     interaction: "poi-media-gallery",
@@ -1804,6 +1879,41 @@ export const VUE_STORIES = {
   "vue-sdk-map-controls-adaptivemapshell--exit-building": {
     interaction: "exit-building",
   },
+  "vue-sdk-map-controls-adaptivemapshell--on-a-phone": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--on-a-phone-on-its-side": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--on-a-small-phone-on-its-side": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--on-a-folding-phone-upright": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--on-a-tablet-upright": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--on-a-tablet-on-its-side": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--information-under-exit-building": {
+    interaction: "map-shell",
+  },
+  "vue-sdk-map-controls-adaptivemapshell--information-over-a-tablets-map": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "the state information-under-exit-building opens, whose interaction opens and closes it; map-info works what is in it",
+    },
+  },
+  "vue-sdk-map-controls-adaptivemapshell--information-on-a-phone-on-its-side": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "the state information-under-exit-building opens, whose interaction opens and closes it; map-info works what is in it",
+    },
+  },
   "vue-sdk-map-controls-languageswitcher--embedded-map": {
     interaction: "language-switcher-in-map",
   },
@@ -2148,6 +2258,10 @@ export const VUE_STORIES = {
   "vue-sdk-map-controls-adaptivemapshell--sheet-with-route-preview": {
     interaction: "map-shell",
   },
+  "vue-sdk-map-controls-adaptivemapshell--route-preview-on-a-small-phone-on-its-side":
+    {
+      interaction: "map-shell",
+    },
   "vue-sdk-map-controls-adaptivemapshell--glass-sheet-with-route-preview": {
     interaction: "map-shell",
   },
@@ -2456,6 +2570,18 @@ export const VUE_STORIES = {
   },
   "vue-examples-navigation-guidance--phone-english-notice": {
     interaction: "guidance-phone",
+  },
+  "vue-examples-navigation-guidance--on-a-phone-on-its-side": {
+    interaction: "guidance-phone",
+  },
+  "vue-examples-navigation-guidance--on-a-phone-on-its-side-steps": {
+    interaction: "guidance-phone",
+  },
+  "vue-examples-navigation-guidance--on-a-tablet-upright": {
+    interaction: "guidance-phone",
+  },
+  "vue-examples-navigation-guidance--on-a-desktop": {
+    interaction: "guidance-not-located",
   },
   "vue-examples-navigation-guidance--phone-german": {
     interaction: "guidance-phone",

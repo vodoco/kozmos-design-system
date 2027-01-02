@@ -1013,7 +1013,8 @@ export function installVueProbes() {
    * What the owned rules (outside @scope, naming a .kozmos- class) declare
    * for each held element, as computed now, by longhand: `{ key: { value,
    * selector, declared, contested } }`, keyed by the element's place, its
-   * pseudo-element and the longhand. `contested` says a rule inside @scope
+   * pseudo-element and the physical longhand, the last rule's where several
+   * declare it. `contested` says a rule inside @scope
    * that the element matches declares the same longhand: a utility a part
    * or its caller adds over the owned rule, which goes with @scope.
    */
@@ -1045,7 +1046,9 @@ export function installVueProbes() {
           const style = getComputedStyle(element, pseudoName);
           for (const longhand of longhands(property, value)) {
             if (relative(longhand, value)) continue;
-            const key = `${index} ${describe(element)}${pseudoName ?? ""} ${longhand}`;
+            // By the side of the box it sets: a later rule's
+            // `padding-block-start` is over an earlier one's `padding`.
+            const key = `${index} ${describe(element)}${pseudoName ?? ""} ${physical(longhand, rtl)}`;
             out[key] = {
               value: style.getPropertyValue(longhand),
               selector: rule.selector.slice(0, 80),

@@ -1,0 +1,78 @@
+import { Canvas, Meta } from "@storybook/blocks";
+import { Controls } from "../DocumentationControls";
+import * as InactivityPromptStories from "./InactivityPrompt.stories";
+import { PlatformSnippets } from "../PlatformSnippets";
+
+<Meta of={InactivityPromptStories} />
+
+# InactivityPrompt
+
+Asks "Still there?" when nobody has touched a shared screen for a while, such as a kiosk's. With no
+answer it starts over, so the next person begins at the start and doesn't see where the last one was
+going. A phone or a tablet is one person's own, so this part is on the web only.
+
+<Canvas of={InactivityPromptStories.Default} />
+
+<Controls />
+
+## When it asks
+
+Put one in the screen and give it `onStartOver`, which puts the screen back to its start: no search,
+no route, the first language and the normal text size. It hears why: `"pressed"` when they chose to,
+or `"timeout"` when nobody answered.
+
+- It asks after `after` seconds without a touch, a key or a wheel anywhere on the page: 60 unless you
+  say.
+- It then counts `countdown` seconds down: 20 unless you say. Don't go under 20. Someone who reads or
+  moves slowly needs them, and WCAG 2.2.1 asks for them.
+- Its first button, Escape and a press outside all say someone is there. It closes, waits again and
+  tells `onKeep`. Moving a finger while it asks isn't an answer.
+- Set `enabled` to false on the start screen, where there is nothing to lose, and while something
+  plays that nobody has to touch.
+
+## Words
+
+Name what they would lose on the button that keeps it, such as "Keep this route". `title`,
+`description`, `keepLabel` and `startOverLabel` are all yours to translate. `description` is given the
+seconds left.
+
+## Accessibility
+
+It is a Dialog: the focus goes to the button that keeps the screen, and comes back where it was when
+they keep it. When it starts over the focus is at the start of the page, and your screen can take it.
+A screen reader reads the seconds once, as it opens, and isn't interrupted each second.
+
+It sends nothing to analytics of its own. Its two buttons send `button_clicked`, as every Button does.
+
+<PlatformSnippets
+    react={`
+import { InactivityPrompt } from "@kozmos-ds/react";
+
+export function RouteScreen({ onStartOver }: { onStartOver: () => void }) {
+  return (
+    <>
+      {/* the route */}
+      <InactivityPrompt
+        keepLabel="Keep this route"
+        onStartOver={onStartOver}
+      />
+    </>
+  );
+}
+    `}
+    vue={`
+<script setup>
+import { KozmosInactivityPrompt } from "@kozmos-ds/vue"
+
+const emit = defineEmits(["startOver"])
+</script>
+
+<template>
+  <!-- the route -->
+  <KozmosInactivityPrompt
+    keep-label="Keep this route"
+    @start-over="emit('startOver')"
+  />
+</template>
+    `}
+/>

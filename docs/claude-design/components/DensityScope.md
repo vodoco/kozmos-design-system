@@ -2,7 +2,7 @@
 
 # DensityScope
 
-One region at another density inside a provider (decision 82), such as a compact editor's toolbar on a touch page. Its controls, the providers nested in it and the popovers it opens take `density`, and the theme, its tokens and the design configuration around it carry on unchanged. Every SDK part's root is a touch scope, so it keeps the SDK's geometry on a compact page (decision 89), the assistant's too unless a product asks it for the page's (GAP-500).
+One region at another density inside a provider (decision 82), such as a compact editor's toolbar on a touch page. Its controls, the providers nested in it and the popovers it opens take `density`, and the theme, its tokens and the design configuration around it carry on unchanged. Every SDK part's root is a touch scope, so it keeps the SDK's geometry on a compact page (decision 89), the assistant's too unless a product asks it for the page's (GAP-500). All of a kiosk scope is a kiosk's, a scope inside it at another density included.
 
 - **Import:** `import { DensityScope } from "@kozmos-ds/react";`
 - **Group:** Providers
@@ -54,7 +54,9 @@ From `@kozmos-ds/react`.
  * fields 44, the large icon button 48. `compact` is for pointer-first desktop
  * tools such as Pointr Cloud: 32, 40 and 48 buttons, 28, 32 and 40 icon
  * buttons, and 40 fields, each button's corner with its size. Parts with a smaller size of their own keep it at
- * both: the small Chip is 28. It is web only; SwiftUI and Compose stay touch.
+ * both: the small Chip is 28. `kiosk` is touch drawn 1.8 times as large, for a
+ * public screen read from a step away: text, controls, spaces and corners
+ * together. All three are web only; SwiftUI and Compose stay touch.
  */
-type ThemeDensity = "touch" | "compact";
+type ThemeDensity = "touch" | "compact" | "kiosk";
 ```

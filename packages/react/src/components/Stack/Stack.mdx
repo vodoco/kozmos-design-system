@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as StackStories from "./Stack.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -10,9 +10,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 Arranges children in a flex row or column with standard gap, alignment, justification and wrapping options.
 Use it for one-dimensional composition without repeating layout classes.
 
-<Canvas>
-  <Story of={StackStories.Default} />
-</Canvas>
+<Canvas of={StackStories.Default} />
 
 <Controls />
 

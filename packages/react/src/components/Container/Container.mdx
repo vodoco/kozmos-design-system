@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as ContainerStories from "./Container.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -14,9 +14,7 @@ SwiftUI and Compose take the same `inset` (`.window`, `.panel`): it pads the sid
 16, 24 or 32 with the width the container is given. Left out, the native container pads every side by 16, as
 it always has.
 
-<Canvas>
-  <Story of={ContainerStories.Default} />
-</Canvas>
+<Canvas of={ContainerStories.Default} />
 
 <Controls />
 
@@ -30,9 +28,7 @@ and it holds whatever the window does. PageHeader sets its content with `block={
 SwiftUI and Compose take the same steps with `inset`: `KozmosContainer(inset: .panel, block: .sm)`, or
 `.init(start: .lg, end: .md)`; on Compose `KozmosContainerBlock.Sm`, or `KozmosContainerBlock(start, end)`.
 
-<Canvas>
-  <Story of={ContainerStories.BlockInset} />
-</Canvas>
+<Canvas of={ContainerStories.BlockInset} />
 
 <PlatformSnippets
     react={`

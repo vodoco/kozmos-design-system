@@ -311,6 +311,20 @@ With `numbered`, the corner tab reads **1234 ★ Featured**, **1234 Alternative*
 off unless requested, and uses the supplied `resultIndex` even for Featured—never a
 new list position. The product still owns sprite numbering and selected map layers.
 
+What a result says keeps to its four corners (decision 359). The **name** is at the top
+start, 4 under the corner's tab, or 12 from the top with no tab; the tab grows with the text
+and the name stays 4 under it. The **logo** is at the top end, 16 from the top and from the
+end, whatever the tab. Every line after the name, the category, the floor, the summary, the
+attributes, the hours and the live status, is at the bottom start, and the **time**, with
+what it includes under it, at the bottom end: both end 12 from the foot, with a logo or
+without. The time is at least 8 under the logo, and the lines at least 2 under the name. The
+press is 80 tall at least, its tab included. A long or enlarged tab wraps in the words'
+column, clear of the logo and the time; with neither, it may have the whole width. A time
+too long for half the card, as at an enlarged text size, wraps. SwiftUI and Compose place
+them the same.
+
+<Canvas of={Stories.LogoAndNumber} />
+
 Tabs have 10-unit side padding, 1-unit vertical padding and a 20-unit minimum height.
 Their top-start and bottom-end radii are both 16. In a group, only the first row shares
 the outer rounded top-start; subsequent rows have square starts and retain the rounded
@@ -351,8 +365,10 @@ the tab, never underneath it. What it says decides how it looks, and the first t
    keeps its grey edge, so a number never reads as the selected card. Selected, the tab fills with
    the primary colour as the card's edge turns primary, the way the selected pin stands out from
    the rest.
-3. **A badge** (`result.badge`): why the result is in this list, such as "Alternative". It is quiet:
-   a neutral tab with no star, on the card's grey edge, so it is never taken for Featured (GAP-054).
+3. **A badge** (`result.badge`): why the result is in this list, such as "Alternative" or
+   "Step-free". One or two words in every language ("Barrierefrei", not a phrase that explains it):
+   a longer one wraps in the corner and makes the card taller. It is quiet: a neutral tab with no
+   star, on the card's grey edge, so it is never taken for Featured (GAP-054).
 
 So a featured result shows Featured and no number, and a numbered result shows its number rather
 than its badge, so the list's numbers match the pins.

@@ -113,7 +113,7 @@ final class KozmosButtonEventsTests: XCTestCase {
             KozmosLanguageSwitcher(languages: [KozmosLanguageOption(id: "en", label: "English")], selectedLocale: "en", onLocaleRequest: { _ in },
                                    error: "It did not change", onRetry: {})
         }
-        try await check("MapInfoPanel", [("Close information", ghost)]) { KozmosMapInfoPanel(content: KozmosMapInfoContent(title: "About")) {} }
+        try await check("MapInfoPanel", [("Close information", outlined)]) { KozmosMapInfoPanel(content: KozmosMapInfoContent(title: "About")) {} }
         try await check("RouteSummary", [("End route", [SentEvents.button("destructive")])]) {
             KozmosRouteSummary(etaText: "6 min", distanceText: "420 m", onEndRoute: {})
         }

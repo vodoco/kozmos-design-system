@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as HotspotStories from "./Hotspot.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -10,9 +10,7 @@ import { PlatformSnippets } from "../PlatformSnippets";
 A dot on the corner of the control to press: a tour's step that waits for a press, or a hint on a
 page that has no tour. It says where; the words beside it, a TourStep's or your own, say what.
 
-<Canvas>
-  <Story of={HotspotStories.Default} />
-</Canvas>
+<Canvas of={HotspotStories.Default} />
 
 <Controls />
 
@@ -54,9 +52,7 @@ Give the hotspot and the step the same ref. The dot is drawn over the step's dim
 whichever of them comes first. TourStep has no hotspot of its own, so a tour that wants none does
 not load one.
 
-<Canvas>
-  <Story of={HotspotStories.InATour} />
-</Canvas>
+<Canvas of={HotspotStories.InATour} />
 
 ## Where it is drawn
 

@@ -56,6 +56,8 @@ import com.kozmos.components.surface.kozmosDashedEdge
 import com.kozmos.components.surface.kozmosMutedForeground
 
 /**
+ * Not in the SDK yet, so use it only when it is asked for by name.
+ *
  * A route preview with selectable options and a continue action.
  *
  * Mirrors the React `RoutePreviewPanel`. The panel never changes its own

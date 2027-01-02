@@ -36,7 +36,9 @@ import {
   TEMPORAL_MIXED_CLASS,
   temporalDescribedBy,
   TWO_MONTHS_WIDTH,
+  densityDistance,
 } from "#kozmos-recipes";
+import { useKozmosDensity } from "../../theme/injection";
 import { useKozmosAnalytics } from "../AnalyticsProvider/AnalyticsProvider";
 import { KozmosCalendar } from "../Calendar/Calendar";
 import type { KozmosDateRangeValue } from "../Calendar/types";
@@ -245,13 +247,14 @@ export const KozmosDateRangePicker = defineComponent({
     // calendar opens, whoever opens it: its own button, `open`, or
     // `defaultOpen`, before the fields are drawn. It is never open on a
     // server, so there is a window to read.
+    const density = useKozmosDensity();
     watch(
       isOpen,
       (open) => {
         if (open)
           roomy.value =
             (group.value?.ownerDocument.defaultView ?? window).innerWidth >=
-            TWO_MONTHS_WIDTH + 16;
+            densityDistance(TWO_MONTHS_WIDTH + 16, density?.value);
       },
       { immediate: true },
     );

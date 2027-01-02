@@ -116,6 +116,35 @@ export async function drawStory(
   );
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  // A kiosk's parts are zoomed, so they stand on fractions of a pixel, and
+  // Chromium keeps what it painted of one on its way there. For a picture of
+  // a page taller than the window it sometimes makes the page 1 by 1 for a
+  // moment, which paints it all again: the same kiosk was two pictures, 202
+  // pixels apart in a pull request's run (1 Jan 2027). So its window is as
+  // large as its page, which no kiosk story's layout asks about, and it is
+  // painted again once it stands still.
+  const kiosk = await page.evaluate(() => {
+    const { scrollWidth: width, scrollHeight: height } =
+      document.documentElement;
+    return document.querySelector('[data-kozmos-density="kiosk"]')
+      ? { width, height }
+      : null;
+  });
+  if (kiosk) {
+    await page.setViewportSize(kiosk);
+    await page.evaluate(async () => {
+      const frames = () =>
+        new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(done)),
+        );
+      const { style } = document.documentElement;
+      await frames();
+      style.setProperty("will-change", "opacity");
+      await frames();
+      style.removeProperty("will-change");
+      await frames();
+    });
+  }
 
   // The drawing, not the page: the union of what paints — text, images,
   // SVG and form controls, boxes with a fill, a border, a shadow or an

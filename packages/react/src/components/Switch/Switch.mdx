@@ -1,5 +1,5 @@
 
-import { Canvas, Meta, Story, Source } from "@storybook/blocks";
+import { Canvas, Meta, Source } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as SwitchStories from './Switch.stories';
 import { PlatformSnippets } from '../PlatformSnippets';
@@ -10,9 +10,7 @@ import { PlatformSnippets } from '../PlatformSnippets';
 
 A control that allows the user to toggle between checked and not checked.
 
-<Canvas>
-  <Story of={SwitchStories.Default} />
-</Canvas>
+<Canvas of={SwitchStories.Default} />
 
 <Controls />
 

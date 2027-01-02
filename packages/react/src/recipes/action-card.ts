@@ -10,4 +10,4 @@ export const ACTION_CARD_CLASS = "flex w-full flex-col gap-2";
 
 /** The heading above the content, e.g. "2 results". */
 export const ACTION_CARD_TITLE_CLASS =
-  "text-xs font-semibold text-muted-foreground";
+  "m-0 text-xs font-semibold text-muted-foreground";

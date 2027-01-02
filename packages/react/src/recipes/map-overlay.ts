@@ -71,11 +71,14 @@ export function mapOverlayClass(
 export function mapOverlayInsets(
   collisionInsets?: Partial<MapCollisionInsets>,
 ): Record<string, string> {
+  // The map's pixels, which a kiosk's overlay is not drawn in (kiosk.ts).
+  const inset = (side: keyof MapCollisionInsets) =>
+    `${collisionInsets?.[side] ?? 0}px / var(--kozmos-zoom, 1)`;
   return {
-    "--map-overlay-top": `calc(env(safe-area-inset-top) + 1rem + ${collisionInsets?.top ?? 0}px)`,
-    "--map-overlay-right": `calc(env(safe-area-inset-right) + 1rem + ${collisionInsets?.right ?? 0}px)`,
-    "--map-overlay-bottom": `calc(env(safe-area-inset-bottom) + 1rem + ${collisionInsets?.bottom ?? 0}px)`,
-    "--map-overlay-left": `calc(env(safe-area-inset-left) + 1rem + ${collisionInsets?.left ?? 0}px)`,
+    "--map-overlay-top": `calc(env(safe-area-inset-top) + 1rem + ${inset("top")})`,
+    "--map-overlay-right": `calc(env(safe-area-inset-right) + 1rem + ${inset("right")})`,
+    "--map-overlay-bottom": `calc(env(safe-area-inset-bottom) + 1rem + ${inset("bottom")})`,
+    "--map-overlay-left": `calc(env(safe-area-inset-left) + 1rem + ${inset("left")})`,
   };
 }
 

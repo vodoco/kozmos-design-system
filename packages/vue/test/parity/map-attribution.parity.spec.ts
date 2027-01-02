@@ -7,13 +7,18 @@ import * as KozmosReact from "@kozmos-ds/react";
 // is drawn from its source here, beside the context it reads.
 import { MapAttribution as ReactMapAttribution } from "../../../react/src/components/MapAttribution/MapAttribution";
 import { MapShellAttributionCompactContext } from "../../../react/src/components/AdaptiveMapShell/map-shell-attribution";
-import { MapShellPresentationContext } from "../../../react/src/components/AdaptiveMapShell/map-shell-presentation";
+import {
+  MapShellPresentationContext,
+  MapShellScreenContext,
+} from "../../../react/src/components/AdaptiveMapShell/map-shell-presentation";
 import { defineComponent, h, ref, type PropType, type VNode } from "vue";
 import { KozmosMapAttribution, KozmosThemeProvider } from "../../src/index";
 import {
   provideMapShellAttributionCompact,
   provideMapShellPresentation,
+  provideMapShellScreen,
   type MapShellPresentation,
+  type MapShellScreen,
 } from "../../src/components/shared/mapShell";
 import {
   body,
@@ -296,18 +301,23 @@ describe("KozmosMapAttribution's brand gives way in a shell, as React's does (GA
 });
 
 /**
- * React's part in React's presentation and attribution contexts, and Vue's
- * under the presentation and attribution-compact keys, as a shell's.
+ * React's part in React's presentation, screen and attribution contexts, and
+ * Vue's under the same three keys, as a shell's.
  */
 const ReactInShell = (props: {
   presentation: MapShellPresentation;
+  screen: MapShellScreen;
   compact: boolean;
   part: Record<string, unknown>;
 }) =>
   e(
     MapShellPresentationContext.Provider,
     { value: props.presentation },
-    e(ReactCompact, { compact: props.compact, part: props.part }),
+    e(
+      MapShellScreenContext.Provider,
+      { value: props.screen },
+      e(ReactCompact, { compact: props.compact, part: props.part }),
+    ),
   );
 const VueInShell = defineComponent({
   props: {
@@ -315,11 +325,13 @@ const VueInShell = defineComponent({
       type: String as PropType<MapShellPresentation>,
       required: true,
     },
+    screen: { type: String as PropType<MapShellScreen>, required: true },
     compact: { type: Boolean, required: true },
     part: { type: Object, required: true },
   },
   setup(props) {
     provideMapShellPresentation(() => props.presentation);
+    provideMapShellScreen(() => props.screen);
     return (): VNode =>
       h(VueCompact, { compact: props.compact, part: props.part });
   },
@@ -332,7 +344,15 @@ describe("KozmosMapAttribution on a phone draws what React's draws (decision 246
     "draws the logo alone unless the credits are turned on, and never gives the logo way to them",
     { timeout: STEPS_TIMEOUT },
     async () => {
-      for (const presentation of ["bottom", "side", "separated"] as const)
+      // A phone upright and on its side, a tablet upright with a sheet, and
+      // the panel beside or apart from a wide map.
+      for (const [presentation, screen] of [
+        ["bottom", "phone"],
+        ["side", "phone"],
+        ["bottom", "tablet"],
+        ["side", "tablet"],
+        ["separated", "desktop"],
+      ] as const)
         for (const part of [
           { credits },
           { credits, showCredits: true },
@@ -346,7 +366,7 @@ describe("KozmosMapAttribution on a phone draws what React's draws (decision 246
           function Host() {
             const [compact, setCompact] = React.useState(false);
             setReact = setCompact;
-            return e(ReactInShell, { presentation, compact, part });
+            return e(ReactInShell, { presentation, screen, compact, part });
           }
           reactPages.push(await mountReact(() => e(Host)));
           await act(async () => setReact(true));
@@ -359,7 +379,12 @@ describe("KozmosMapAttribution on a phone draws what React's draws (decision 246
           const compact = ref(false);
           const vuePages = [
             await mountVue(() =>
-              h(VueInShell, { presentation, compact: compact.value, part }),
+              h(VueInShell, {
+                presentation,
+                screen,
+                compact: compact.value,
+                part,
+              }),
             ),
           ];
           compact.value = true;
@@ -371,7 +396,7 @@ describe("KozmosMapAttribution on a phone draws what React's draws (decision 246
 
           // With no brand drawn (white label) an unset showCredits draws the credits on a phone
           // too.
-          const phone = presentation === "bottom";
+          const phone = presentation === "bottom" || screen === "phone";
           const shown =
             (part.showCredits ?? (part.showBrand === false || !phone))
               ? "Outdoor contributors"

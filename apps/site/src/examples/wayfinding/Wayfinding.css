@@ -52,8 +52,8 @@
 /* The navigation and arrival panels: the summary or the feedback card, then
    the example's own controls, padded 16 as Kozmos's panels pad theirs. At
    the top of the map shell's panel the padding tops up to what the panel
-   leaves above it, and keeps the grip's clearance, as the route preview
-   before it does (decision 14): the summary's first row sits as far from
+   leaves above it, and keeps the grip's clearance, as Kozmos's own parts
+   there do (decision 14): the summary's first row sits as far from
    the panel's top as from its side, 4px further under a grip. */
 .ex-way-stack {
   display: grid;

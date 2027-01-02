@@ -29,6 +29,8 @@ import {
   typeInto,
 } from "../../recipes/date-picker";
 import { useCanReplaceDatePicker, useTemporalRef } from "./date-picker-engine";
+import { densityDistance } from "../../recipes/kiosk";
+import { DensityContext } from "../../theme/density-context";
 
 export interface DatePickerProps
   extends
@@ -464,13 +466,14 @@ const DateRangePicker = React.forwardRef<HTMLDivElement, DateRangePickerProps>(
     // calendar opens, whoever opens it: its own button, `open`, or
     // `defaultOpen`, before the fields are drawn. It is never open on a
     // server, so there is a window to read.
+    const density = React.useContext(DensityContext);
     const [wasOpen, setWasOpen] = React.useState(false);
     if (wasOpen !== open) {
       setWasOpen(open);
       if (open)
         setRoomy(
           (group.current?.ownerDocument.defaultView ?? window).innerWidth >=
-            TWO_MONTHS_WIDTH + 16,
+            densityDistance(TWO_MONTHS_WIDTH + 16, density),
         );
     }
     const setOpen = (next: boolean) => {

@@ -6,7 +6,11 @@ import {
   MapShellPanelFillContext,
 } from "./map-shell-panel";
 import { MapShellAttributionCompactContext } from "./map-shell-attribution";
-import { MapShellPresentationContext } from "./map-shell-presentation";
+import {
+  MapShellPresentationContext,
+  MapInfoTriggerContext,
+  MapShellScreenContext,
+} from "./map-shell-presentation";
 import type {
   AdaptiveMapLayoutSnapshot,
   MapCollisionInsets,
@@ -19,6 +23,7 @@ import type { SurfaceVariant } from "../../recipes/surface";
 import {
   createPanelDrag,
   keepMapShellMeasures,
+  leaveCoveredTurn,
   MAP_SHELL_ATTRIBUTION_CONTENT,
   MAP_SHELL_BOTTOM_ROW_CLASS,
   MAP_SHELL_CLASS,
@@ -27,6 +32,7 @@ import {
   MAP_SHELL_GRIP_CLASS,
   MAP_SHELL_SAFE_AREA,
   MAP_SHELL_STATUS_CONTENT,
+  MAP_SHELL_TOP_END_STACK_CLASS,
   MAP_SHELL_TOP_ROW_CLASS,
   type MapShellNodes,
   observeMapShell,
@@ -52,6 +58,7 @@ export type {
   AdaptiveMapLayoutSnapshot,
   MapLayoutRect,
   MapPanelPresentation,
+  MapScreen,
 } from "@kozmos-ds/product-contracts";
 
 export interface AdaptiveMapShellProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -103,7 +110,8 @@ export interface AdaptiveMapShellProps extends React.HTMLAttributes<HTMLDivEleme
   topControlsLabel?: string;
   /**
    * Across the top of the map, for guidance (`ManoeuvreCard`) or the app banner
-   * (`ClientAppBanner`). Not for a search or a chosen category: those are the
+   * (`ClientAppBanner`). A desktop draws no ManoeuvreCard: give its panel the
+   * route's steps (decision 351). Not for a search or a chosen category: those are the
    * first thing in the panel, `panelHeader`, in a side panel (decision 297) and
    * in a phone's sheet (decision 298).
    */
@@ -136,8 +144,8 @@ export interface AdaptiveMapShellProps extends React.HTMLAttributes<HTMLDivEleme
   /**
    * The side a side panel stands at: the start, where Pointr's web SDK opens
    * its search, results and place details — the left in English, the right in
-   * a right-to-left page — or the end. A bottom sheet spans the map either
-   * way.
+   * a right-to-left page — or the end. Of the sheets it moves the one on a
+   * phone on its side alone.
    */
   panelPlacement?: "start" | "end";
   panelPresentation?: MapPanelPresentation;
@@ -159,7 +167,8 @@ export interface AdaptiveMapShellProps extends React.HTMLAttributes<HTMLDivEleme
   /**
    * A single-detent shorthand: fitted to its content — as tall as what it
    * holds, between collapsed and large — for a sheet that holds a summary and
-   * a row of buttons and nothing to scroll. A part that fills its panel
+   * a row of buttons and nothing to scroll. On a phone on its side and on a
+   * tablet such a sheet goes down to collapsed by its grip too. A part that fills its panel
    * (AICompanionPanel) is measured as it lays out unstretched, its header,
    * whole conversation and input, and then fills the sheet.
    */
@@ -302,7 +311,8 @@ const AdaptiveMapShell = React.forwardRef<
     const hasBottomStart = fills(controlsBottomStart);
     const hasBottomEnd = fills(controlsBottomEnd);
     const hasTopStart = fills(controlsTopStart);
-    const hasTopEnd = fills(controlsTopEnd);
+    const informationTrigger = React.useContext(MapInfoTriggerContext);
+    const hasTopEnd = fills(controlsTopEnd) || informationTrigger !== null;
     const hasStatus = fills(status);
     const hasAttribution = fills(attribution);
     const hasPanel = Boolean(panel);
@@ -459,6 +469,10 @@ const AdaptiveMapShell = React.forwardRef<
     useLayoutEffect(() => {
       if (measured.ready) reread.current();
     }, [shell.contentFrame]);
+    useLayoutEffect(() => {
+      if (shell.turnCovered)
+        leaveCoveredTurn(bar.current, handleElement.current);
+    }, [shell.turnCovered]);
     // A newly requested detent — from a drag, the handle, the keyboard or
     // the host — marks the sheet settling in the same render as its new
     // height, so the transition is in place when the height changes. The
@@ -541,7 +555,17 @@ const AdaptiveMapShell = React.forwardRef<
                     <div style={MAP_SHELL_CORNER_START}>{controlsTopStart}</div>
                   )}
                   {hasTopEnd && (
-                    <div style={MAP_SHELL_CORNER_END}>{controlsTopEnd}</div>
+                    <div
+                      className={
+                        informationTrigger
+                          ? MAP_SHELL_TOP_END_STACK_CLASS
+                          : undefined
+                      }
+                      style={MAP_SHELL_CORNER_END}
+                    >
+                      {controlsTopEnd}
+                      {informationTrigger}
+                    </div>
                   )}
                 </div>
               </div>
@@ -600,7 +624,9 @@ const AdaptiveMapShell = React.forwardRef<
                   <MapShellAttributionCompactContext.Provider
                     value={shell.attributionCompact}
                   >
-                    {attribution}
+                    <MapShellScreenContext.Provider value={shell.screen}>
+                      {attribution}
+                    </MapShellScreenContext.Provider>
                   </MapShellAttributionCompactContext.Provider>
                 </div>
               </div>
@@ -654,7 +680,11 @@ const AdaptiveMapShell = React.forwardRef<
                     </MapShellPanelContext.Provider>
                   </div>
                 )}
-                <div ref={panelContent} {...shell.panelContent}>
+                <div
+                  ref={panelContent}
+                  {...shell.panelContent}
+                  aria-label={shell.panelContent.role && panelLabel}
+                >
                   <MapShellPanelContext.Provider value={true}>
                     <MapShellPanelFillContext.Provider value={claimPanelFill}>
                       {panel}

@@ -56,6 +56,7 @@ import {
   treeVirtualOffsets,
   type TreeVisibleItem,
 } from "../../recipes/tree";
+import { zoomOf } from "../../recipes/kiosk";
 
 export type TreeDensity = "default" | "compact";
 export type TreeActivationMode = "select" | "toggle" | "select-toggle";
@@ -886,7 +887,7 @@ const Tree = React.forwardRef<HTMLDivElement, TreeProps>(
             ? scrollerRef.current?.clientHeight || viewportHeight || 400
             : typeof window === "undefined"
               ? 400
-              : window.innerHeight;
+              : window.innerHeight / zoomOf(event.currentTarget);
           // One rule on every platform: the rows that fit the view, less
           // one, at a row's height and a divided row's stroke.
           const [row] = itemRefs.current.values();

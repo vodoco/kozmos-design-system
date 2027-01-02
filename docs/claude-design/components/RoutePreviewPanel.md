@@ -2,7 +2,7 @@
 
 # RoutePreviewPanel
 
-Route calculation and alternative-selection composition. The horizontal list uses snap points and a localized count cue; continuation is disabled until a selected route is ready and available.
+Not in the SDK yet, so use it only when it is asked for by name: the ways to a place to choose from, such as the quickest and a step-free one, before the route is shown. The SDK gives one route. Directions go from From and To (`RouteSetupPanel`) straight to it (`RouteSummary`), and step-free is a button on the map (`MapControlsGroup`).
 
 - **Import:** `import { RoutePreviewPanel } from "@kozmos-ds/react";`
 - **Group:** SDK
@@ -62,6 +62,10 @@ export function RoutePreviewPanelExample() {
 ```
 
 ## RoutePreviewPanel
+
+Not in the SDK yet, so use it only when it is asked for by name: the ways to
+a place to choose from, such as the quickest and a step-free one, before the
+route is shown.
 
 It forwards its ref to `HTMLElement`. Its props are `RoutePreviewPanelProps`, which extends `React.HTMLAttributes<HTMLElement>`.
 

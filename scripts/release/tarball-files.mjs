@@ -44,7 +44,12 @@ export function unexpectedFiles(files, manifest) {
 export const EXACT_TARBALLS = ["@kozmos-ds/vue"];
 
 /** Files any package ships whatever its exports say. */
-const ALWAYS = ["package/package.json", "package/README.md", "package/LICENSE"];
+const ALWAYS = [
+  "package/package.json",
+  "package/README.md",
+  "package/LICENSE",
+  "package/THIRD-PARTY-NOTICES",
+];
 const CODE = /\.(d\.[cm]?ts|[cm]?js)$/;
 
 /** Every file path an exports map (and main, module, types) names. */

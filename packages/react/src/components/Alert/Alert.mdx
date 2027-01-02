@@ -1,5 +1,5 @@
 
-import { Canvas, Meta, Story, Source } from "@storybook/blocks";
+import { Canvas, Meta, Source } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as AlertStories from './Alert.stories';
 import { PlatformSnippets } from '../PlatformSnippets';
@@ -10,9 +10,7 @@ import { PlatformSnippets } from '../PlatformSnippets';
 
 Displays a callout for user attention.
 
-<Canvas>
-  <Story of={AlertStories.Default} />
-</Canvas>
+<Canvas of={AlertStories.Default} />
 
 <Controls />
 
@@ -24,9 +22,7 @@ beside the icon is centred on it, and a title and its description, or a longer d
 the top. The icon stands on the middle of the title's line on every platform. Right to left, the
 icon and the room for it are at the right, the inline start.
 
-<Canvas>
-  <Story of={AlertStories.WithoutTitle} />
-</Canvas>
+<Canvas of={AlertStories.WithoutTitle} />
 
 ## Announced
 

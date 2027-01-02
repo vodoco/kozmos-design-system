@@ -16,7 +16,6 @@ export interface JourneyState {
     | "setup"
     | "map-selection"
     | "calculating"
-    | "preview"
     | "navigating"
     | "recovery"
     | "arrived"
@@ -47,7 +46,6 @@ export type JourneyEvent =
       type:
         | "calculate"
         | "cancel"
-        | "start"
         | "done"
         | "end"
         | "choose-map"
@@ -119,12 +117,13 @@ export function journeyReducer(
         ? { ...state, ...invalidate, phase: "calculating" }
         : state;
     case "result":
+      // The SDK gives one route, so it is shown as soon as it is calculated.
       return state.phase === "calculating" &&
         event.requestId === state.generation &&
         event.routeId.trim()
         ? {
             ...state,
-            phase: "preview",
+            phase: "navigating",
             route: {
               id: event.routeId,
               progress: null,
@@ -150,10 +149,6 @@ export function journeyReducer(
       };
     case "end":
       return { ...state, ...invalidate, phase: "browse" };
-    case "start":
-      return state.phase === "preview" && state.route
-        ? { ...state, phase: "navigating" }
-        : state;
     case "progress": {
       const activeLeg = event.activeLeg ?? state.route?.activeLeg;
       return state.phase === "navigating" && state.route?.id === event.routeId

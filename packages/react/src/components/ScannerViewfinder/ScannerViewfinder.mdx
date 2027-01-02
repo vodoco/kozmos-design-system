@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as ScannerViewfinderStories from "./ScannerViewfinder.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -14,9 +14,7 @@ It draws and does nothing else. It never opens the camera, never asks for it and
 Your app asks for permission, puts the camera's picture in as a child, reads the code and passes
 `detected` when it has one. To take a photo, use CameraViewfinder.
 
-<Canvas>
-  <Story of={ScannerViewfinderStories.Default} />
-</Canvas>
+<Canvas of={ScannerViewfinderStories.Default} />
 
 <Controls />
 
@@ -41,9 +39,7 @@ whole and nothing meets.
 Pass `detected`, and change the `hint` with it. The square's edge turns green, a tick stands in its
 middle, and the new hint is read out. The part does nothing more: your app closes it or goes on.
 
-<Canvas>
-  <Story of={ScannerViewfinderStories.Detected} />
-</Canvas>
+<Canvas of={ScannerViewfinderStories.Detected} />
 
 ## When there is no picture
 

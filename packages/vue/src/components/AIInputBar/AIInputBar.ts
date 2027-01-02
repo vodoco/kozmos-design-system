@@ -199,14 +199,13 @@ export const KozmosAIInputBar = defineComponent({
       const canSend = !props.disabled && question.length > 0;
       const voice = aiVoice(props.voiceState, props.disabled, words());
       const scope = { density: density.value, asChild: true };
+      // A kiosk's sizes are touch's, drawn larger.
+      const own = density.value === "compact" ? density.value : "touch";
       return h(KozmosDensityScope, scope, () => [
         h(
           "form",
           {
-            class: cn(
-              AI_INPUT_BAR_CLASS[density.value],
-              normalizeClass(className),
-            ),
+            class: cn(AI_INPUT_BAR_CLASS[own], normalizeClass(className)),
             onSubmit: (event: Event) => {
               event.preventDefault();
               if (canSend) emit("submit", question);
@@ -275,7 +274,7 @@ export const KozmosAIInputBar = defineComponent({
                 "aria-label": props.sendLabel,
                 variant: "default",
                 class: AI_INPUT_BAR_SEND_CLASS,
-                size: AI_INPUT_BAR_SEND_SIZE[density.value],
+                size: AI_INPUT_BAR_SEND_SIZE[own],
                 disabled: !canSend,
                 type: "submit",
               },

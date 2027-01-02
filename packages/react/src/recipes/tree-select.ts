@@ -94,9 +94,12 @@ const ROOM = "calc(var(--primitives-layout-spacing-150) * 1px)";
 export const TREE_SELECT_PANEL_STYLE = {
   position: "relative",
   boxSizing: "border-box",
-  width: "max(16rem, var(--radix-popover-trigger-width))",
-  maxWidth: "var(--radix-popover-content-available-width)",
-  maxHeight: "min(24rem, var(--radix-popover-content-available-height))",
+  width:
+    "max(16rem, var(--radix-popover-trigger-width) / var(--kozmos-zoom, 1))",
+  maxWidth:
+    "calc(var(--radix-popover-content-available-width) / var(--kozmos-zoom, 1))",
+  maxHeight:
+    "min(24rem, var(--radix-popover-content-available-height) / var(--kozmos-zoom, 1))",
   overflowY: "auto",
   overscrollBehavior: "contain",
   padding: ROOM,

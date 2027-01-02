@@ -61,14 +61,14 @@ gzipped:
 | -------------------------------------------- | --------- |
 | Any one public export, with its dependencies | 51 KB     |
 | `Button` alone                               | 2 KB      |
-| Every export at once                         | 152.48 KB |
-| The stylesheet                               | 44 KB     |
+| Every export at once                         | 163.58 KB |
+| The stylesheet                               | 46 KB     |
 | `./dashboard`, every export at once          | 11.5 KB   |
 | `dashboard.css`                              | 2.5 KB    |
 
 The whole library's budget went from 64 to 68 KB on 2026-09-28 (decision 53), to 80 KB on 2026-09-30
 to 88 KB on 2026-10-06 (decision 56), to 92 KB on 2026-10-21 (decision 114), for the web's date and time panels, to 94 KB on 2026-10-26 (decision 117), for MAP-64's tour family, to 100 KB on 2026-10-28 (decision 126), for 0.15.0's approved APIs, to 112 KB on 2026-11-09 (decision 175), for 0.16.0's promised items, and to 120 KB on 2026-11-17 (decision 213), for 0.17.0; since 23 Nov it follows decision 229's rule, CI's measurement plus 0.5 KB at each step the log below records; the stylesheet's from 30 to 30.5 KB on 2026-10-02, to 32 KB on 2026-10-16 (decision 97), when Track 2's markers
-and compact density together measured 30.63 KB, with room for the next density groups, to 36 KB on 2026-11-09 (decision 175), for 0.16.0, to 40 KB on 2026-11-18 (decision 214), for 0.17.0, and to 44 KB on 2026-12-29 (decision 317), for 0.21.0; and the per-export budget from 8 to 8.5 KB on 2026-10-16 (decision
+and compact density together measured 30.63 KB, with room for the next density groups, to 36 KB on 2026-11-09 (decision 175), for 0.16.0, to 40 KB on 2026-11-18 (decision 214), for 0.17.0, to 44 KB on 2026-12-29 (decision 317) and to 46 KB on 2027-01-01 (decision 358), for 0.21.0; and the per-export budget from 8 to 8.5 KB on 2026-10-16 (decision
 90), when compact density's `DensityScope` took `AdaptiveMapShell` to 8.03 KB on CI. Each was Olcay's decision. The `Button` budget is unchanged.
 
 ### Package-Level Budgets
@@ -79,7 +79,7 @@ helpers) left out as the app's own:
 
 | Measure                                                             | Budget    |
 | ------------------------------------------------------------------- | --------- |
-| The main entry, every export at once                                | 188.12 KB |
+| The main entry, every export at once                                | 199.87 KB |
 | `KozmosButton` alone                                                | 2 KB      |
 | `./dashboard`, on its own line (the main entry's parts not counted) | 12.5 KB   |
 | `./react-bridge`, on its own line (React's parts not counted)       | 5.71 KB   |
@@ -409,6 +409,11 @@ The published versions are what `npm view @kozmos-ds/react versions` lists: 0.1.
 | 2027-01-01 | `@kozmos-ds/vue`'s main entry budget went from 183.77 to 187.67 KB (decision 229's rule); the same in Vue (decision 345) comes to 187.17 KB                                                                                                                 |
 | 2027-01-01 | Everything's budget went from 152.01 to 152.48 KB, by decision 229's rule; a route's start, stops and end on the map (LocationPin's `route`, decision 350) come to 151.98 KB                                                                                |
 | 2027-01-01 | `@kozmos-ds/vue`'s main entry budget went from 187.67 to 188.12 KB (decision 229's rule); the same marks in Vue (decision 350) come to 187.62 KB                                                                                                            |
+| 2027-01-01 | Everything's budget went from 152.48 to 153.09 KB, by decision 229's rule; a place's card in its four corners, long names and margins a page may set (decisions 352 and 359) come to 152.59 KB                                                              |
+| 2027-01-01 | The stylesheet's budget went from 44 to 46 KB (decision 358), for 0.21.0; a place's card measured 43.98 KB on a Mac                                                                                                                                         |
+| 2027-01-01 | `@kozmos-ds/vue`'s main entry budget went from 188.12 to 188.76 KB (decision 229's rule); the same in Vue come to 188.26 KB                                                                                                                                 |
+| 2027-01-01 | Everything's budget went from 153.09 to 163.58 KB, by decision 229's rule; directions on larger screens, a kiosk and a code to scan (decisions 276, 279, 336 to 338, 351, 353 and 354) come to 163.08 KB                                                    |
+| 2027-01-01 | `@kozmos-ds/vue`'s main entry budget went from 188.76 to 199.87 KB (decision 229's rule); the same in Vue come to 199.37 KB                                                                                                                                 |
 
 No render or Core Web Vitals history is recorded.
 

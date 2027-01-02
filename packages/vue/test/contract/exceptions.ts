@@ -161,6 +161,19 @@ export const EXCEPTIONS: Record<string, string> = {
   // Hotspot's target is Backdrop's target item too (GAP-324).
   "KozmosHotspot.target:type":
     "React's HotspotTarget, Backdrop's item with a RefObject, is Vue's KozmosBackdropTargetItem, with a component instance and a Vue ref beside React's { current } object: hotspot.parity.spec.ts marks a template ref on KozmosButton and a rect in both",
+  // SearchMatchList's words with what is typed or counted in them.
+  "KozmosSearchMatchList.countLabel:default":
+    "React's default is searchMatchesCountLabel, recipes/search-match-list.ts's, and Vue's is the same function: search-match-list.parity.spec.ts draws both with none given",
+  "KozmosSearchMatchList.noMatchLabel:default":
+    "React's default is searchMatchesNoneLabel, recipes/search-match-list.ts's, and Vue's is the same function: search-match-list.parity.spec.ts draws both with none given",
+  // InactivityPrompt's words with the seconds in them.
+  "KozmosInactivityPrompt.description:default":
+    "React's default is inactivityDescription, recipes/inactivity-prompt.ts's, and Vue's is the same function: inactivity-prompt.parity.spec.ts draws both with none given",
+  // OnScreenKeyboard's target is a ref to the field in React (decision 354).
+  "KozmosOnScreenKeyboard.layouts:default":
+    "React's default is `ENGLISH`, a list of ON_SCREEN_KEYBOARD_ENGLISH alone, and Vue's is the same list: on-screen-keyboard.parity.spec.ts draws both with no layouts given",
+  "KozmosOnScreenKeyboard.target:type":
+    "React's RefObject of an input or a textarea is, in Vue, the element, a component that draws one (KozmosSearchBar hands out no ref to its input), a Vue ref of either, or React's { current } object: on-screen-keyboard.parity.spec.ts types through a template ref on KozmosSearchBar and on a plain input",
   // Toast's swipe events carry Radix's SwipeEvent, whose originalEvent is
   // React's synthetic PointerEvent; Vue's carries the DOM's.
   "KozmosToast.onSwipeStart:payload":
@@ -430,10 +443,12 @@ export const EXCEPTIONS: Record<string, string> = {
   "KozmosItinerary.editDestinationLabel:default":
     "React's default is `<changeLabel> <destinationLabel>`, two other props; Vue's is unset and made of the same two as it draws (itinerary.parity.spec.ts names both actions in both, translated words among them)",
   // React's RouteSummary draws its navigation layout with a part of its own,
-  // RouteSummaryNavigation, whose parameter list defaults endLabel to "End";
-  // the contract reads RouteSummary's alone.
+  // RouteSummaryNavigation, whose parameter list defaults endLabel to "End"
+  // and closeLabel to "Close directions"; the contract reads RouteSummary's alone.
   "KozmosRouteSummary.endLabel:default":
     "React's default is \"End\" too, in RouteSummaryNavigation's parameter list, which RouteSummary draws and the contract does not read; route-summary.parity.spec.ts draws End without a label in both",
+  "KozmosRouteSummary.closeLabel:default":
+    'React\'s default is "Close directions" too, in the same list; route-summary.parity.spec.ts draws the close without a label in both',
   // Vue Dashboard D1. The editors' first values are objects, and four of their
   // labels are functions: none is a literal the contract can compare.
   "KozmosRatingEditor.defaultValue:default":

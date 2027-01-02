@@ -15,7 +15,6 @@ import {
   MapView,
   NavigationAnnouncer,
   POIResultList,
-  RoutePreviewPanel,
   RouteProgressRail,
   RouteSummary,
   RoutingInputGroup,
@@ -41,18 +40,17 @@ import {
   floors,
   headingBetween,
   places,
-  routesTo,
   secondsFor,
+  stepsTo,
   type Preference,
 } from "./data";
 
-type Stage = "plan" | "preview" | "navigating" | "arrived";
+type Stage = "plan" | "navigating" | "arrived";
 
 const ground = floors[floors.length - 1].id;
 
 const panelLabels: Record<Stage, string> = {
   plan: "Where to",
-  preview: "Route options",
   navigating: "Navigation",
   arrived: "Arrived",
 };
@@ -65,24 +63,26 @@ export default function Wayfinding() {
   const [stage, setStage] = useState<Stage>("plan");
   const [query, setQuery] = useState("");
   const [destinationId, setDestinationId] = useState<string>();
-  const [routeId, setRouteId] = useState("quickest");
+  // Kept from one place to the next: a visitor who needs no stairs is never
+  // sent up the escalator for having chosen again.
+  const [preference, setPreference] = useState<Preference>("quickest");
   const [stepIndex, setStepIndex] = useState(0);
   const [floorId, setFloorId] = useState(ground);
   const [expanded, setExpanded] = useState(false);
+  // A desktop has no live position: no marker, no location control and no walk.
+  // Its route is read, every step in the panel, and another destination is a
+  // Change away (decisions 338 and 351).
+  const [desktop, setDesktop] = useState(false);
   const [note, setNote] = useState<string>();
   const [locationState, setLocationState] = useState<UserLocationState>("off");
   const [informationOpen, setInformationOpen] = useState(false);
 
   const destination = places.find((place) => place.poi.id === destinationId);
-  const routes = destination ? routesTo(destination) : [];
-  const route =
-    routes.find((entry) => entry.option.id === routeId) ?? routes[0];
-  const steps = route?.steps ?? [];
-  const preference: Preference =
-    route?.option.preference === "step-free" ? "step-free" : "quickest";
+  const steps = destination ? stepsTo(destination, preference) : [];
 
   // Walking: the marker stands where the last step ended and faces the next.
   const navigating = stage === "navigating";
+  const walking = navigating && !desktop;
   const arrived = stage === "arrived";
   const current = steps[Math.min(stepIndex, steps.length - 1)];
   const standing =
@@ -91,21 +91,22 @@ export default function Wayfinding() {
       : steps[stepIndex - 1];
   const marker = arrived && current ? current : standing;
   const heading = current ? headingBetween(marker.point, current.point) : 0;
-  const remaining = steps.slice(stepIndex);
+  const remaining = steps.slice(walking ? stepIndex : 0);
   const remainingMetres = remaining.reduce(
     (sum, step) => sum + step.distanceMetres,
     0,
   );
   const remainingSeconds = secondsFor(remaining, preference);
 
+  // The SDK gives one route, so a place's is shown as soon as it is chosen.
   function choose(poiId: string) {
     const place = places.find((entry) => entry.poi.id === poiId);
     if (!place) return;
     setDestinationId(poiId);
     setQuery(place.poi.name);
-    setRouteId("quickest");
-    setStage("preview");
+    setStepIndex(0);
     setFloorId(ground);
+    setStage("navigating");
   }
 
   function reset() {
@@ -116,12 +117,6 @@ export default function Wayfinding() {
     setExpanded(false);
     setNote(undefined);
     setFloorId(ground);
-  }
-
-  function start() {
-    setStepIndex(0);
-    setFloorId(ground);
-    setStage("navigating");
   }
 
   function advance() {
@@ -140,9 +135,23 @@ export default function Wayfinding() {
     { id: "to", value: query, placeholder: "Where to?" },
   ];
 
+  const itinerary = (
+    <Itinerary
+      origin="Main entrance"
+      destination={destination?.poi.name ?? ""}
+      onEditDestination={walking ? undefined : () => setStage("plan")}
+      steps={steps.map((step, index) => ({
+        id: step.id,
+        type: step.type,
+        instruction: step.instruction,
+        current: walking && index === stepIndex,
+      }))}
+    />
+  );
+
   // Over the map: guidance alone, while the visitor walks.
   const topBar =
-    navigating && current ? (
+    walking && current ? (
       <ManoeuvreCard
         type={current.type}
         instruction={current.instruction}
@@ -154,22 +163,12 @@ export default function Wayfinding() {
         expanded={expanded}
         onToggle={() => setExpanded((value) => !value)}
       >
-        <Itinerary
-          origin="Main entrance"
-          destination={destination?.poi.name ?? ""}
-          steps={steps.map((step, index) => ({
-            id: step.id,
-            type: step.type,
-            instruction: step.instruction,
-            current: index === stepIndex,
-          }))}
-        />
+        {itinerary}
       </ManoeuvreCard>
     ) : undefined;
 
   // Where from and where to: the first thing in the panel, beside the map and
-  // in a phone's sheet (decision 298). The route's options take the whole
-  // panel, and their Back returns to these.
+  // in a phone's sheet (decision 298). The route takes the whole panel.
   const panelHeader =
     stage === "plan" ? (
       <Box className="ex-way-points">
@@ -221,25 +220,6 @@ export default function Wayfinding() {
           emptyState="No place has that name. Try another word."
         />
       </Box>
-    ) : stage === "preview" && destination ? (
-      <RoutePreviewPanel
-        ref={panelFocus}
-        tabIndex={-1}
-        className="ex-way-panel-focus"
-        status="ready"
-        destinationName={destination.poi.name}
-        options={routes.map((entry) => ({
-          ...entry.option,
-          selected: entry.option.id === route?.option.id,
-        }))}
-        optionsCountLabel={`${routes.length} routes`}
-        selectedRouteAnnouncement={`${route?.option.label ?? ""} selected`}
-        backLabel="Back"
-        continueLabel="Start"
-        onBack={() => setStage("plan")}
-        onOptionSelect={setRouteId}
-        onContinue={start}
-      />
     ) : navigating && destination && current ? (
       <Box
         className="ex-way-stack ex-way-panel-focus"
@@ -250,26 +230,42 @@ export default function Wayfinding() {
           destination={destination.poi.name}
           durationText={`${Math.max(1, Math.round(remainingSeconds / 60))} min`}
           distanceText={`${remainingMetres} m`}
-          arrivalText={`Arrive ${arrivalTime(remainingSeconds)}`}
-          endLabel="End"
-          onEndRoute={reset}
+          {...(walking
+            ? {
+                arrivalText: `Arrive ${arrivalTime(remainingSeconds)}`,
+                endLabel: "End",
+                onEndRoute: reset,
+              }
+            : { onClose: reset })}
           progress={
-            <RouteProgressRail
-              progress={stepIndex / steps.length}
-              type={current.type}
-              label={`Step ${stepIndex + 1} of ${steps.length}`}
-            />
+            walking ? (
+              <RouteProgressRail
+                progress={stepIndex / steps.length}
+                type={current.type}
+                label={`Step ${stepIndex + 1} of ${steps.length}`}
+              />
+            ) : (
+              <RouteProgressRail
+                progress={0}
+                type="walking"
+                label="The route, not started"
+              />
+            )
           }
         />
-        <Stack gap={2}>
-          <Button variant="outline" onClick={advance}>
-            Next step
-          </Button>
-          <Text size="sm" color="muted">
-            Walks the visitor to the next manoeuvre; a product moves with the
-            device’s position instead.
-          </Text>
-        </Stack>
+        {walking ? (
+          <Stack gap={2}>
+            <Button variant="outline" onClick={advance}>
+              Next step
+            </Button>
+            <Text size="sm" color="muted">
+              Walks the visitor to the next manoeuvre; a product moves with the
+              device’s position instead.
+            </Text>
+          </Stack>
+        ) : (
+          itinerary
+        )}
       </Box>
     ) : arrived && destination ? (
       <Box
@@ -339,7 +335,7 @@ export default function Wayfinding() {
             </Box>
           );
         })}
-        {marker.floorId === floorId ? (
+        {!desktop && marker.floorId === floorId ? (
           <Box
             className="ex-way-user"
             style={{
@@ -358,13 +354,6 @@ export default function Wayfinding() {
     </MapView>
   );
 
-  // While a route is on the map — its options, then the walk — the step-free
-  // control takes the location control's place, and says whether the route
-  // shown is step-free; pressing it asks for the other one. The routes share
-  // their legs, so a walk carries on at the same one with the new route's
-  // instructions (a product reroutes from the device's position).
-  const routeShown = (stage === "preview" || navigating) && Boolean(route);
-
   // The SDK's level switcher (decision 38), as in the phone search. The
   // visitor's level is where the marker stands, so the dot moves with them as
   // they walk the route between floors.
@@ -374,7 +363,7 @@ export default function Wayfinding() {
       variant="collapsible"
       floors={floors}
       selectedFloor={floorId}
-      userFloor={marker.floorId}
+      userFloor={desktop ? undefined : marker.floorId}
       userFloorLabel="your level"
       onFloorSelect={(id) => {
         setFloorId(id);
@@ -386,8 +375,12 @@ export default function Wayfinding() {
 
   // The corner of decision 236: the location control while the visitor
   // browses, "Focus" over "On" or "Off" for a moment when the mode changes,
-  // and step-free alone in its place during a route.
-  const locationOrStepFree = (
+  // and step-free alone in its place during a route. A desktop has step-free
+  // alone. Step-free says whether the route shown is, and a press asks for the
+  // other one. The two share their legs, so a walk carries on at the same one
+  // with the new route's instructions (a product reroutes from the device's
+  // position).
+  const locationOrStepFree = (!desktop || navigating) && (
     <MapControlsGroup
       label="Map controls"
       onMyLocation={() => {
@@ -401,8 +394,8 @@ export default function Wayfinding() {
       locationLabelPlacement="stacked"
       locationRevealOnChange
       onStepFreeChange={
-        routeShown
-          ? (stepFree) => setRouteId(stepFree ? "step-free" : "quickest")
+        navigating
+          ? (stepFree) => setPreference(stepFree ? "step-free" : "quickest")
           : undefined
       }
       stepFree={preference === "step-free"}
@@ -412,15 +405,15 @@ export default function Wayfinding() {
   return (
     <Box className="ex-way">
       <NavigationAnnouncer
-        message={navigating && current ? current.instruction : ""}
-        isActive={navigating}
+        message={walking && current ? current.instruction : ""}
+        isActive={walking}
       />
       {/* The map's information, at the map's top end. While the visitor walks,
           the guidance has the top of the map to itself. */}
       <MapInfo
         content={mapInformation}
         triggerLabel="Map information"
-        available={!navigating}
+        available={!walking}
         open={informationOpen}
         onOpenChange={setInformationOpen}
       >
@@ -437,6 +430,7 @@ export default function Wayfinding() {
           attribution={<MapAttribution credits={mapCredits} />}
           panel={panel}
           panelLabel={panelLabels[stage]}
+          onLayoutChange={({ screen }) => setDesktop(screen === "desktop")}
         />
       </MapInfo>
     </Box>

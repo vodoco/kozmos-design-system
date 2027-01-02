@@ -13,7 +13,11 @@ import {
   type App,
 } from "vue";
 import { renderToString } from "vue/server-renderer";
-import { KozmosAdaptiveMapShell, KozmosThemeProvider } from "../../src/index";
+import {
+  KozmosAdaptiveMapShell,
+  KozmosManoeuvreCard,
+  KozmosThemeProvider,
+} from "../../src/index";
 import {
   e,
   mountReact,
@@ -391,7 +395,7 @@ describe("a finger on the sheet", () => {
   });
 
   it("leaves a panel beside the map where it is", async () => {
-    Object.assign(size, { width: 1000, height: 600 });
+    Object.assign(size, { width: 1024, height: 600 });
     const { react, vue } = await shellBoth(
       sheet({ panelPresentation: "auto" }),
       [drag(p, -200)],
@@ -701,6 +705,100 @@ describe("the detent the app holds", () => {
   );
 });
 
+describe("the turn, on each screen (decisions 336, 337 and 351)", () => {
+  const turn: Shell = {
+    props: {
+      panelLabel: "Directions",
+      panelDetents: ["collapsed", "large"],
+      defaultPanelDetent: "collapsed",
+    },
+    slots: {
+      map,
+      topBar: [
+        {
+          react: KozmosReact.ManoeuvreCard as never,
+          vue: KozmosManoeuvreCard as never,
+          props: {
+            type: "right",
+            instruction: "Turn right",
+            onToggle: () => {},
+          },
+          vueProps: {
+            type: "right",
+            instruction: "Turn right",
+            onToggle: () => {},
+          },
+        },
+      ],
+      panelHeader: [element("p", {}, ["6 min"])],
+      panel: [element("p", {}, ["Steps"])],
+    },
+  };
+  const bar = () => $(".kozmos-manoeuvre-card")!.parentElement!;
+  const key = (name: string) => () =>
+    void grip().dispatchEvent(
+      new KeyboardEvent("keydown", { key: name, bubbles: true }),
+    );
+
+  it(
+    "is over a phone's sheet on its side, then covered by it, and gives its keyboard's place to the grip",
+    { timeout: STEPS_TIMEOUT },
+    async () => {
+      Object.assign(size, { width: 874, height: 402 });
+      const { react, vue } = await shellBoth(
+        turn,
+        [() => $(".kozmos-manoeuvre-row")!.focus(), key("End"), key("Home")],
+        {
+          see: () => [
+            bar().style.visibility,
+            bar().style.left,
+            document.activeElement?.className.split(" ")[0],
+          ],
+        },
+      );
+      const row = "kozmos-manoeuvre-row";
+      const handle = "kozmos-map-sheet-handle";
+      expect((react.seen as string[][]).slice(1)).toEqual([
+        ["", "48px", row],
+        ["hidden", "48px", handle],
+        ["", "48px", handle],
+      ]);
+      expect(vue).toEqual(react);
+    },
+  );
+
+  it(
+    "is in the middle of a tablet, and not drawn on a desktop",
+    { timeout: STEPS_TIMEOUT },
+    async () => {
+      const on = (width: number, height: number) => () => {
+        Object.assign(size, { width, height });
+        resized();
+      };
+      const { react, vue } = await shellBoth(
+        turn,
+        [on(834, 1210), on(1440, 860), on(834, 1210)],
+        {
+          reset: () => void Object.assign(size, { width: 390, height: 844 }),
+          see: () => [
+            bar().hidden,
+            ...(bar().hidden ? [] : [bar().style.left, bar().style.width]),
+            panel().style.left,
+            panel().style.width,
+          ],
+        },
+      );
+      expect(react.seen).toEqual([
+        [false, "16px", "358px", "0px", "390px"],
+        [false, "216px", "402px", "216px", "402px"],
+        [true, "16px", "416px"],
+        [false, "216px", "402px", "216px", "402px"],
+      ]);
+      expect(vue).toEqual(react);
+    },
+  );
+});
+
 describe("the on-screen keyboard (GAP-084)", () => {
   class FakeVisualViewport extends EventTarget {
     height = 600;
@@ -816,7 +914,7 @@ describe("the frame changing under it", () => {
   ];
 
   it(
-    "turns the sheet into a panel beside the map and back, as the frame is resized and turned",
+    "moves the sheet to the map's start, and into a panel beside it and back, as the frame is turned and resized",
     { timeout: STEPS_TIMEOUT },
     async () => {
       const frame = (width: number, tall: number) => () => {
@@ -833,7 +931,7 @@ describe("the frame changing under it", () => {
       );
       expect(react.seen).toEqual([
         ["bottom", "hidden", "0px", true],
-        ["side", expect.not.stringMatching("hidden"), expect.anything(), false],
+        ["bottom", "hidden", "48px", true],
         ["bottom", "hidden", "0px", true],
         ["side", expect.anything(), expect.anything(), false],
       ]);
@@ -845,7 +943,7 @@ describe("the frame changing under it", () => {
     "mirrors itself when the page's direction does, with no resize",
     { timeout: STEPS_TIMEOUT },
     async () => {
-      Object.assign(size, { width: 1000, height: 600 });
+      Object.assign(size, { width: 1024, height: 600 });
       const turn = (dir: string) => () =>
         document.documentElement.setAttribute("dir", dir);
       // The provider writes a direction of its own, inside it: the shell's

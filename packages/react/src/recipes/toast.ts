@@ -40,7 +40,7 @@ export function toastTone(tone: ToastToneName | undefined) {
  * The list takes no press itself, so what shows round a toast still does.
  */
 export const TOAST_VIEWPORT_CLASS =
-  "pointer-events-none fixed bottom-0 end-0 z-toast flex max-h-screen w-full flex-col justify-end gap-2 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:max-w-[420px]";
+  "kozmos-own-spacing pointer-events-none fixed bottom-0 end-0 z-toast flex max-h-screen w-full flex-col justify-end gap-2 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:max-w-[420px]";
 
 // The same room at both ends, 24 from the toast's edge with its line of 1 in
 // it, as Figma's and the phones', and with a close the room for it, its cross
@@ -49,7 +49,7 @@ export const TOAST_VIEWPORT_CLASS =
 // leaves the way it is swiped: the provider's `swipeDirection`, the inline
 // end by default.
 export const TOAST_CLASS =
-  "group pointer-events-auto relative flex w-full items-center justify-between gap-4 overflow-hidden rounded-control border bg-background p-[calc(1.5rem-1px)] has-[>.kozmos-toast-close]:pe-[calc(3.5rem-1px)] text-foreground shadow-floating transition-all data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=closed]:slide-out-to-right-full data-[swipe-direction=left]:data-[state=closed]:slide-out-to-left-full data-[state=open]:slide-in-from-bottom-full";
+  "group pointer-events-auto relative flex w-full items-center justify-between gap-4 overflow-hidden rounded-control border bg-background p-[calc(1.5rem-1px)] has-[>.kozmos-toast-close]:pe-[calc(3.5rem-1px)] text-foreground shadow-floating transition-all data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[calc(var(--radix-toast-swipe-end-x)/var(--kozmos-zoom,1))] data-[swipe=move]:translate-x-[calc(var(--radix-toast-swipe-move-x)/var(--kozmos-zoom,1))] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=closed]:slide-out-to-right-full data-[swipe-direction=left]:data-[state=closed]:slide-out-to-left-full data-[state=open]:slide-in-from-bottom-full";
 /**
  * With a tone's icon: the icon sits in the start padding, 16 from the words,
  * so a toast's own layout is the same with a tone and without.

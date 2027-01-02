@@ -270,8 +270,8 @@ test("a native close that draws its platform's cross is refused (decision 253)",
   refused(
     withNative(
       `${IOS}/MapInfoPanel/MapInfoPanel.swift`,
-      "KozmosIconButton(closeMarkSize: 24, action: onClose)",
-      'KozmosIconButton(iconName: "xmark", action: onClose)',
+      "KozmosIconButton(closeMarkSize: 20, variant: .outline, action: onClose)",
+      'KozmosIconButton(iconName: "xmark", variant: .outline, action: onClose)',
     ),
     /MapInfoPanel\.swift draws SF Symbols' xmark/,
   );
@@ -286,8 +286,8 @@ test("a native close that draws its platform's cross is refused (decision 253)",
   refused(
     withNative(
       `${ANDROID}/MapInfoPanel/MapInfoPanel.kt`,
-      "KozmosIconButton(KozmosPointrIcons.XClose,",
-      "KozmosIconButton(Icons.Outlined.Clear,",
+      "KozmosPlaceIconButton(KozmosPointrIcons.XClose,",
+      "KozmosPlaceIconButton(Icons.Outlined.Clear,",
     ),
     /MapInfoPanel\.kt draws Material's Icons\.Outlined\.Clear/,
   );

@@ -229,6 +229,13 @@ describe("KozmosPOIResultList draws what React's POIResultList draws", () => {
     expect(vue).toBe(react);
   });
 
+  it("draws its results in columns as React's", async () => {
+    const { react, vue } = await list({ ...quickAccess, columns: 2 });
+    expect(react).toContain("kozmos-result-columns");
+    expect(react).toContain("--kz-columns");
+    expect(vue).toBe(react);
+  });
+
   it("QuickAccessNumberedRightToLeft: draws what React's story draws", async () => {
     const { react, vue } = await serverBoth(
       e(

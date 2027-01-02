@@ -101,6 +101,63 @@ export const SDKAlternative: Story = {
   },
 };
 
+const logo = {
+  src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Crect width='48' height='48' fill='%23963816'/%3E%3Ctext x='24' y='31' text-anchor='middle' fill='white' font-family='serif' font-size='20'%3ENB%3C/text%3E%3C/svg%3E",
+  alt: "Northfield Bakery",
+};
+
+/**
+ * What a result says keeps to its four corners (decision 359): the name at the
+ * top start, 4 under its tab or 12 from the top, the logo at the top end, and
+ * the lines after the name and the time both 12 from the foot, with a logo or
+ * without, a number or without.
+ */
+export const LogoAndNumber: Story = {
+  render: (args) => ({
+    setup: () => () =>
+      h(
+        "div",
+        { class: "flex w-full flex-col items-center gap-3" },
+        (
+          [
+            [true, { logo }],
+            [true, { logo, categoryLabel: "Bakery" }],
+            [
+              true,
+              {
+                logo,
+                categoryLabel: "Bakery",
+                availabilityLabel: "Open until 20:00",
+              },
+            ],
+            [false, { logo }],
+            [true, {}],
+            [false, {}],
+          ] as const
+        ).map(([numbered, given], index) =>
+          card({
+            ...args,
+            key: index,
+            numbered,
+            poi: {
+              ...poi,
+              id: `bakery-${index}`,
+              name: "Northfield Bakery",
+              categoryLabel: undefined,
+              availabilityLabel: undefined,
+              ...given,
+            },
+            result: {
+              ...result,
+              poiId: `bakery-${index}`,
+              resultIndex: index + 1,
+            },
+          }),
+        ),
+      ),
+  }),
+};
+
 export const LegacyMigration: Story = {
   args: {
     presentationStyle: "legacy",

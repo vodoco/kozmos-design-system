@@ -5,6 +5,7 @@
  * `KozmosAIMessageList` draw and follow from it. Framework-free
  * (`recipes.framework-free.test.ts`).
  */
+import { ownBox } from "./kiosk";
 import { motionReduced } from "./reduced-motion";
 
 /**
@@ -110,9 +111,7 @@ export function aiMessageListThread() {
   ) => {
     // Where an element's top is in the thread's content.
     const offset = (element: Element) =>
-      element.getBoundingClientRect().top -
-      node.getBoundingClientRect().top +
-      node.scrollTop;
+      ownBox(element).top - ownBox(node).top + node.scrollTop;
     // The visitor's lowest message still in the thread, the last in its
     // order, not the last added: older history inserted above does not
     // replace it, and if it is removed the one before it holds (decision
@@ -216,10 +215,7 @@ export function aiMessageListThread() {
       seen.top = node.scrollTop;
       seen.turns = [...node.children]
         .map((turn): [Element, number] => [turn, offset(turn)])
-        .filter(
-          ([turn, at]) =>
-            at + turn.getBoundingClientRect().height > node.scrollTop,
-        );
+        .filter(([turn, at]) => at + ownBox(turn).height > node.scrollTop);
       tell();
     };
     // The reader moving up leaves the end, and stops a jump on its way. A

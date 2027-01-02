@@ -314,7 +314,7 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
         all.append(part("RouteSetupPanel", "rest", height: 300, also: [muted, block, theme500, onTheme]) { setup("rest") })
         all.append(part("RouteSetupPanel close", "rest", height: 300, within: CGRect(x: 312, y: 8.3, width: 50.3, height: 50), on: ground, glyph: glyph("x-close", 20)) { setup("rest") })
         for state in ["rest", "not ready", "waiting"] {
-            all.append(part("RouteSetupPanel Continue", state, height: 300, within: CGRect(x: 8, y: 157, width: 354, height: 52), on: ground, under: [2, 6, 10], said: "Go") { setup(state) })
+            all.append(part("RouteSetupPanel Continue", state, height: 300, within: CGRect(x: 8, y: 137, width: 354, height: 52), on: ground, under: [2, 6, 10], said: "Go") { setup(state) })
         }
         all.append(part("ArrivalPanel", "rest", height: 340, also: [muted, theme500, onTheme]) { arrival("rest") })
         for state in ["rest", "waiting"] {
@@ -990,7 +990,7 @@ final class KozmosRoutesTableTests: KozmosLooksTableTestCase {
             let look = try await r.draw(Self.setup("rest"), height: 300)
             let card = try look.inside(), title = try look.text("Set up"), words = try look.text("Choose a start.")
             try r.hold("RouteSetupPanel / rest", in: look, words: title, ["words": title.minX - card.minX])
-            try r.hold("RouteSetupPanel description / rest", in: look, words: words, ["start": words.minX - card.minX])
+            try r.hold("RouteSetupPanel description / rest", in: look, words: words, ["start": words.minX - card.minX, "over": words.minY - title.maxY])
             // Clear of the card's own corner, whose line is the same.
             let close = try look.box(Self.subtle, in: CGRect(x: card.maxX - 62, y: card.minY + 7.2, width: 54.8, height: 54))
             try r.size("RouteSetupPanel close / rest", close)

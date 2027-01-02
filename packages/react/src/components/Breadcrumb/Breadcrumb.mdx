@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as BreadcrumbStories from "./Breadcrumb.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -12,9 +12,7 @@ Use the exported parts to reflect the page hierarchy; it does not infer routes o
 A trail wider than its room goes on to a new row on every platform, so the current page is always in view.
 What `BreadcrumbSeparator` holds is drawn in the chevron's place; SwiftUI's and Compose's `KozmosBreadcrumb` take it as `separator`.
 
-<Canvas>
-  <Story of={BreadcrumbStories.Default} />
-</Canvas>
+<Canvas of={BreadcrumbStories.Default} />
 
 <Controls />
 

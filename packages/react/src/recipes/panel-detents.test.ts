@@ -60,6 +60,46 @@ describe("panel detents", () => {
     );
   });
 
+  it("is never taller than what it holds where the sheet hugs it, put away too", () => {
+    const hugs = (contentHeight: number, peekBottom = 0) =>
+      (["collapsed", "content"] as const).map((detent) =>
+        panelDetentHeight(detent, 1194, {
+          contentHeight,
+          peekBottom,
+          hugs: true,
+        }),
+      );
+    expect(hugs(168)).toEqual([168, 168]);
+    expect(hugs(168, 200)).toEqual([168, 168]);
+    expect(hugs(330)).toEqual([expect.closeTo(238.8), 330]);
+    // The one that is left lays the content out at its own height.
+    expect(
+      orderPanelDetents(["collapsed", "content"], 1194, {
+        contentHeight: 168,
+        hugs: true,
+      }),
+    ).toEqual(["content"]);
+  });
+
+  it("keeps the content's own of two as tall to the pixel, whichever is less", () => {
+    // A tablet's fifth is 238.8, and a content is read in whole pixels: read
+    // once at 239, the put away height stayed, and stretched what it holds.
+    for (const contentHeight of [238, 238.6, 239, 239.4])
+      expect(
+        orderPanelDetents(["content", "collapsed"], 1194, {
+          contentHeight,
+          hugs: true,
+        }),
+        String(contentHeight),
+      ).toEqual(["content"]);
+    expect(
+      orderPanelDetents(["content", "collapsed"], 1194, {
+        contentHeight: 241,
+        hugs: true,
+      }),
+    ).toEqual(["collapsed", "content"]);
+  });
+
   it("clamps a fraction to the usable range and a height to the shell", () => {
     expect(panelDetentHeight({ fraction: 0.05 }, 800)).toBe(96);
     expect(panelDetentHeight({ fraction: 0.99 }, 800)).toBe(752);

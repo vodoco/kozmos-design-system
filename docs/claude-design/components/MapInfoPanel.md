@@ -58,6 +58,12 @@ It forwards its ref to `HTMLElement`. Its props are `MapInfoPanelProps`, which e
 
   Optional approved artwork. Caller supplies an accessible label for meaningful logos.
 
+- `extra`: `React.ReactNode`, optional.
+
+  The product's own content, last in the panel, at its foot: on a kiosk a
+  `ScanCard` that opens this map on the visitor's phone. Web only
+  (decision 354).
+
 - `onClose`: `() => void`, **required**.
 - `closeLabel`: `string`, optional, default `"Close information"`.
 - `faqLabel`: `string`, optional, default `"Frequently asked questions"`.
@@ -75,7 +81,8 @@ It also takes the attributes React's DOM types give it (`className`, `style`, `i
 
 ## MapInfo
 
-Non-modal logical-end panel on wide hosts; full-viewport modal on compact hosts.
+Non-modal logical-end panel on wide hosts; full-viewport modal on compact
+hosts. On a wide kiosk the panel is modal at the end, over a dimmed map.
 
 It forwards its ref to `HTMLDivElement`. Its props are `MapInfoProps`, which extends `Omit<MapInfoPanelProps, "onClose" | "closeButtonRef" | "titleId" | "expandedFAQ" | "onExpandedFAQChange">`.
 
@@ -86,6 +93,13 @@ It forwards its ref to `HTMLDivElement`. Its props are `MapInfoProps`, which ext
   The existing map shell. Kept mounted when Info opens, closes or changes presentation.
 
 - `triggerLabel`: `string`, optional, default `"Information"`.
+- `triggerPlacement`: `"overlay" | "shell"`, optional, default `"overlay"`.
+
+  Where the button that opens the information stands: `overlay`, over the
+  top end corner of whatever map is inside, or `shell`, in the top end
+  corner of the AdaptiveMapShell inside, under what its `controlsTopEnd`
+  holds, so that neither covers the other.
+
 - `available`: `boolean`, optional, default `true`.
 
   Hide the capability without hiding map content.
@@ -95,6 +109,12 @@ It forwards its ref to `HTMLDivElement`. Its props are `MapInfoProps`, which ext
 - `brand`: `React.ReactNode`, optional.
 
   Optional approved artwork. Caller supplies an accessible label for meaningful logos.
+
+- `extra`: `React.ReactNode`, optional.
+
+  The product's own content, last in the panel, at its foot: on a kiosk a
+  `ScanCard` that opens this map on the visitor's phone. Web only
+  (decision 354).
 
 - `faqLabel`: `string`, optional.
 - `copyrightLabel`: `string`, optional.

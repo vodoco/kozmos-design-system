@@ -68,6 +68,10 @@ This app's interface is built with the Kozmos design system.
 - Before building a part, look for it in Storybook:
   <https://vodoco.github.io/kozmos-design-system/storybook/>. When Kozmos cannot do something, say
   so rather than working around it.
+- Directions go from From and To (`RouteSetupPanel` with `RoutingInputGroup`) straight to the route
+  (`RouteSummary`, and `ManoeuvreCard` or `Itinerary`). Step-free is the button on the map,
+  `MapControlsGroup`'s `onStepFreeChange`. A part whose page begins "Not in the SDK yet", such as
+  `RoutePreviewPanel` and `RouteOptionCard`, is used only when it is asked for by name.
 ```
 
 ## 4. In Claude Design

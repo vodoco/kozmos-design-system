@@ -22,7 +22,7 @@ struct KozmosSheetPanCatcher: UIViewRepresentable {
     /// map shell's panel stops its own scroll view, and runs beside the rest.
     var isAlone = false
     /// Whether the sheet takes the drag: the start point in the sheet's
-    /// space and the first translation.
+    /// space and how far the finger has gone.
     let shouldBegin: (CGPoint, CGSize) -> Bool
     let changed: (CGFloat) -> Void
     /// The final translation and the speed it is let go at, points per second:
@@ -92,11 +92,10 @@ struct KozmosSheetPanCatcher: UIViewRepresentable {
         }
 
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
-            guard let pan = recognizer as? UIPanGestureRecognizer, let catcher, let host else { return false }
+            guard let pan = recognizer as? KozmosFingerPan, let catcher, let host else { return false }
             let inSheet = catcher.convert(start ?? pan.location(in: host), from: host)
             guard catcher.bounds.contains(inSheet) else { return false }
-            let translation = pan.translation(in: catcher)
-            return shouldBegin(inSheet, CGSize(width: translation.x, height: translation.y))
+            return shouldBegin(inSheet, pan.gone(in: catcher))
         }
 
         // The content's scroll view and SwiftUI's own recognisers keep running

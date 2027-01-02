@@ -1,6 +1,7 @@
 import React from "react";
 import { cn } from "../../utils";
 import { MAP_HEADER_SCRIM_CLASS } from "../../recipes/map-header-scrim";
+import { DensityScope } from "../../theme/DensityScope";
 
 export interface MapHeaderScrimProps extends Omit<
   React.HTMLAttributes<HTMLDivElement>,
@@ -21,13 +22,15 @@ export interface MapHeaderScrimProps extends Omit<
  */
 const MapHeaderScrim = React.forwardRef<HTMLDivElement, MapHeaderScrimProps>(
   ({ className, height = 180, style, ...props }, ref) => (
-    <div
-      ref={ref}
-      aria-hidden="true"
-      className={cn(MAP_HEADER_SCRIM_CLASS, className)}
-      style={{ height, ...style }}
-      {...props}
-    />
+    <DensityScope density="touch" asChild>
+      <div
+        ref={ref}
+        aria-hidden="true"
+        className={cn(MAP_HEADER_SCRIM_CLASS, className)}
+        style={{ height, ...style }}
+        {...props}
+      />
+    </DensityScope>
   ),
 );
 MapHeaderScrim.displayName = "MapHeaderScrim";

@@ -128,6 +128,20 @@ It forwards its ref to `HTMLDivElement`. Its props are `RouteSummaryProps`, whic
 
   Only in `RouteSummaryNavigationProps`.
 
+- `onClose`: `() => void`, optional.
+
+  Only in `RouteSummaryNavigationProps`.
+
+  Closes the directions: a close in End's place, for a route shown where
+  there is no live position, so no walk to end (decision 338). Not drawn
+  with `onEndRoute`.
+
+- `closeLabel`: `string`, optional.
+
+  Only in `RouteSummaryNavigationProps`.
+
+  Names the close.
+
 - `progress`: `React.ReactNode`, optional.
 
   Only in `RouteSummaryNavigationProps`.
@@ -254,7 +268,8 @@ type LiveStatusState = "available" | "busy" | "unknown";
    * danger outline; the time, distance and arrival on one row; the caller's
    * progress — a `RouteProgressRail`, in the products — below, and the
    * journey's actions after it. Without `onEndRoute` it is the route preview:
-   * no End, and Go and Details in `actions`.
+   * no End, and Go and Details in `actions`, or, with `onClose`, directions to
+   * read, with a close.
    */
   interface RouteSummaryNavigationProps extends RouteSummaryBaseProps {
     destination: string;
@@ -283,6 +298,14 @@ type LiveStatusState = "available" | "busy" | "unknown";
     endLabel?: string;
     /** Ends the route. End is drawn only when it is passed; the route preview leaves it out. */
     onEndRoute?: () => void;
+    /**
+     * Closes the directions: a close in End's place, for a route shown where
+     * there is no live position, so no walk to end (decision 338). Not drawn
+     * with `onEndRoute`.
+     */
+    onClose?: () => void;
+    /** Names the close. */
+    closeLabel?: string;
     progress?: React.ReactNode;
     /**
      * After the progress: the journey's actions — Previous and Next in static

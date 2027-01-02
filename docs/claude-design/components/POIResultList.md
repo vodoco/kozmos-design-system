@@ -142,6 +142,13 @@ It forwards its ref to `HTMLElement`. Its props are `POIResultListProps`, which 
   Featured or badge labels. Legacy presentation retains its old precedence.
   POIResultCard's `numbered`, given to every card.
 
+- `columns`: `1 | 2`, optional, default `1`.
+
+  How many results stand side by side, in a list wide enough for them: 2 on
+  a wide kiosk's card, say. They read across, then down. A list with less
+  room, or larger text, draws one under another, and a group always takes
+  the whole row.
+
 - `presentationStyle`: `POIResultCardProps["presentationStyle"]`, optional.
 
   Forward the SDK presentation consistently to standalone results and groups.
@@ -697,7 +704,8 @@ From `@kozmos-ds/product-contracts`.
 ```ts
 /**
  * A short, already-localized tab above a result: "Alternative", "Similar",
- * "Close by".
+ * "Step-free", in German "Barrierefrei". One or two words, never a phrase: it
+ * is a label in a card's corner, and a longer one wraps there.
  *
  * Deliberately NOT how `featured` is expressed. Featured is a property of the
  * POI in the CMS and is read by more than this card — the map marker draws a
@@ -706,7 +714,7 @@ From `@kozmos-ds/product-contracts`.
  * the one with consequences elsewhere.
  */
 interface POIResultBadgePresentation {
-  /** Already localized. Keep it to a word or two; it sits in a 24px tab. */
+  /** Already localized, one or two words in every language; it sits in a 24px tab. */
   label: string;
 }
 ```

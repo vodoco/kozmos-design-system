@@ -21,6 +21,7 @@ import {
   numericValueFromInput,
   stepValue,
 } from "../../recipes/number-input";
+import { ownBox } from "../../recipes/kiosk";
 
 export interface NumberInputProps
   extends
@@ -82,7 +83,7 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     useIsomorphicLayoutEffect(() => {
       const node = unitRef.current;
       if (!node) return undefined;
-      const measure = () => setUnitWidth(node.getBoundingClientRect().width);
+      const measure = () => setUnitWidth(ownBox(node).width);
       measure();
       if (typeof ResizeObserver === "undefined") return undefined;
       const observer = new ResizeObserver(measure);

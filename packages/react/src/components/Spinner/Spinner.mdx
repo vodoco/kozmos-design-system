@@ -1,4 +1,4 @@
-import { Canvas, Meta, Story } from "@storybook/blocks";
+import { Canvas, Meta } from "@storybook/blocks";
 import { Controls } from "../DocumentationControls";
 import * as SpinnerStories from "./Spinner.stories";
 import { PlatformSnippets } from "../PlatformSnippets";
@@ -11,9 +11,7 @@ Indeterminate loading: three quarters of a circle, turning. Use it when a wait h
 
 The mark is the system's own arc, the same drawing on React, SwiftUI, Compose and in Figma: radius 9 in the icons' 24 box, round caps, stroke 2, so its weight scales with its size exactly as every Kozmos icon's does. It takes its colour from the text around it, so a spinner on a themed surface follows the theme without being told. The quarter that is missing is what reads as motion; a full ring turning shows nothing at all.
 
-<Canvas>
-  <Story of={SpinnerStories.EverySize} />
-</Canvas>
+<Canvas of={SpinnerStories.EverySize} />
 
 The four sizes are the `Spinner/size` scale — 16, 24, 32 and 48.
 
@@ -25,9 +23,7 @@ The component carries `role="status"` and a visually hidden `label`, so the wait
 
 A control that is already busy should not hold a second live region. `Button` draws the same arc directly for `isLoading` rather than nesting a `Spinner`.
 
-<Canvas>
-  <Story of={SpinnerStories.InAButton} />
-</Canvas>
+<Canvas of={SpinnerStories.InAButton} />
 
 ## Announced
 
