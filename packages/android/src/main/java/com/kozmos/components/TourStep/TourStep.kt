@@ -106,6 +106,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kozmos.components.tooltip.kozmosBubblePointer
 import com.kozmos.components.backdrop.KozmosCutoutTaps
 import com.kozmos.components.backdrop.KozmosCutoutGlide
 import com.kozmos.components.backdrop.LocalKozmosCutoutDrawn
@@ -776,7 +777,8 @@ fun KozmosTourStep(
     var placement by remember { mutableStateOf<KozmosTourStepPlacement?>(null) }
     val cutoutColors = kozmosCutoutColors()
     val arrowFill = KozmosThemeTokens.semanticsSurface0
-    val arrowEdge = KozmosThemeTokens.primitivesBorderBevelBottom
+    val arrowEdge = KozmosThemeTokens.semanticsBorderSubtle
+    val arrowShade = KozmosThemeTokens.primitivesBorderBevelBottom
     val counted = KozmosTourStepCount.of(stepCount, step)
     val position = if (counted.count > 0) positionLabel(counted.shown, counted.count) else null
 
@@ -829,7 +831,7 @@ fun KozmosTourStep(
                 modifier = Modifier.onPlaced { cardAt[0] = it },
                 content = content
             )
-            Spacer(Modifier.fillMaxSize().drawBehind { placement?.let { drawKozmosTourStepArrow(it, arrowFill, arrowEdge) } })
+            Spacer(Modifier.fillMaxSize().drawBehind { placement?.let { drawKozmosTourStepArrow(it, arrowFill, arrowEdge, arrowShade) } })
         },
         modifier = modifier.fillMaxSize().onPlaced { own = it }
     ) { measurables, constraints ->
@@ -955,38 +957,40 @@ fun KozmosTourStep(
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawKozmosTourStepArrow(
     placed: KozmosTourStepPlacement,
     fill: Color,
-    edge: Color
+    edge: Color,
+    shade: Color
 ) {
     val side = placed.side ?: return
-    val width = KozmosTourStepPlacement.ArrowWidth.toPx()
+    val half = KozmosTourStepPlacement.ArrowWidth.toPx() / 2
     val depth = KozmosTourStepPlacement.ArrowDepth.toPx()
     val one = 1.dp.toPx()
     val o = placed.origin
-    val path = Path()
-    when (side) {
-        KozmosTourStepSide.Bottom -> {
-            val x = o.x + placed.arrow
-            path.moveTo(x - width / 2, o.y + one); path.lineTo(x, o.y + one - depth); path.lineTo(x + width / 2, o.y + one)
-        }
-        KozmosTourStepSide.Top -> {
-            val x = o.x + placed.arrow
-            val y = o.y + placed.size.height - one
-            path.moveTo(x - width / 2, y); path.lineTo(x, y + depth); path.lineTo(x + width / 2, y)
-        }
-        KozmosTourStepSide.Right -> {
-            val y = o.y + placed.arrow
-            path.moveTo(o.x + one, y - width / 2); path.lineTo(o.x + one - depth, y); path.lineTo(o.x + one, y + width / 2)
-        }
-        KozmosTourStepSide.Left -> {
-            val y = o.y + placed.arrow
-            val x = o.x + placed.size.width - one
-            path.moveTo(x, y - width / 2); path.lineTo(x + depth, y); path.lineTo(x, y + width / 2)
-        }
+    val middle = when (side) {
+        KozmosTourStepSide.Bottom -> Offset(o.x + placed.arrow, o.y + one)
+        KozmosTourStepSide.Top -> Offset(o.x + placed.arrow, o.y + placed.size.height - one)
+        KozmosTourStepSide.Right -> Offset(o.x + one, o.y + placed.arrow)
+        KozmosTourStepSide.Left -> Offset(o.x + placed.size.width - one, o.y + placed.arrow)
     }
-    path.close()
-    // A soft edge under it, as React's drop shadow in the bevel's colour.
-    translate(top = one) { drawPath(path, edge) }
-    drawPath(path, fill)
+    val along = when (side) {
+        KozmosTourStepSide.Bottom, KozmosTourStepSide.Top -> Offset(half, 0f)
+        KozmosTourStepSide.Right, KozmosTourStepSide.Left -> Offset(0f, half)
+    }
+    val out = when (side) {
+        KozmosTourStepSide.Bottom -> Offset(0f, -depth)
+        KozmosTourStepSide.Top -> Offset(0f, depth)
+        KozmosTourStepSide.Right -> Offset(-depth, 0f)
+        KozmosTourStepSide.Left -> Offset(depth, 0f)
+    }
+    val whole = kozmosBubblePointer(middle - along, middle + along, middle + out)
+    // A soft shade toward its tip, as React's drop shadow in the bevel's
+    // colour. None of it falls on the card: a faint line ran across the root.
+    // Two steps, each half the one before, stand in for its blur of 1.
+    val toTip = out / depth * one
+    for ((step, strength) in listOf(2 to 0.25f, 1 to 0.5f)) {
+        translate(toTip.x * step, toTip.y * step) { drawPath(whole, shade, alpha = strength) }
+    }
+    drawPath(whole, edge)
+    drawPath(kozmosBubblePointer(middle - along, middle + along, middle + out, one), fill)
 }
 
 @OptIn(ExperimentalLayoutApi::class)

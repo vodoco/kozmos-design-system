@@ -8,6 +8,7 @@
 | package                        | version       |
 | ------------------------------ | ------------- |
 | `@kozmos-ds/charts`            | 0.1.0         |
+| `@kozmos-ds/code-editor`       | 0.0.0         |
 | `@kozmos-ds/icons`             | 0.13.1        |
 | `@kozmos-ds/product-contracts` | 0.14.0        |
 | `@kozmos-ds/react`             | 0.21.0        |
@@ -29,6 +30,10 @@ Charts are not in the table below. SwiftUI and Compose have `KozmosBarChart`,
 `KozmosMapChartLegend`. On the web they are in `@kozmos-ds/charts`, which is
 on npm from Kozmos 0.21.0, and an app adds it itself. Each has its page in
 Storybook under Charts.
+
+`CodeEditor`, a small editor for JSON, is not in it either. It is on the web
+alone, in `@kozmos-ds/code-editor` (`KozmosCodeEditor` from its `./vue`), on npm
+from Kozmos 0.22.0. Its page is in Storybook under Core, Inputs.
 
 ## Components (153)
 

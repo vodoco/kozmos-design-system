@@ -57,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kozmos.components.card.KozmosCard
@@ -85,6 +86,10 @@ internal val ViewfinderPhotoSize = 326.dp
  * whatever the card says, so a new hint never moves it under a person's aim.
  * Where there is less it moves up to the header, then grows smaller; when even
  * 96 is too much, all three scroll.
+ *
+ * On a phone on its side they stand beside each other (GAP-655): the square in
+ * the middle, as tall as there is room for, the header at its start and the
+ * card at its end, in columns of 180 or more.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -125,7 +130,8 @@ internal fun ViewfinderChrome(
                     CompositionLocalProvider(LocalKozmosIconButtonGlyphSize provides 24.dp) {
                         KozmosIconButton(
                             KozmosPointrIcons.XClose, onClick = onClose, contentDescription = closeLabel,
-                            variant = KozmosIconButtonVariant.Glass
+                            // It keeps its corner, however many lines the title takes.
+                            modifier = Modifier.align(Alignment.Top), variant = KozmosIconButtonVariant.Glass
                         )
                     }
                     ViewfinderWords(
@@ -158,10 +164,27 @@ internal fun ViewfinderChrome(
             // In a scroll the least height is the window's, and there is no most.
             val tall = constraints.minHeight - top - bars.getBottom(this) - side
 
-            val head = header.measure(Constraints.fixedWidth(wide))
-            val feet = foot.measure(Constraints.fixedWidth(minOf(wide, FOOT.roundToPx())))
             val edges = 2 * EDGE.roundToPx()
             val whole = size.roundToPx() + edges
+            // A phone on its side, by the sizes the map's shell tells one by.
+            if (constraints.maxWidth >= 600.dp.roundToPx() && constraints.minHeight < 480.dp.roundToPx()) {
+                val column = maxOf(COLUMN.roundToPx(), (wide - whole) / 2 - gap)
+                val head = header.measure(Constraints.fixedWidth(column))
+                val feet = foot.measure(Constraints.fixedWidth(minOf(column, FOOT.roundToPx())))
+                val row = maxOf(tall, LEAST.roundToPx())
+                val clear = square.measure(minOf(whole, wide - 2 * (column + gap), row).let { Constraints.fixed(maxOf(0, it - edges), maxOf(0, it - edges)) })
+                val drawn = maxOf(row, head.height, feet.height)
+                val rtl = layoutDirection == LayoutDirection.Rtl
+                return@Layout layout(constraints.maxWidth, constraints.minHeight - tall + drawn) {
+                    clear.place(left + (wide - clear.width) / 2, top + (row - clear.height) / 2)
+                    head.place(if (rtl) left + wide - column else left, top, zIndex = 1f)
+                    val end = if (rtl) left else left + wide - column
+                    feet.place(end + (column - feet.width) / 2, top + maxOf(0, (row - feet.height) / 2), zIndex = 1f)
+                }
+            }
+
+            val head = header.measure(Constraints.fixedWidth(wide))
+            val feet = foot.measure(Constraints.fixedWidth(minOf(wide, FOOT.roundToPx())))
             val spare = tall - feet.height - 2 * gap
             val above = (tall * MIDDLE - size.toPx() / 2).roundToInt().coerceAtMost(spare - whole).coerceAtLeast(head.height)
             val middle = (spare - above).coerceIn(LEAST.roundToPx(), whole)
@@ -255,6 +278,9 @@ private val EDGE = 3.dp
 
 /** The least the square and its edge stand in before all three scroll. */
 private val LEAST = 96.dp
+
+/** The least the columns beside the square are wide, on a phone on its side. */
+private val COLUMN = 180.dp
 
 /** The card's widest. */
 private val FOOT = 448.dp

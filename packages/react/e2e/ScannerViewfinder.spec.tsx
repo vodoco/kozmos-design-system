@@ -68,7 +68,6 @@ test("the square stands a little above the middle, and a new hint leaves it ther
 for (const [width, height, size] of [
   [320, 568, 250],
   [375, 667, 250],
-  [740, 360, 96 - 6],
   [1024, 1366, 250],
 ] as const)
   test(`nothing meets at ${width} by ${height}`, async ({ mount, page }) => {
@@ -87,6 +86,68 @@ for (const [width, height, size] of [
     expect((card.left + card.right) / 2).toBe(width / 2);
     expect(await stands(page)).toBe(true);
   });
+
+test("a title of several lines leaves the close in its corner", async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await mount(<Scan title="Scan the code on the wall beside the lift" />);
+  const { close, title } = await standing(part(page));
+  expect(title.height).toBeGreaterThan(50);
+  expect([close.left, close.top]).toEqual([16, 16]);
+  expect(title.top).toBe(16);
+});
+
+for (const [width, height, size, column] of [
+  [740, 360, 250, 210],
+  [667, 375, 237, 180],
+  [932, 430, 250, 306],
+] as const)
+  for (const dir of ["ltr", "rtl"] as const)
+    test(`on a phone's side, ${width} by ${height}, the card stands beside the square, ${dir}`, async ({
+      mount,
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await mount(<Scan dir={dir} />);
+      const { close, title, square, card } = await standing(part(page));
+      expect(square.width).toBeCloseTo(size, 1);
+      expect(square.height).toBeCloseTo(size, 1);
+      expect((square.left + square.right) / 2).toBeCloseTo(width / 2, 1);
+      expect((square.top + square.bottom) / 2).toBeCloseTo(height / 2, 1);
+      const ltr = dir === "ltr";
+      expect(close.top).toBe(16);
+      expect(ltr ? close.left : width - close.right).toBe(16);
+      expect(ltr ? width - card.right : card.left).toBe(16);
+      expect(card.width).toBeCloseTo(column, 1);
+      expect((card.top + card.bottom) / 2).toBeCloseTo(height / 2, 0);
+      for (const [before, after] of ltr
+        ? [
+            [title, square],
+            [square, card],
+          ]
+        : [
+            [card, square],
+            [square, title],
+          ])
+        expect(after.left - before.right).toBeGreaterThanOrEqual(18.9);
+      expect(await stands(page)).toBe(true);
+    });
+
+test("in a narrow box on a phone's side it stands as in a window that narrow", async ({
+  mount,
+  page,
+}) => {
+  // A dialog's width: three columns left the square no room at all.
+  await page.setViewportSize({ width: 590, height: 390 });
+  const view = await mount(<Scan box={400} />);
+  const narrow = await standing(part(page));
+  expect(narrow.square.width).toBeGreaterThanOrEqual(90);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await view.update(<Scan box={400} />);
+  expect(await standing(part(page))).toEqual(narrow);
+});
 
 test("words too long for the window scroll into it, and none is lost", async ({
   mount,

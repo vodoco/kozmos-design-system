@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
+import com.kozmos.components.adaptivemapshell.LocalKozmosMapBar
 import com.kozmos.components.surface.kozmosInsideEdge
 import com.kozmos.components.surface.KozmosInk
 import com.kozmos.components.surface.KozmosShadowedSurface
@@ -305,6 +307,13 @@ fun KozmosManoeuvreCard(
     // shell's 16 at each side, so a phone's card is drawn large from its
     // first frame and does not grow a frame later; a card in a narrower
     // column is put right as it is laid out.
+    // In a map shell's top bar it is the turn, which stands with the sheet.
+    LocalKozmosMapBar.current?.let { bar ->
+        DisposableEffect(bar) {
+            bar.turns++
+            onDispose { bar.turns-- }
+        }
+    }
     val largeFromPx = with(LocalDensity.current) { ManoeuvreLargeFromWidth.roundToPx() }
     val screenGuess = manoeuvreCardIsLargeOnScreen(LocalConfiguration.current.screenWidthDp)
     var large by remember { mutableStateOf(screenGuess) }

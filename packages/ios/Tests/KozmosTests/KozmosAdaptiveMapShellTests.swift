@@ -113,6 +113,29 @@ final class KozmosAdaptiveMapShellTests: XCTestCase {
         XCTAssertEqual(view.settledPanelHeight(in: shellHeight), 752, accuracy: 0.001)
     }
 
+    /// A phone that turned took the detent away with the sheet at it: the sheet
+    /// is at the end it went past, one of those on offer again. A height between
+    /// them stands as the app asked.
+    func testADetentPastWhatIsOnOfferIsTheEndItIsPast() {
+        for (asked, offered, stands) in [
+            (KozmosMapPanelDetent.collapsed, [KozmosMapPanelDetent.content, .large], KozmosMapPanelDetent.content),
+            (.collapsed, [.medium, .large], .medium),
+            (.large, [.collapsed, .medium], .medium),
+            (.medium, [.collapsed, .medium], .medium),
+            (.fraction(0.5), [.collapsed, .medium, .large], .fraction(0.5))
+        ] {
+            var detent = asked
+            let view = KozmosAdaptiveMapShell(
+                panelDetent: Binding(get: { detent }, set: { detent = $0 }),
+                panelDetents: offered,
+                map: { Color.clear },
+                panel: { Color.clear }
+            )
+            XCTAssertEqual(view.activeDetent(in: shellHeight), stands, "\(asked) of \(offered)")
+            XCTAssertEqual(detent, asked, "what the app asked for is its own")
+        }
+    }
+
     func testSettledHeightIsClampedToTheOfferedDetents() {
         var detent = KozmosMapPanelDetent.large
         let binding = Binding(get: { detent }, set: { detent = $0 })
@@ -286,6 +309,7 @@ final class KozmosAdaptiveMapShellTests: XCTestCase {
         for direction in [LayoutDirection.leftToRight, .rightToLeft] {
             let view = KozmosAdaptiveMapShell(
                 controlsPlacement: .bottom,
+                panelPresentation: .side,
                 map: { Color.white },
                 mapStatusContent: { EmptyView() },
                 controls: {
@@ -867,6 +891,7 @@ final class KozmosMapShellPanelHeaderTests: XCTestCase {
         let region = CGRect(origin: .zero, size: wide)
         for direction in [LayoutDirection.leftToRight, .rightToLeft] {
             let view = KozmosAdaptiveMapShell(
+                panelPresentation: .side,
                 map: { Color.red }, mapStatusContent: { EmptyView() }, controls: { EmptyView() },
                 topBar: { EmptyView() }, panel: { Color.blue }, panelHeader: { Color.green.frame(height: 72) }
             )

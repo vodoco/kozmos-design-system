@@ -20,6 +20,7 @@ targets:
       - App
       - ../Tests/KozmosTests/DocSnippets/CategoryFilters.swift
       - ../Tests/KozmosTests/DocSnippets/ResultsWithActions.swift
+      - ../Tests/KozmosTests/Examples/Wayfinding.swift
     dependencies:
       - package: Kozmos
     settings:

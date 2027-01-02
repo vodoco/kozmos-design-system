@@ -1,0 +1,142 @@
+import { Canvas, Meta } from "@storybook/blocks";
+import { Controls } from "../../../../packages/react/src/components/DocumentationControls";
+import { PlatformSnippets } from "../../src/components/PlatformSnippets";
+import * as Stories from "./CodeEditor.stories";
+
+<Meta of={Stories} />
+
+# CodeEditor
+
+A small editor for JSON that a person writes by hand: a zone's rules, a custom field's value, a payload to send. It has
+line numbers, colours by kind, and the first error marked on its line and said in words. Code that is only read is a
+CodeBlock, and words are a Textarea.
+
+It is on the web alone, in a package of its own, `@kozmos-ds/code-editor`, with its own stylesheet beside Kozmos's: React's from
+`@kozmos-ds/code-editor`, Vue's from `@kozmos-ds/code-editor/vue`. The package is on npm from Kozmos 0.22.0. It loads no other
+library, and draws Kozmos's own field and buttons, so the app has `@kozmos-ds/react` or `@kozmos-ds/vue` beside it. Vue's is on
+npm's `next` tag until its first stable release: install `@kozmos-ds/vue@next`.
+
+```ts
+import "@kozmos-ds/styles/style.css";
+import "@kozmos-ds/code-editor/style.css";
+```
+
+<Canvas of={Stories.Default} />
+
+<Controls />
+
+## What is wrong, and where
+
+The text is checked as it is typed. Its first error shows once typing rests, or at once as the field is left, and is gone as
+soon as it is put right, so nobody is told off in the middle of a word. The line takes a mark before its number as well as the
+danger colour, and its words stand under the editor: "Line 3: a comma is missing."
+
+<Canvas of={Stories.WithAnError} />
+
+- **`onCheck`** has the error for your app, or null: `{ line, column, kind }`, once at the start and as soon as it is
+  another. Keep a Save button waiting with it.
+- **`error`** is your app's own, a server's answer say. Its words take the place of the editor's.
+- A text with nothing in it has no error. `required` marks a field that must have one.
+- A text that is too long is an `error` of your app's too. It takes no `maxLength`: a browser would cut a pasted or formatted text
+  at it, and JSON cut short is none.
+
+## Format and Copy
+
+Format sets the text out two spaces deep and changes nothing but its spaces: a long number, a key that comes twice and the order
+of keys stay as they were written. A text with an error is left alone, and its error is said again. Undo takes a Format back in one
+step. `onFormat` has the text. Copy copies all of it, and says so.
+
+## Read only, and disabled
+
+`readOnly` keeps the text within reach: it takes the focus, scrolls with the keys, can be selected, and keeps Copy. Format is away.
+Show code that is never edited there in a CodeBlock.
+
+<Canvas of={Stories.ReadOnly} />
+<Canvas of={Stories.Disabled} />
+
+## Its room
+
+It has room for `rows` lines, 4, grows with its text to `maxRows`, 16, and then scrolls. Lines don't wrap: a long one scrolls
+sideways, under the numbers, which stay. A text of thousands of lines stays quick to type in.
+
+<Canvas of={Stories.Long} />
+<Canvas of={Stories.Empty} />
+
+## Status
+
+`status` is room at the top for your app's own words, "Saved" or "Saving". A screen reader hears them as they change. In Vue it
+is a prop, or a slot.
+
+<Canvas of={Stories.WithStatus} />
+
+## Keys and reading
+
+- **Tab leaves the editor,** as it leaves any field, so nobody is caught in it. Format and Copy come before the code.
+- **Enter** keeps the line's depth, one deeper after an open bracket.
+- **Page Up and Page Down** go a room's height up or down.
+- It is a text field to a screen reader, named by `label`, described by `description` and by its error. The line numbers and the
+  colours are for the eye, and are not read.
+- Nothing in it is corrected, completed or checked for spelling.
+- Code runs left to right in a right-to-left page. The label, the words and the buttons follow the page.
+
+## Words
+
+`label` is required, and `hideLabel` keeps it for a screen reader alone. The editor's own words are English until you give yours in
+`labels`: `copy`, `copied`, `format`, `formatted`, `errors`, one for each kind, and `error`, which puts a line and what is wrong
+there in a sentence.
+
+## Without the editor
+
+`checkJson(text)` and `formatJson(text)` are the editor's own check and Format, for a text that is shown nowhere. Alone they bring
+no component with them.
+
+<div className="subheading">Code</div>
+
+<PlatformSnippets
+    react={`
+import { useState } from "react";
+import { Button } from "@kozmos-ds/react";
+import { CodeEditor } from "@kozmos-ds/code-editor";
+
+export function ZoneRules({ rules, onSave }: { rules: string; onSave: (text: string) => void }) {
+  const [text, setText] = useState(rules);
+  const [canSave, setCanSave] = useState(true);
+  return (
+    <>
+      <CodeEditor
+        label="Zone rules"
+        description="What the zone shows, as JSON."
+        value={text}
+        onChange={setText}
+        onCheck={(error) => setCanSave(!error)}
+      />
+      <Button disabled={!canSave} onClick={() => onSave(text)}>
+        Save
+      </Button>
+    </>
+  );
+}
+    `}
+    vue={`
+<script setup>
+import { ref } from "vue"
+import { KozmosButton } from "@kozmos-ds/vue"
+import { KozmosCodeEditor } from "@kozmos-ds/code-editor/vue"
+
+const props = defineProps(["rules"])
+const emit = defineEmits(["save"])
+const text = ref(props.rules)
+const canSave = ref(true)
+</script>
+
+<template>
+  <KozmosCodeEditor
+    v-model="text"
+    label="Zone rules"
+    description="What the zone shows, as JSON."
+    @check="(error) => (canSave = !error)"
+  />
+  <KozmosButton :disabled="!canSave" @click="emit('save', text)">Save</KozmosButton>
+</template>
+    `}
+/>

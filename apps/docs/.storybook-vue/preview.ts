@@ -2,6 +2,8 @@ import type { Preview } from "@storybook/vue3";
 import "../../../packages/styles/dist/style.css"; // The shared stylesheet (@kozmos-ds/styles), as Vue parts import it
 // The charts' own sheet, which reads style.css's tokens: a package of its own.
 import "../../../packages/charts/src/style.css";
+// The code editor's, a package of its own too.
+import "../../../packages/code-editor/src/style.css";
 // The Dashboard modules' own sheet (@kozmos-ds/vue/dashboard, decision 183),
 // after style.css as a consumer imports it.
 import "../../../packages/styles/dist/dashboard.css";

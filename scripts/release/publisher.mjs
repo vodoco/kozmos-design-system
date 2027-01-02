@@ -34,6 +34,10 @@ export async function preparePublication(
   const ordered = [];
   const visiting = new Set();
   const visited = new Set();
+  // npm lets any version answer `*`, and a prerelease answers it too: it is how
+  // a package asks for one that has had nothing else, as Vue's editor does.
+  const answers = (version, range) =>
+    range === "*" || semver.satisfies(version, range);
   const visit = async (entry) => {
     if (visited.has(entry.name)) return;
     assert.ok(
@@ -55,14 +59,16 @@ export async function preparePublication(
       const dependency = selected.get(name);
       if (dependency) {
         assert.ok(
-          semver.satisfies(dependency.version, range),
+          answers(dependency.version, range),
           `Planned ${name} does not satisfy ${range}`,
         );
         await visit(dependency);
       } else {
         const published = await lookup(name);
         assert.ok(
-          semver.maxSatisfying(Object.keys(published?.versions ?? {}), range),
+          Object.keys(published?.versions ?? {}).some((version) =>
+            answers(version, range),
+          ),
           `Unpublished internal dependency: ${name}@${range}`,
         );
       }

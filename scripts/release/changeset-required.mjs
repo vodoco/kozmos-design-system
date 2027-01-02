@@ -33,6 +33,7 @@ const require = createRequire(import.meta.url);
 export const PUBLISHED = {
   "@kozmos-ds/react": "packages/react",
   "@kozmos-ds/charts": "packages/charts",
+  "@kozmos-ds/code-editor": "packages/code-editor",
   "@kozmos-ds/icons": "packages/icons",
   "@kozmos-ds/product-contracts": "packages/product-contracts",
   "@kozmos-ds/tokens": "packages/tokens",

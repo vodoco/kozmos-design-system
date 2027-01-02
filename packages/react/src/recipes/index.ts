@@ -19,6 +19,7 @@ export * from "./ai-message-list";
 export * from "./ai-search-button";
 export * from "./alert";
 export * from "./arrival-panel";
+export * from "./arrow";
 export * from "./avatar";
 export * from "./backdrop";
 export * from "./badge";

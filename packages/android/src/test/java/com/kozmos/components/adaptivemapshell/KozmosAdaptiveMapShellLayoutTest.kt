@@ -156,7 +156,7 @@ class KozmosAdaptiveMapShellLayoutTest {
 
     // Where the panel is
 
-    /** By the width unless told: a sheet under 600, and beside the map from there. */
+    /** Asked for, either way, whatever the map's width; a tablet's sheet is 402 wide in the middle (decision 337). */
     @Test fun aNarrowMapTakesASidePanelAndAWideOneASheet() {
         val scene = Scene()
         run(scene) {
@@ -179,21 +179,22 @@ class KozmosAdaptiveMapShellLayoutTest {
             assertNear(at(16, 40, 378, 334), panel(), "beside a wide one, 42 %")
             scene.presentation = KozmosMapPanelPresentation.Bottom
             settle()
-            assertNear(at(0, 368, 900, 432), panel(), "a sheet on a wide one")
+            assertNear(at(249, 368, 402, 432), panel(), "a sheet on a wide one")
             assertTrue(grip() != null)
             assertEquals("the logo is 16 over it, in the middle", Offset(450f, 352f), place("logo")!!.bottomCenter)
             assertEquals("what the panel holds was started once, wherever it was", 1, scene.started)
         }
     }
 
-    /** Told nothing, it is where it was. */
-    @Test fun byTheWidthUnlessItIsToldOtherwise() {
+    /** Told nothing, it is a sheet: a phone's across the map, and a tablet's, from 600, in the middle (decision 337). */
+    @Test fun aSheetUnlessItIsToldOtherwise() {
         val scene = Scene()
         run(scene) {
-            for ((width, beside) in listOf(599 to false, 600 to true, 599 to false)) {
+            for ((width, sheet) in listOf(599 to at(0, 368, 599, 432), 600 to at(99, 368, 402, 432), 599 to at(0, 368, 599, 432))) {
                 scene.width = width
                 settle()
-                assertEquals("$width wide", beside, grip() == null)
+                assertNear(sheet, panel(), "$width wide")
+                assertTrue("$width wide, with its grip", grip() != null)
             }
             assertEquals(1, scene.started)
         }
@@ -226,7 +227,7 @@ class KozmosAdaptiveMapShellLayoutTest {
             scene.panel = true
             settle()
             assertNear(at(10, 40, 590, 700), place("map"), "a wide shell")
-            assertTrue("590 of map is not wide enough for a side panel", grip() != null)
+            assertNear(at(104, 362, 402, 378), panel(), "a tablet's sheet, by the shell's own 620")
         }
     }
 
@@ -306,11 +307,14 @@ class KozmosAdaptiveMapShellLayoutTest {
             assertTold(map, at(0, 640, 390, 160), bottom, scene.told.last())
             assertTold(map, panel(), bottom, scene.told.last())
 
-            // A turn of the screen, with all that it moves.
+            // A turn of the screen, with all that it moves: a phone's sheet is in its column there (decision 336).
             scene.width = 800; scene.height = 390
             settle()
             assertEquals(3, scene.told.size)
-            assertTold(at(0, 0, 800, 390), panel(), KozmosAdaptiveMapLayout.Presentation.Side, scene.told.last())
+            // A fifth of 390 is less than a collapsed sheet's least, 112.
+            assertTold(at(0, 0, 800, 390), at(48, 278, 353, 112), bottom, scene.told.last())
+            assertTold(at(0, 0, 800, 390), panel(), bottom, scene.told.last())
+            assertEquals(KozmosMapScreen.Phone, scene.told.last().screen)
             scene.width = 390; scene.height = 800
             settle()
             assertEquals(4, scene.told.size)

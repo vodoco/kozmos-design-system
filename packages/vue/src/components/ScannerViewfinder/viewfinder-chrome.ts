@@ -3,7 +3,7 @@ import { Check, XClose } from "@kozmos-ds/icons/vue";
 import {
   VIEWFINDER_CARD,
   VIEWFINDER_CARD_ROWS,
-  VIEWFINDER_CHROME,
+  VIEWFINDER_CLOSE,
   VIEWFINDER_FEED,
   VIEWFINDER_FEED_CLASS,
   VIEWFINDER_FOOT,
@@ -11,6 +11,7 @@ import {
   VIEWFINDER_MARK,
   VIEWFINDER_ROOT,
   VIEWFINDER_WORDS,
+  viewfinderFrame,
   viewfinderHeader,
   viewfinderMiddle,
   viewfinderSquare,
@@ -71,7 +72,7 @@ export function viewfinderChrome(
         { class: VIEWFINDER_FEED_CLASS, style: VIEWFINDER_FEED },
         own.feed,
       ),
-      h("div", { style: VIEWFINDER_CHROME }, [
+      h("div", { style: viewfinderFrame(own.size) }, [
         h("div", { style: viewfinderHeader(own.size) }, [
           h(
             KozmosIconButton,
@@ -80,6 +81,7 @@ export function viewfinderChrome(
               variant: "glass",
               "aria-label": props.closeLabel,
               onClick: own.onClose,
+              style: VIEWFINDER_CLOSE,
             },
             () => h(XClose, { "aria-hidden": "true" }),
           ),

@@ -57,6 +57,11 @@ a desktop, so an app that passes one to every screen needs no case of its own: i
 and takes no room. A top bar that holds a ManoeuvreCard and something else goes as a whole, so give a notice
 its own `topBar` there.
 
+**SwiftUI's shell follows the table's first three rows**, by its own box and never by the device or its size
+class. It has no desktop: a box from 600 wide that is not a phone on its side is a tablet, however wide. So
+`.auto` gives no side panel there; `panelPresentation: .side` still does. On a phone on its side the sheet
+starts at the device's safe area where that is more than 48 in.
+
 Override with `panelPresentation`; a bottom sheet rests at one of its `panelDetents` — collapsed (a fifth of the shell, or
 the content's peek anchor, marked with `panelPeekAnchorProps`), medium (54 %) and large
 (94 %) by default, resting at medium — dragged anywhere on it and snapping to the nearest;
@@ -124,8 +129,8 @@ The start corner holds the location control while the visitor browses, and step-
 (decision 236, [MapControlsGroup](?path=/docs/map-mapcontrolsgroup--docs)). It is also where
 a wide map puts its language switcher, 16 under the location control
 ([Browse and select](?path=/story/examples-map-browse-flow--desktop)); a phone shows none and follows
-the device's language, so draw it by the `presentation` that `onLayoutChange` reports, unless it is
-`"bottom"` ([LanguageSwitcher](?path=/docs/product-sdk-languageswitcher--docs)).
+the device's language, so draw it by the `screen` that `onLayoutChange` reports, unless it is
+`"phone"` ([LanguageSwitcher](?path=/docs/product-sdk-languageswitcher--docs)).
 
 If the remaining height cannot fit the complete region, it stays mounted but is
 hidden and non-interactive until space returns. Empty space between the controls
@@ -252,6 +257,9 @@ value is on the shell's element as `data-map-screen`, for a stylesheet of yours.
 holds by `screen` alone: a tablet has a sheet as a phone does, and room at both sides of it for what a
 phone's map leaves out.
 
+In Compose the layout's `screen` is a `KozmosMapScreen`, `Phone` or `Tablet` by the same two sizes: any
+larger map is a tablet's there, with a mouse or without, and nothing in it is a desktop or a kiosk.
+
 `MapAttribution` follows the same rule: on a phone, and over a sheet, it draws the logo alone, so
 the Information button that opens the credits has to be on the map there too.
 
@@ -293,7 +301,7 @@ BrowseCategoriesPanel's search slot. The top of a phone's map is for guidance (M
 app banner (ClientAppBanner) and the map's information; the bottom start corner for the location
 control, or step-free on a route; the bottom end corner for the floors. The shell enforces none of
 this: the slots take what you give them, and `onLayoutChange` reports what to choose by: a phone's
-map is `screen: "phone"`, upright or on its side.
+map is `screen: "phone"`, upright or on its side, and `.phone` or `KozmosMapScreen.Phone` on the phones.
 The same goes for a phone's map in SwiftUI and Compose, whose `panelHeader` stays
 in view at the lowest detent too.
 
@@ -342,7 +350,7 @@ const [wide, setWide] = useState(false);
 
 <Canvas of={Stories.ExitBuilding} />
 
-With MapInfo round it, on the web:
+With MapInfo round it, on the web (in SwiftUI it is `KozmosMapInfo`'s `triggerPlacement: .shell`):
 
 ```tsx
 <MapInfo
@@ -360,7 +368,8 @@ With MapInfo round it, on the web:
 SwiftUI and Compose have the three slots too, from 0.16.0 (decision 134): `status`,
 `controlsTopStart` and `controlsTopEnd`, with `topControlsLabel`, placed as they are here. Stack
 Exit building above the map's information in `controlsTopEnd` there too, in a
-`VStack(alignment: .trailing)` or a `Column(horizontalAlignment = Alignment.End)`. They
+`VStack(alignment: .trailing)` or a `Column(horizontalAlignment = Alignment.End)`; in Compose
+`KozmosMapInfo`'s `triggerPlacement = KozmosMapInfoTriggerPlacement.Shell` stands its button there for you. They
 report collision insets, not occlusions: the status never changes them, and the top corners pad the
 camera's top only with `controlsPadCamera`, as here. SwiftUI's `controls` column pads the camera
 whatever that says, and Compose's never does, as before on each. A status with no
@@ -449,6 +458,10 @@ it now reads 9.7:1 or more. Muted text in a card of its own, a result, a route o
 or `inline` details card, stays muted: it sits on the card, which says so. The same holds on every
 glass surface, the floating cards' too (see Surface).
 
+Compose's glass has the tint and the edge but no blur, which the framework does not offer: the names
+on a map would show through a sheet beside its own words. So a route's sheet is glass on the web and
+in SwiftUI, and stays solid in Compose (decision 363).
+
 <Canvas of={Stories.GlassSheetWithBrowseCategories} />
 <Canvas of={Stories.GlassSheetWithRoutePreview} />
 <Canvas of={Stories.GlassSheetWithResults} />
@@ -456,7 +469,9 @@ glass surface, the floating cards' too (see Surface).
 
 iOS and Android take the same header: `panelHeader:` on `KozmosAdaptiveMapShell` in
 SwiftUI, and `panelHeader =` in Compose. On iOS, put the content that scrolls in a
-`KozmosPanelScrollView`, so the sheet can take a drag from it.
+`KozmosPanelScrollView`, so the sheet can take a drag from it. In SwiftUI a header that is an `if` is no
+header while it is false, and a route part first in the header has its button in the sheet's corner on a
+phone on its side and on a tablet; on an upright phone and beside the map the button stays 16 in.
 
 <PlatformSnippets
   react={`
@@ -637,13 +652,14 @@ do not subtract a keyboard again if it already resized the host. See
 
 On iPhone and iPad the shell takes these too, each off until you pass it:
 
-- `panelPresentation: .side` or `.bottom` has the panel beside the map or as a sheet at any width;
-  `.auto` goes by the horizontal size class.
+- `panelPresentation: .side` has the panel beside the map at any width. `.auto` and `.bottom` have it as a
+  sheet, which stands where [the screen](#what-screen-the-map-is-on) says; between the two regions of a
+  hinge only `.auto` gives the panel one of its own.
 - `safeAreaInsets` keeps the map, the panel, the controls and the messages out of a strip along an
   edge, such as your app's own banner. The device's safe areas are kept inside the strip, so a
   banner 60 tall under the status bar is `KozmosMapCollisionInsets(top: 60, right: 0, bottom: 0, left: 0)`.
 - `onLayoutChange` is told a `KozmosAdaptiveMapLayout`: `mapBounds`, `panelBounds` (nil with no
-  panel) and `presentation`, in points from the shell's top left. It is told once as the shell is laid
+  panel) and `presentation`, in points from the shell's top left, and `screen`. It is told once as the shell is laid
   out and once for each change; a sheet under a finger tells each step, and one let go tells where it
   will rest, once.
 - `panelHandleLabel`, `panelDetentLabel` and `panelHandleHint` are the grip's name, its value and its
@@ -666,9 +682,12 @@ any reading direction:
   like a book. An empty list draws nothing, and keeps the map and the panel as they are for the next.
 - `safeAreaInsets`, a `KozmosMapCollisionInsets`: the shell is laid out in what it leaves, and keeps the
   device's own safe areas in there as well.
-- `panelPresentation`: `Bottom` and `Side` override the choice by the width, which is 600 there.
-  Beside a narrow map the panel is 42 % of it.
-- `onLayoutChange`: a `KozmosAdaptiveMapLayout`, with `mapBounds`, `panelBounds` and `presentation`. It
+- `panelPresentation`: unset, the panel is a sheet on every screen, and stands where the web's does:
+  across the foot of an upright phone; 353 wide and 48 from the start edge on a phone on its side, or at
+  the device's own safe area where that is more, with a ManoeuvreCard in `topBar` over it in the same
+  column; 402 wide in the middle of a tablet, either way up. `Side` puts it beside the map, 42 % of it and
+  416 at most, which a tablet had without asking up to 0.20.
+- `onLayoutChange`: a `KozmosAdaptiveMapLayout`, with `mapBounds`, `panelBounds`, `presentation` and `screen`. It
   is told once when the shell is first laid out, and once for each change. A sheet under a finger tells
   each step, and where it will rest once it is let go.
 
@@ -707,8 +726,8 @@ together, as the logo alone does. Credits drawn alone, with `showBrand={false}`,
 58's guarantee, and with no brand drawn an unset `showCredits` shows them on a phone too, as
 before: they are the only attribution there is. Beside a desktop's side panel, and on a tablet's map
 with no panel, the credits show unless turned off, and decision 58 holds as above. SwiftUI's and Compose's
-shells tell their attribution their own layout the same way, a side panel in a regular horizontal
-size class and from 600dp wide.
+shells tell their attribution the same, by the same rule: the logo alone on a phone either way up and
+over any sheet, a tablet's too.
 
 MapAttribution's transparent appearance aligns the credit text's bottom, rather than an
 internally padded frame, with the corner frames at this inset.
@@ -770,7 +789,7 @@ Content of your own that takes its height from the panel (`height: 100%`) has no
 to fit: give it one.
 
 SwiftUI mirrors this through `KozmosPanelScrollView`, which fits its content when
-hosted in a side panel. Compose content must retain bounded scrolling (for example,
+hosted in a side panel, asked for with `panelPresentation: .side`. Compose content must retain bounded scrolling (for example,
 a lazy list/grid) and must not force an infinite minimum height. Custom content
 that explicitly fills available height can still take the panel's height cap.
 On wide hosts the shell supplies a search header's 16-unit top inset; the header supplies

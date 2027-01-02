@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import table from "../../../../scripts/component-looks/screens.json";
 import {
   resolveMapShell,
   UNMEASURED_MAP_SHELL,
@@ -118,6 +119,25 @@ describe("the map shell on a phone on its side (decision 336)", () => {
     };
     expect(left + width / 2 - 49).toBeGreaterThan(417 + 48);
     expect(left + width / 2 + 49).toBeLessThan(667 - 16 - 48);
+  });
+  it("keeps the top corners beside the turn with no sheet under it", () => {
+    for (const [input, left] of [
+      [{}, 417],
+      [{ panelPlacement: "end" }, 16],
+      [{ measured: { direction: "rtl" } }, 16],
+    ] as const) {
+      const shell = on(874, 402, { panel: false, ...input });
+      expect(shell.topControls.style).toMatchObject({
+        left,
+        top: 16,
+        width: 874 - 401 - 32,
+      });
+      // The foot is free from edge to edge: the turn is over none of it.
+      expect(shell.bottomControls.style).toMatchObject({
+        left: 16,
+        width: 874 - 32,
+      });
+    }
   });
   it("mirrors right to left", () => {
     const shell = on(874, 402, { measured: { direction: "rtl" } });
@@ -427,5 +447,31 @@ describe("the map shell on a kiosk (decisions 339 and 353)", () => {
     });
     // Twenty of the shell's under the device's edge, and its own sixteen.
     expect(shell.topControls.style.top).toBe(36);
+  });
+});
+
+/** The table iPhone and Android are held to as well. */
+describe("the screens table, for a shell held in the hand", () => {
+  const middle = (style: Record<string, unknown>) =>
+    (style.left as number) + (style.width as number) / 2;
+  it.each(table.screens)("$name: $width by $height", (row) => {
+    for (const direction of ["ltr", "rtl"] as const) {
+      const shell = on(row.width, row.height, {
+        measured: { finger: true, direction },
+      });
+      const from = (start: number, width: number) =>
+        direction === "ltr" ? start : row.width - start - width;
+      const { sheet, turn, logo } = row;
+      expect(shell.screen).toBe(row.screen);
+      expect(panel(shell)).toMatchObject({
+        left: from(sheet.start, sheet.width),
+        width: sheet.width,
+      });
+      expect(shell.topBar.style).toMatchObject({
+        left: from(turn.start, turn.width),
+        width: turn.width,
+      });
+      expect(middle(shell.attribution.style)).toBe(from(logo, 0));
+    }
   });
 });

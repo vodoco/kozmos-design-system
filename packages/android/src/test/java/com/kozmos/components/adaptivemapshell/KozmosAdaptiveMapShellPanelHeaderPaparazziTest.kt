@@ -65,6 +65,14 @@ class KozmosAdaptiveMapShellPanelHeaderPaparazziTest {
     private fun block(name: String, height: Int, color: Color) =
         Modifier.fillMaxWidth().height(height.dp).background(color).probe(name)
 
+    /** A tablet with the panel asked for beside the map: unasked it is a sheet in the middle (decision 337). */
+    private fun besideTheMap() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
+        presentation = KozmosMapPanelPresentation.Side
+    }
+
+    private var presentation = KozmosMapPanelPresentation.Auto
+
     private fun shell(
         detent: KozmosMapPanelDetent,
         detents: List<KozmosMapPanelDetent> = KozmosDefaultPanelDetents,
@@ -78,7 +86,8 @@ class KozmosAdaptiveMapShellPanelHeaderPaparazziTest {
                 panel = panel,
                 panelHeader = header,
                 panelDetents = detents,
-                panelDetent = detent
+                panelDetent = detent,
+                panelPresentation = presentation
             )
         }
     }
@@ -216,7 +225,7 @@ class KozmosAdaptiveMapShellPanelHeaderPaparazziTest {
     /** Beside the map the header is the panel's first row, and the content takes the rest but the 16 below it (GAP-085). */
     @Test
     fun inASidePanelTheHeaderIsTheFirstRow() {
-        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
+        besideTheMap()
         paparazzi.snapshot(
             composable = shell(
                 KozmosMapPanelDetent.Medium,

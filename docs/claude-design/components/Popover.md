@@ -2,7 +2,7 @@
 
 # Popover
 
-An anchored surface for supporting content or small interactions, composed from a trigger and content, or opened by the product beside any element or rect through PopoverAnchor. An optional PopoverArrow connects it visually to its anchor; owned portals retain the enclosing Kozmos theme.
+An anchored surface for supporting content or small interactions, composed from a trigger and content, or opened by the product beside any element or rect through PopoverAnchor. An optional PopoverArrow connects it visually to its anchor, with the popover's own thin line down both its sides (give a popover another border and set `--kozmos-arrow-edge` on `PopoverContent` to the same colour); owned portals retain the enclosing Kozmos theme.
 
 - **Import:** `import { Popover, PopoverAnchor, PopoverArrow, PopoverContent, PopoverTrigger } from "@kozmos-ds/react";`
 - **Group:** Core
@@ -180,7 +180,8 @@ better square.
 
 Defaults match `TooltipContent`'s arrow so the two agree on screen: a filled
 triangle, 8 by 4, that overlaps the bordered body by 1px, as Figma's tip
-does, so the body's border does not run across it (site GAP-74).
+does, so the body's border does not run across it (site GAP-74). The
+border's line goes on round it instead (GAP-665).
 
 It forwards its ref to `SVGSVGElement`. Its props are `Omit<PopoverPrimitive.PopoverArrowProps & React.RefAttributes<SVGSVGElement>, "ref">`.
 

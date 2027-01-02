@@ -77,6 +77,14 @@ class KozmosAdaptiveMapShellPanelScrollEndTest {
         )
     )
 
+    /** A tablet with the panel asked for beside the map: unasked it is a sheet in the middle (decision 337). */
+    private fun besideTheMap() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
+        presentation = KozmosMapPanelPresentation.Side
+    }
+
+    private var presentation = KozmosMapPanelPresentation.Auto
+
     @Composable
     private fun Shell(panel: @Composable () -> Unit) {
         val local = LocalDensity.current
@@ -86,7 +94,8 @@ class KozmosAdaptiveMapShellPanelScrollEndTest {
             KozmosAdaptiveMapShell(
                 map = { Box(Modifier.fillMaxSize()) },
                 panel = panel,
-                panelDetent = KozmosMapPanelDetent.Large
+                panelDetent = KozmosMapPanelDetent.Large,
+                panelPresentation = presentation
             )
         }
     }
@@ -115,7 +124,7 @@ class KozmosAdaptiveMapShellPanelScrollEndTest {
 
     @Test
     fun inASidePanelKozmosScrollingPartsRunToTheEdgeAndEndSixteenAboveIt() {
-        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
+        besideTheMap()
         assertScrollsToTheEdge("side panel") { 16f }
     }
 

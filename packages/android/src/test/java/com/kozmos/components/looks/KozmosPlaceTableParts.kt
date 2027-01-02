@@ -28,6 +28,7 @@ import com.kozmos.components.DrawnPixels
 import com.kozmos.components.ReadNode
 import com.kozmos.components.adaptivemapshell.KozmosAdaptiveMapShell
 import com.kozmos.components.adaptivemapshell.KozmosMapPanelDetent
+import com.kozmos.components.adaptivemapshell.KozmosMapPanelPresentation
 import com.kozmos.components.browsecategoriespanel.KozmosBrowseCategoriesPanel
 import com.kozmos.components.button.KozmosButton
 import com.kozmos.components.button.KozmosButtonEmotion
@@ -605,7 +606,8 @@ private fun every(state: String) = place.actions.associateWith { KozmosPOIAction
 ) = Box(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).width(if (side) 900.dp else width.dp).height(height.dp).testTag("shell")) {
     KozmosAdaptiveMapShell(
         map = { Box(Modifier.fillMaxSize()) }, panel = content, panelHeader = header, panelLabel = ShellsPanel, panelDetents = detents, panelDetent = detent,
-        attribution = attribution, topBar = topBar
+        attribution = attribution, topBar = topBar,
+        panelPresentation = if (side) KozmosMapPanelPresentation.Side else KozmosMapPanelPresentation.Auto
     )
 }
 

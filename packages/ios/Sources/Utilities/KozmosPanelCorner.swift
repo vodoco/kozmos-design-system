@@ -6,7 +6,8 @@ import SwiftUI
 /// follows a card's (`KozmosCorner`): 8 from the panel's top and 8 from its
 /// side, beside the sheet's grip, and the part's words start 16 down.
 ///
-/// The shell says it, for the content of a panel with no header of its own.
+/// The shell says it, for the content of a panel with no header of its own,
+/// and for the header of a sheet that is a column or in the middle.
 /// `KozmosCornerRow` reads it.
 struct KozmosPanelCorner: Equatable {
     /// Whether the sheet draws its grip, in the middle of its first 16.
@@ -28,8 +29,9 @@ private struct KozmosPanelCornerKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// Set by the map shell for its panel's content; nil outside a shell and
-    /// under a panel header.
+    /// Set by the map shell for its panel's content, and for its panel header
+    /// where the sheet is a column or in the middle; nil outside a shell, under
+    /// a panel header, and in one anywhere else.
     var kozmosPanelCorner: KozmosPanelCorner? {
         get { self[KozmosPanelCornerKey.self] }
         set { self[KozmosPanelCornerKey.self] = newValue }

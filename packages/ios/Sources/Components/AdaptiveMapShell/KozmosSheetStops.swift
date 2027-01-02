@@ -6,13 +6,19 @@ import SwiftUI
 struct KozmosSheetStops<Detent: Hashable> {
     private let stops: [(detent: Detent, height: CGFloat)]
 
-    /// Of two as tall as each other, the first is kept.
-    init(_ detents: some Sequence<Detent>, height: (Detent) -> CGFloat) {
+    /// Of two as tall as each other, to the point, `own` is kept, else the
+    /// lower, and of two exactly alike the first.
+    init(_ detents: some Sequence<Detent>, keeping own: Detent? = nil, height: (Detent) -> CGFloat) {
         var seen = Set<CGFloat>()
-        stops = detents.map { ($0, height($0)) }
-            .sorted { $0.1 < $1.1 }
-            .filter { seen.insert($0.1.rounded()).inserted }
-            .map { (detent: $0.0, height: $0.1) }
+        stops = detents.enumerated().map { (detent: $1, height: height($1), order: $0) }
+            .sorted {
+                let (a, b) = ($0.height.rounded(), $1.height.rounded())
+                if a != b { return a < b }
+                if $0.detent != $1.detent, $0.detent == own || $1.detent == own { return $0.detent == own }
+                return ($0.height, $0.order) < ($1.height, $1.order)
+            }
+            .filter { seen.insert($0.height.rounded()).inserted }
+            .map { (detent: $0.detent, height: $0.height) }
     }
 
     var detents: [Detent] { stops.map(\.detent) }

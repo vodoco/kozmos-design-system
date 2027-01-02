@@ -256,10 +256,10 @@ struct KozmosMapShellBottomSheetKey: EnvironmentKey {
 }
 
 extension EnvironmentValues {
-    /// The map shell's layout, for what it hosts: true in its bottom-sheet
-    /// layout, a phone's, false beside a side panel, nil outside a shell, as
-    /// React's shell presentation context is `bottom`, `side` or null.
-    /// `KozmosMapAttribution` reads it to know whether it is on a phone
+    /// The map shell's layout, for what it hosts: true over a sheet, a
+    /// tablet's too, and on any phone; false beside a tablet's side panel and
+    /// on its map with no panel; nil outside a shell. `KozmosMapAttribution`
+    /// reads it to know whether the credits are the Information panel's
     /// (decision 246). Set by the shell; never a product's.
     var kozmosMapShellBottomSheet: Bool? {
         get { self[KozmosMapShellBottomSheetKey.self] }
@@ -408,7 +408,7 @@ public extension View {
 /// What a drag that starts on the sheet does, decided once at its first move.
 /// Pure, so the rule can be tested without a finger.
 public enum KozmosPanelDragKind: Equatable, Sendable {
-    /// Started on the grab handle, which has its own gesture.
+    /// Started on the grab handle, which moves the sheet whichever way it goes.
     case handle
     /// Left to the content: a sideways move, or a scroll at the largest detent.
     case content

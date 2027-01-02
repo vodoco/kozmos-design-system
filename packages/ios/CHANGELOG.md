@@ -6,6 +6,61 @@ Kozmos is consumed from this repository's `packages/ios` source as the `Kozmos` 
 
 Native source changes on `main` after the 0.21.0 snapshot below. Nothing here is tagged yet.
 
+- **The map shell's panel stands where the screen says** (decisions 336, 337 and 349). `KozmosAdaptiveMapShell` reads its own box,
+  never the device or its size class, and `panelPresentation: .auto`, which is the default, gives a sheet on every screen. An
+  upright phone is as it was. **If your app runs on a tablet, its map looks different with no change of yours:**
+  - **A tablet, either way up:** the panel was beside the map, at `panelPlacement`. It is now a sheet 402 wide in the middle, with
+    its grip and your `panelDetents`, and the turn (`KozmosManoeuvreCard` in `topBar`) stands over it, as wide. The corners and
+    the `controls` stand at the map's own edges while they fit beside the sheet, and above it when they do not. The logo is on
+    the sheet, alone: put the written credits in `KozmosMapInfo`. `panelPlacement` does nothing there.
+  - **A phone on its side:** the sheet is a column 353 wide, 48 from the map's start edge, or at the safe area where that is more.
+    It was as wide as the map, or a side panel on the largest iPhones. The turn stands over it in the same column; pulled up,
+    the sheet covers the turn, which is then not drawn and not reached by VoiceOver. The logo is in the middle of the map beside it.
+    `panelPlacement: .end` has the column at the map's other side.
+  - **To keep the panel beside the map,** pass `panelPresentation: .side`.
+  - A card that you draw with an edge of its own because the panel was beside the map (`KozmosPOIDetailPanel`'s `.panel`) belongs
+    in a sheet now: `.sheet`. Choose by what the shell tells you, below, and not by the size class.
+  - A part with a button in its corner, a `KozmosRouteSummary` with End, has it in the sheet's corner from `panelHeader` too, 8 from
+    its top and side. On an upright phone, and beside the map, a header's button stays 16 in.
+  - What the shell covers, `onCollisionInsetsChange`, is counted for the new places: the column pads the map's start, and a
+    tablet's sheet its foot.
+- **`KozmosAdaptiveMapLayout` says which screen it is:** `screen`, a `KozmosMapScreen`, `.phone` or `.tablet`. A phone is a shell
+  under 600 wide, or under 480 tall and under 1024 wide. A phone's map shows no language switcher, no Exit building and no written
+  credits, either way up. An app that makes this value itself compiles as it did, and gets the screen its `mapBounds` say.
+- **`KozmosMapInfo` opens over the map,** from 600 wide and on a phone on its side: a pane of 384 at the map's end edge. The map keeps
+  its size. It was beside the map and made it narrower, from 1104 wide, and a full screen under that; an upright phone still
+  has the full screen. Do not count its width in your camera's padding.
+- **`KozmosMapInfo(triggerPlacement:)`**, a `KozmosMapInfoTriggerPlacement`: `.shell` has the map shell inside draw the information's
+  button last in its top end corner, under what `controlsTopEnd` holds, so that neither covers the other. `.overlay`, the default,
+  is where it was (GAP-557).
+- **Fixed: a sheet in `KozmosAdaptiveMapShell` that is as tall as its content could not be dragged.** With `.content` among its
+  `panelDetents`, a drag ended at its first move, by the grip or by what the sheet holds. And a pull on the grip that the system
+  took for its own, which is easy by the top edge of a phone on its side, left the sheet between two heights.
+- **Fixed: a shell of some heights never came to rest** with a row marked `kozmosPanelPeekAnchor()` or a `panelHeader`, and kept the
+  app busy: the sheet's height and the row's place followed each other by a part of a point.
+- **Fixed: the last line of a reply could stay below the fold after "Jump to latest"** in `KozmosAIMessageList` (GAP-677). Where a line
+  came as the jump landed, or just after it, the thread stayed one line short until the next one came; the reply's last line was
+  never scrolled to.
+- **A `panelHeader` that is an `if` is no header while it is false.** The sheet kept an empty row for it, and a place's buttons did
+  not stand beside the grip. If you pass one, that row goes, on an upright phone too.
+- **`KozmosMapStatusPill` is one line up to 416 wide** where the map has the room, as the web's. It broke at 256.
+- **A category's name has its tile's whole width** in `KozmosCategoryTile` and `KozmosBrowseCategoriesPanel`, so "Accessibility" is one
+  line in the narrowest panel. It had 4 less at each side.
+- **`KozmosScannerViewfinder` and `KozmosCameraViewfinder` fit a phone on its side** (decision 362): in a box 600 wide or more and under 480
+  tall the clear square keeps its size in the middle, with the close button and title at its start and the card, and the shutter under it, at
+  its end. It shrank to 90 there, and the shutter could be off the screen. Upright nothing changes, but for a title of two lines or more:
+  the close button keeps its corner beside it, where it sank to the lines' middle.
+- **A tooltip's tip and a tour step's pointer carry the bubble's thin line** (GAP-665). In dark mode, over a page as black as the bubble, the
+  pointer could not be seen: it was only a gap in the line. It now has the line down both its sides. The tip also lies 1 over the bubble's
+  edge, as the web's does, so the line no longer runs across where they meet, and its point is 1 further from the view it explains. An
+  inverse tooltip has no line, so its tip has none. A tour pointer's soft shade no longer falls on its card.
+- **Fixed: a sheet as tall as its content jumped as a finger took it.** With `.content` among its `panelDetents`, dragging it, or pulling a
+  list in it, measured it from half the screen and not from where it stood, so it jumped up to there, and a pull down that should put it away did not.
+- **Fixed: a map's top corner stands beside the turn on a phone on its side with no panel open** too, as it does with one under it. It was
+  drawn over the card's start.
+- **A detent past the ends of `panelDetents` is the end it is past.** Where a phone that turns took away the height a sheet rested at, the
+  sheet stayed at that height and no longer followed its content. One between two that are offered still stands as asked.
+
 ## 0.21.0 — repository snapshot
 
 - **`KozmosRoutePreviewPanel` and `KozmosRouteOptionCard` are marked "Not in the SDK yet"** (decision 357). Use them only when they are

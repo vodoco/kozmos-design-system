@@ -1067,7 +1067,13 @@ export function resolveMapShell(input: MapShellInput) {
             measured.controlsWidth,
             measured.topCornerWidth,
           ));
-  const edges = besideSheet ? whole : available;
+  // With no sheet under it the turn still has its column: the top corners stand
+  // beside that, and the foot is theirs from edge to edge.
+  const edges = besideSheet
+    ? whole
+    : turnOverSheet
+      ? beside(across!)
+      : available;
   const corners = besideSheet ? whole : footerAvailable;
   const edgeGap = besideSheet ? gapIn(whole) : gap;
   const topY =

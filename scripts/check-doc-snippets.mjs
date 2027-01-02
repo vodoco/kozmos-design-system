@@ -39,8 +39,13 @@ const PLATFORMS = {
   kotlin: { label: "Compose", roots: ["packages/android/src"], ext: [".kt"] },
   vue: {
     label: "Vue",
-    // The charts are a package of their own (GAP-038).
-    roots: ["packages/vue/src", "packages/charts/src/vue"],
+    // The charts are a package of their own (GAP-038), and so is the code
+    // editor (GAP-498).
+    roots: [
+      "packages/vue/src",
+      "packages/charts/src/vue",
+      "packages/code-editor/src/vue",
+    ],
     ext: [".ts", ".vue"],
   },
   react: {
@@ -118,7 +123,7 @@ const mdxFiles = [
   ...walk(COMPONENTS_DIR, [".mdx"]),
   // The Dashboard modules' pages (decision 183).
   ...walk(path.join(ROOT, "packages/react/src/dashboard"), [".mdx"]),
-  // The charts' pages (GAP-038), beside their stories.
+  // The charts' pages (GAP-038) and the code editor's, beside their stories.
   ...walk(path.join(ROOT, "apps/docs/stories"), [".mdx"]),
 ];
 

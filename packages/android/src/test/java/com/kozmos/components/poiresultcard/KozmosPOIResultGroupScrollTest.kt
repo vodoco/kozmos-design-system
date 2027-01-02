@@ -30,6 +30,7 @@ import com.kozmos.components.LiveSemantics
 import com.kozmos.components.ReadNode
 import com.kozmos.components.adaptivemapshell.KozmosAdaptiveMapShell
 import com.kozmos.components.adaptivemapshell.KozmosMapPanelDetent
+import com.kozmos.components.adaptivemapshell.KozmosMapPanelPresentation
 import com.kozmos.components.adaptivemapshell.kozmosPanelScrollEndPadding
 import com.kozmos.components.live
 import com.kozmos.components.motion.LocalKozmosAnimatorScale
@@ -103,7 +104,7 @@ class KozmosPOIResultGroupScrollTest {
                     In.LazyColumn -> Box(Modifier.fillMaxWidth().height(height).testTag("list")) { List(Modifier.fillMaxSize()) }
                     In.NoScroller -> Box(Modifier.fillMaxWidth().height(height).testTag("list")) { Group(0) }
                     In.Sheet, In.SidePanel -> CompositionLocalProvider(
-                        // Half the density: 720 by 1280, where the panel is beside the map.
+                        // Half the density: 720 by 1280, a tablet with the panel asked for beside its map (decision 337).
                         LocalDensity provides if (kind == In.SidePanel) Density(LocalDensity.current.density / 2) else LocalDensity.current
                     ) {
                         KozmosAdaptiveMapShell(
@@ -114,7 +115,8 @@ class KozmosPOIResultGroupScrollTest {
                                     List(Modifier.testTag("list"), PaddingValues(bottom = kozmosPanelScrollEndPadding()))
                                 }
                             },
-                            panelDetents = detents, panelDetent = detent, onPanelDetentChange = { detent = it }
+                            panelDetents = detents, panelDetent = detent, onPanelDetentChange = { detent = it },
+                            panelPresentation = if (kind == In.SidePanel) KozmosMapPanelPresentation.Side else KozmosMapPanelPresentation.Auto
                         )
                     }
                 } }

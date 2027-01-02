@@ -1682,3 +1682,42 @@ Found by the consumer check, older than this release: Reka UI's `Presence` calls
 check it holds one child, so Vue's development build warns `Slot "default" invoked outside of the render function` for
 each `Presence` drawn: three for a DynamicIsland, one for an open Accordion, as in `0.17.4-next.0`. It calls the slot
 again in its render, so what the slot draws still follows its state; production builds say nothing (GAP-527).
+
+### 0.21.0
+
+A minor, published on 2027-01-02 from `dba25fc982b9243a8f98e7e40e0d3abd9d778e7e`, the version merge
+[#760](https://github.com/vodoco/kozmos-design-system/pull/760) (merged on 2 Jan at 11:05). React 0.21.0 and
+`@kozmos-ds/styles` 0.21.0 move together, with tokens 0.12.0, product-contracts 0.14.0 and icons 0.13.1, and
+`@kozmos-ds/charts` 0.1.0 is on npm for the first time (decision 347). React pins its four exactly. It carries the pass
+that made every part look the same on the web, iPhone and Android (decisions 300 to 328;
+[#731](https://github.com/vodoco/kozmos-design-system/pull/731) to
+[#755](https://github.com/vodoco/kozmos-design-system/pull/755)); the charts, and what usage events carry
+([#756](https://github.com/vodoco/kozmos-design-system/pull/756)); long names in lists
+([#757](https://github.com/vodoco/kozmos-design-system/pull/757)); the place card's four corners (decision 359,
+[#758](https://github.com/vodoco/kozmos-design-system/pull/758)); and directions for every screen with the kiosk density
+and its parts ([#759](https://github.com/vodoco/kozmos-design-system/pull/759)). `@kozmos-ds/vue`'s manifest moved by
+hand to `0.21.0-next.0` with styles; its preview is a release of its own, below. SwiftUI's and Compose's half is in
+their changelogs' `0.21.0 — repository snapshot`; no registry carries them. Times are UTC.
+
+The owner dispatched the release and approved the `npm-release` deployment themselves.
+
+| Evidence                | Verified result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Versions                | On npm `latest`: React 0.21.0, `@kozmos-ds/styles` 0.21.0, tokens 0.12.0, product-contracts 0.14.0, icons 0.13.1 and `@kozmos-ds/charts` 0.1.0, its first. `@kozmos-ds/vue` is not among them: npm's `next` is still `0.20.0-next.0`.                                                                                                                                                                                                                                                                                                  |
+| Exact main-push CI      | [53288601082](https://github.com/vodoco/kozmos-design-system/actions/runs/53288601082), on `dba25fc9`, attempt 1, its 54 jobs green at 12:24. The other workflows on the commit succeeded: Bundle Size Analysis, Visual Regression, Lighthouse CI, Site and Pages.                                                                                                                                                                                                                                                                     |
+| Preflight / publication | `pnpm release:preflight` against that run passed at 12:25: `NPM_TOKEN` reachable only from the publish job on `main`, the jobs green, the plan valid, none of the six on npm. [53298635883](https://github.com/vodoco/kozmos-design-system/actions/runs/53298635883), dispatched by the owner at 12:39, succeeded: the owner approved the `npm-release` deployment, and publish ran from 13:16 to 13:50, ending "Approved tarballs verified in the npm registry". Nothing merged to `main` between the version merge and the dispatch. |
+| Registry readback       | The six on `latest`, published from 13:17 to 13:45, each with SLSA v1 provenance, its Sigstore log index after it: tokens 4701627114, icons 4701638910, styles 4701643634, product-contracts 4701648725, react 4701658953, charts 4701669495. Each one's registry shasum and integrity equal what the publish job printed.                                                                                                                                                                                                             |
+| Installed consumer      | A clean installation of React 0.21.0 and charts 0.1.0 from the registry (`npm install --ignore-scripts`) with React 19.3.1, and again with React 18.3.1, brought exactly styles 0.21.0, tokens 0.12.0, icons 0.13.1 and product-contracts 0.14.0; the ESM and CJS entries each expose 330 exports; QRCode, SignalMeter and a bar chart's name, number and table are drawn on the server; each package has its THIRD-PARTY-NOTICES. `npm audit signatures` verified 73 registry signatures and 62 attestations.                         |
+| Tags / GitHub releases  | `pnpm release:tag --dry-run` first, then the six tags at `dba25fc9`, each with its GitHub Release, at 15:13; a second dry run found all six in place. React 0.21.0 is Latest.                                                                                                                                                                                                                                                                                                                                                          |
+| Figma                   | No Core Library Update was run for 0.21.0.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+
+Change details: [React](../packages/react/CHANGELOG.md#0210), [styles](../packages/styles/CHANGELOG.md#0210),
+[tokens](../packages/tokens/CHANGELOG.md#0120), [product-contracts](../packages/product-contracts/CHANGELOG.md#0140),
+[icons](../packages/icons/CHANGELOG.md#0131), [charts](../packages/charts/CHANGELOG.md#010) and the
+[generated AI changelog](../.ai-skills/api-changelog.md). Upgrading from 0.20.0: POIDetailPanel draws a place's icons
+only from the components passed in `icons` (decision 290); AdaptiveMapShell's side panel opens at the start, so pass
+`panelPlacement="end"` to keep it at the end (decision 297), and its logo and credits never move (decision 296);
+PaginationPrevious and PaginationNext no longer take `size`; FileUpload's and ChipInput's events no longer carry a file's
+name or what was typed (decisions 346 and 348), so a report that reads them needs the count instead. Heights, corners,
+disabled and read-only fields and icon buttons change their look without a line of code: compare your pages before you
+ship.

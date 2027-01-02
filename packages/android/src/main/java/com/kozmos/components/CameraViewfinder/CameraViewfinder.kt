@@ -46,7 +46,9 @@ import com.kozmos.tokens.KozmosThemeTokens
  * camera, show a `KozmosEmptyState` with the way on without one.
  *
  * In a low box, or with large text, the square moves up to the title, then
- * grows smaller; then all of it scrolls.
+ * grows smaller; then all of it scrolls. On a phone on its side it is as tall
+ * as there is room for, in the middle, with the title at its start and the
+ * card and the shutter at its end.
  *
  * TalkBack hears the title as a heading, and a new [hint] where the reader is.
  * Compose's headings have no rank, so there is no `titleLevel` here.

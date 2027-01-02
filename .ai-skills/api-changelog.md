@@ -23,6 +23,8 @@ Automated codemods are not guaranteed; apply and verify the documented migration
 
 - f9a4f89: A chart inside a kiosk's density grows its gaps with the rest of it in Safari, as it does in other browsers.
 
+## `@kozmos-ds/code-editor` — current 0.0.0
+
 ## `@kozmos-ds/icons` — current 0.13.1
 
 ### 0.13.1

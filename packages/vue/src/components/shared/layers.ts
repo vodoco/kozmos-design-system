@@ -16,7 +16,13 @@ import {
   type SlotsType,
   type VNode,
 } from "vue";
-import { holdTouchClicks } from "#kozmos-recipes";
+import {
+  ARROW_EDGE_CLASS,
+  ARROW_POINTS,
+  ARROW_VIEW_BOX,
+  arrowSurfacePoints,
+  holdTouchClicks,
+} from "#kozmos-recipes";
 import {
   GenericClickKey,
   ThemeKey,
@@ -326,13 +332,17 @@ export const KozmosWithoutGenericClick = defineComponent({
  * Radix's arrow, drawn in the tip Reka places (`<XArrow as-child>`): a
  * triangle on a 30 by 10 box scaled to its size. Reka's own draws a 12 by 6
  * path, the same triangle in other markup. It takes Reka's `rounded`, which
- * would otherwise be written on the `<svg>`.
+ * would otherwise be written on the `<svg>`. `edged`, it carries the bubble's
+ * line round it, as React's does (GAP-665).
  */
 const RadixArrow = defineComponent({
   name: "KozmosRadixArrow",
   inheritAttrs: false,
-  props: { rounded: { type: Boolean, default: undefined } },
-  setup(_, { attrs }) {
+  props: {
+    rounded: { type: Boolean, default: undefined },
+    edged: { type: Boolean, default: false },
+  },
+  setup(props, { attrs }) {
     return () =>
       h(
         "svg",
@@ -344,14 +354,25 @@ const RadixArrow = defineComponent({
                 !/^(view-?box|preserve-?aspect-?ratio)$/i.test(name),
             ),
           ),
-          viewBox: "0 0 30 10",
+          viewBox: ARROW_VIEW_BOX,
           preserveAspectRatio: "none",
         },
-        h("polygon", { points: "0,0 30,0 15,10" }),
+        props.edged
+          ? [
+              h("polygon", { class: ARROW_EDGE_CLASS, points: ARROW_POINTS }),
+              h("polygon", {
+                points: arrowSurfacePoints(
+                  Number(attrs.width),
+                  Number(attrs.height),
+                ),
+              }),
+            ]
+          : h("polygon", { points: ARROW_POINTS }),
       );
   },
 });
 export const radixArrow = () => h(RadixArrow);
+export const edgedArrow = () => h(RadixArrow, { edged: true });
 
 /** A press or focus outside a layer, as Radix's (and Reka's) events. */
 export type OutsideEvent = CustomEvent<{

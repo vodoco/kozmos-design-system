@@ -1,0 +1,19 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "dependsOn": ["build", "@kozmos-ds/vue#build"],
+      "inputs": [
+        "src/**",
+        "tests/**",
+        "fixtures/**",
+        "package.json",
+        "vitest.config.*"
+      ]
+    },
+    "typecheck": {
+      "dependsOn": ["^build", "@kozmos-ds/vue#build"]
+    }
+  }
+}

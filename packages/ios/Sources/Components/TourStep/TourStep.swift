@@ -934,29 +934,24 @@ private struct KozmosTourStepEscape: ViewModifier {
 /// it overlaps the card by 1, over its edge.
 struct KozmosTourStepArrow: Shape {
     var toward: KozmosTourStepSide
+    /// How far in from its free sides, leaving the card's edge round it.
+    var line: CGFloat = 0
 
     func path(in rect: CGRect) -> Path {
-        var path = Path()
         switch toward {
         case .top:
-            path.move(to: CGPoint(x: rect.minX, y: rect.maxY))
-            path.addLine(to: CGPoint(x: rect.midX, y: rect.minY))
-            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+            return kozmosBubblePointer(from: CGPoint(x: rect.minX, y: rect.maxY), to: CGPoint(x: rect.maxX, y: rect.maxY),
+                                       tip: CGPoint(x: rect.midX, y: rect.minY), line: line)
         case .bottom:
-            path.move(to: CGPoint(x: rect.minX, y: rect.minY))
-            path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
-            path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+            return kozmosBubblePointer(from: CGPoint(x: rect.minX, y: rect.minY), to: CGPoint(x: rect.maxX, y: rect.minY),
+                                       tip: CGPoint(x: rect.midX, y: rect.maxY), line: line)
         case .left:
-            path.move(to: CGPoint(x: rect.maxX, y: rect.minY))
-            path.addLine(to: CGPoint(x: rect.minX, y: rect.midY))
-            path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+            return kozmosBubblePointer(from: CGPoint(x: rect.maxX, y: rect.minY), to: CGPoint(x: rect.maxX, y: rect.maxY),
+                                       tip: CGPoint(x: rect.minX, y: rect.midY), line: line)
         case .right:
-            path.move(to: CGPoint(x: rect.minX, y: rect.minY))
-            path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
-            path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+            return kozmosBubblePointer(from: CGPoint(x: rect.minX, y: rect.minY), to: CGPoint(x: rect.minX, y: rect.maxY),
+                                       tip: CGPoint(x: rect.maxX, y: rect.midY), line: line)
         }
-        path.closeSubpath()
-        return path
     }
 
     /// `toward` is a side on the screen, and the layer it is drawn in is left
@@ -1183,9 +1178,21 @@ private struct KozmosTourStepModifier<Card: View>: ViewModifier {
                     .scaleEffect(KozmosTourStepLayout.scale(arrival))
                     .opacity(arrival)
                 ForEach([KozmosTourStepSide.top, .bottom, .left, .right], id: \.self) { toward in
-                    KozmosTourStepArrow(toward: toward)
-                        .fill(KozmosColors.semanticsSurface0)
-                        .shadow(color: KozmosColors.primitivesBorderBevelBottom, radius: 1, x: 0, y: 1)
+                    ZStack {
+                        // A soft shade toward the tip, as React's. None of it
+                        // falls on the card: a faint line ran across the root.
+                        KozmosTourStepArrow(toward: toward)
+                            .fill(KozmosColors.semanticsBorderSubtle)
+                            .shadow(color: KozmosColors.primitivesBorderBevelBottom, radius: 1,
+                                    x: toward == .left ? -1 : toward == .right ? 1 : 0,
+                                    y: toward == .top ? -1 : toward == .bottom ? 1 : 0)
+                            .mask(Rectangle().padding(EdgeInsets(
+                                top: toward == .bottom ? 0 : -4, leading: toward == .right ? 0 : -4,
+                                bottom: toward == .top ? 0 : -4, trailing: toward == .left ? 0 : -4)))
+                        KozmosTourStepArrow(toward: toward, line: 1)
+                            .fill(KozmosColors.semanticsSurface0)
+                    }
+                        .compositingGroup()
                         .opacity(arrival)
                         .accessibilityHidden(true)
                         .allowsHitTesting(false)

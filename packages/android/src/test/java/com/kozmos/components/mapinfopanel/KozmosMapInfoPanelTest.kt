@@ -17,10 +17,11 @@ class KozmosMapInfoPanelTest {
             assertNull(it, KozmosMapInfoEntry("x", "Link", it).destination)
         }
     }
-    @Test fun compactPresentationAndDesktopReservation() {
+    /** Over the map's end from 600 wide, as the web's: it kept 720 of map beside it. */
+    @Test fun itOpensOverTheMapsEndFrom600() {
         assertFalse(KozmosMapInfoLayout.isWide(390f))
-        assertFalse(KozmosMapInfoLayout.isWide(1103f))
-        assertTrue(KozmosMapInfoLayout.isWide(1104f))
+        assertFalse(KozmosMapInfoLayout.isWide(599f))
+        assertTrue(KozmosMapInfoLayout.isWide(600f))
         assertEquals(384f, KozmosMapInfoLayout.panelWidth, 0f)
     }
     @Test fun faqExposesNativeDisclosureActionsAndUsesControlledState() {

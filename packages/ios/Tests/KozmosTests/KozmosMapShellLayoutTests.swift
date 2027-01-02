@@ -41,7 +41,8 @@ final class KozmosMapShellLayoutTests: XCTestCase {
     // MARK: How the panel is placed
 
     /// Beside the map in a phone's width, 42% of it; the logo rests at the
-    /// map's edge, not over a sheet, and the camera is told of a side.
+    /// map's edge, not over a sheet, and the camera is told of a side. The logo
+    /// is a phone's still, alone: its credits are in the map's information.
     @MainActor func testASidePanelInAPhonesWidth() async throws {
         for direction in [LayoutDirection.leftToRight, .rightToLeft] {
             let read = try await host(Self.phone, direction: direction) { Slots(log: $0, presentation: .side) }
@@ -56,16 +57,18 @@ final class KozmosMapShellLayoutTests: XCTestCase {
             XCTAssertEqual(try XCTUnwrap(read["logo"]).maxY, map.maxY - 16, accuracy: 0.5, "\(direction): the logo")
             let insets = try XCTUnwrap(read.insets)
             XCTAssertEqual(direction == .leftToRight ? insets.left : insets.right, panel.width + 32, accuracy: 0.5)
-            XCTAssertEqual(read.sheet, false, "\(direction): the logo is told of a sheet")
+            XCTAssertEqual(read.sheet, true, "\(direction): the logo is not told it is on a phone")
         }
     }
 
-    /// A sheet in a tablet's width: across it, on its bottom edge, with a grip.
+    /// A sheet in a tablet's width: 402 in its middle (decision 337), on its
+    /// bottom edge, with a grip.
     @MainActor func testASheetInATabletsWidth() async throws {
         let read = try await host(Self.tablet, regular: true) { Slots(log: $0, presentation: .bottom) }
         XCTAssertEqual(read.last?.presentation, .bottom)
         let panel = try XCTUnwrap(read.last?.panelBounds)
-        XCTAssertEqual(panel.width, Self.tablet.width)
+        XCTAssertEqual(panel.width, 402)
+        XCTAssertEqual(panel.midX, Self.tablet.width / 2, accuracy: 0.5)
         XCTAssertEqual(panel.maxY, Self.tablet.height)
         XCTAssertEqual(try XCTUnwrap(read["panel"]).minY, panel.minY + 16, accuracy: 0.5, "no grip over what the sheet holds")
         XCTAssertEqual(try XCTUnwrap(read["logo"]).maxY, panel.minY - 16, accuracy: 0.5)
@@ -73,15 +76,17 @@ final class KozmosMapShellLayoutTests: XCTestCase {
         XCTAssertEqual(read.sheet, true)
     }
 
-    /// An app that asks for neither has what it had, by its size class.
-    @MainActor func testUnaskedTheWidthClassSays() async throws {
+    /// An app that asks for neither has a sheet on a phone and on a tablet
+    /// (decision 337), across the one and 402 in the middle of the other.
+    @MainActor func testUnaskedAPhoneAndATabletHaveASheet() async throws {
         let phone = try await host(Self.phone) { Slots(log: $0) }
         XCTAssertEqual(phone.last?.presentation, .bottom)
         XCTAssertEqual(phone.last?.panelBounds, CGRect(x: 0, y: 844 - KozmosMapPanelDetent.medium.height(in: 844), width: 390,
                                                        height: KozmosMapPanelDetent.medium.height(in: 844)))
         let tablet = try await host(Self.tablet, regular: true) { Slots(log: $0) }
-        XCTAssertEqual(tablet.last?.presentation, .side)
-        XCTAssertEqual(tablet.last?.panelBounds, CGRect(x: 16, y: 16, width: 416, height: 232))
+        XCTAssertEqual(tablet.last?.presentation, .bottom)
+        let height = KozmosMapPanelDetent.medium.height(in: 768)
+        expect(tablet.last?.panelBounds, sits: CGRect(x: 311, y: 768 - height, width: 402, height: height), "the tablet's sheet")
     }
 
     // MARK: What it keeps out of
@@ -127,7 +132,7 @@ final class KozmosMapShellLayoutTests: XCTestCase {
                 let read = try await host(size, regular: regular, direction: direction, safeArea: safe) { Slots(log: $0, usable: [left, right]) }
                 let state = "\(direction), regular \(regular)"
                 let map = direction == .leftToRight ? right : left, panel = direction == .leftToRight ? left : right
-                XCTAssertEqual(read.last, KozmosAdaptiveMapLayout(mapBounds: map, panelBounds: panel, presentation: .separated), state)
+                XCTAssertEqual(read.last, KozmosAdaptiveMapLayout(mapBounds: map, panelBounds: panel, presentation: .separated, screen: .tablet), state)
                 expect(read["map"], sits: map, "\(state): the map")
                 // 16 under the safe area, and no grip: it is not dragged.
                 expect(read["panel"], sits: CGRect(x: panel.minX, y: 24 + 16, width: panel.width, height: 200), "\(state): the panel")
@@ -174,17 +179,19 @@ final class KozmosMapShellLayoutTests: XCTestCase {
     }
 
     /// One region, or two of which one is too small: all of it in the largest,
-    /// where a panel is a sheet under 600 whatever the width class says.
+    /// where a tablet's sheet is in the middle of what there is.
     @MainActor func testInOneRegionAllOfItIsInThatOne() async throws {
         let left = CGRect(x: 0, y: 0, width: 590, height: 700)
         let read = try await host(CGSize(width: 800, height: 700), regular: true) { Slots(log: $0, usable: [left, CGRect(x: 610, y: 0, width: 190, height: 700)]) }
         XCTAssertEqual(read.last?.presentation, .bottom)
         XCTAssertEqual(read.last?.mapBounds, left)
         let panel = try XCTUnwrap(read.last?.panelBounds)
-        XCTAssertEqual(CGRect(x: panel.minX, y: panel.maxY, width: panel.width, height: 0), CGRect(x: 0, y: 700, width: 590, height: 0))
+        XCTAssertEqual(CGRect(x: panel.minX, y: panel.maxY, width: panel.width, height: 0), CGRect(x: 94, y: 700, width: 402, height: 0))
         let wide = CGRect(x: 0, y: 0, width: 600, height: 700)
-        let beside = try await host(CGSize(width: 800, height: 700), regular: true) { Slots(log: $0, usable: [wide]) }
-        XCTAssertEqual(beside.last?.presentation, .side)
+        let alone = try await host(CGSize(width: 800, height: 700), regular: true) { Slots(log: $0, usable: [wide]) }
+        XCTAssertEqual(alone.last?.presentation, .bottom)
+        XCTAssertEqual(alone.last?.mapBounds, wide)
+        XCTAssertEqual(try XCTUnwrap(alone.last?.panelBounds).midX, 300, accuracy: 0.5)
     }
 
     /// With none of it usable nothing is drawn, read or pressed, and what the
@@ -223,27 +230,32 @@ final class KozmosMapShellLayoutTests: XCTestCase {
         }
     }
 
-    /// From beside the map to a region of its own, and back, the panel's
-    /// content is the same one.
+    /// From a sheet to a region of its own, and back, the panel's content is
+    /// the same one, on a tablet and on a phone, at a detent and fitted.
     @MainActor func testUnfoldingKeepsWhatThePanelHolds() async throws {
         final class Model: ObservableObject { @Published var regions: [CGRect]? }
         final class Count { var appeared = 0 }
         struct Host: View {
             @ObservedObject var model: Model
-            let count: Count
+            let count: Count, detents: [KozmosMapPanelDetent]
             var body: some View {
-                KozmosAdaptiveMapShell(usableRegions: model.regions, map: { Color.clear }, panel: { Color.clear.frame(height: 200).onAppear { count.appeared += 1 } })
-                    .environment(\.horizontalSizeClass, .regular)
+                KozmosAdaptiveMapShell(panelDetents: detents, usableRegions: model.regions, map: { Color.clear },
+                                       panel: { Color.clear.frame(height: 200).onAppear { count.appeared += 1 } })
             }
         }
-        let model = Model(), count = Count()
-        let window = try await show(Host(model: model, count: count), size: Self.tablet)
-        defer { window.isHidden = true }
-        for regions in [[CGRect(x: 0, y: 0, width: 500, height: 768), CGRect(x: 524, y: 0, width: 500, height: 768)], nil] {
-            model.regions = regions
-            try await Task.sleep(nanoseconds: 200_000_000)
+        for size in [Self.tablet, Self.phone] {
+            for detents in [[KozmosMapPanelDetent.collapsed, .medium, .large], [.content]] {
+                let model = Model(), count = Count()
+                let window = try await show(Host(model: model, count: count, detents: detents), size: size)
+                defer { window.isHidden = true }
+                let half = size.height / 2 - 12
+                for regions in [[CGRect(x: 0, y: 0, width: size.width, height: half), CGRect(x: 0, y: half + 24, width: size.width, height: half)], nil] {
+                    model.regions = regions
+                    try await Task.sleep(nanoseconds: 200_000_000)
+                }
+                XCTAssertEqual(count.appeared, 1, "\(size), \(detents)")
+            }
         }
-        XCTAssertEqual(count.appeared, 1)
     }
 
     // MARK: What the app is told
@@ -312,6 +324,7 @@ final class KozmosMapShellLayoutTests: XCTestCase {
         for (height, below) in [(CGFloat(200), true), (600, false)] {
             var bounds = CGRect.zero
             let window = try await show(KozmosAdaptiveMapShell(
+                panelPresentation: .side,
                 controlsBottomStart: { Region { bounds = $0 } },
                 map: { Color.clear }, panel: { Color.clear.frame(height: height) })
                 .environment(\.horizontalSizeClass, .regular), size: Self.tablet)

@@ -8,6 +8,26 @@ struct KozmosContainerSafeAreaKey: PreferenceKey {
     }
 }
 
+/// The shell's box with no keyboard in it: the phone's own safe areas, and its
+/// size, which the keyboard would make another kind of screen's.
+struct KozmosMapShellBox: Equatable {
+    var safeArea: EdgeInsets
+    var size: CGSize
+
+    /// The whole box, `size` being what the keyboard leaves of it. One of
+    /// another width is the box from before the phone was turned.
+    func whole(_ size: CGSize) -> CGSize {
+        abs(self.size.width - size.width) < 1 ? CGSize(width: size.width, height: max(size.height, self.size.height)) : size
+    }
+}
+
+struct KozmosMapShellBoxKey: PreferenceKey {
+    static var defaultValue: KozmosMapShellBox? = nil
+    static func reduce(value: inout KozmosMapShellBox?, nextValue: () -> KozmosMapShellBox?) {
+        value = nextValue() ?? value
+    }
+}
+
 private struct KozmosSidePanelHeightKey: PreferenceKey {
     static var defaultValue: CGFloat = 0
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
@@ -187,13 +207,26 @@ struct KozmosMapShellContentPanelHeightKey: PreferenceKey {
 /// top their own bottom padding up to it too. The panel's surface is told too,
 /// `kozmosPanelSurface`: it is the one surface, and a part that fills its own
 /// box standing alone paints no fill on it (decision 43).
-/// `panelPlacement` is the side a side panel stands at: the start unless the
-/// product says `.end` (decision 297). The `controls` column stands across
-/// from it, over a bottom sheet too.
+///
+/// The panel stands where the shell's own box says, never the device's kind or
+/// its size class (decisions 336 and 337): on an upright phone a sheet as wide
+/// as the map; on a phone on its side a sheet 353 wide, 48 from the map's
+/// start edge or at the safe area where that is more; on a tablet, either way
+/// up, a sheet 402 wide in the middle. `onLayoutChange` says which, `screen`.
+/// A `KozmosManoeuvreCard` in `topBar` stands over the sheet, as wide, on the
+/// last two. On a phone on its side a sheet pulled up covers it, and it is then
+/// not drawn and not reached. Any other top bar stays across the map.
+///
+/// `panelPresentation: .side` has the panel beside the map instead, and
+/// `.bottom` a sheet; `.auto` gives no side panel. `panelPlacement` is the side
+/// a side panel stands at, and the column on a phone on its side: the start
+/// unless the product says `.end` (decision 297). The `controls` column stands across from it, over
+/// a sheet too.
 ///
 /// `attribution` is the map's logo and credits. It never moves (decision
 /// 296): centred on the map with its whole width, 16 above the bottom edge or
-/// above the sheet, which alone moves it. The controls and the status are
+/// above the sheet, which alone moves it. On a phone on its side it is centred
+/// on the map beside the sheet, pulled up or not (decision 349). The controls and the status are
 /// drawn over it and take the presses where they cover it, and each keeps the
 /// place it has with no attribution. It pads the camera where it stands.
 ///
@@ -209,7 +242,7 @@ struct KozmosMapShellContentPanelHeightKey: PreferenceKey {
 /// a controls column clear of it keeps its own.
 ///
 /// `topBar` is centred at the top of the map, beside a side panel. It holds
-/// guidance, or the app's banner. A phone shows no search and no categories
+/// guidance (the turn, above), or the app's banner. A phone shows no search and no categories
 /// over the map (decision 298): the search, or the category field in its
 /// place, is the first thing in the sheet, as `panelHeader`, and stays
 /// reachable at the lowest detent.
@@ -220,14 +253,14 @@ struct KozmosMapShellContentPanelHeightKey: PreferenceKey {
 /// end, their trailing edges level (decision 297). That is a tablet's: a
 /// phone shows no Exit building, and its information stands alone (decision
 /// 298). The shell draws what it is given, so leaving them out is the
-/// product's. The corners share a row, or the start sits above the end when
+/// product's. In a `KozmosMapInfo` whose `triggerPlacement` is `.shell` its
+/// button is the end corner's last, 16 under what the corner holds. The
+/// bottom corners stand at the map's foot beside a tablet's sheet where they
+/// fit there, and above it where they do not. The top corners share a row, or the start sits above the end when
 /// both do not fit, and a `controls` column starts 16 below them. They share one container, `topControlsLabel`. They
 /// pad the camera's top only with `controlsPadCamera`. With no room above
 /// the sheet they stay in the hierarchy but leave the screen's interaction
 /// and VoiceOver, as the bottom corners do.
-///
-/// `panelPresentation` has the panel beside the map, or as a sheet, whatever
-/// the width class says.
 ///
 /// `safeAreaInsets` is a strip along an edge that all of the shell keeps out
 /// of, the map's own view with it: an app's banner, or a bar of its own. It is
@@ -277,7 +310,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     private let status: AnyView?
     private let controlsTopStart: AnyView
     private let controlsTopEnd: AnyView
-    private let hasTopControls: Bool
+    private let hasTopSlots: Bool
     private let topControlsLabel: String
     private let controlsPadCamera: Bool
     private let panelHandleLabel: String
@@ -291,6 +324,13 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     /// How the panel stands in the shell as it is being laid out: set on the
     /// copy that `shell` draws, once the regions are known (`presenting`).
     private var presentation: KozmosAdaptiveMapLayout.Presentation?
+    /// The kind of screen the shell is on, and how a sheet stands across its
+    /// map: settled with `presentation`, and of use to a sheet alone.
+    private var screen = KozmosMapScreen.phone
+    private var stand = KozmosMapSheetStand.edge
+    /// A tablet's sheet holds less than it would be put away to, so there is
+    /// one height and no grip.
+    private var holdsLittle = false
     /// The top corners' height, and the status's size, whether or not shown.
     @State private var topControlsHeight: CGFloat = 0
     @State private var statusSize: CGSize = .zero
@@ -328,6 +368,8 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     /// Whether a part has a button in the panel's top corner, beside the grip
     /// (decision 316): the grip then takes a press on its own 44 alone.
     @State private var panelHoldsCornerPart = false
+    /// The same of the panel header, where it has the corner.
+    @State private var headerHoldsCornerPart = false
     /// The bottom edge of the peek anchor — the panel header's, else the
     /// content's — from the sheet's top; zero when neither marks one.
     @State private var peekAnchorBottom: CGFloat = 0
@@ -349,12 +391,15 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     private let hasPanel: Bool
     private let hasMapStatusContent: Bool
 
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.kozmosMapInfoTrigger) private var informationTrigger
     @State private var topBarHeight: CGFloat = 0
+    /// The top bar holds a turn (`KozmosManoeuvreCard`).
+    @State private var barIsTurn = false
+    @State private var topCornerWidths: [Int: CGFloat] = [:]
     @State private var controlsMeasure = KozmosMapShellControlsMeasure()
     private var controlsSize: CGSize { controlsMeasure.size }
-    @State private var containerSafeArea: EdgeInsets?
+    @State private var box: KozmosMapShellBox?
     @State private var uncontrolledDetent: KozmosMapPanelDetent?
     @State private var dragTranslation: CGFloat = 0
 
@@ -433,7 +478,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         self.status = Status.self == EmptyView.self ? nil : AnyView(status())
         self.controlsTopStart = AnyView(controlsTopStart())
         self.controlsTopEnd = AnyView(controlsTopEnd())
-        self.hasTopControls = TopStart.self != EmptyView.self || TopEnd.self != EmptyView.self
+        self.hasTopSlots = TopStart.self != EmptyView.self || TopEnd.self != EmptyView.self
         self.topControlsLabel = topControlsLabel
         self.controlsPadCamera = controlsPadCamera
         self.panelHandleLabel = panelHandleLabel
@@ -445,45 +490,115 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         self.onLayoutChange = onLayoutChange
         self.topBar = topBar()
         self.panel = panel()
-        self.panelHeader = PanelHeader.self == EmptyView.self ? nil : AnyView(panelHeader())
+        let header = panelHeader()
+        self.panelHeader = header is EmptyView || (header as? KozmosMapShellMaybe)?.isNothing == true ? nil : AnyView(header)
         self.hasControls = Controls.self != EmptyView.self
         self.hasTopBar = TopBar.self != EmptyView.self
         self.hasPanel = Panel.self != EmptyView.self
         self.hasMapStatusContent = MapStatusContent.self != EmptyView.self
     }
 
-    /// Wide layouts float the panel beside the map; compact layouts dock it to
-    /// the bottom edge, matching the web breakpoint behaviour. So it is the
-    /// width class's to say, unless `panelPresentation` does; and a panel in a
-    /// region of its own is laid out as one beside the map is, no sheet.
+    /// The panel stands beside the map, and is no sheet: only where the app
+    /// asks for it, or in a region of its own.
     private var isRegularWidth: Bool {
-        if let presentation { return presentation != .bottom }
-        switch panelPresentation {
-        case .bottom: return false
-        case .side: return true
-        case .auto:
-            #if os(iOS)
-            return horizontalSizeClass == .regular
-            #else
-            return true
-            #endif
-        }
+        presentation.map { $0 != .bottom } ?? (panelPresentation == .side)
     }
 
     /// Whether the panel has a region of its own, and takes none of the map's.
     private var isSeparated: Bool { presentation == .separated }
 
-    /// The shell as it is drawn in `regions`: which way the panel stands is
-    /// settled once, here, for everything that asks.
-    private func presenting(_ regions: KozmosMapShellRegions) -> Self {
+    /// The shell as it is drawn in `regions` of a box `box` big: which way the
+    /// panel stands is settled once, here, for everything that asks.
+    private func presenting(_ regions: KozmosMapShellRegions, box: CGSize) -> Self {
         var drawn = self
-        if regions.panel != nil {
+        drawn.screen = KozmosMapScreen(box)
+        guard regions.panel == nil else {
             drawn.presentation = .separated
-        } else {
-            let narrow = panelPresentation == .auto && usableRegions != nil && regions.map.width < KozmosMapShellRegions.leastSide
-            drawn.presentation = isRegularWidth && !narrow ? .side : .bottom
+            return drawn
         }
+        let least = KozmosMapShellRegions.leastSide
+        let besideNothing = panelPresentation == .auto && !hasPanel && drawn.screen == .tablet
+            && regions.map.width >= least.width && regions.map.height >= least.height
+        drawn.presentation = panelPresentation == .side || besideNothing ? .side : .bottom
+        // With no panel the turn and the logo stand where they do with a sheet.
+        if drawn.presentation == .bottom || !hasPanel {
+            drawn.stand = KozmosMapSheetStand(screen: drawn.screen, height: box.height, mapWidth: regions.map.width)
+        }
+        drawn.holdsLittle = drawn.hugsContent && drawn.orderedDetents(in: regions.map.height).count == 1
         return drawn
+    }
+
+    // MARK: - Where a sheet stands
+
+    /// The sheet across its map, or where one would be.
+    private func sheetAcross(in size: CGSize, safeArea: EdgeInsets) -> KozmosMapSheetAcross {
+        stand.across(size.width, safeArea: safeArea, atEnd: panelPlacement == .end)
+    }
+
+    /// Its box in `map`, from top to bottom: physical, as `map` is.
+    private func sheetRegion(of map: CGRect, safeArea: EdgeInsets) -> CGRect {
+        let across = sheetAcross(in: map.size, safeArea: safeArea)
+        let x = layoutDirection == .leftToRight ? across.start : map.width - across.end
+        return CGRect(x: map.minX + x, y: map.minY, width: across.width, height: map.height)
+    }
+
+    /// The side the panel is at: what the product says, but for a sheet in the
+    /// middle, which has none.
+    private var panelSide: PanelPlacement {
+        stand == .centre && panelPresentation != .side ? .start : panelPlacement
+    }
+
+    /// What is over the map keeps these sides clear: the device's own, and a
+    /// column with the sheet in it. The logo keeps clear of the column with no
+    /// sheet in it too (decision 349).
+    private func clearSides(in size: CGSize, safeArea: EdgeInsets, ofAnEmptyColumn: Bool = false) -> EdgeInsets {
+        guard stand == .column, hasPanel || ofAnEmptyColumn else { return safeArea }
+        let across = sheetAcross(in: size, safeArea: safeArea)
+        var sides = safeArea
+        if panelPlacement == .end { sides.trailing = size.width - across.start } else { sides.leading = across.end }
+        return sides
+    }
+
+    /// Whether the corners and the controls stand at the map's own corners with
+    /// a sheet in the middle between them: while the widest of them is 16 clear
+    /// of it. Else they stand above it, as on an upright phone.
+    private func standsBesideSheet(in size: CGSize, safeArea: EdgeInsets) -> Bool {
+        guard stand == .centre, !(hasControls && controlsPlacement == .bottom) else { return false }
+        let across = sheetAcross(in: size, safeArea: safeArea)
+        let widest = (Array(cornerWidths.values) + Array(topCornerWidths.values) + [hasControls ? controlsSize.width : 0]).max() ?? 0
+        return min(across.start - safeArea.leading, size.width - safeArea.trailing - across.end)
+            >= widest + KozmosDimensions.primitivesLayoutSpacing200 * 2
+    }
+
+    /// What a sheet takes of the map's foot under the corners and the controls.
+    private func cornersFoot(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
+        standsBesideSheet(in: size, safeArea: safeArea) ? 0 : logoFoot(in: size, safeArea: safeArea)
+    }
+
+    /// The same under the logo and the status, which stand on a sheet in the
+    /// middle, and beside one in a column.
+    private func logoFoot(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
+        stand == .column ? 0 : dockedPanelHeight(in: size, isRegularWidth: isRegularWidth, safeArea: safeArea)
+    }
+
+    // MARK: - The turn over the sheet
+
+    /// On a phone on its side the turn stands in the sheet's column, over it.
+    private var turnOverSheet: Bool { hasTopBar && barIsTurn && stand == .column }
+
+    /// What the sheet leaves the turn of the column, 16 clear of both.
+    private func turnRoom(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
+        size.height - dockedPanelHeight(in: size, isRegularWidth: isRegularWidth, safeArea: safeArea)
+            - safeArea.top - KozmosDimensions.primitivesLayoutSpacing200 * 2
+    }
+
+    private var isDragged: Bool { dragTranslation != 0 || bodyDrag == .sheet }
+
+    /// Pulled up, the sheet slides over the turn, and the steps in it say what
+    /// the turn did. Covered, it is not drawn, rather than left behind the sheet
+    /// where VoiceOver would still reach it.
+    private func turnCovered(in size: CGSize, safeArea: EdgeInsets) -> Bool {
+        turnOverSheet && hasPanel && !isDragged && turnRoom(in: size, safeArea: safeArea) < min(topBarHeight, 96)
     }
 
     // MARK: - Detents
@@ -494,19 +609,32 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     /// other detent from its own arithmetic.
     func detentHeight(_ detent: KozmosMapPanelDetent, in shellHeight: CGFloat) -> CGFloat {
         switch detent {
-        case .collapsed where peekAnchorBottom > 0:
-            return KozmosMapPanelDetent.anchoredCollapsedHeight(peekBottom: peekAnchorBottom, in: shellHeight)
-        case .collapsed where panelHeaderBottom > 0:
-            return KozmosMapPanelDetent.headerCollapsedHeight(headerBottom: panelHeaderBottom, in: shellHeight)
+        case .collapsed:
+            let putAway = putAwayHeight(in: shellHeight)
+            return hugsContent && contentPanelHeight > 0 ? min(contentPanelHeight, putAway) : putAway
         case .content where contentPanelHeight > 0:
             return min(
-                max(contentPanelHeight, detentHeight(.collapsed, in: shellHeight)),
+                hugsContent ? contentPanelHeight : max(contentPanelHeight, putAwayHeight(in: shellHeight)),
                 KozmosMapPanelDetent.large.height(in: shellHeight)
             )
         default:
             return detent.height(in: shellHeight)
         }
     }
+
+    private func putAwayHeight(in shellHeight: CGFloat) -> CGFloat {
+        if peekAnchorBottom > 0 {
+            return KozmosMapPanelDetent.anchoredCollapsedHeight(peekBottom: peekAnchorBottom, in: shellHeight)
+        }
+        if panelHeaderBottom > 0 {
+            return KozmosMapPanelDetent.headerCollapsedHeight(headerBottom: panelHeaderBottom, in: shellHeight)
+        }
+        return KozmosMapPanelDetent.collapsed.height(in: shellHeight)
+    }
+
+    /// A tablet's sheet that can be as tall as its content is never taller, put
+    /// away or not: a fifth of a tablet is more than a place needs at rest.
+    private var hugsContent: Bool { stand == .centre && !isRegularWidth && panelDetents.contains(.content) }
 
     /// Whether the panel has settled on the tallest detent on offer: the only
     /// place the content is allowed to scroll under a finger.
@@ -521,7 +649,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     /// finger never scrolls the list and moves the sheet at once.
     func panelScrollEnabled(in shellHeight: CGFloat, docked: Bool, safeArea: EdgeInsets = EdgeInsets()) -> Bool {
         guard docked else { return true }
-        let footerCapReached = attribution != nil && attributionHeight > 0 &&
+        let footerCapReached = (attribution != nil && attributionHeight > 0 || stand == .centre) &&
             settledPanelHeight(in: shellHeight) >= maximumPanelHeight(
                 in: CGSize(width: 0, height: shellHeight), safeArea: safeArea) - 0.5
         return (isAtLargestDetent(in: shellHeight) || footerCapReached) && dragTranslation == 0 && bodyDrag != .sheet
@@ -531,15 +659,27 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     func orderedDetents(in shellHeight: CGFloat) -> [KozmosMapPanelDetent] { stops(in: shellHeight).detents }
 
     private func stops(in shellHeight: CGFloat) -> KozmosSheetStops<KozmosMapPanelDetent> {
-        KozmosSheetStops(panelDetents) { detentHeight($0, in: shellHeight) }
+        // Of two as tall as the content it is the content's own, which lays the
+        // content out at its height whatever that becomes.
+        KozmosSheetStops(panelDetents, keeping: hugsContent ? .content : nil) {
+            detentHeight($0, in: shellHeight)
+        }
     }
 
     /// The detent the panel has settled on — the caller's if it is controlling
     /// the panel, otherwise the shell's own.
+    ///
+    /// One past the ends of what is on offer is the end it is past: a phone that
+    /// turns can take a detent away with the sheet at it, and a sheet left there
+    /// stopped following its content. One between them stands as asked.
     func activeDetent(in shellHeight: CGFloat) -> KozmosMapPanelDetent {
-        if let panelDetentBinding { return panelDetentBinding.wrappedValue }
-        if let uncontrolledDetent { return uncontrolledDetent }
         let ordered = orderedDetents(in: shellHeight)
+        if let asked = panelDetentBinding?.wrappedValue ?? uncontrolledDetent {
+            guard !panelDetents.contains(asked), let smallest = ordered.first, let largest = ordered.last else { return asked }
+            let height = detentHeight(asked, in: shellHeight)
+            if height <= detentHeight(smallest, in: shellHeight) { return smallest }
+            return height >= detentHeight(largest, in: shellHeight) ? largest : asked
+        }
         if ordered.contains(.medium) { return .medium }
         return ordered.isEmpty ? .medium : ordered[ordered.count / 2]
     }
@@ -577,7 +717,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     private var controlsAlignment: Alignment {
         switch controlsPlacement {
         case .top:
-            return panelPlacement == .end ? .topLeading : .topTrailing
+            return panelSide == .end ? .topLeading : .topTrailing
         case .bottom:
             // Full width, bottom aligned: the caller decides which corner each
             // control sits in, or spreads them across both.
@@ -591,7 +731,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     /// one offers nothing to move between — not by their heights. The width
     /// class is an argument so the rule can be tested, as the insets' is.
     func drawsGrabber(isRegularWidth: Bool) -> Bool {
-        hasPanel && !isRegularWidth && panelDetents.count > 1
+        hasPanel && !isRegularWidth && panelDetents.count > 1 && !holdsLittle
     }
 
     /// What the panel leaves empty above its content, and how far the
@@ -614,9 +754,19 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     /// centre. Without a grabber, including beside the map, the header keeps
     /// the same 16-point top inset as the panel's content.
     func panelHeaderTop(isRegularWidth: Bool) -> CGFloat {
-        guard panelHeader != nil else { return 0 }
+        guard panelHeader != nil, !headerHasCornerPart else { return 0 }
         return drawsGrabber(isRegularWidth: isRegularWidth) ? Self.grabberClearance : Self.panelContentSpacing
     }
+
+    /// A header at the top of a sheet in a column or in the middle has the
+    /// sheet's corner, as the content has with no header (decision 316). On an
+    /// upright phone, and beside the map, it starts under it as it did.
+    private var headerCorner: KozmosPanelCorner? {
+        stand == .edge ? nil : KozmosPanelCorner(grip: drawsGrabber(isRegularWidth: isRegularWidth))
+    }
+    private var headerHasCornerPart: Bool { headerCorner != nil && headerHoldsCornerPart }
+    /// Whether a button stands beside the grip, which then has its own 44 alone.
+    private var gripHasCompany: Bool { panelHeader == nil ? panelHoldsCornerPart : headerHasCornerPart }
 
     /// What the panel leaves below its content (GAP-085): 16 points, as
     /// above it. In a side panel it is above the panel's bottom edge; in the
@@ -673,14 +823,16 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     ) -> KozmosMapCollisionInsets {
         let edgePadding = KozmosDimensions.primitivesLayoutSpacing200
         let sidePanelWidth = floatingPanelOccupancy(in: size, isRegularWidth: isRegularWidth)
-        let dockedPanel = dockedPanelHeight(in: size, isRegularWidth: isRegularWidth, safeArea: safeArea)
+        let dockedPanel = stand == .column ? 0 : dockedPanelHeight(in: size, isRegularWidth: isRegularWidth, safeArea: safeArea)
+        // The corners stand at the map's foot beside a sheet in its middle.
+        let underCorners = standsBesideSheet(in: size, safeArea: safeArea) ? 0 : dockedPanel
         let inCorner = hasControls && controlsPlacement == .top
         let controlsColumn = inCorner ? controlsSize.width + edgePadding * 2 : 0
         let cornerHeight = visibleBottomControlsHeight(in: size, safeArea: safeArea)
         let controlsBand = hasControls && controlsPlacement == .bottom
             ? controlsSize.height + edgePadding * 2 + (cornerHeight > 0 ? cornerHeight + edgePadding : 0)
             : 0
-        let panelOnPhysicalRight = (panelPlacement == .end) == (layoutDirection == .leftToRight)
+        let panelOnPhysicalRight = (panelSide == .end) == (layoutDirection == .leftToRight)
 
         // The map runs under the safe areas; the camera keeps out of them.
         let safeLeft = layoutDirection == .leftToRight ? safeArea.leading : safeArea.trailing
@@ -688,14 +840,20 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         // The top corners pad the camera's top only when asked; the status
         // never pads it, so the map does not move as a status comes and goes.
         let topCorners = controlsPadCamera && topControlsShown(in: size, safeArea: safeArea)
-            ? topControlsTop(safeArea: safeArea) + topControlsHeight : 0
-        let top = max(collisionInsets.top, Double(max(topBarInset + safeArea.top, topCorners)))
+            ? topControlsTop(in: size, safeArea: safeArea) + topControlsHeight : 0
+        // The turn over a sheet pads the side the sheet does, and with no sheet
+        // the top, as any other bar.
+        let bar = turnOverSheet && !hasPanel ? barInset : topBarInset
+        let top = max(collisionInsets.top, Double(max(bar + safeArea.top, topCorners)))
+        // A sheet in its column takes the whole side of the map, from its edge.
+        let column = stand == .column && hasPanel ? sheetAcross(in: size, safeArea: safeArea) : nil
+        let atPanel = column.map { panelSide == .end ? size.width - $0.start : $0.end }
         let right = max(
             collisionInsets.right,
-            Double((panelOnPhysicalRight ? sidePanelWidth : controlsColumn) + safeRight)
+            Double(panelOnPhysicalRight ? atPanel ?? sidePanelWidth + safeRight : controlsColumn + safeRight)
         )
         let cornerPadding = bottomControlsPadCamera && cornerHeight > 0
-            ? Double(dockedPanel + cornerHeight + edgePadding + (dockedPanel > 0 ? 0 : safeArea.bottom)) : 0
+            ? Double(underCorners + cornerHeight + edgePadding + (underCorners > 0 ? 0 : safeArea.bottom)) : 0
         // The attribution where it rests, whatever is drawn over it.
         let creditHeight = visibleAttributionHeight
         let attributionPadding = creditHeight > 0
@@ -706,7 +864,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         )
         let left = max(
             collisionInsets.left,
-            Double((panelOnPhysicalRight ? controlsColumn : sidePanelWidth) + safeLeft)
+            Double(panelOnPhysicalRight ? controlsColumn + safeLeft : atPanel ?? sidePanelWidth + safeLeft)
         )
 
         // Opposing edges saturate at the map's size, as React's
@@ -751,14 +909,21 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     private var visibleAttributionHeight: CGFloat { attribution == nil ? 0 : attributionHeight }
 
     private func maximumPanelHeight(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
-        guard attribution != nil, attributionFullHeight > 0 else { return size.height }
+        // In its column a sheet pulled up covers the turn, and the logo is not
+        // over it.
+        guard stand != .column else { return size.height }
+        guard attribution != nil, attributionFullHeight > 0 else {
+            // In the middle it keeps clear of the turn.
+            return stand == .centre && topBarInset > 0
+                ? max(0, size.height - topBarInset - safeArea.top - KozmosDimensions.primitivesLayoutSpacing200) : size.height
+        }
         return max(0, size.height - topBarInset - safeArea.top - reservedAttributionHeight(in: size, safeArea: safeArea) - attributionGaps)
     }
 
     private func dockedPanelHeight(in size: CGSize, isRegularWidth: Bool, safeArea: EdgeInsets = EdgeInsets()) -> CGFloat {
         guard hasPanel, !isRegularWidth else { return 0 }
-        return attribution == nil ? settledPanelHeight(in: size.height) :
-            min(livePanelHeight(in: size.height), maximumPanelHeight(in: size, safeArea: safeArea))
+        return min(attribution == nil ? settledPanelHeight(in: size.height) : livePanelHeight(in: size.height),
+                   maximumPanelHeight(in: size, safeArea: safeArea))
     }
 
     /// The width a floating panel takes from its side of the shell, gutters
@@ -792,15 +957,24 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     /// Which side of the shell the chrome keeps when a panel floats: the side
     /// the panel is not on. Logical, so it mirrors with the panel.
     private var chromeSide: Alignment {
-        panelPlacement == .end ? .leading : .trailing
+        panelSide == .end ? .leading : .trailing
     }
 
     /// How far down the top bar pushes anything sharing the top edge. Zero when
     /// the slot renders nothing, so a caller passing a conditional top bar does
     /// not permanently reserve the shell's padding for an empty view.
-    private var topBarInset: CGFloat {
+    /// Nor does a turn in the sheet's column, which is over none of them.
+    private var topBarInset: CGFloat { turnOverSheet ? 0 : barInset }
+
+    private var barInset: CGFloat {
         guard hasTopBar, topBarHeight > 0 else { return 0 }
         return topBarHeight + KozmosDimensions.primitivesLayoutSpacing200
+    }
+
+    /// The same for the corners and the controls: beside a sheet in the middle
+    /// they are beside the turn over it too.
+    private func cornersBarInset(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
+        barIsTurn && standsBesideSheet(in: size, safeArea: safeArea) ? 0 : topBarInset
     }
 
     /// The bottom corners' height while their band holds them, else zero: the
@@ -813,16 +987,17 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     /// panel, or above the bottom edge.
     private func statusBand(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
         let gap = KozmosDimensions.primitivesLayoutSpacing200
-        let bottom = dockedPanelHeight(in: size, isRegularWidth: isRegularWidth, safeArea: safeArea)
+        let bottom = logoFoot(in: size, safeArea: safeArea)
+        let corners = standsBesideSheet(in: size, safeArea: safeArea) ? 0 : topControlsInset(in: size, safeArea: safeArea)
         return max(0, size.height - bottom - topBarInset - safeArea.top - gap * 2 - (bottom > 0 ? 0 : safeArea.bottom)
-            - topControlsInset(in: size, safeArea: safeArea))
+            - corners - statusLift(in: size, safeArea: safeArea))
     }
 
     private func bottomBand(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
         let gap = KozmosDimensions.primitivesLayoutSpacing200
-        let bottom = dockedPanelHeight(in: size, isRegularWidth: isRegularWidth, safeArea: safeArea)
+        let bottom = cornersFoot(in: size, safeArea: safeArea)
         let legacy = hasControls ? controlsSize.height + gap * 2 : 0
-        return max(0, size.height - bottom - topBarInset - safeArea.top
+        return max(0, size.height - bottom - cornersBarInset(in: size, safeArea: safeArea) - safeArea.top
             - (bottom > 0 ? 0 : safeArea.bottom) - legacy - gap * 2
             - topControlsInset(in: size, safeArea: safeArea))
     }
@@ -832,14 +1007,16 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     /// The bottom edge of the band the bottom chrome keeps, from the shell's
     /// top: 16 above the docked sheet, or above the bottom safe area.
     private func footerBottom(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
-        let bottom = dockedPanelHeight(in: size, isRegularWidth: isRegularWidth, safeArea: safeArea)
+        let bottom = cornersFoot(in: size, safeArea: safeArea)
         return size.height - bottom - KozmosDimensions.primitivesLayoutSpacing200 - (bottom > 0 ? 0 : safeArea.bottom)
     }
 
+    private var hasTopControls: Bool { hasTopSlots || informationTrigger != nil }
+
     /// Where the top corners start, from the shell's top: 16 under the top
     /// bar, or under the top safe area with none.
-    func topControlsTop(safeArea: EdgeInsets) -> CGFloat {
-        safeArea.top + topBarInset + KozmosDimensions.primitivesLayoutSpacing200
+    func topControlsTop(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
+        safeArea.top + cornersBarInset(in: size, safeArea: safeArea) + KozmosDimensions.primitivesLayoutSpacing200
     }
 
     /// The top corners are drawn when they fit above the sheet, the
@@ -847,7 +1024,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     /// the hierarchy and leave the screen.
     func topControlsShown(in size: CGSize, safeArea: EdgeInsets) -> Bool {
         hasTopControls && topControlsHeight > 0 &&
-            topControlsTop(safeArea: safeArea) + topControlsHeight <= footerBottom(in: size, safeArea: safeArea)
+            topControlsTop(in: size, safeArea: safeArea) + topControlsHeight <= footerBottom(in: size, safeArea: safeArea)
     }
 
     /// How far down the top corners push the controls column and the band
@@ -860,19 +1037,32 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     /// the bottom corners and over the attribution (decision 296); without
     /// room it is not drawn and the pill still announces.
     func statusShown(in size: CGSize, safeArea: EdgeInsets) -> Bool {
-        status != nil && statusSize.height > 0 && statusBetweenCorners(in: size, safeArea: safeArea) &&
+        status != nil && statusSize.height > 0 &&
+            (statusBetweenCorners(in: size, safeArea: safeArea) || statusLift(in: size, safeArea: safeArea) > 0) &&
             statusSize.height <= statusBand(in: size, safeArea: safeArea)
     }
 
+    /// How far over the corners a status stands. A small phone on its side has
+    /// no middle slot beside its sheet, and room over them for what a status
+    /// says of the route.
+    private func statusLift(in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
+        guard stand == .column, !statusBetweenCorners(in: size, safeArea: safeArea) else { return 0 }
+        return bottomControlsHeight + KozmosDimensions.primitivesLayoutSpacing200
+    }
+
     /// Whether the bottom corners leave the status a middle slot (GAP-338): it
-    /// never goes over them, so where they leave less than 128 it is not drawn. Read from the corners' widths alone, whether
-    /// or not they fit, so it settles in one pass, as React's does.
+    /// never goes over them, so where they leave less than 128 it is not drawn.
+    /// Read from the corners' widths alone, whether or not they fit, so it
+    /// settles in one pass, as React's does.
+    /// With the corners beside a sheet in the middle it is over the sheet, and
+    /// they are not in its row.
     func statusBetweenCorners(in size: CGSize, safeArea: EdgeInsets) -> Bool {
-        guard hasBottomControls, bottomControlsHeight > 0 else { return true }
+        guard hasBottomControls, bottomControlsHeight > 0, !standsBesideSheet(in: size, safeArea: safeArea) else { return true }
         let gap = KozmosDimensions.primitivesLayoutSpacing200
         let start = (cornerWidths[0] ?? 0) > 0 ? (cornerWidths[0] ?? 0) + gap : 0
         let end = (cornerWidths[1] ?? 0) > 0 ? (cornerWidths[1] ?? 0) + gap : 0
-        let innerWidth = max(0, size.width - safeArea.leading - safeArea.trailing - gap * 2)
+        let sides = clearSides(in: size, safeArea: safeArea)
+        let innerWidth = max(0, size.width - sides.leading - sides.trailing - gap * 2)
         return innerWidth - max(start, end) * 2 >= 128
     }
 
@@ -883,24 +1073,27 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     private func statusCost(reaching x: CGFloat, width: CGFloat, in size: CGSize, safeArea: EdgeInsets) -> CGFloat {
         guard statusShown(in: size, safeArea: safeArea) else { return 0 }
         let gap = KozmosDimensions.primitivesLayoutSpacing200
-        let safeLeft = layoutDirection == .leftToRight ? safeArea.leading : safeArea.trailing
-        let innerWidth = max(0, size.width - safeArea.leading - safeArea.trailing - gap * 2)
-        let centre = safeLeft + gap + innerWidth / 2
-        return abs(x + width / 2 - centre) < (width + statusSize.width) / 2 + gap ? statusSize.height + gap : 0
+        let sides = clearSides(in: size, safeArea: safeArea)
+        let clearLeft = layoutDirection == .leftToRight ? sides.leading : sides.trailing
+        let innerWidth = max(0, size.width - sides.leading - sides.trailing - gap * 2)
+        let centre = clearLeft + gap + innerWidth / 2
+        return abs(x + width / 2 - centre) < (width + statusSize.width) / 2 + gap
+            ? statusSize.height + gap + statusLift(in: size, safeArea: safeArea) : 0
     }
 
     /// The controls column's physical x and width, for what a status reaches.
     private func controlsColumnSpan(in size: CGSize, safeArea: EdgeInsets) -> (x: CGFloat, width: CGFloat) {
         let gap = KozmosDimensions.primitivesLayoutSpacing200
-        let safeLeft = layoutDirection == .leftToRight ? safeArea.leading : safeArea.trailing
-        let safeRight = layoutDirection == .leftToRight ? safeArea.trailing : safeArea.leading
+        let sides = clearSides(in: size, safeArea: safeArea)
+        let clearLeft = layoutDirection == .leftToRight ? sides.leading : sides.trailing
+        let clearRight = layoutDirection == .leftToRight ? sides.trailing : sides.leading
         if controlsPlacement == .bottom {
-            return (safeLeft + gap, max(0, size.width - safeArea.leading - safeArea.trailing - gap * 2))
+            return (clearLeft + gap, max(0, size.width - sides.leading - sides.trailing - gap * 2))
         }
-        let chromeOnLeft = (panelPlacement == .end) == (layoutDirection == .leftToRight)
+        let chromeOnLeft = (panelSide == .end) == (layoutDirection == .leftToRight)
         return chromeOnLeft
-            ? (safeLeft + gap, controlsSize.width)
-            : (size.width - safeRight - gap - controlsSize.width, controlsSize.width)
+            ? (clearLeft + gap, controlsSize.width)
+            : (size.width - clearRight - gap - controlsSize.width, controlsSize.width)
     }
 
     /// What a status costs the controls column.
@@ -918,7 +1111,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         // safe areas the outer reader saw. The detents are shares of the
         // whole height, as the prototype's are of its frame.
         GeometryReader { outer in
-            shell(safeArea: containerSafeArea ?? outer.safeAreaInsets)
+            shell(safeArea: box?.safeArea ?? outer.safeAreaInsets)
                 // The container's safe areas only: the keyboard's region still
                 // insets the shell, so the sheet rises above the keyboard and
                 // a picker's rows stay reachable while a field is focused.
@@ -929,11 +1122,13 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         // outer.safeAreaInsets.bottom again collapsed regular-width panels.
         .background {
             GeometryReader { probe in
-                Color.clear.preference(key: KozmosContainerSafeAreaKey.self, value: probe.safeAreaInsets)
+                let safe = probe.safeAreaInsets
+                Color.clear.preference(key: KozmosMapShellBoxKey.self, value: KozmosMapShellBox(safeArea: safe, size: CGSize(
+                    width: probe.size.width + safe.leading + safe.trailing, height: probe.size.height + safe.top + safe.bottom)))
             }
             .ignoresSafeArea(.keyboard)
         }
-        .onPreferenceChange(KozmosContainerSafeAreaKey.self) { containerSafeArea = $0 }
+        .onPreferenceChange(KozmosMapShellBoxKey.self) { box = $0 }
     }
 
     private func shell(safeArea: EdgeInsets) -> some View {
@@ -942,7 +1137,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                 size: host.size, safeArea: safeArea, layoutDirection: layoutDirection,
                 keepingOutOf: safeAreaInsets, usable: usableRegions,
                 separates: hasPanel && panelPresentation == .auto, panelAtEnd: panelPlacement == .end)
-            presenting(regions).content(in: host, regions: regions)
+            presenting(regions, box: box?.whole(host.size) ?? host.size).content(in: host, regions: regions)
         }
         .background(KozmosColors.primitivesColorsBackground100)
         .clipped()
@@ -958,6 +1153,8 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     private func content(in host: GeometryProxy, regions: KozmosMapShellRegions) -> some View {
         let geometry = space(regions.map, in: host)
         let safeArea = regions.mapSafeArea
+        let sides = clearSides(in: geometry.size, safeArea: safeArea)
+        let across = sheetAcross(in: geometry.size, safeArea: safeArea)
         let isUnmeasured = hasPanel && !isRegularWidth && contentPanelHeight == 0 && activeDetent(in: geometry.size.height) == .content
         let insets = resolvedCollisionInsets(
             in: geometry.size,
@@ -991,9 +1188,14 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                     // 16 from either side, as every other thing over the map;
                     // left out where it draws nothing.
                     let gap = topBarHeight > 0 ? KozmosDimensions.primitivesLayoutSpacing200 : 0
+                    let column = turnOverSheet ? across : nil
+                    let covered = turnCovered(in: geometry.size, safeArea: safeArea)
+                    let room = turnRoom(in: geometry.size, safeArea: safeArea)
                     topBar
-                        .frame(maxWidth: 672)
-                        .frame(width: max(0, chromeWidth - safeArea.leading - safeArea.trailing - gap * 2), alignment: .center)
+                        .onPreferenceChange(KozmosMapShellTurnKey.self) { barIsTurn = $0 }
+                        .transformPreference(KozmosMapShellTurnKey.self) { $0 = false }
+                        .frame(maxWidth: barIsTurn && stand == .centre ? KozmosMapSheetStand.phoneWidth : 672)
+                        .frame(width: column?.width ?? max(0, chromeWidth - sides.leading - sides.trailing - gap * 2), alignment: .center)
                         // Measured before the padding, so a slot that renders
                         // nothing measures nothing.
                         .background(
@@ -1004,26 +1206,37 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                                 )
                             }
                         )
+                        .modifier(KozmosMapShellTurnRoom(
+                            room: column != nil && hasPanel && !isDragged && !covered && topBarHeight > room + 0.5 ? room : nil))
+                        // It goes once the sheet has slid over it, and is back
+                        // before the sheet has gone down.
+                        .opacity(covered ? 0 : 1)
+                        .animation(covered ? .linear(duration: 0.01).delay(KozmosMotion.semanticsMotionDurationStandard) : nil, value: covered)
+                        .allowsHitTesting(!covered)
                         .padding(.top, topBarHeight > 0 ? KozmosDimensions.primitivesLayoutSpacing200 + safeArea.top : 0)
-                        .padding(.horizontal, gap)
-                        .padding(.leading, safeArea.leading)
-                        .padding(.trailing, safeArea.trailing)
-                        .frame(width: geometry.size.width, alignment: chromeSide)
+                        .padding(.leading, column?.start ?? sides.leading + gap)
+                        .padding(.trailing, column == nil ? sides.trailing + gap : 0)
+                        .frame(width: geometry.size.width, alignment: column == nil ? chromeSide : .leading)
                         .zIndex(3)
                 }
 
                 if hasTopControls {
-                    topControlsView(in: geometry, chromeWidth: chromeWidth, safeArea: safeArea)
+                    // Beside the turn's column with no sheet in it too: the
+                    // foot is then theirs, and the top is not.
+                    topControlsView(in: geometry, chromeWidth: chromeWidth, safeArea: safeArea,
+                                    sides: clearSides(in: geometry.size, safeArea: safeArea, ofAnEmptyColumn: turnOverSheet))
                 }
 
                 if hasControls {
                     let gap = KozmosDimensions.primitivesLayoutSpacing200
-                    let bottom = dockedPanelHeight(in: geometry.size, isRegularWidth: isRegularWidth, safeArea: safeArea)
+                    let bottom = cornersFoot(in: geometry.size, safeArea: safeArea)
+                    let bar = cornersBarInset(in: geometry.size, safeArea: safeArea)
+                    let onSheet = hasPanel && !isRegularWidth && stand != .column && !standsBesideSheet(in: geometry.size, safeArea: safeArea)
                     let cornerHeight = visibleBottomControlsHeight(in: geometry.size, safeArea: safeArea)
                     let topCorners = topControlsInset(in: geometry.size, safeArea: safeArea)
                     let statusCost = controlsStatusCost(in: geometry.size, safeArea: safeArea)
                     let controlBand = max(0, geometry.size.height - bottom - statusCost
-                        - topBarInset - topCorners - safeArea.top - (bottom > 0 ? 0 : safeArea.bottom) - gap * 2
+                        - bar - topCorners - safeArea.top - (bottom > 0 ? 0 : safeArea.bottom) - gap * 2
                         - (controlsPlacement == .bottom && cornerHeight > 0 ? cornerHeight + gap : 0))
                     // A column too tall for its band is not drawn, with an
                     // attribution or without: it ran past the 16 at the map's
@@ -1048,10 +1261,10 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                         // whatever it occupies rather than sitting under it;
                         // the status bar likewise.
                         // Under the top corners too, 16 below them (GAP-123).
-                        .padding(.top, topBarInset + topCorners + safeArea.top)
-                        .padding(.leading, safeArea.leading)
-                        .padding(.trailing, safeArea.trailing)
-                        .padding(.bottom, hasPanel && !isRegularWidth ? 0 : safeArea.bottom)
+                        .padding(.top, bar + topCorners + safeArea.top)
+                        .padding(.leading, sides.leading)
+                        .padding(.trailing, sides.trailing)
+                        .padding(.bottom, onSheet ? 0 : safeArea.bottom)
                         // Bounded by the band left above the panel rather than
                         // the whole shell. Controls that overflowed used to
                         // disappear behind the panel with no way for the caller
@@ -1060,7 +1273,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                         .frame(
                             width: chromeWidth,
                             height: max(
-                                geometry.size.height - dockedPanelHeight(in: geometry.size, isRegularWidth: isRegularWidth, safeArea: safeArea) - statusCost
+                                geometry.size.height - bottom - statusCost
                                     - (controlsPlacement == .bottom ? visibleBottomControlsHeight(in: geometry.size, safeArea: safeArea) + (visibleBottomControlsHeight(in: geometry.size, safeArea: safeArea) > 0 ? KozmosDimensions.primitivesLayoutSpacing200 : 0) : 0),
                                 0
                             ),
@@ -1072,15 +1285,15 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
 
                 if hasBottomControls {
                     let gap = KozmosDimensions.primitivesLayoutSpacing200
-                    let bottom = dockedPanelHeight(in: geometry.size, isRegularWidth: isRegularWidth, safeArea: safeArea)
+                    let bottom = cornersFoot(in: geometry.size, safeArea: safeArea)
                     let band = bottomBand(in: geometry.size, safeArea: safeArea)
                     let shellFrame = geometry.global
-                    let chromeOnLeft = (panelPlacement == .end) == (layoutDirection == .leftToRight)
-                    let safeLeft = layoutDirection == .leftToRight ? safeArea.leading : safeArea.trailing
+                    let chromeOnLeft = (panelSide == .end) == (layoutDirection == .leftToRight)
+                    let safeLeft = layoutDirection == .leftToRight ? sides.leading : sides.trailing
                     let popupBounds = CGRect(
                         x: shellFrame.minX + (chromeOnLeft ? 0 : geometry.size.width - chromeWidth) + safeLeft + gap,
                         y: shellFrame.maxY - bottom - gap - (bottom > 0 ? 0 : safeArea.bottom) - band,
-                        width: max(0, chromeWidth - safeArea.leading - safeArea.trailing - gap * 2), height: band)
+                        width: max(0, chromeWidth - sides.leading - sides.trailing - gap * 2), height: band)
                     let belowPanelTop = shellFrame.minY + safeArea.top + gap * 2 + sidePanelHeight
                     let belowPanelBounds = CGRect(
                         x: shellFrame.minX + safeLeft + gap, y: belowPanelTop,
@@ -1109,7 +1322,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                                 .background(GeometryReader { p in Color.clear.preference(key: KozmosBottomCornerWidthsKey.self, value: [1: p.size.width]) })
                         }
                     }
-                    .frame(width: max(0, geometry.size.width - safeArea.leading - safeArea.trailing - gap * 2))
+                    .frame(width: max(0, geometry.size.width - sides.leading - sides.trailing - gap * 2))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityElement(children: .contain)
                     .accessibilityLabel(bottomControlsLabel)
@@ -1121,8 +1334,8 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                     .allowsHitTesting(cornersShown)
                     .accessibilityHidden(!cornersShown)
                     .padding(.horizontal, gap)
-                    .padding(.leading, safeArea.leading)
-                    .padding(.trailing, safeArea.trailing)
+                    .padding(.leading, sides.leading)
+                    .padding(.trailing, sides.trailing)
                     .padding(.bottom, bottom + gap + (bottom > 0 ? 0 : safeArea.bottom))
                     .frame(width: geometry.size.width, height: geometry.size.height, alignment: .bottom)
                     .zIndex(3)
@@ -1130,8 +1343,9 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
 
                 if let attribution {
                     let gap = KozmosDimensions.primitivesLayoutSpacing200
-                    let bottom = dockedPanelHeight(in: geometry.size, isRegularWidth: isRegularWidth, safeArea: safeArea)
-                    let innerWidth = max(0, geometry.size.width - safeArea.leading - safeArea.trailing - gap * 2)
+                    let bottom = logoFoot(in: geometry.size, safeArea: safeArea)
+                    let sides = clearSides(in: geometry.size, safeArea: safeArea, ofAnEmptyColumn: true)
+                    let innerWidth = max(0, geometry.size.width - sides.leading - sides.trailing - gap * 2)
                     // It keeps its place whatever is drawn over it (decision
                     // 296): centred on the map, with its whole width. It gives
                     // way for one cause, a map too short for its full height,
@@ -1146,7 +1360,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                     // height that settles a pixel apart cannot flip it.
                     let compact = attributionFullHeight + (attributionCompact ? 1 : 0)
                         > attributionCap(in: geometry.size, safeArea: safeArea)
-                    let bottomSheet = !isRegularWidth
+                    let bottomSheet = !isRegularWidth || screen == .phone
                     ZStack(alignment: .bottom) {
                         // Given way, the whole attribution is still measured:
                         // an unseen, unreachable copy, laid out at the width it
@@ -1186,8 +1400,8 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                     .onChange(of: compact) { attributionCompact = $0 }
                     .frame(width: innerWidth)
                     .padding(.horizontal, gap)
-                    .padding(.leading, safeArea.leading)
-                    .padding(.trailing, safeArea.trailing)
+                    .padding(.leading, sides.leading)
+                    .padding(.trailing, sides.trailing)
                     .padding(.bottom, bottom + gap + (bottom > 0 ? 0 : safeArea.bottom))
                     .frame(width: geometry.size.width, height: geometry.size.height, alignment: .bottom)
                     // Over the map and what stands in for it while it loads,
@@ -1195,20 +1409,24 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                     .zIndex(2)
                 }
                 if let status {
-                    statusView(status, in: geometry, safeArea: safeArea)
+                    statusView(status, in: geometry, safeArea: safeArea, sides: sides)
                 }
                 if showsGrabber {
-                    grabberReach(in: geometry, safeArea: safeArea)
+                    grabberReach(in: geometry, safeArea: safeArea, across: across)
                 }
             }
             .modifier(KozmosMapShellPlace(region: regions.map, size: host.size))
             if hasPanel {
-                panelContainer(in: regions.panel.map { space($0, in: host) } ?? geometry,
-                               safeArea: regions.panel == nil ? safeArea : regions.panelSafeArea)
+                // A sheet that is not as wide as the map keeps clear of the
+                // device's sides by where it stands.
+                let inMiddle = regions.panel == nil && !isRegularWidth && stand != .edge
+                let own = regions.panel ?? (inMiddle ? sheetRegion(of: regions.map, safeArea: safeArea) : regions.map)
+                panelContainer(in: space(own, in: host), safeArea: regions.panel != nil ? regions.panelSafeArea
+                    : inMiddle ? EdgeInsets(top: safeArea.top, leading: 0, bottom: safeArea.bottom, trailing: 0) : safeArea)
                     // What the panel hosts, its header and its content,
                     // sits on its surface: the one surface (decision 43).
                     .environment(\.kozmosPanelSurface, panelSurface)
-                    .modifier(KozmosMapShellPlace(region: regions.panel ?? regions.map, size: host.size))
+                    .modifier(KozmosMapShellPlace(region: own, size: host.size))
                     .zIndex(4)
             }
         }
@@ -1223,6 +1441,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         .onPreferenceChange(KozmosBottomControlsHeightKey.self) { bottomControlsHeight = $0 }
         .onPreferenceChange(KozmosBottomCornerWidthsKey.self) { cornerWidths = $0 }
         .onPreferenceChange(KozmosTopControlsHeightKey.self) { topControlsHeight = $0 }
+        .onPreferenceChange(KozmosTopCornerWidthsKey.self) { topCornerWidths = $0 }
         .onPreferenceChange(KozmosMapShellStatusSizeKey.self) { statusSize = $0 }
         .onPreferenceChange(KozmosSidePanelHeightKey.self) { sidePanelHeight = $0 }
         .onPreferenceChange(KozmosAttributionHeightKey.self) {
@@ -1232,9 +1451,20 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         .onPreferenceChange(KozmosAttributionFullHeightKey.self) {
             if attributionCompact, $0 > 0 { attributionFullHeight = $0 }
         }
-        .onPreferenceChange(KozmosMapShellContentPanelHeightKey.self) { contentPanelHeight = $0 }
-        .onPreferenceChange(KozmosMapShellPeekBottomKey.self) { peekAnchorBottom = $0 }
-        .onPreferenceChange(KozmosMapShellPanelHeaderBottomKey.self) { panelHeaderBottom = $0 }
+        .onPreferenceChange(KozmosMapShellContentPanelHeightKey.self) {
+            // What the sheet was measured at stands while it is put away or
+            // dragged, when nothing measures it: a finger on a sheet as tall as
+            // its content found it at medium, and it jumped there.
+            if $0 > 0 { contentPanelHeight = $0 }
+        }
+        // Both are measured in the sheet they set the height of, whose place is
+        // rounded to a pixel, so a change within one is the sheet's own move.
+        .onPreferenceChange(KozmosMapShellPeekBottomKey.self) {
+            if abs($0 - peekAnchorBottom) > 0.5 { peekAnchorBottom = $0 }
+        }
+        .onPreferenceChange(KozmosMapShellPanelHeaderBottomKey.self) {
+            if abs($0 - panelHeaderBottom) > 0.5 { panelHeaderBottom = $0 }
+        }
         .onPreferenceChange(KozmosPanelScrollOffsetKey.self) { panelScrollOffset = $0 }
         .onAppear {
             // A sheet fitted to its content has no height before it is laid
@@ -1261,11 +1491,12 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                            width: Self.sidePanelWidth(in: map.size), height: sidePanelHeight)
         } else {
             let height = drawnSheetHeight(in: map.size, safeArea: safeArea)
-            panel = CGRect(x: map.minX, y: map.maxY - height, width: map.width, height: height)
+            let own = sheetRegion(of: map, safeArea: safeArea)
+            panel = CGRect(x: own.minX, y: own.maxY - height, width: own.width, height: height)
         }
         return KozmosAdaptiveMapLayout(
             mapBounds: map, panelBounds: panel.flatMap { $0.width > 0 && $0.height > 0 ? $0 : nil },
-            presentation: presentation ?? .bottom)
+            presentation: presentation ?? .bottom, screen: screen)
     }
 
     private func report(_ layout: KozmosAdaptiveMapLayout, in size: CGSize) {
@@ -1278,16 +1509,26 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     /// The logical top corners, 16 under the top bar, in the map beside a
     /// side panel: one row, or the start above the end, in one container.
     @ViewBuilder
-    private func topControlsView(in geometry: KozmosMapShellSpace, chromeWidth: CGFloat, safeArea: EdgeInsets) -> some View {
+    private func topControlsView(in geometry: KozmosMapShellSpace, chromeWidth: CGFloat, safeArea: EdgeInsets, sides: EdgeInsets) -> some View {
         let gap = KozmosDimensions.primitivesLayoutSpacing200
         let shown = topControlsShown(in: geometry.size, safeArea: safeArea)
         KozmosBottomControlsLayout(alignsTop: true) {
             // A stack per corner, as the bottom corners have: an empty corner
             // is otherwise no subview at all.
-            ZStack { controlsTopStart }
-            ZStack { controlsTopEnd }
+            ZStack { controlsTopStart }.modifier(KozmosTopCornerWidth(corner: 0))
+            ZStack {
+                if let informationTrigger {
+                    VStack(alignment: .trailing, spacing: gap) {
+                        controlsTopEnd
+                        informationTrigger
+                    }
+                } else {
+                    controlsTopEnd
+                }
+            }
+            .modifier(KozmosTopCornerWidth(corner: 1))
         }
-        .frame(width: max(0, chromeWidth - safeArea.leading - safeArea.trailing - gap * 2))
+        .frame(width: max(0, chromeWidth - sides.leading - sides.trailing - gap * 2))
         .fixedSize(horizontal: false, vertical: true)
         .background(GeometryReader { proxy in
             Color.clear.preference(key: KozmosTopControlsHeightKey.self, value: proxy.size.height)
@@ -1298,9 +1539,9 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         .allowsHitTesting(shown)
         .accessibilityHidden(!shown)
         .padding(.horizontal, gap)
-        .padding(.leading, safeArea.leading)
-        .padding(.trailing, safeArea.trailing)
-        .padding(.top, topControlsTop(safeArea: safeArea))
+        .padding(.leading, sides.leading)
+        .padding(.trailing, sides.trailing)
+        .padding(.top, topControlsTop(in: geometry.size, safeArea: safeArea))
         .frame(width: geometry.size.width, height: geometry.size.height,
                alignment: chromeSide == .leading ? .topLeading : .topTrailing)
         .zIndex(3)
@@ -1310,15 +1551,15 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     /// centred on the map, never over the corners (GAP-338): with no middle
     /// slot it is not drawn, and keeps the map's width so it still lays out.
     @ViewBuilder
-    private func statusView(_ status: AnyView, in geometry: KozmosMapShellSpace, safeArea: EdgeInsets) -> some View {
+    private func statusView(_ status: AnyView, in geometry: KozmosMapShellSpace, safeArea: EdgeInsets, sides: EdgeInsets) -> some View {
         let gap = KozmosDimensions.primitivesLayoutSpacing200
         let size = geometry.size
-        let bottom = dockedPanelHeight(in: size, isRegularWidth: isRegularWidth, safeArea: safeArea)
+        let bottom = logoFoot(in: size, safeArea: safeArea)
         let corners = visibleBottomControlsHeight(in: size, safeArea: safeArea)
         let start = corners > 0 && (cornerWidths[0] ?? 0) > 0 ? (cornerWidths[0] ?? 0) + gap : 0
         let end = corners > 0 && (cornerWidths[1] ?? 0) > 0 ? (cornerWidths[1] ?? 0) + gap : 0
-        let innerWidth = max(0, size.width - safeArea.leading - safeArea.trailing - gap * 2)
-        let between = statusBetweenCorners(in: size, safeArea: safeArea)
+        let innerWidth = max(0, size.width - sides.leading - sides.trailing - gap * 2)
+        let between = statusBetweenCorners(in: size, safeArea: safeArea) && !standsBesideSheet(in: size, safeArea: safeArea)
         let reserve = between ? max(start, end) : 0
         let shown = statusShown(in: size, safeArea: safeArea)
         status
@@ -1341,9 +1582,9 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
             .allowsHitTesting(shown)
             .padding(.horizontal, reserve)
             .padding(.horizontal, gap)
-            .padding(.leading, safeArea.leading)
-            .padding(.trailing, safeArea.trailing)
-            .padding(.bottom, bottom + gap + (bottom > 0 ? 0 : safeArea.bottom))
+            .padding(.leading, sides.leading)
+            .padding(.trailing, sides.trailing)
+            .padding(.bottom, bottom + gap + statusLift(in: size, safeArea: safeArea) + (bottom > 0 ? 0 : safeArea.bottom))
             .frame(width: size.width, height: size.height, alignment: .bottom)
             .zIndex(3)
     }
@@ -1352,7 +1593,9 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
 
     @ViewBuilder
     private func panelContainer(in geometry: KozmosMapShellSpace, safeArea: EdgeInsets) -> some View {
-        if isRegularWidth {
+        // In a region of its own it is still the sheet's view, so a screen that
+        // bends keeps what the panel holds.
+        if isRegularWidth && !isSeparated {
             let gap = KozmosDimensions.primitivesLayoutSpacing200
             let corners = visibleBottomControlsHeight(in: geometry.size, safeArea: safeArea)
             let credits = visibleAttributionHeight
@@ -1361,11 +1604,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
             // height (GAP-123).
             let panelWidth = Self.sidePanelWidth(in: geometry.size)
             let statusCost = statusCost(reaching: sidePanelX(in: geometry.size, safeArea: safeArea), width: panelWidth, in: geometry.size, safeArea: safeArea)
-            // In a region of its own it fills that, from edge to edge as a
-            // sheet's surface goes, and what it holds keeps the device's safe
-            // areas where the region meets them.
-            let inside = isSeparated ? safeArea : EdgeInsets()
-            let cap = isSeparated ? geometry.size.height : max(0, geometry.size.height - safeArea.top - safeArea.bottom - gap * 2
+            let cap = max(0, geometry.size.height - safeArea.top - safeArea.bottom - gap * 2
                 - max(corners > 0 ? corners + gap : 0, credits > 0 ? credits + gap : 0, statusCost))
             KozmosCappedHeightLayout(cap: cap) {
                 VStack(spacing: 0) {
@@ -1377,12 +1616,11 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                     // `KozmosPanelScrollView` runs to the panel's edge while
                     // it scrolls and its last row stops 16 above it.
                     hostedPanel
-                        .modifier(KozmosPanelBottomInset(height: contentBottom + inside.bottom))
+                        .modifier(KozmosPanelBottomInset(height: contentBottom))
                 }
-                .padding(EdgeInsets(top: inside.top, leading: inside.leading, bottom: 0, trailing: inside.trailing))
             }
-            .environment(\.kozmosPanelFitsContent, !isSeparated)
-            .frame(width: isSeparated ? geometry.size.width : panelWidth, height: isSeparated ? geometry.size.height : nil, alignment: .top)
+            .environment(\.kozmosPanelFitsContent, true)
+            .frame(width: panelWidth, alignment: .top)
             .background(GeometryReader { p in
                 Color.clear.preference(key: KozmosSidePanelHeightKey.self, value: p.size.height)
             })
@@ -1390,8 +1628,8 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                 shape: RoundedRectangle(cornerRadius: KozmosDimensions.semanticsRadiusPanel, style: .continuous),
                 style: panelSurface
             ))
-            .padding(isSeparated ? 0 : gap)
-            .padding(isSeparated ? EdgeInsets() : safeArea)
+            .padding(gap)
+            .padding(safeArea)
             .frame(
                 width: geometry.size.width,
                 height: geometry.size.height,
@@ -1400,14 +1638,26 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
             .accessibilityElement(children: .contain)
             .accessibilityLabel(panelLabel)
         } else {
-            let fitted = activeDetent(in: geometry.size.height) == .content && dragTranslation == 0
-            Group {
+            // A tablet's sheet put away is still no taller than its content, so
+            // it is laid out by it, with less to be as tall as.
+            let putAway = hugsContent && activeDetent(in: geometry.size.height) == .collapsed
+            let fitted = (putAway || activeDetent(in: geometry.size.height) == .content) && dragTranslation == 0
+            let tallest = putAway && !holdsLittle ? putAwayHeight(in: geometry.size.height) : KozmosMapPanelDetent.large.height(in: geometry.size.height)
+            // A region of its own it fills, from edge to edge as a sheet's
+            // surface goes, and what it holds keeps the device's safe areas.
+            let whole = isSeparated ? geometry.size.height : nil
+            let top = isSeparated ? safeArea.top : 0
+            let scrolls = panelScrollEnabled(in: geometry.size.height, docked: !isSeparated, safeArea: safeArea)
+            let cap = whole ?? min(tallest, maximumPanelHeight(in: geometry.size, safeArea: safeArea))
+            // One view to all that is put on it, whichever of the two it draws: a
+            // group gives each its own, and the drag's pan went with the first.
+            ZStack(alignment: .top) {
                 if fitted {
                     // Fitted to its content in one layout pass: the layout
                     // proposes the large height and takes what the content
                     // needs. The measured height feeds the detent maths — the
                     // insets, the snapping — a frame later.
-                    KozmosCappedHeightLayout(cap: min(KozmosMapPanelDetent.large.height(in: geometry.size.height), maximumPanelHeight(in: geometry.size, safeArea: safeArea))) {
+                    KozmosCappedHeightLayout(cap: cap) {
                         VStack(spacing: 0) {
                             if showsGrabber {
                                 grabber(in: geometry.size.height)
@@ -1417,8 +1667,8 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                             hostedPanel
                                 // A scrolling part takes what it holds, as in
                                 // the side panel, not all the room there is.
-                                .environment(\.kozmosPanelFitsContent, true)
-                                .environment(\.kozmosPanelScrollEnabled, panelScrollEnabled(in: geometry.size.height, docked: true, safeArea: safeArea))
+                                .environment(\.kozmosPanelFitsContent, !isSeparated)
+                                .environment(\.kozmosPanelScrollEnabled, scrolls)
                                 // Fitted content never scrolls, so the safe
                                 // areas are plain padding here: a safe-area
                                 // inset would take the whole proposal and the
@@ -1429,11 +1679,15 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                                 .padding(.trailing, safeArea.trailing)
                                 .frame(maxWidth: .infinity, alignment: .top)
                         }
+                        .padding(.top, top)
                     }
-                    .frame(width: geometry.size.width, alignment: .top)
+                    .frame(width: geometry.size.width, height: whole, alignment: .top)
                     .background(
                         GeometryReader { proxy in
-                            Color.clear.preference(key: KozmosMapShellContentPanelHeightKey.self, value: proxy.size.height)
+                            // As tall as it may be when put away, it does
+                            // not say how tall the content is.
+                            Color.clear.preference(key: KozmosMapShellContentPanelHeightKey.self,
+                                                   value: isSeparated || putAway && !holdsLittle && proxy.size.height >= cap - 0.5 ? 0 : proxy.size.height)
                         }
                     )
                 } else {
@@ -1445,17 +1699,18 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                         sheetHeader(safeArea: safeArea)
 
                         hostedPanel
-                            .environment(\.kozmosPanelScrollEnabled, panelScrollEnabled(in: geometry.size.height, docked: true, safeArea: safeArea))
+                            .environment(\.kozmosPanelScrollEnabled, scrolls)
                             .modifier(KozmosSheetSafeArea(safeArea: safeArea, contentBottom: contentBottom))
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     }
+                    .padding(.top, top)
                     // An explicit height rather than a cap: the panel is laid
                     // out at whatever the detent gives it, so a footer stays on
                     // the sheet's bottom edge at every detent instead of
                     // falling off the screen.
                     .frame(
                         width: geometry.size.width,
-                        height: min(livePanelHeight(in: geometry.size.height), maximumPanelHeight(in: geometry.size, safeArea: safeArea)),
+                        height: whole ?? min(livePanelHeight(in: geometry.size.height), maximumPanelHeight(in: geometry.size, safeArea: safeArea)),
                         alignment: .top
                     )
                     // A detent the host sets — the field's focus opening the
@@ -1491,7 +1746,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
                 .allowsHitTesting(false)
             }
             .modifier(KozmosShellPanelSurface(
-                shape: KozmosPanelShape(radius: KozmosDimensions.semanticsRadiusPanel, roundsBottom: false),
+                shape: KozmosPanelShape(radius: KozmosDimensions.semanticsRadiusPanel, roundsBottom: isSeparated),
                 style: panelSurface
             ))
             // The whole sheet drags, not only its handle: the prototype's
@@ -1519,11 +1774,12 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         let shellHeight = geometry.size.height
         KozmosSheetPanCatcher(
             inner: innerScrolls,
+            reach: showsGrabber ? CGSize(width: KozmosPanelCorner.target, height: KozmosPanelCorner.over) : .zero,
             shouldBegin: { start, translation in
                 let kind = sheetDragKind(startingAt: start.y, fromMiddle: start.x - geometry.size.width / 2,
                                          translation: translation, in: shellHeight,
                                          scrolled: innerScrolls.offset(at: start))
-                guard kind == .sheet else { return false }
+                guard kind != .content, !isSeparated else { return false }
                 bodyDrag = .sheet
                 return true
             },
@@ -1565,7 +1821,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         let onGrip = abs(fromMiddle) <= KozmosPanelCorner.target / 2
         return KozmosPanelDragKind.decide(
             startsInHandle: showsGrabber && (onGrip ? startY < Self.grabberRowHeight + KozmosPanelCorner.under
-                                                : !panelHoldsCornerPart && startY < Self.grabberRowHeight),
+                                                : !gripHasCompany && startY < Self.grabberRowHeight),
             translation: translation,
             atLargestDetent: isAtLargestDetent(in: shellHeight),
             scrollOffset: startY < panelHeaderBottom ? 0 : max(panelScrollOffset, scrolled)
@@ -1585,6 +1841,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
         let sheetTop = geometry.global.minY + shellHeight - settledPanelHeight(in: shellHeight)
         return DragGesture(minimumDistance: kozmosMapPanelTapSlop, coordinateSpace: .global)
             .onChanged { value in
+                guard !isSeparated else { return }
                 if bodyDrag == nil {
                     bodyDrag = sheetDragKind(
                         startingAt: value.startLocation.y - sheetTop,
@@ -1623,6 +1880,10 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     private func sheetHeader(safeArea: EdgeInsets) -> some View {
         if let panelHeader {
             panelHeader
+                .onPreferenceChange(KozmosPanelCornerPartKey.self) { headerHoldsCornerPart = $0 }
+                .transformPreference(KozmosPanelCornerPartKey.self) { $0 = false }
+                .environment(\.kozmosPanelCorner, headerCorner)
+                .environment(\.kozmosPanelInsetTop, headerCorner == nil ? 0 : Self.panelContentSpacing)
                 .padding(.leading, safeArea.leading)
                 .padding(.trailing, safeArea.trailing)
                 .frame(maxWidth: .infinity)
@@ -1649,7 +1910,7 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
             // The whole row is the target, and 4 under it on the 44 in its
             // middle: a 5pt capsule is not a hit area. With a button beside it
             // in the row, only the 44 is (decision 316).
-            .contentShape(KozmosGrabberTarget(wholeRow: !panelHoldsCornerPart))
+            .contentShape(KozmosGrabberTarget(wholeRow: !gripHasCompany))
             .gesture(grabberGesture(in: shellHeight))
             .accessibilityElement()
             .accessibilityLabel(panelHandleLabel)
@@ -1674,14 +1935,16 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     /// Kozmos sheet's reaches (GAP-543): with the 16 of its row and the 4 under
     /// it, 44 by 44. It stands over the map and under the attribution and the
     /// controls, so a credit's link or a control there keeps its press.
-    private func grabberReach(in geometry: KozmosMapShellSpace, safeArea: EdgeInsets) -> some View {
+    private func grabberReach(in geometry: KozmosMapShellSpace, safeArea: EdgeInsets, across: KozmosMapSheetAcross) -> some View {
         Color.clear
             .frame(width: KozmosPanelCorner.target, height: KozmosPanelCorner.over)
             .contentShape(Rectangle())
             .gesture(grabberGesture(in: geometry.size.height))
             .accessibilityHidden(true)
             .padding(.bottom, drawnSheetHeight(in: geometry.size, safeArea: safeArea))
-            .frame(width: geometry.size.width, height: geometry.size.height, alignment: .bottom)
+            .frame(width: across.width, height: geometry.size.height, alignment: .bottom)
+            .padding(.leading, across.start)
+            .frame(width: geometry.size.width, alignment: .leading)
             .zIndex(1)
     }
 
@@ -1691,12 +1954,19 @@ public struct KozmosAdaptiveMapShell<Map: View, Controls: View, TopBar: View, Pa
     /// The coordinate space has to be global: the handle is inside the panel it
     /// resizes, so a local space would move with every frame of the drag and
     /// feed back into the translation it is measuring.
+    /// The handle's tap, and, where there is no UIKit, its drag. On iOS the
+    /// sheet's pan has the drag, from the 24 over the sheet's edge too: a sheet
+    /// as tall as its content is drawn anew as it starts to move, the handle
+    /// with it, which ended a drag of its own at the first move, and a finger
+    /// the system takes left it where it was.
     private func grabberGesture(in shellHeight: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .global)
             .onChanged { value in
+                guard !Self.usesUIKitPan else { return }
                 dragTranslation = value.translation.height
             }
             .onEnded { value in
+                guard !Self.usesUIKitPan || abs(value.translation.height) < kozmosMapPanelTapSlop else { return }
                 withAnimation(KozmosMotion.standard) {
                     dragTranslation = 0
 
@@ -1914,6 +2184,17 @@ private struct KozmosGrabberTarget: Shape {
         var path = Path(CGRect(x: rect.midX - width / 2, y: rect.minY, width: width, height: rect.height + KozmosPanelCorner.under))
         if wholeRow { path.addRect(rect) }
         return path
+    }
+}
+
+/// How wide a top corner is, whether or not it is shown.
+private struct KozmosTopCornerWidth: ViewModifier {
+    let corner: Int
+
+    func body(content: Content) -> some View {
+        content.background(GeometryReader { proxy in
+            Color.clear.preference(key: KozmosTopCornerWidthsKey.self, value: [corner: proxy.size.width])
+        })
     }
 }
 

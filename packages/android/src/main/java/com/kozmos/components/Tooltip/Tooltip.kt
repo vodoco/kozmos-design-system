@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,6 +24,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
@@ -301,12 +303,12 @@ internal fun TooltipBubble(
         KozmosTooltipSide.Top -> {
             Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
                 TooltipSurface(text, colors, contentDescription)
-                TooltipTip(physical, colors.surface)
+                TooltipTip(physical, colors)
             }
         }
         KozmosTooltipSide.Bottom -> {
             Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-                TooltipTip(physical, colors.surface)
+                TooltipTip(physical, colors)
                 TooltipSurface(text, colors, contentDescription)
             }
         }
@@ -317,7 +319,7 @@ internal fun TooltipBubble(
         // into the bubble. The text inside still reads right to left.
         KozmosTooltipSide.Right -> {
             Row(modifier = modifier, horizontalArrangement = Arrangement.Absolute.Left, verticalAlignment = Alignment.CenterVertically) {
-                TooltipTip(physical, colors.surface)
+                TooltipTip(physical, colors)
                 TooltipSurface(text, colors, contentDescription)
             }
         }
@@ -325,7 +327,7 @@ internal fun TooltipBubble(
         else -> {
             Row(modifier = modifier, horizontalArrangement = Arrangement.Absolute.Left, verticalAlignment = Alignment.CenterVertically) {
                 TooltipSurface(text, colors, contentDescription)
-                TooltipTip(physical, colors.surface)
+                TooltipTip(physical, colors)
             }
         }
     }
@@ -351,41 +353,28 @@ private fun TooltipSurface(text: String, colors: TooltipColors, name: String?) {
 }
 
 @Composable
-private fun TooltipTip(side: KozmosTooltipSide, color: Color) {
+private fun TooltipTip(side: KozmosTooltipSide, colors: TooltipColors) {
     // Above its bubble, as React's arrow is drawn above the content's shadow:
     // where the tip came before the bubble (Right, Bottom), the bubble's
-    // shadow fell over it, greying it (#E0E0E0 on a #FFFFFF bubble).
-    Canvas(modifier = Modifier.zIndex(1f).size(width = tipWidth(side), height = tipHeight(side))) {
-        drawPath(tooltipTipPath(side), color = color)
+    // shadow fell over it, greying it (#E0E0E0 on a #FFFFFF bubble). And 1
+    // over the bubble's edge, as the web's tip and Figma's (site GAP-74), so
+    // the edge does not run across where the two meet.
+    val x = when (side) { KozmosTooltipSide.Right -> 1.dp; KozmosTooltipSide.Left -> (-1).dp; else -> 0.dp }
+    val y = when (side) { KozmosTooltipSide.Bottom -> 1.dp; KozmosTooltipSide.Top -> (-1).dp; else -> 0.dp }
+    Canvas(modifier = Modifier.zIndex(1f).absoluteOffset(x, y).size(width = tipWidth(side), height = tipHeight(side))) {
+        drawPath(tooltipTipPath(side), color = colors.edge)
+        drawPath(tooltipTipPath(side, 1.dp.toPx()), color = colors.surface)
     }
 }
 
-private fun DrawScope.tooltipTipPath(side: KozmosTooltipSide): Path {
-    return Path().apply {
-        when (side) {
-            KozmosTooltipSide.Top -> {
-                moveTo(size.width / 2f, size.height)
-                lineTo(0f, 0f)
-                lineTo(size.width, 0f)
-            }
-            KozmosTooltipSide.Bottom -> {
-                moveTo(size.width / 2f, 0f)
-                lineTo(size.width, size.height)
-                lineTo(0f, size.height)
-            }
-            KozmosTooltipSide.Right -> {
-                moveTo(0f, size.height / 2f)
-                lineTo(size.width, 0f)
-                lineTo(size.width, size.height)
-            }
-            // Left; the bubble passes a physical side.
-            else -> {
-                moveTo(size.width, size.height / 2f)
-                lineTo(0f, size.height)
-                lineTo(0f, 0f)
-            }
-        }
-        close()
+private fun DrawScope.tooltipTipPath(side: KozmosTooltipSide, line: Float = 0f): Path {
+    val (width, height) = size
+    return when (side) {
+        KozmosTooltipSide.Top -> kozmosBubblePointer(Offset.Zero, Offset(width, 0f), Offset(width / 2f, height), line)
+        KozmosTooltipSide.Bottom -> kozmosBubblePointer(Offset(0f, height), Offset(width, height), Offset(width / 2f, 0f), line)
+        KozmosTooltipSide.Right -> kozmosBubblePointer(Offset(width, 0f), Offset(width, height), Offset(0f, height / 2f), line)
+        // Left; the bubble passes a physical side.
+        else -> kozmosBubblePointer(Offset.Zero, Offset(0f, height), Offset(width, height / 2f), line)
     }
 }
 

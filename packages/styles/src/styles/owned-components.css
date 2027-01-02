@@ -1010,6 +1010,17 @@
     height: 100%;
     object-fit: cover;
   }
+  /* A phone on its side, as the map's shell tells one: the square's header and
+     its card stand beside it (GAP-655). The width is the viewfinder's own: in a
+     dialog the three would leave the square no room. */
+  @media (max-height: 479px) {
+    @container (min-width: 600px) {
+      .kozmos-viewfinder-feed + * {
+        --kozmos-viewfinder-flow: grid;
+        --kozmos-viewfinder-foot: auto;
+      }
+    }
+  }
   /* MapHeaderScrim (decision 283): the map under the words at its top, blurred
      for 55% of its height and fading out below, with no tint. Where nothing may show
      through it, by the design config's glass, by the system or in a browser
@@ -3370,6 +3381,17 @@
     @apply fill-popover;
     display: block;
     transform: translateY(-1px);
+  }
+  /* The bubble's own line, carried round its pointer: Popover's, Tooltip's
+     and TourStep's (GAP-665). An app that gives a bubble another border gives
+     its pointer the same one by `--kozmos-arrow-edge`. */
+  .kozmos-arrow-edge {
+    fill: var(--kozmos-arrow-edge, var(--semantics-border-subtle));
+  }
+  @media (forced-colors: active) {
+    .kozmos-arrow-edge {
+      fill: CanvasText;
+    }
   }
   /* Logical map corners follow the owning interface direction. Insets remain
      physical renderer clearances: RTL start uses the right-hand clearance. */

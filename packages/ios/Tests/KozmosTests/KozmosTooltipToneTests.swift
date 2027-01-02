@@ -68,8 +68,8 @@ final class KozmosTooltipToneTests: XCTestCase {
         if matching != area {
             found.append("\(name): the bubble is \(Self.hex(drawn.pixel(at: CGPoint(x: patch.midX, y: patch.midY)))), not \(Self.hex(surfaceColour))")
         }
-        // The tip: the middle of its base, just under the bubble.
-        let tip = drawn.pixel(at: CGPoint(x: bubble.midX, y: bubble.maxY + 1))
+        // The tip: the middle of its base, just under the bubble, inside its line.
+        let tip = drawn.pixel(at: CGPoint(x: bubble.midX, y: bubble.maxY + 0.5))
         if !Self.near(tip, surfaceColour, within: 3) {
             found.append("\(name): the tip is \(Self.hex(tip)), not \(Self.hex(surfaceColour))")
         }

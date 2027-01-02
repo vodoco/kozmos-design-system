@@ -10,7 +10,8 @@ struct WayfindingScreen: View {
     /// Whether the manoeuvre card over the map is open into the itinerary.
     @State private var itineraryExpanded = false
 
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    /// Where the shell has put the map and the panel.
+    @State private var mapLayout: KozmosAdaptiveMapLayout?
 
     var body: some View {
         KozmosAdaptiveMapShell(
@@ -21,16 +22,13 @@ struct WayfindingScreen: View {
             panelDetent: $store.panelDetent,
             panelDetents: [.collapsed, .medium, .large],
             onCollisionInsetsChange: { collisionInsets = $0 },
+            onLayoutChange: { mapLayout = $0 },
             map: { mapLayer },
             mapStatusContent: { EmptyView() },
             controls: { controlsLayer },
             topBar: { topBarLayer },
             panel: { panelLayer }
         )
-    }
-
-    private var isRegularWidth: Bool {
-        horizontalSizeClass == .regular
     }
 
     private var panelLabel: String {
@@ -349,9 +347,9 @@ struct WayfindingScreen: View {
                 closeLabel: "Close place details",
                 accessRestrictionsHeading: "Access",
                 servicesHeading: "What's here",
-                // Docked to the sheet's edge on a phone, floating beside the
-                // map on a wide layout.
-                presentation: isRegularWidth ? .panel : .sheet,
+                // In the shell's sheet, on a phone and on a tablet, the sheet is
+                // the card. A card of its own only beside the map.
+                presentation: mapLayout?.presentation == .side ? .panel : .sheet,
                 titleLevel: .h2,
                 details: store.selectedDetails
             )

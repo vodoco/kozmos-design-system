@@ -19,12 +19,15 @@ import kotlin.math.sqrt
  * the pixels it draws.
  */
 
+/** A table in `scripts/component-looks`. */
+internal fun tableOf(table: String): Map<*, *> = Json(
+    generateSequence(File("").absoluteFile) { it.parentFile }
+        .map { File(it, "scripts/component-looks/$table") }.first { it.exists() }.readText()
+).read() as Map<*, *>
+
 /** The rows of a table in `scripts/component-looks`, by `part: state`, each as [look] reads it. */
 internal fun <T> rowsOf(table: String, look: (name: String, row: Map<*, *>) -> T): Map<String, T> {
-    val text = generateSequence(File("").absoluteFile) { it.parentFile }
-        .map { File(it, "scripts/component-looks/$table") }.first { it.exists() }.readText()
-    val parts = Json(text).read() as Map<*, *>
-    return (parts["parts"] as Map<*, *>).entries.flatMap { (part, states) ->
+    return (tableOf(table)["parts"] as Map<*, *>).entries.flatMap { (part, states) ->
         (states as Map<*, *>).entries.map { (state, row) -> "$part: $state" to look("$part: $state", row as Map<*, *>) }
     }.toMap()
 }
@@ -40,6 +43,14 @@ private class Json(private val text: String) {
                 val key = string()
                 expect(':')
                 put(key, read())
+                if (peek() == ',') at++
+            }
+            at++
+        }
+        '[' -> buildList {
+            at++
+            while (peek() != ']') {
+                add(read())
                 if (peek() == ',') at++
             }
             at++

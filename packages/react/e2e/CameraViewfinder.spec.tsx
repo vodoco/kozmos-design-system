@@ -76,16 +76,60 @@ for (const [width, height, size] of [
     expect(await stands(page)).toBe(true);
   });
 
-test("on a phone's side the rows scroll to the shutter", async ({
+for (const [width, height, size] of [
+  [740, 360, 310],
+  [667, 375, 237],
+  [932, 430, 326],
+] as const)
+  test(`on a phone's side, ${width} by ${height}, the shutter stands beside the square`, async ({
+    mount,
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await mount(<Photo />);
+    const { title, square, card } = await standing(part(page));
+    const button = await boxOf(shutter(page));
+    const said = await boxOf(words(page));
+    expect(square.width).toBeCloseTo(size, 1);
+    expect(square.height).toBeCloseTo(size, 1);
+    expect((square.top + square.bottom) / 2).toBeCloseTo(height / 2, 1);
+    expect(title.right).toBeLessThanOrEqual(square.left - 18.9);
+    expect(card.left).toBeGreaterThanOrEqual(square.right + 18.9);
+    expect(button.top).toBeCloseTo(card.bottom + 12, 1);
+    expect((button.left + button.right) / 2).toBeCloseTo(
+      (card.left + card.right) / 2,
+      1,
+    );
+    // The card, the shutter and its words, in the middle of the window.
+    expect((card.top + said.bottom) / 2).toBeCloseTo(height / 2, 0);
+    expect(await stands(page)).toBe(true);
+  });
+
+test("in a narrow box on a phone's side it stands as in a window that narrow", async ({
   mount,
   page,
 }) => {
-  await page.setViewportSize({ width: 740, height: 340 });
+  // A dialog's width: three columns left the square no room at all.
+  await page.setViewportSize({ width: 590, height: 390 });
+  const view = await mount(<Photo box={400} />);
+  const narrow = await standing(part(page));
+  expect(narrow.square.width).toBeGreaterThanOrEqual(90);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await view.update(<Photo box={400} />);
+  expect(await standing(part(page))).toEqual(narrow);
+});
+
+test("in a window too low for its words it scrolls to the shutter", async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize({ width: 640, height: 240 });
   await mount(<Photo />);
-  const { square } = await standing(part(page));
-  expect(square.width).toBeGreaterThanOrEqual(90);
+  expect(await stands(page)).toBe(false);
   await shutter(page).focus();
   await expect(shutter(page)).toBeInViewport({ ratio: 1 });
+  await words(page).scrollIntoViewIfNeeded();
+  await expect(words(page)).toBeInViewport({ ratio: 1 });
 });
 
 for (const theme of ["light", "dark"] as const)

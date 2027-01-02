@@ -75,6 +75,13 @@ struct KozmosTopControlsHeightKey: PreferenceKey {
     static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
+struct KozmosTopCornerWidthsKey: PreferenceKey {
+    static var defaultValue: [Int: CGFloat] = [:]
+    static func reduce(value: inout [Int: CGFloat], nextValue: () -> [Int: CGFloat]) {
+        value.merge(nextValue(), uniquingKeysWith: { _, new in new })
+    }
+}
+
 /// The map status's size as drawn, whether or not it is shown (GAP-123).
 struct KozmosMapShellStatusSizeKey: PreferenceKey {
     static var defaultValue: CGSize = .zero

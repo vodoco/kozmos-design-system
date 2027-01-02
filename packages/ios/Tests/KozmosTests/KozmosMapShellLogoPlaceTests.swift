@@ -303,9 +303,9 @@ final class KozmosMapShellLogoPlaceTests: XCTestCase {
             for asked in [false, true] {
                 var insets = KozmosMapCollisionInsets.zero
                 let view = asked
-                    ? AnyView(sides(placement: .end) { insets = $0 })
+                    ? AnyView(sides(placement: .end, .side) { insets = $0 })
                     : AnyView(KozmosAdaptiveMapShell(
-                        onCollisionInsetsChange: { insets = $0 },
+                        onCollisionInsetsChange: { insets = $0 }, panelPresentation: .side,
                         map: { Color.red }, mapStatusContent: { EmptyView() },
                         controls: { Self.black.frame(width: 44, height: 88) }, panel: { Self.green.frame(height: 200) }))
                 let pixels = try await RenderedPixels.render(
@@ -353,10 +353,11 @@ final class KozmosMapShellLogoPlaceTests: XCTestCase {
 
     private func sides(
         placement: KozmosAdaptiveMapShell<Color, AnyView, EmptyView, AnyView, EmptyView>.PanelPlacement,
+        _ presentation: KozmosMapPanelPresentation = .auto,
         insets: @escaping (KozmosMapCollisionInsets) -> Void
     ) -> KozmosAdaptiveMapShell<Color, AnyView, EmptyView, AnyView, EmptyView> {
         KozmosAdaptiveMapShell(
-            panelPlacement: placement, onCollisionInsetsChange: insets,
+            panelPlacement: placement, onCollisionInsetsChange: insets, panelPresentation: presentation,
             map: { Color.red }, mapStatusContent: { EmptyView() },
             controls: { AnyView(Self.black.frame(width: 44, height: 88)) }, panel: { AnyView(Self.green.frame(height: 200)) })
     }
@@ -367,6 +368,7 @@ final class KozmosMapShellLogoPlaceTests: XCTestCase {
         for (size, sizeClass) in [(CGSize(width: 390, height: 800), UserInterfaceSizeClass.compact), (CGSize(width: 1024, height: 768), .regular)] {
             for direction in [LayoutDirection.leftToRight, .rightToLeft] {
                 let view = KozmosAdaptiveMapShell(
+                    panelPresentation: sizeClass == .regular ? .side : .auto,
                     controlsTopEnd: {
                         VStack(alignment: .trailing, spacing: 16) {
                             Self.green.frame(width: 160, height: 44)
@@ -446,6 +448,7 @@ final class KozmosMapShellLogoPlaceTests: XCTestCase {
             panelDetent: .constant(test.detent),
             onCollisionInsetsChange: { log.insets["\(name)/insets"] = CGRect(x: $0.left, y: $0.top, width: $0.right, height: $0.bottom - $0.top) },
             attribution: logo ? AnyView(KozmosMapAttribution(credits: Self.credits).background(mark("logo"))) : nil,
+            panelPresentation: test.phone ? .auto : .side,
             controlsBottomStart: {
                 if controls { Color.blue.frame(width: test.corner, height: test.cornerHeight).background(mark("start")).background(OnOffer(id: "\(name)/start available")) }
             },

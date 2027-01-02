@@ -109,6 +109,14 @@ class KozmosAdaptiveMapShellHostedFillTest {
         }
     }
 
+    /** A tablet with the panel asked for beside the map: unasked it is a sheet in the middle (decision 337). */
+    private fun besideTheMap() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
+        presentation = KozmosMapPanelPresentation.Side
+    }
+
+    private var presentation = KozmosMapPanelPresentation.Auto
+
     /** The shell over a red map with [panel] as its panel's content, resting at medium. */
     private fun shell(surface: KozmosSurfaceStyle, dark: Boolean, panel: @Composable () -> Unit): DrawnPixels =
         draw(dark) {
@@ -116,7 +124,8 @@ class KozmosAdaptiveMapShellHostedFillTest {
                 map = { Box(Modifier.fillMaxSize().background(red)) },
                 panel = panel,
                 panelSurface = surface,
-                panelDetent = KozmosMapPanelDetent.Medium
+                panelDetent = KozmosMapPanelDetent.Medium,
+                panelPresentation = presentation
             )
         }
 
@@ -207,7 +216,7 @@ class KozmosAdaptiveMapShellHostedFillTest {
     /** A side panel can be glass too, and the same block stood in it. */
     @Test
     fun inAGlassSidePanelTheRoutePreviewPaintsNoFillOfItsOwn() {
-        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
+        besideTheMap()
         assertNoFillOfItsOwn("the route preview in a side panel", KozmosSurfaceStyle.Glass, dark = false) { Route(located) }
     }
 

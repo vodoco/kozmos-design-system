@@ -15,6 +15,9 @@ struct KozmosSheetPanCatcher: UIViewRepresentable {
     /// What scrolls inside the sheet's own scroll view: it asks by a point in
     /// this view's space, the sheet's.
     let inner: KozmosPanelInnerScrolls
+    /// What of the map over the middle of the sheet's top edge is the sheet's
+    /// too: the rest of its grip's 44 (GAP-543). None where it has no grip.
+    var reach = CGSize.zero
     /// Whether a drag is the sheet's or the content's and never both. The
     /// bottom sheet's is: it holds what an app puts in it, whose scroll views
     /// it cannot ask to stop while it moves, so each waits for the sheet to
@@ -42,6 +45,7 @@ struct KozmosSheetPanCatcher: UIViewRepresentable {
 
     func updateUIView(_ view: CatcherView, context: Context) {
         context.coordinator.isAlone = isAlone
+        context.coordinator.reach = reach
         context.coordinator.shouldBegin = shouldBegin
         context.coordinator.changed = changed
         context.coordinator.ended = ended
@@ -54,6 +58,7 @@ struct KozmosSheetPanCatcher: UIViewRepresentable {
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var isAlone = false
+        var reach = CGSize.zero
         var shouldBegin: (CGPoint, CGSize) -> Bool = { _, _ in false }
         var changed: (CGFloat) -> Void = { _ in }
         var ended: (CGFloat, CGFloat) -> Void = { _, _ in }
@@ -94,7 +99,8 @@ struct KozmosSheetPanCatcher: UIViewRepresentable {
         func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
             guard let pan = recognizer as? KozmosFingerPan, let catcher, let host else { return false }
             let inSheet = catcher.convert(start ?? pan.location(in: host), from: host)
-            guard catcher.bounds.contains(inSheet) else { return false }
+            let over = CGRect(x: catcher.bounds.midX - reach.width / 2, y: -reach.height, width: reach.width, height: reach.height)
+            guard catcher.bounds.contains(inSheet) || over.contains(inSheet) else { return false }
             return shouldBegin(inSheet, pan.gone(in: catcher))
         }
 

@@ -342,6 +342,8 @@ public struct KozmosManoeuvreCard<Itinerary: View>: View {
         .overlay(alignment: .bottom) { grabBar.padding(.bottom, line) }
         .modifier(KozmosGuidanceSurface(appearance: appearance, surface: surface))
         .kozmosElevation(KozmosShadows.semanticsElevationFloating)
+        // In a map shell's top bar it stands with the sheet.
+        .preference(key: KozmosMapShellTurnKey.self, value: true)
         .accessibilityElement(children: .contain)
         // Keep the card named even when custom itinerary content has no
         // container of its own. Contain, rather than combine, its controls.

@@ -234,6 +234,14 @@ lines.push(
 );
 lines.push("Storybook under Charts.");
 lines.push("");
+lines.push(
+  "`CodeEditor`, a small editor for JSON, is not in it either. It is on the web",
+);
+lines.push(
+  "alone, in `@kozmos-ds/code-editor` (`KozmosCodeEditor` from its `./vue`), on npm",
+);
+lines.push("from Kozmos 0.22.0. Its page is in Storybook under Core, Inputs.");
+lines.push("");
 lines.push(`## Components (${directories.length})`);
 lines.push("");
 lines.push(

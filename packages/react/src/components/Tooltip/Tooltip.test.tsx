@@ -55,6 +55,9 @@ describe("Tooltip", () => {
     expect(tip).toHaveClass("-translate-y-px", "fill-popover");
     expect(tip).toHaveAttribute("width", "8");
     expect(tip).toHaveAttribute("height", "4");
+    // The body's line goes on round it (GAP-665).
+    expect(tip?.querySelectorAll("polygon")).toHaveLength(2);
+    expect(tip?.querySelector("polygon")).toHaveClass("kozmos-arrow-edge");
   });
 
   it("draws the inverse tone and its arrow from the inverse roles, and leaves the default the popover (decision 192)", () => {
@@ -85,6 +88,8 @@ describe("Tooltip", () => {
       "fill-inverse",
     );
     expect(inverse?.querySelector("svg")).not.toHaveClass("fill-popover");
+    // Its body has no line of another colour, so neither has its arrow.
+    expect(inverse?.querySelectorAll("svg polygon")).toHaveLength(1);
     unmount();
 
     render(

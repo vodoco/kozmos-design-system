@@ -1,0 +1,13 @@
+#root {
+  display: grid;
+  gap: 24px;
+  box-sizing: border-box;
+  width: var(--width, 560px);
+  padding: 16px;
+  background: var(--primitives-colors-background-0);
+  color: var(--primitives-colors-foreground-0);
+  font-family: Inter, system-ui, sans-serif;
+}
+#root > section {
+  min-width: 0;
+}

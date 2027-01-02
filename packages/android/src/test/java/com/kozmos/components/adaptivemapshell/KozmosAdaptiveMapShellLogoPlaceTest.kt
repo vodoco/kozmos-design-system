@@ -95,11 +95,10 @@ class KozmosAdaptiveMapShellLogoPlaceTest {
         val detent: KozmosMapPanelDetent = KozmosMapPanelDetent.Medium,
         val corner: Int = 44,
         val cornerHeight: Int = 44,
-        val direction: LayoutDirection = LayoutDirection.Ltr
-    ) {
-        /** The bottom-sheet layout, a phone's; else beside a side panel. */
-        val phone get() = width < 600
-    }
+        val direction: LayoutDirection = LayoutDirection.Ltr,
+        /** With the panel asked for beside the map; else it is a sheet. */
+        val beside: Boolean = false
+    )
 
     private val phones = listOf(320, 360, 390, 430).flatMap { width ->
         listOf(KozmosMapPanelDetent.Collapsed, KozmosMapPanelDetent.Medium, KozmosMapPanelDetent.Large).flatMap { detent ->
@@ -110,6 +109,8 @@ class KozmosAdaptiveMapShellLogoPlaceTest {
     private val tablets = listOf(744 to 1133, 1024 to 768, 1194 to 834).flatMap { (width, height) ->
         listOf(44 to 44, 200 to 44, 360 to 48, 60 to 140).map { (corner, tall) -> Case(width, height, corner = corner, cornerHeight = tall) }
     } + Case(1024, 768, corner = 360, direction = LayoutDirection.Rtl)
+
+    private val sidePanels = tablets.map { it.copy(beside = true) }
 
     private val credits = listOf(
         KozmosMapAttributionCredit("indoor", "© Pointr indoor maps", "https://example.com/indoor"),
@@ -140,6 +141,7 @@ class KozmosAdaptiveMapShellLogoPlaceTest {
             panel = { Box(Modifier.fillMaxWidth().height(200.dp)) },
             panelLabel = "$shell/panel",
             panelDetent = case.detent,
+            panelPresentation = if (case.beside) KozmosMapPanelPresentation.Side else KozmosMapPanelPresentation.Auto,
             onCollisionInsetsChange = { insets[shell] = it }
         )
     }
@@ -184,16 +186,19 @@ class KozmosAdaptiveMapShellLogoPlaceTest {
     /** On a phone: one box alone and with every control and a status, at every width and detent. */
     @Test fun onAPhoneTheLogoKeepsItsPlaceWithControlsAndAStatus() = theLogoKeepsItsPlace(phones)
 
+    /** On a tablet it is on the sheet, as on a phone (decision 349). */
+    @Test fun onATabletTheLogoKeepsItsPlaceWithControlsAndAStatus() = theLogoKeepsItsPlace(tablets)
+
     /** Beside a side panel, where the credits show under it: the same. */
-    @Test fun besideASidePanelTheCreditsKeepTheirPlaceWithControlsAndAStatus() = theLogoKeepsItsPlace(tablets)
+    @Test fun besideASidePanelTheCreditsKeepTheirPlaceWithControlsAndAStatus() = theLogoKeepsItsPlace(sidePanels)
 
     private fun theLogoKeepsItsPlace(cases: List<Case>) = forEach(cases) { case, _, frame ->
         val map = frame("both/map")
         val among = seen["both/logo"]
         assertSame(seen["alone/logo"], among, "$case: the logo moved for the controls and the status")
         assertEquals("$case: the logo is off the map's centre", map.center.x, among!!.center.x, 0.5f)
-        val edge = if (case.phone) frame("both/panel").top else map.bottom
-        assertEquals("$case: the logo is not 16 above the ${if (case.phone) "sheet" else "map's edge"}", edge - 16f, among.bottom, 0.5f)
+        val edge = if (case.beside) map.bottom else frame("both/panel").top
+        assertEquals("$case: the logo is not 16 above the ${if (case.beside) "map's edge" else "sheet"}", edge - 16f, among.bottom, 0.5f)
     }
 
     // Every control keeps its place
@@ -205,8 +210,8 @@ class KozmosAdaptiveMapShellLogoPlaceTest {
      * sheet's own edge differs: left out.
      */
     @Test fun everyControlStandsWhereItDoesWithNoLogo() =
-        forEach(phones.filter { it.detent != KozmosMapPanelDetent.Large } + tablets) { case, names, frame ->
-            if (case.phone) assertEquals("$case: the sheets differ, so nothing here compares", frame("none/panel").top, frame("both/panel").top, 0.5f)
+        forEach(phones.filter { it.detent != KozmosMapPanelDetent.Large } + tablets + sidePanels) { case, names, frame ->
+            if (!case.beside) assertEquals("$case: the sheets differ, so nothing here compares", frame("none/panel").top, frame("both/panel").top, 0.5f)
             for (id in listOf("top start", "top end", "column", "start", "end", "status")) {
                 assertSame(seen["none/$id"], seen["both/$id"], "$case: the logo moved the $id")
                 assertTrue("$case: the $id is not on offer: $names", "both/$id" in names && "none/$id" in names)
@@ -431,7 +436,7 @@ class KozmosAdaptiveMapShellLogoPlaceTest {
     // The camera
 
     /** The camera is padded for the logo where it stands: the same with a status and with corners that meet it as with neither. */
-    @Test fun theCameraIsPaddedForTheLogoAloneWhateverIsOverIt() = forEach(phones + tablets) { case, _, frame ->
+    @Test fun theCameraIsPaddedForTheLogoAloneWhateverIsOverIt() = forEach(phones + tablets + sidePanels) { case, _, frame ->
         assertEquals("$case: what is over the logo moved the camera", insets.getValue("alone").bottom, insets.getValue("both").bottom, 0.5)
         assertEquals("$case: the camera is not padded to the logo's top", (frame("both/map").bottom - seen.getValue("both/logo").top).toDouble(), insets.getValue("both").bottom, 0.5)
     }
@@ -645,9 +650,11 @@ class KozmosAdaptiveMapShellLogoPlaceTest {
         val column = part("column", 44, 88)
         val panel: @Composable () -> Unit = { Box(Modifier.fillMaxWidth().height(200.dp)) }
         val modifier = Modifier.requiredSize(width.dp, 700.dp)
-        if (end) KozmosAdaptiveMapShell(map = {}, modifier = modifier, controls = column, panel = panel,
+        // Beside a tablet's map only where it is asked for (decision 337).
+        val presentation = if (width >= 600) KozmosMapPanelPresentation.Side else KozmosMapPanelPresentation.Auto
+        if (end) KozmosAdaptiveMapShell(map = {}, modifier = modifier, controls = column, panel = panel, panelPresentation = presentation,
             panelPlacement = KozmosMapPanelPlacement.End, onCollisionInsetsChange = { insets["shell"] = it })
-        else KozmosAdaptiveMapShell(map = {}, modifier = modifier, controls = column, panel = panel,
+        else KozmosAdaptiveMapShell(map = {}, modifier = modifier, controls = column, panel = panel, panelPresentation = presentation,
             onCollisionInsetsChange = { insets["shell"] = it })
     }
 

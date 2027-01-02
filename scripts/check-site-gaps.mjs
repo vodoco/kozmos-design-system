@@ -606,6 +606,11 @@ async function gap74(page, mode, theme) {
         pixel,
         fill: s.backgroundColor,
         edge: s.borderTopColor,
+        line: (({ fill } = {}) => fill)(
+          [...tail.querySelectorAll(".kozmos-arrow-edge")].map((part) =>
+            getComputedStyle(part),
+          )[0],
+        ),
       };
     }, side);
     expect(join !== null, `${where}: no tail drawn`);
@@ -617,6 +622,10 @@ async function gap74(page, mode, theme) {
     expect(
       join.into >= join.border - 0.01,
       `${where}: the tail reaches ${join.into.toFixed(2)}px into the body; expected the body's ${join.border}px border, so the two join`,
+    );
+    expect(
+      join.line === join.edge,
+      `${where}: the line round the tail is ${join.line}; expected the body's ${join.edge} (GAP-665)`,
     );
     const [fill, edge] = await page.evaluate(channelsInPage, [
       join.fill,

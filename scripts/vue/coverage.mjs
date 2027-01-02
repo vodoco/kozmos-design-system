@@ -2114,6 +2114,32 @@ export const VUE_STORIES = {
   "vue-sdk-map-controls-adaptivemapshell--glass-sheet-with-place-details": {
     interaction: "map-shell",
   },
+  // The code editor, a package of its own (packages/code-editor).
+  "vue-core-inputs-codeeditor--default": {
+    interaction: "controls-in-order",
+  },
+  "vue-core-inputs-codeeditor--with-an-error": {
+    interaction: "controls-in-order",
+  },
+  "vue-core-inputs-codeeditor--read-only": {
+    interaction: "controls-in-order",
+  },
+  "vue-core-inputs-codeeditor--disabled": {
+    interaction: null,
+    exempt: {
+      interactions:
+        "Disabled, neither the field nor its buttons take the focus or a press, as packages/code-editor/e2e/keys.spec.ts proves, so there is no interaction; axe scans it",
+    },
+  },
+  "vue-core-inputs-codeeditor--with-status": {
+    interaction: "controls-in-order",
+  },
+  "vue-core-inputs-codeeditor--long": {
+    interaction: "controls-in-order",
+  },
+  "vue-core-inputs-codeeditor--empty": {
+    interaction: "controls-in-order",
+  },
   // The charts, a package of its own (packages/charts).
   "vue-charts-barchart--default": { interaction: "chart-read" },
   "vue-charts-barchart--parts": { interaction: "chart-read" },

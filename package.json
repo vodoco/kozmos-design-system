@@ -41,6 +41,7 @@
     "test:browser-compatibility": "node scripts/check-browser-compatibility.mjs",
     "test:field-styles": "node scripts/check-field-styles.mjs && node scripts/check-color-swatch.mjs && node scripts/check-field-actions.mjs && node scripts/check-chip-shrink.mjs",
     "test:charts": "pnpm --filter @kozmos-ds/charts test:browser",
+    "test:code-editor": "pnpm --filter @kozmos-ds/code-editor test:browser",
     "test:control-props": "node scripts/check-control-props.mjs",
     "test:owned-css": "node scripts/check-owned-css.mjs && node scripts/check-result-presentation.mjs && node scripts/check-result-groups.mjs && node scripts/check-quiet-hover.mjs && node scripts/check-site-gaps.mjs && node scripts/check-dashboard-css.mjs",
     "test:host-elements": "node --test scripts/lib/story-markup.test.mjs && node scripts/check-host-elements.mjs",

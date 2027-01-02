@@ -16,6 +16,7 @@ import app.cash.paparazzi.DeviceConfig
 import com.kozmos.components.ReadSemantics
 import com.kozmos.components.adaptivemapshell.KozmosAdaptiveMapShell
 import com.kozmos.components.adaptivemapshell.KozmosMapPanelDetent
+import com.kozmos.components.adaptivemapshell.KozmosMapPanelPresentation
 import com.kozmos.components.adaptivemapshell.LocalKozmosPanelSurface
 import com.kozmos.components.readSemantics
 import com.kozmos.components.routesummary.KozmosRoutePresentation
@@ -108,7 +109,9 @@ class KozmosRouteSummaryPresentationTest {
                     map = { Box(Modifier.fillMaxSize()) },
                     panel = { Box(Modifier.fillMaxWidth().height(44.dp)) },
                     panelHeader = { Summary(presentation) },
-                    panelDetent = KozmosMapPanelDetent.Medium
+                    panelDetent = KozmosMapPanelDetent.Medium,
+                    // Beside a tablet's map only where it is asked for (decision 337).
+                    panelPresentation = if (side) KozmosMapPanelPresentation.Side else KozmosMapPanelPresentation.Auto
                 )
             }
         }

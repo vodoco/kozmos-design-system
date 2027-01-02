@@ -18,7 +18,11 @@ import com.kozmos.contracts.KozmosMapCollisionInsets
 
 /** Where the shell puts its panel, React's `panelPresentation`. */
 enum class KozmosMapPanelPresentation {
-    /** Beside the map from 600dp wide, and a sheet at its bottom on anything narrower. */
+    /**
+     * A sheet, on a phone and on a tablet: across an upright phone, at the
+     * side of one on its side, and in the middle of a tablet (decisions 336
+     * and 337). Either side of a hinge the panel has a region of its own.
+     */
     Auto,
 
     /** A sheet at the bottom, however wide the map is. */
@@ -38,13 +42,19 @@ data class KozmosAdaptiveMapLayout(
     val mapBounds: DpRect,
     /** The panel's box: null with no panel, or with no room for it. */
     val panelBounds: DpRect?,
-    val presentation: Presentation
+    val presentation: Presentation,
+    /**
+     * The kind of screen the shell is on: read it to choose what the map
+     * holds. Left out of a value an app makes itself, it is what the map's own
+     * box would be.
+     */
+    val screen: KozmosMapScreen = kozmosMapScreen(mapBounds.width, mapBounds.height)
 ) {
     enum class Presentation {
-        /** A sheet over the map's bottom. */
+        /** A sheet over the map's bottom, whatever its width. */
         Bottom,
 
-        /** A panel over the map's side. */
+        /** A panel over the map's side, or a tablet's map with no panel. */
         Side,
 
         /** The map and the panel in a usable region each. */
@@ -57,9 +67,6 @@ internal data class KozmosMapRegions(val map: DpRect, val panel: DpRect?, val be
     /** No region can be used: nothing is drawn. */
     val none: Boolean get() = map.width <= 0.dp || map.height <= 0.dp
 }
-
-/** A panel stands beside a map this wide unless told otherwise. */
-private val SidePanelFrom = 600.dp
 
 /** The least a map or a panel is apart from the other in. */
 private val LeastWidth = 240.dp
@@ -109,12 +116,16 @@ internal fun kozmosMapRegions(
         }
         return if (swap) KozmosMapRegions(other, map, beside = true) else KozmosMapRegions(map, other, beside = true)
     }
-    return KozmosMapRegions(map, null, presentation.beside(map.width))
+    return KozmosMapRegions(map, null, presentation.beside(kozmosMapScreen(width, height), map, hasPanel))
 }
 
-/** Whether a panel stands beside a map [width] wide. */
-internal fun KozmosMapPanelPresentation.beside(width: Dp): Boolean = when (this) {
-    KozmosMapPanelPresentation.Auto -> width >= SidePanelFrom
+/**
+ * Whether the panel stands beside [map], on such a [screen]. Only where it is
+ * asked for: a tablet's map with no panel has no sheet over its foot, and says
+ * so, which is where its written credits are.
+ */
+internal fun KozmosMapPanelPresentation.beside(screen: KozmosMapScreen, map: DpRect, hasPanel: Boolean): Boolean = when (this) {
+    KozmosMapPanelPresentation.Auto -> screen == KozmosMapScreen.Tablet && !hasPanel && map.width >= 720.dp && map.height >= 160.dp
     KozmosMapPanelPresentation.Bottom -> false
     KozmosMapPanelPresentation.Side -> true
 }

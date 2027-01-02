@@ -76,8 +76,9 @@ final class KozmosPlacesInPanelTests: XCTestCase {
     private static let map = Color(.sRGB, red: 0, green: 0.8, blue: 0, opacity: 1)
 
     @MainActor private static func shell(_ detent: KozmosMapPanelDetent = .content, detents: [KozmosMapPanelDetent] = [.content, .large], attribution: AnyView? = nil,
-                                         topBar: AnyView? = nil, @ViewBuilder panel: @escaping () -> some View) -> some View {
-        KozmosAdaptiveMapShell(panelDetent: .constant(detent), panelDetents: detents, attribution: attribution, map: { map }, mapStatusContent: { EmptyView() }, controls: { EmptyView() }, topBar: { topBar }, panel: panel)
+                                         topBar: AnyView? = nil, beside: Bool = false, @ViewBuilder panel: @escaping () -> some View) -> some View {
+        KozmosAdaptiveMapShell(panelDetent: .constant(detent), panelDetents: detents, attribution: attribution, panelPresentation: beside ? .side : .auto,
+                               map: { map }, mapStatusContent: { EmptyView() }, controls: { EmptyView() }, topBar: { topBar }, panel: panel)
     }
 
     private static func place(_ quick: [KozmosPOIAction] = [.favourite, .bookmark], name: String = "Harbour Coffee") -> KozmosPOIPresentation {
@@ -112,7 +113,7 @@ final class KozmosPlacesInPanelTests: XCTestCase {
                 for direction in [LayoutDirection.leftToRight, .rightToLeft] {
                     for scheme in [ColorScheme.light, .dark] {
                         let name = "\(part), \(state), \(direction), \(scheme)"
-                        let drawn = Hosted(Self.shell { view }, size: size, direction: direction, scheme: scheme)
+                        let drawn = Hosted(Self.shell(beside: size == Self.tablet) { view }, size: size, direction: direction, scheme: scheme)
                         defer { drawn.close() }
                         try await drawn.settle()
                         let panel = try drawn.panel(through: size == Self.phone || direction == .leftToRight ? 60 : size.width - 60), words = try drawn.text(title)
@@ -327,7 +328,7 @@ final class KozmosPlacesInPanelTests: XCTestCase {
             XCTAssertEqual(top.minX, try measure("start", "AdaptiveMapShell top bar", "rest"), accuracy: 0.6)
             XCTAssertEqual(390 - top.maxX, try measure("end", "AdaptiveMapShell top bar", "rest"), accuracy: 0.6)
 
-            let side = Hosted(Self.shell { Color.white.frame(height: 200) }, size: Self.tablet, direction: direction)
+            let side = Hosted(Self.shell(beside: true) { Color.white.frame(height: 200) }, size: Self.tablet, direction: direction)
             defer { side.close() }
             try await side.settle()
             let panel = try side.panel(through: direction == .leftToRight ? 60 : 940)

@@ -21,13 +21,10 @@ the Information panel, which the map's Information button opens: pass them to Ma
 `content.credits`, as
 [Phone information](?path=/story/examples-map-browse-flow--phone-information) does. The
 AdaptiveMapShell round it tells it: the logo stands alone wherever the shell's panel is a sheet, on
-every platform, and on the web on any phone, with a panel or none, where
+every platform, and on any phone, with a panel or none, where
 the shell's `screen` is `"phone"` (AdaptiveMapShell, What screen the map is on). On a wider
 screen, beside a side panel, an unset `showCredits` shows the credits, and `showCredits={false}`
-turns them off. SwiftUI and Compose go by the panel alone, and each lays out a side panel by its own
-measure: SwiftUI's in a regular horizontal size class, Compose's from 600dp. So there a phone on its
-side shows its credits where the panel stands beside the map: in Compose, and in SwiftUI on the
-largest iPhones. Outside a shell, SwiftUI takes a compact horizontal
+turns them off. SwiftUI and Compose go by their shell's `screen` and panel as the web does. Outside a shell, SwiftUI takes a compact horizontal
 size class for a phone, and Compose a window under 600dp wide; on the web, outside a shell, an unset
 `showCredits` shows them. `showCredits` is unset by default everywhere: `nil` in SwiftUI, `null`
 in Compose.

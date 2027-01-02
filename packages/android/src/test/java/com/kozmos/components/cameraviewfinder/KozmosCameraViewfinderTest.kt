@@ -75,6 +75,18 @@ class KozmosCameraViewfinderTest {
         assertTrue("16 over the card: $less", small.boxOf(small.words(HINT)).top - 16 - less.bottom - 3 >= 15.5f)
     }
 
+    @Test fun onAPhoneOnItsSideTheShutterStandsUnderTheCardBesideTheSquare() {
+        val drawn = film(740, 360)
+        val (square, shutter, title) = listOf(drawn.named(FRAME), drawn.named(TAKE), drawn.boxOf(drawn.words("Photo of the beacon")))
+        val hint = drawn.boxOf(drawn.words(HINT))
+        assertEquals("as tall as there is room for: $square", 310f, square.width, 0.5f)
+        assertEquals("$square", 180f, square.center.y, 1f)
+        assertEquals("the shutter in the middle of its column of 180", 740f - 16 - 90, shutter.center.x, 1f)
+        assertTrue("under the card: $hint, $shutter", shutter.top >= hint.bottom + 15.5f)
+        assertTrue("the title is clear of the square: $title, $square", title.right <= square.left - 3 - 15.5f)
+        assertTrue("all of it is in the window: $shutter", hint.top >= 16f && shutter.bottom <= 344f)
+    }
+
     @Test fun theShutterIs72AWhiteRingOf4RoundAWhiteDiscOf56WithItsWordsUnderIt() {
         val drawn = film()
         val shutter = drawn.named(TAKE)

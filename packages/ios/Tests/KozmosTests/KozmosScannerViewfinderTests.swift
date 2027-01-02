@@ -11,10 +11,10 @@ final class KozmosScannerViewfinderTests: XCTestCase {
     private static let phone = CGSize(width: 390, height: 844)
     private static let wall = Color(red: 0, green: 0, blue: 1)
 
-    private func scanner(detected: Bool = false, frameLabel: String? = "Hold the code inside the square",
+    private func scanner(title: String = "Scan a code", detected: Bool = false, frameLabel: String? = "Hold the code inside the square",
                          hint: String = "Point the camera at the code on the wall.", level: KozmosHeadingLevel = .h1,
                          onClose: @escaping () -> Void = {}) -> KozmosScannerViewfinder<Color, KozmosButton> {
-        KozmosScannerViewfinder(title: "Scan a code", titleLevel: level, closeLabel: "Close the scanner", frameLabel: frameLabel,
+        KozmosScannerViewfinder(title: title, titleLevel: level, closeLabel: "Close the scanner", frameLabel: frameLabel,
                                 hint: hint, detected: detected, onClose: onClose) {
             Self.wall
         } action: {
@@ -51,6 +51,25 @@ final class KozmosScannerViewfinderTests: XCTestCase {
                     XCTAssertGreaterThan(pixels.count(in: corner, where: Self.dimmed), 500, "\(name): not dimmed at \(corner.origin)")
                 }
             }
+        }
+    }
+
+    /// On a phone on its side the square keeps its size in the middle, with the
+    /// close at its start and the card at its end (GAP-655).
+    @MainActor func testOnAPhonesSideTheCardStandsBesideTheSquare() async throws {
+        let size = CGSize(width: 740, height: 360)
+        for direction in [LayoutDirection.leftToRight, .rightToLeft] {
+            let pixels = try await draw(scanner(), size: size, direction), name = "\(direction)"
+            let hole = try XCTUnwrap(pixels.boundingBox(in: CGRect(origin: .zero, size: size), where: Self.clear), "\(name): nothing is clear")
+            XCTAssertEqual(hole.width, 250, accuracy: 0.7, name)
+            XCTAssertEqual(hole.midX, 370, accuracy: 0.7, name)
+            XCTAssertEqual(hole.midY, 180, accuracy: 0.7, name)
+            // The card: 210 wide, 16 from the box's end, its middle the square's. Its edge, 1 of it, is no white.
+            let end = direction == .leftToRight ? CGRect(x: 502, y: 0, width: 238, height: 360) : CGRect(x: 0, y: 0, width: 238, height: 360)
+            let card = try XCTUnwrap(pixels.boundingBox(in: end, where: Self.white), "\(name): no card")
+            XCTAssertEqual(card.width + 2, 210, accuracy: 0.7, name)
+            XCTAssertEqual(direction == .leftToRight ? 740 - card.maxX : card.minX, 17, accuracy: 0.7, name)
+            XCTAssertEqual(card.midY, 180, accuracy: 1, name)
         }
     }
 
@@ -110,6 +129,23 @@ final class KozmosScannerViewfinderTests: XCTestCase {
             XCTAssertEqual(frames.count, 5)
             for (above, below) in zip(frames.dropFirst(), frames.dropFirst(2)) { XCTAssertLessThanOrEqual(above.maxY, below.minY + 0.5, "two parts meet: \(frames)") }
         }
+    }
+
+    /// A title of two lines is taller than the close, which stays where it
+    /// is beside a title of one: in its corner, not in the lines' middle.
+    @MainActor func testATitleOfTwoLinesLeavesTheCloseInItsCorner() async throws {
+        var closes: [CGRect] = [], titles: [CGRect] = []
+        for title in ["Scan a code", "Scan the code on the wall beside the lift"] {
+            try await inspectAccessibility(scanner(title: title).chrome.column(room: 536).frame(width: 288)) { window in
+                let frames = accessibilityElements(window).map(\.accessibilityFrame)
+                XCTAssertEqual(frames.count, 5)
+                closes.append(frames[0])
+                titles.append(frames[1])
+            }
+        }
+        XCTAssertGreaterThan(titles[1].height, titles[0].height + 20, "one line: \(titles)")
+        XCTAssertEqual(closes[1].minY, closes[0].minY, accuracy: 0.5, "\(closes), \(titles)")
+        XCTAssertEqual(titles[0].midY, closes[0].midY, accuracy: 0.5, "one line stands in the close's middle: \(closes), \(titles)")
     }
 
     /// Close, the title as a heading, the square by its name, the hint and the
