@@ -18,6 +18,7 @@ import app.cash.paparazzi.Paparazzi
 import com.kozmos.components.CROSS_PLATFORM_MAX_PERCENT_DIFFERENCE
 import com.kozmos.components.adaptivemapshell.KozmosAdaptiveMapShell
 import com.kozmos.components.adaptivemapshell.KozmosMapPanelDetent
+import com.kozmos.components.adaptivemapshell.KozmosMapPanelPresentation
 import com.kozmos.components.aiinputbar.KozmosAIInputBar
 import com.kozmos.components.aimessage.KozmosAIMessage
 import com.kozmos.components.aimessagelist.KozmosAIMessageList
@@ -77,19 +78,20 @@ class KozmosAICompanionPanelPaparazziTest {
 
     @Test fun fillingTheShellsSidePanel() {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
-        shell(KozmosMapPanelDetent.Medium)
+        shell(KozmosMapPanelDetent.Medium, KozmosMapPanelPresentation.Side)
     }
 
     @Test fun fillingTheShellsSheet() = shell(KozmosMapPanelDetent.Medium)
 
-    private fun shell(detent: KozmosMapPanelDetent) {
+    private fun shell(detent: KozmosMapPanelDetent, presentation: KozmosMapPanelPresentation = KozmosMapPanelPresentation.Auto) {
         paparazzi.snapshot {
             CompositionLocalProvider(LocalKozmosUseDarkTokens provides false) {
                 KozmosMaterialTheme {
                     KozmosAdaptiveMapShell(
                         map = { Box(Modifier.fillMaxSize().background(KozmosThemeTokens.primitivesColorsBackground100)) },
                         panel = { Conversation() },
-                        panelDetent = detent
+                        panelDetent = detent,
+                        panelPresentation = presentation
                     )
                 }
             }

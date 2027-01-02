@@ -163,6 +163,7 @@ class BottomControlsTest {
                         KozmosAdaptiveMapShell(
                             modifier = Modifier.size(1000.dp, 600.dp), map = {},
                             panelPlacement = KozmosMapPanelPlacement.Start,
+                            panelPresentation = KozmosMapPanelPresentation.Side,
                             controlsBottomStart = { Box(Modifier.size(100.dp, 44.dp).semantics { contentDescription = "start" }) },
                             controlsBottomEnd = { Box(Modifier.size(60.dp, 140.dp).semantics { contentDescription = "end" }) },
                             panel = { Box(Modifier.size(300.dp, contentHeight.dp)) }
@@ -211,7 +212,8 @@ class BottomControlsTest {
                     KozmosAdaptiveMapShell(
                         modifier = Modifier.size(1000.dp, 600.dp), map = {},
                         attribution = { Box(Modifier.size(280.dp, 64.dp).semantics { contentDescription = "credits" }) },
-                        panel = { Box(Modifier.size(300.dp, 900.dp)) }
+                        panel = { Box(Modifier.size(300.dp, 900.dp)) },
+                        panelPresentation = KozmosMapPanelPresentation.Side
                     )
                 }
             }
@@ -288,17 +290,17 @@ class BottomControlsTest {
         assertTrue("bar $barHeight, credits $showCredits, brand $showBrand:\n" + failures.joinToString("\n"), failures.isEmpty())
     }
 
-    // Decision 246, one rule on every platform: a phone is the shell's bottom-sheet layout. Beside a
-    // side panel, a tablet's (600dp wide and more), the credits show by default, as on the web, and
-    // with too little room the brand gives way first and the credits keep their full height
-    // (decision 58). A phone in landscape, 851dp wide, is the side-panel layout too.
+    // Decision 246, one rule on every platform: on a tablet the credits show by default beside a side
+    // panel, as on the web, and with too little room the brand gives way first and the credits keep
+    // their full height (decision 58). A phone draws the logo alone, either way up and wherever its
+    // panel is (decision 349): on its side, 851dp wide, too.
     @Test fun besideASidePanelTheCreditsShowByDefault() = sidePanelAttribution(app.cash.paparazzi.DeviceConfig.PIXEL_C, 100, logoShown = true)
     @Test fun besideASidePanelTheBrandGivesWayFirst() = sidePanelAttribution(app.cash.paparazzi.DeviceConfig.PIXEL_C, 440, logoShown = false)
-    @Test fun aLandscapePhoneIsTheSidePanelLayout() = sidePanelAttribution(
+    @Test fun aPhoneOnItsSideDrawsTheLogoAlone() = sidePanelAttribution(
         app.cash.paparazzi.DeviceConfig.PIXEL_5.copy(
             screenWidth = 2340, screenHeight = 1080, orientation = com.android.resources.ScreenOrientation.LANDSCAPE
-        ), 40, logoShown = true, fill = true)
-    private fun sidePanelAttribution(device: app.cash.paparazzi.DeviceConfig, barHeight: Int, logoShown: Boolean, fill: Boolean = false) {
+        ), 40, logoShown = true, fill = true, creditsShown = false)
+    private fun sidePanelAttribution(device: app.cash.paparazzi.DeviceConfig, barHeight: Int, logoShown: Boolean, fill: Boolean = false, creditsShown: Boolean = true) {
         paparazzi.unsafeUpdateConfig(deviceConfig = device)
         val tree = paparazzi.readSettledSemantics {
             KozmosMaterialTheme {
@@ -309,7 +311,8 @@ class BottomControlsTest {
                         KozmosMapAttribution(credits = listOf(KozmosMapAttributionCredit("a", "Indoor contributors")))
                     },
                     panel = { Box(Modifier.size(300.dp, 120.dp)) },
-                    panelDetent = KozmosMapPanelDetent.Collapsed
+                    panelDetent = KozmosMapPanelDetent.Collapsed,
+                    panelPresentation = KozmosMapPanelPresentation.Side
                 )
             }
         }
@@ -319,7 +322,7 @@ class BottomControlsTest {
         expect(logo.isNotEmpty() == logoShown, "logo shown ${logo.isNotEmpty()}, expected $logoShown: ${tree.names()}")
         // The copy the shell measures while the brand has given way is never placed.
         val credit = tree.unmerged.filter { it.placed && "Indoor contributors" in it.texts }
-        expect(credit.isNotEmpty(), "the credits show beside a side panel: ${tree.names()}")
+        expect(credit.isNotEmpty() == creditsShown, "the credits beside a side panel, expected $creditsShown: ${tree.names()}")
         for (node in credit) expect(node.frame.height - node.bounds.height < 1f, "the credits are cut, ${node.bounds} of ${node.frame}")
         val scrolls = tree.unmerged.filter { it.scrollBy != null && it.horizontalScroll == null }
         expect(scrolls.isEmpty(), "a vertical scroll region at ${scrolls.map { it.frame }}")

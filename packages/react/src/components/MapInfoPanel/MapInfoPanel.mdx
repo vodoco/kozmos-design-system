@@ -79,8 +79,8 @@ moves as Info opens or closes, and at least 216 units of the map, with the way b
 it. It covers what the map has at that end, its controls for one, until it closes. On a kiosk, in the
 `kiosk` density, the map beside it is dimmed and a press there closes it. Below 600 it is
 full-screen, **not a right-hand drawer or a bottom-sheet detent**, and so it is when the viewport is
-narrower than that threshold, which grows with the 24rem pane when the text does. SwiftUI and Compose
-keep a pane beside the map, for a host of 1104 or more. A compact embedded web map opens Info across the browser viewport.
+narrower than that threshold, which grows with the 24rem pane when the text does. Compose opens the same
+pane over the map from 600dp; SwiftUI keeps one beside the map, for a host of 1104 or more. A compact embedded web map opens Info across the browser viewport.
 On iOS the host uses fullScreenCover; Android uses a full-width system Dialog with system
 bar insets. Native platforms use device/app locale; there is no language selector here.
 
@@ -94,18 +94,18 @@ The trigger is hidden while Info is open and when available=false. Callers own o
 temporarily hiding availability does not discard that state. FAQ state is kept by the wrapper
 across presentation changes; standalone panels can own or receive controlled disclosure state.
 
-The map child stays mounted, and on the web keeps its size. Beside a pane, in SwiftUI and Compose, it is
+The map child stays mounted, and on the web and in Compose keeps its size. Beside a pane, in SwiftUI, it is
 resized: its renderer must observe its container's size (as it already must for AdaptiveMapShell) rather
 than recreate the SDK, and the nested shell computes camera padding in the space it is left, so do **not**
-add the Info width a second time. On the web the shell's camera padding does not count Info. No SDK state, query, POI, route, floor or locale is cleared.
+add the Info width a second time. On the web and in Compose the shell's camera padding does not count Info. No SDK state, query, POI, route, floor or locale is cleared.
 MapInfo owns the 48-unit Info control, and `triggerPlacement` says where it stands. Unset, or
 `"overlay"`, it is over the map's top end, 16 from its edges, on whatever map is inside: do not put a
 second floating stack there, where the shell's `controls` column starts too. With `"shell"` the
 AdaptiveMapShell inside draws it last in its own top end corner, under what `controlsTopEnd` holds, so
 Exit building stands above it on a wide map, the `controls` column starts under both, and none covers
 another. It needs that shell: any other map draws no button for it. While the information is open the
-button is unseen and keeps its place, so nothing round it moves. On the web; in SwiftUI and Compose
-the control is always over the map.
+button is unseen and keeps its place, so nothing round it moves. Compose takes the same two, as
+`KozmosMapInfoTriggerPlacement`; in SwiftUI the control is always over the map.
 
 The entire panel scrolls when necessary, including its close button. Legal/version content
 rests at the bottom when content is short and follows the content when it is long. It is

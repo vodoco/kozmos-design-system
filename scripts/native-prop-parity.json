@@ -2841,14 +2841,6 @@
       "why": "SwiftUI's MapInfo draws its button over the map's top end alone: it cannot stand in KozmosAdaptiveMapShell's own corner, under Exit building."
     },
     {
-      "part": "MapInfo",
-      "prop": "triggerPlacement",
-      "platform": "android",
-      "kind": "gap",
-      "row": "GAP-557",
-      "why": "Compose's MapInfo draws its button over the map's top end alone: it cannot stand in KozmosAdaptiveMapShell's own corner, under Exit building."
-    },
-    {
       "part": "MapInfoPanel",
       "prop": "extra",
       "platform": ["ios", "android"],

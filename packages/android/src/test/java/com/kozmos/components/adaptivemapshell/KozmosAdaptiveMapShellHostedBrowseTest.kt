@@ -65,7 +65,7 @@ class KozmosAdaptiveMapShellHostedBrowseTest {
     }
 
     @Test fun genericSidePanelKeepsTopAndHeaderGapsInBothDirections() {
-        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
+        besideTheMap()
         for (direction in listOf(LayoutDirection.Ltr, LayoutDirection.Rtl)) {
             for (hasHeader in listOf(false, true)) {
                 val tree = read(direction = direction,
@@ -103,6 +103,14 @@ class KozmosAdaptiveMapShellHostedBrowseTest {
         )
     }
 
+    /** A tablet with the panel asked for beside the map: unasked it is a sheet in the middle (decision 337). */
+    private fun besideTheMap() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
+        presentation = KozmosMapPanelPresentation.Side
+    }
+
+    private var presentation = KozmosMapPanelPresentation.Auto
+
     private fun read(
         detents: List<KozmosMapPanelDetent> = KozmosDefaultPanelDetents,
         detent: KozmosMapPanelDetent = KozmosMapPanelDetent.Medium,
@@ -118,7 +126,8 @@ class KozmosAdaptiveMapShellHostedBrowseTest {
                     panel = panel,
                     panelHeader = header,
                     panelDetents = detents,
-                    panelDetent = detent
+                    panelDetent = detent,
+                    panelPresentation = presentation
                 )
             }
         }
@@ -224,7 +233,7 @@ class KozmosAdaptiveMapShellHostedBrowseTest {
      */
     @Test
     fun inASidePanelTheSearchFieldSitsAsFarDownAsIn() {
-        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
+        besideTheMap()
         val tree = read()
         tree.assertSidePanel()
         val at = tree.placed(tree.named("Search places").bounds)
@@ -236,7 +245,7 @@ class KozmosAdaptiveMapShellHostedBrowseTest {
     /** Right to left the panel's start is its right edge. */
     @Test
     fun rightToLeftTheSidePanelsSearchFieldSitsAsFarDownAsFromTheRight() {
-        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
+        besideTheMap()
         val tree = read(direction = LayoutDirection.Rtl)
         tree.assertSidePanel()
         val at = tree.placed(tree.named("Search places").bounds, LayoutDirection.Rtl)

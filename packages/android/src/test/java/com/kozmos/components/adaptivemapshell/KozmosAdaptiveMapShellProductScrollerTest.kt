@@ -50,6 +50,14 @@ class KozmosAdaptiveMapShellProductScrollerTest {
         tree.merged.filter { it.words?.startsWith("Result ") == true && it.click != null }
     }
 
+    /** A tablet with the panel asked for beside the map: unasked it is a sheet in the middle (decision 337). */
+    private fun besideTheMap() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
+        presentation = KozmosMapPanelPresentation.Side
+    }
+
+    private var presentation = KozmosMapPanelPresentation.Auto
+
     @Composable
     private fun Shell(count: Int, detents: List<KozmosMapPanelDetent> = KozmosDefaultPanelDetents, detent: KozmosMapPanelDetent = KozmosMapPanelDetent.Large) {
         val local = LocalDensity.current
@@ -60,7 +68,8 @@ class KozmosAdaptiveMapShellProductScrollerTest {
                 map = { Box(Modifier.fillMaxSize()) },
                 panel = { PanelScrollingResults(items = results(count), selectedPoiId = null, onSelect = {}) },
                 panelDetents = detents,
-                panelDetent = detent
+                panelDetent = detent,
+                panelPresentation = presentation
             )
         }
     }
@@ -85,7 +94,7 @@ class KozmosAdaptiveMapShellProductScrollerTest {
 
     @Test
     fun inASidePanelAProductsScrollerRunsToTheEdgeAndEndsSixteenAboveIt() {
-        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
+        besideTheMap()
         assertScrollsToTheEdge("side panel") { 16f }
     }
 
@@ -104,7 +113,7 @@ class KozmosAdaptiveMapShellProductScrollerTest {
         println("GAP-085 Android, fitted sheet, two results in a product's scroller: the last ends ${"%.2f".format(sheetEnd)}dp above the sheet's edge")
         assertEquals("fitted sheet: the last result ends ${sheetEnd}dp above the edge", 16f + safeBottom, sheetEnd, 0.5f)
 
-        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_C)
+        besideTheMap()
         val side = paparazzi.readSemantics { Shell(count = 2) }
         val sideEnd = (side.named("Map details").frame.deflate(density).bottom - rows(side).maxBy { it.frame.bottom }.frame.bottom) / density
         println("GAP-085 Android, side panel, two results in a product's scroller: the last ends ${"%.2f".format(sideEnd)}dp above the panel's edge")

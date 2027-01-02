@@ -29,7 +29,12 @@ import com.kozmos.components.surface.KozmosCorner
  * under the handle's row, or 16 down, as it did.
  */
 @Stable
-internal class KozmosPanelCorner {
+internal class KozmosPanelCorner(
+    /** The sheet's header has it, above what the panel holds. */
+    val inHeader: Boolean = false,
+    /** In a header, that the handle is drawn beside its button; what the panel holds reads [LocalKozmosPanelClearanceTop]. */
+    val besideHandle: Boolean = false
+) {
     private val claims = mutableStateListOf<KozmosPanelCornerClaim>()
 
     /** Whether a part has it. Read in the shell's measure, so a claim is honoured on its first frame. */
@@ -51,12 +56,18 @@ internal class KozmosPanelCorner {
     }
 }
 
-/** The shell's panel with nothing above its content; null under a panel header, whose corner it is, and outside a shell. */
+/**
+ * The shell's panel with nothing above its content, or the header of a sheet
+ * in a column or in the middle; null under a panel header, whose corner it
+ * is, and outside a shell.
+ */
 internal val LocalKozmosPanelCorner = staticCompositionLocalOf<KozmosPanelCorner?> { null }
 
 /** A part's claim on the corner, kept while it is composed. */
 @Stable
 internal class KozmosPanelCornerClaim(private val corner: KozmosPanelCorner, private val pad: Float) : RememberObserver {
+    val besideHandle: Boolean get() = corner.besideHandle
+
     /**
      * False once the part is found under something of the product's own: then
      * the corner is not its, and it keeps 16. It does not come back while the
@@ -92,7 +103,7 @@ internal class KozmosPanelCornerClaim(private val corner: KozmosPanelCorner, pri
 @Composable
 internal fun kozmosClaimPanelCorner(): KozmosPanelCornerClaim? {
     val corner = LocalKozmosPanelCorner.current ?: return null
-    if (LocalKozmosPanelInsetTop.current <= 0.dp) return null
+    if (!corner.inHeader && LocalKozmosPanelInsetTop.current <= 0.dp) return null
     val pad = with(LocalDensity.current) { KozmosCorner.Pad.toPx() }
     return remember(corner, pad) { KozmosPanelCornerClaim(corner, pad) }
 }

@@ -107,7 +107,9 @@ on its side, holds no language switcher, no written credits under the logo, no E
 search or categories over it (decisions 236, 246 and 298). `MapAttribution` reads the rule by itself; for
 the rest an app draws the part unless `screen` is `phone`: a tablet has a sheet too, with room at both
 sides of it. The same value is on the shell's element as `data-map-screen`. A map whose host shortens it
-for a keyboard is read by the box it then has. SwiftUI and Compose do not report a screen yet.
+for a keyboard is read by the box it then has. Compose reports one too, a `KozmosMapScreen`, `Phone` or
+`Tablet` by the same two sizes, and its shell stands the sheet and the turn by it as here; it knows no
+desktop and no kiosk. SwiftUI does not report a screen yet.
 
 ## Current React policy
 

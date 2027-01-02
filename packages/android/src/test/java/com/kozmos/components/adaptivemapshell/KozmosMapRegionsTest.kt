@@ -24,9 +24,10 @@ class KozmosMapRegionsTest {
     @Test fun withNoneNamedItIsWhatTheStripLeaves() {
         assertEquals(KozmosMapRegions(at(0, 0, 390, 800), null, beside = false), regions(390, 800))
         assertEquals(KozmosMapRegions(at(10, 20, 340, 740), null, beside = false), regions(390, 800, strip = KozmosMapCollisionInsets(20.0, 40.0, 40.0, 10.0)))
-        // By the width that is left, not by the shell's.
-        assertTrue(regions(600, 800).beside)
-        assertTrue(!regions(610, 800, strip = KozmosMapCollisionInsets(left = 20.0)).beside)
+        // A tablet's panel is a sheet too (decision 337). With none its map says so, by the width that is left and not the shell's.
+        assertTrue(!regions(1194, 834).beside)
+        assertTrue(regions(720, 800, panel = false).beside)
+        assertTrue(!regions(730, 800, strip = KozmosMapCollisionInsets(left = 20.0), panel = false).beside)
         // More than there is leaves nothing, and what is no length takes nothing.
         assertTrue(regions(390, 800, strip = KozmosMapCollisionInsets(top = 900.0)).none)
         assertEquals(at(0, 0, 390, 800), regions(390, 800, strip = KozmosMapCollisionInsets(Double.NaN, -4.0, Double.POSITIVE_INFINITY, -1.0)).map)

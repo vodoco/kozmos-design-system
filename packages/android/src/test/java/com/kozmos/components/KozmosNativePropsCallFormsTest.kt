@@ -12,6 +12,7 @@ import com.kozmos.components.accordion.KozmosAccordion
 import com.kozmos.components.accordion.KozmosAccordionContent
 import com.kozmos.components.accordion.KozmosAccordionTrigger
 import com.kozmos.components.accordion.KozmosAccordionVariant
+import com.kozmos.components.adaptivemapshell.KozmosAdaptiveMapLayout
 import com.kozmos.components.search.KozmosSearch
 import com.kozmos.components.searchbar.KozmosSearchBar
 import com.kozmos.components.select.KozmosSelectItem
@@ -94,6 +95,7 @@ import com.kozmos.contracts.KozmosPOIDetailsPresentation
 import com.kozmos.contracts.KozmosPOIPresentation
 import com.kozmos.components.adaptivemapshell.KozmosDefaultPanelDetents
 import com.kozmos.components.adaptivemapshell.KozmosMapPanelPlacement
+import com.kozmos.components.adaptivemapshell.KozmosMapScreen
 import com.kozmos.components.drawer.KozmosDrawerHeader
 import com.kozmos.components.drawer.KozmosDrawer
 import com.kozmos.components.drawer.KozmosDrawerContent
@@ -156,6 +158,7 @@ import com.kozmos.components.chip.KozmosChipSize
 import com.kozmos.components.chip.KozmosChipVariant
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
 import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButton
 import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButtonSize
 import com.kozmos.components.floatingactionbutton.KozmosFloatingActionButtonVariant
@@ -192,6 +195,9 @@ import com.kozmos.components.descriptionlist.KozmosDescriptionListItem
 import com.kozmos.components.locationpin.KozmosLocationPin
 import com.kozmos.components.locationpin.KozmosLocationPinLabelPlacement
 import com.kozmos.components.locationpin.KozmosLocationPinStatus
+import com.kozmos.components.mapinfopanel.KozmosMapInfo
+import com.kozmos.components.mapinfopanel.KozmosMapInfoContent
+import com.kozmos.components.mapinfopanel.KozmosMapInfoTriggerPlacement
 import org.junit.Test
 import kotlin.time.Duration
 
@@ -774,6 +780,15 @@ class KozmosNativePropsCallFormsTest {
         )
         KozmosAdaptiveMapShell(over, panel = over) { _ -> }
         KozmosAdaptiveMapShell(over, panel = over, panelPresentation = KozmosMapPanelPresentation.Side, onLayoutChange = {}) { _ -> }
+        // A layout an app makes itself, for a preview of its own, before the screen was told (decision 336) and with it.
+        val box = DpRect(0.dp, 0.dp, 390.dp, 844.dp)
+        KozmosAdaptiveMapLayout(box, null, KozmosAdaptiveMapLayout.Presentation.Bottom)
+        KozmosAdaptiveMapLayout(mapBounds = box, panelBounds = box, presentation = KozmosAdaptiveMapLayout.Presentation.Side, screen = KozmosMapScreen.Tablet)
+        val about = KozmosMapInfoContent("About this map")
+        KozmosMapInfo(false, {}, about) { Text("Map") }
+        KozmosMapInfo(false, {}, about, Modifier, true, null, "Information", "Close", "Questions", "Copyright", over)
+        KozmosMapInfo(false, {}, about, Modifier, true, null, "Information", "Close", "Questions", "Copyright") { Text("Map") }
+        KozmosMapInfo(false, {}, about, triggerPlacement = KozmosMapInfoTriggerPlacement.Shell) { Text("Map") }
         KozmosMapOverlay(Modifier, KozmosOverlayPosition.TOP_END, over)
         KozmosMapOverlay(Modifier, KozmosOverlayPosition.TOP_END) { Text("Zoom") }
         KozmosMapOverlay { Text("Zoom") }
