@@ -46,6 +46,10 @@ let checked = 0;
 try {
   const context = await browser.newContext();
   const page = await context.newPage();
+  // A page that is there but slow is not a wrong one: the map shell's draws 30
+  // live maps, and CI's Chromium, which has no graphics card, was 38 s over it
+  // on a run that passed and past Playwright's 30 on one that did not.
+  page.setDefaultTimeout(120_000);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   // This verifies the built manager too, not just the source configuration.
