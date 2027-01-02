@@ -279,18 +279,27 @@ describe("lines", () => {
   );
 });
 
-it("reads and sets out a long text in time that grows with it alone", () => {
-  const time = (lines: number) => {
-    const text = longText(lines);
-    const from = performance.now();
-    for (let run = 0; run < 5; run += 1) {
-      checkJson(text);
-      tokenise(text);
-      formatJson(text);
-    }
-    return performance.now() - from;
-  };
-  time(5_000);
-  // Ten times the lines: a hundred times the time if it grew with the square.
-  expect(time(50_000)).toBeLessThan(Math.max(time(5_000), 5) * 40);
-});
+// The best of three, and time to spare: the whole workspace's tests run beside
+// it in CI, and what it measures is how the time grows, not how long it is.
+it(
+  "reads and sets out a long text in time that grows with it alone",
+  {
+    timeout: 60_000,
+  },
+  () => {
+    const time = (lines: number) => {
+      const text = longText(lines);
+      const runs = Array.from({ length: 3 }, () => {
+        const from = performance.now();
+        checkJson(text);
+        tokenise(text);
+        formatJson(text);
+        return performance.now() - from;
+      });
+      return Math.min(...runs);
+    };
+    time(5_000);
+    // Ten times the lines: a hundred times the time if it grew with the square.
+    expect(time(50_000)).toBeLessThan(Math.max(time(5_000), 1) * 40);
+  },
+);
